@@ -1,5 +1,4 @@
-﻿using System.Runtime.Versioning;
-using Avalonia.Input;
+﻿using Avalonia.Input;
 using Avalonia.Media.Imaging;
 
 namespace Everywhere.Interop;
@@ -15,12 +14,6 @@ public interface INativeHelper
     /// Gets the normalized installation distribution channel (for example <c>direct</c>, <c>msstore</c>, or <c>portable</c>).
     /// </summary>
     string DistributionChannel => IsInstalled ? "direct" : "portable";
-
-    /// <summary>
-    /// Check if the current user is an administrator (aka UAC on Windows).
-    /// </summary>
-    [SupportedOSPlatform("windows")]
-    bool IsAdministrator { get; }
 
     /// <summary>
     /// Check if the application is set to start with the system as User.
