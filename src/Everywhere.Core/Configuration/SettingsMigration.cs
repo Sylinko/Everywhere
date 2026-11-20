@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Everywhere.Common;
 
 namespace Everywhere.Configuration;
 
@@ -8,11 +7,6 @@ namespace Everywhere.Configuration;
 /// </summary>
 public abstract class SettingsMigration
 {
-    /// <summary>
-    /// The target version of the migration.
-    /// </summary>
-    public abstract SemanticVersion Version { get; }
-
     /// <summary>
     /// Gets whether this migration performs external side effects outside the settings JSON document
     /// (such as writing to a database or OS secret store) and must be skipped during read-only in-memory migrations.

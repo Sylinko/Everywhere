@@ -150,7 +150,7 @@ public sealed partial class SystemAssistantSettings(IServiceProvider serviceProv
         BindingBase hybridAssistantBinding,
         TablerIconKind autoModeIcon,
         IDynamicLocaleKey autoModeLabelKey) =>
-        new(_ => new SystemAssistantSelector(systemAssistant)
+        new(() => new SystemAssistantSelector(systemAssistant)
         {
             AutoModeIcon = autoModeIcon,
             AutoModeLabelKey = autoModeLabelKey,

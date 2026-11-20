@@ -9,7 +9,7 @@ namespace Everywhere.Configuration.Migrations;
 /// <see cref="Assistant"/> properties) into the polymorphic <see cref="HybridAssistant"/> representation,
 /// and folds top-level <c>Proxy</c> settings into <c>Common.Proxy</c> with <see cref="ProxyMode"/>.
 /// </summary>
-public sealed class _20261129180000_0_9_1_canary_20261201_31 : SettingsMigration
+public sealed class _20261129180000_0_9_1_canary_20261201_31 : SettingsMigration, ISettingsMigrationMetadata
 {
     private static readonly string[] SystemAssistantKeys =
     [
@@ -19,7 +19,8 @@ public sealed class _20261129180000_0_9_1_canary_20261201_31 : SettingsMigration
         "ImageUnderstanding"
     ];
 
-    public override SemanticVersion Version => new(0, 9, 1, 0, "canary.20261201.31");
+    /// <inheritdoc />
+    public static SemanticVersion Version { get; } = new(0, 9, 1, 0, "canary.20261201.31");
 
     protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks =>
     [
