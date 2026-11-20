@@ -10,6 +10,7 @@ using Everywhere.Configuration.Migrations;
 using Everywhere.Core.I18N;
 using Everywhere.I18N;
 using Everywhere.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Tabler.Avalonia;
@@ -46,9 +47,12 @@ public sealed class HybridAssistantSelectionTests
                 """);
 
             var serviceProvider = Substitute.For<IServiceProvider>();
+            using var migrationProvider = new ServiceCollection()
+                .AddSettingsMigration<_20261129180000_0_9_1_canary_20261201_31>()
+                .BuildServiceProvider();
             var migrator = new SettingsMigrator(
                 tempFile,
-                [new _20261129180000_0_9_1_canary_20261201_31()],
+                migrationProvider,
                 Substitute.For<ILogger>(),
                 root =>
                 {
@@ -118,9 +122,12 @@ public sealed class HybridAssistantSelectionTests
                 }
                 """);
 
+            using var migrationProvider = new ServiceCollection()
+                .AddSettingsMigration<_20261129180000_0_9_1_canary_20261201_31>()
+                .BuildServiceProvider();
             var migrator = new SettingsMigrator(
                 tempFile,
-                [new _20261129180000_0_9_1_canary_20261201_31()],
+                migrationProvider,
                 Substitute.For<ILogger>());
 
             migrator.Migrate();
@@ -401,7 +408,7 @@ public sealed class HybridAssistantSelectionTests
         var systemControls = settings.SystemAssistant.SettingsItems
             .SelectMany(static item => item is SettingsGroupItem group ? group.Children ?? Enumerable.Empty<SettingsItem>() : [item])
             .OfType<SettingsControlItem>()
-            .Select(item => (SystemAssistantSelector)item.CreateControl(provider))
+            .Select(item => (SystemAssistantSelector)item.CreateControl())
             .ToList();
 
         Assert.That(systemControls, Has.Count.EqualTo(4));
@@ -452,7 +459,7 @@ public sealed class HybridAssistantSelectionTests
             Assert.That(toolApprovalSelector.IsAutoMode, Is.True);
         }
 
-        var selectionControl = settings.TextSelection.AssistantControl.CreateControl(provider);
+        var selectionControl = settings.TextSelection.AssistantControl.CreateControl();
         var selectionSelector = (HybridAssistantSelector)selectionControl;
         using (Assert.EnterMultipleScope())
         {

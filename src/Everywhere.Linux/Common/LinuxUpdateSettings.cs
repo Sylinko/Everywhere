@@ -32,7 +32,7 @@ public sealed record LinuxUpdateSettings(UpdateChannel Channel, ProxySettings Pr
             var root = JsonNode.Parse(File.ReadAllText(path), documentOptions: DocumentOptions) as JsonObject ??
                 throw new InvalidDataException("Expected a settings object.");
 
-            SettingsEngine.MigrateJsonInMemory(root);
+            SettingsInitializer.MigrateJsonInMemory(root);
 
             if ((shouldReadChannel || shouldReadProxy) && root["Common"] is not null and not JsonObject)
             {

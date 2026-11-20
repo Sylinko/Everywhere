@@ -117,9 +117,12 @@ public sealed class ProxySettingsMigrationTests
 
         static void RunMigrationAndAssertCleanPatch(string filePath, IServiceProvider serviceProvider)
         {
+            using var migrationProvider = new ServiceCollection()
+                .AddSettingsMigration<_20261129180000_0_9_1_canary_20261201_31>()
+                .BuildServiceProvider();
             var migrator = new SettingsMigrator(
                 filePath,
-                [new _20261129180000_0_9_1_canary_20261201_31()],
+                migrationProvider,
                 Substitute.For<ILogger>(),
                 root =>
                 {
@@ -150,7 +153,7 @@ public sealed class ProxySettingsMigrationTests
             }
             """)!.AsObject();
 
-        SettingsEngine.MigrateJsonInMemory(pre07Root);
+        SettingsInitializer.MigrateJsonInMemory(pre07Root);
 
         var proxy = pre07Root["Common"]?["Proxy"]?.AsObject();
         using (Assert.EnterMultipleScope())
