@@ -58,7 +58,7 @@ public sealed class EverythingChatPlugin : ModChatPlugin
         if (stream is null) return null;
 
         using var reader = new StreamReader(stream);
-        return new ChatPluginBeautifulIcon.Image(Convert.ToBase64String(Encoding.UTF8.GetBytes(reader.ReadToEnd())));
+        return new ChatPluginBeautifulIcon.Image(reader.ReadToEnd());
     }
 
     /// <summary>
