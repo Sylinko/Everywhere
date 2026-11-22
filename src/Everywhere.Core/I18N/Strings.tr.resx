@@ -3754,7 +3754,7 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
         <value>{0} sürümüne güncelle</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
-        <value>Resmi Everywhere sürümüyle birlikte gelir</value>
+        <value>Yerleşik</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>"{0}" kaynağının açık anahtar imzasıyla doğrulandı (ECDSA P-256)</value>
@@ -3770,9 +3770,6 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>İmzasız "{0}" kaynağından (yalnızca SHA-256 özeti)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_BuiltIn" xml:space="preserve">
-        <value>Yerleşik</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>İmzalı ({0})</value>
