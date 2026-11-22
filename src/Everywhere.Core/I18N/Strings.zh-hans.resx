@@ -3754,7 +3754,7 @@
         <value>更新到 {0}</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
-        <value>随 Everywhere 官方发行版内置</value>
+        <value>官方内置</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>已通过模组源“{0}”公钥签名验证 (ECDSA P-256)</value>
@@ -3770,9 +3770,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>来自未签名的模组源“{0}”（仅校验 SHA-256 摘要）</value>
-    </data>
-    <data name="ModPage_VerificationBadge_BuiltIn" xml:space="preserve">
-        <value>官方内置</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>已签名 ({0})</value>

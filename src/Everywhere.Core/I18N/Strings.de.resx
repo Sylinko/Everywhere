@@ -3754,7 +3754,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Auf {0} aktualisieren</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
-        <value>In der offiziellen Everywhere-Veröffentlichung enthalten</value>
+        <value>Integriert</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Durch Signatur der Quelle "{0}" verifiziert (ECDSA P-256)</value>
@@ -3770,9 +3770,6 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Aus unsignierter Quelle "{0}" (nur SHA-256-Prüfsumme)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_BuiltIn" xml:space="preserve">
-        <value>Integriert</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Signiert ({0})</value>

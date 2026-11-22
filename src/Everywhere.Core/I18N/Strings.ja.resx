@@ -3754,7 +3754,7 @@
         <value>{0} に更新</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
-        <value>公式の Everywhere リリースに同梱</value>
+        <value>組み込み</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>ソース "{0}" の公開鍵署名で検証済み (ECDSA P-256)</value>
@@ -3770,9 +3770,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>未署名のソース "{0}" から提供（SHA-256 チェックサムのみ）</value>
-    </data>
-    <data name="ModPage_VerificationBadge_BuiltIn" xml:space="preserve">
-        <value>組み込み</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>署名済み ({0})</value>

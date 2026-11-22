@@ -3754,7 +3754,7 @@ Si continúas, también se activarán.</value>
         <value>Actualizar a {0}</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
-        <value>Incluido en la versión oficial de Everywhere</value>
+        <value>Integrado</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Verificado por firma de clave pública de la fuente "{0}" (ECDSA P-256)</value>
@@ -3770,9 +3770,6 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Procedente de la fuente sin firmar "{0}" (solo suma SHA-256)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_BuiltIn" xml:space="preserve">
-        <value>Integrado</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Firmado ({0})</value>
