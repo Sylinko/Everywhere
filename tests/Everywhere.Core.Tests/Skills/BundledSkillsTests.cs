@@ -17,6 +17,7 @@ public partial class BundledSkillsTests
         var builtInRoot = SkillSource.GetRoots().FirstOrDefault(root => root.Root == SkillSourceRoot.BuiltIn);
         Assert.That(builtInRoot.DirectoryPath, Is.Not.Null.And.Not.Empty, "Expected built-in Assets/Skills directory root to exist.");
         var everywhereSkillPath = Path.Combine(builtInRoot.DirectoryPath, "everywhere", "SKILL.md");
+        var everywhereModSkillPath = Path.Combine(builtInRoot.DirectoryPath, "everywhere-mod", "SKILL.md");
         var referencePath = Path.Combine(builtInRoot.DirectoryPath, "everywhere", "references", "ui-navigation-and-operations.md");
         var officeCliSkillPath = Path.Combine(builtInRoot.DirectoryPath, "OfficeCLI", "SKILL.md");
 
@@ -24,6 +25,7 @@ public partial class BundledSkillsTests
         {
             Assert.That(builtInRoot.DirectoryPath, Is.EqualTo(RuntimeConstants.GetBundledAssetPath("Skills")));
             Assert.That(File.Exists(everywhereSkillPath), Is.True);
+            Assert.That(File.Exists(everywhereModSkillPath), Is.True);
             Assert.That(File.Exists(referencePath), Is.True);
             Assert.That(File.Exists(officeCliSkillPath), Is.True);
         }

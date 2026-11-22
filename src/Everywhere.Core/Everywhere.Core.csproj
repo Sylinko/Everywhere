@@ -127,12 +127,20 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
+    <Content Include="..\..\3rd\skills\skills\everywhere-mod\**">
+      <Link>Assets\Skills\everywhere-mod\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 
   <Target Name="_ValidateBundledSkills" BeforeTargets="CoreCompile">
     <Error
       Condition="!Exists('..\..\3rd\skills\skills\everywhere\SKILL.md')"
       Text="The built-in Everywhere skill submodule was not found at '..\..\3rd\skills\skills\everywhere\SKILL.md'. Run 'git submodule update --init --recursive'."/>
+    <Error
+      Condition="!Exists('..\..\3rd\skills\skills\everywhere-mod\SKILL.md')"
+      Text="The built-in Everywhere Mod skill submodule was not found at '..\..\3rd\skills\skills\everywhere-mod\SKILL.md'. Run 'git submodule update --init --recursive'."/>
   </Target>
 
   <ItemGroup>
