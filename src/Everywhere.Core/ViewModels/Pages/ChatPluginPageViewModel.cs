@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
@@ -123,8 +123,7 @@ public partial class ChatPluginPageViewModel : BusyViewModelBase
             manager,
             ToolSettingsContext.CreateGlobal(settings.Plugin.ToolEnablementRulesets, settings.Plugin.ToolBypassApprovalRulesets));
         LifetimeDisposables.Add(ToolSettings);
-
-        PermissionSettingsItems = [.. manager.BuiltInPlugins.SelectMany(static plugin => plugin.PermissionSettingsItems ?? [])];
+        PermissionSettingsItems = [.. manager.NativePlugins.SelectMany(static plugin => plugin.PermissionSettingsItems ?? [])];
 
         settings.Plugin.PropertyChanged += HandlePluginSettingsPropertyChanged;
         settings.Plugin.ToolBypassApprovalRulesets.CollectionChanged += HandleBypassRulesetsCollectionChanged;
@@ -456,9 +455,9 @@ public partial class ChatPluginPageViewModel : BusyViewModelBase
     private void RebuildApprovedBypassRules()
     {
         var pluginByKey = new Dictionary<string, ChatPlugin>(StringComparer.OrdinalIgnoreCase);
-        foreach (var builtInPlugin in _manager.BuiltInPlugins)
+        foreach (var nativePlugin in _manager.NativePlugins)
         {
-            pluginByKey[builtInPlugin.Key] = builtInPlugin;
+            pluginByKey[nativePlugin.Key] = nativePlugin;
         }
 
         foreach (var mcpPlugin in _manager.McpPlugins)

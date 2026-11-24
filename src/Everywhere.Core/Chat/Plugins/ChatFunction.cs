@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Reflection;
+using System.Text.Json;
+using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
@@ -161,7 +163,8 @@ public sealed class NativeChatFunction : ChatFunction
         string? functionName = null,
         string? description = null,
         IDynamicLocaleKey? headerKey = null,
-        IDynamicLocaleKey? descriptionKey = null
+        IDynamicLocaleKey? descriptionKey = null,
+        JsonSerializerOptions? jsonSerializerOptions = null
     )
     {
         var attributeFunctionName = method.Method.GetCustomAttribute<ChatFunctionAttribute>(false)?.Name;
@@ -204,8 +207,34 @@ public sealed class NativeChatFunction : ChatFunction
         BeforeCallHook = beforeCallHook;
         PermissionConsentHook = permissionConsentHook;
 
-        Function = CreateNativeFunction(method, resolvedFunctionName, description);
+        Function = CreateNativeFunction(method, resolvedFunctionName, description, jsonSerializerOptions);
         ValidateFunctionName(Function.Name);
+    }
+
+    /// <summary>
+    /// Copies presentation and permissions for a host-owned invocation wrapper.
+    /// Callbacks supplied here resolve through the live registration rather than retaining plugin delegates.
+    /// </summary>
+    internal NativeChatFunction(
+        AIFunction function,
+        NativeChatFunction source,
+        BeforeCallHook? beforeCallHook,
+        PermissionConsentHook? permissionConsentHook
+    )
+    {
+        Function = function;
+        HeaderKey = source.HeaderKey;
+        DescriptionKey = source.DescriptionKey;
+        Icon = source.Icon;
+        Permissions = source.Permissions;
+        IsDefaultBypassApproval = source.IsDefaultBypassApproval;
+        CanBypassApproval = source.CanBypassApproval;
+        IsExperimental = source.IsExperimental;
+        SupportsParallelInvoke = source.SupportsParallelInvoke;
+        SupportsBackgrounding = source.SupportsBackgrounding;
+        OutputSpillOptions = source.OutputSpillOptions;
+        BeforeCallHook = beforeCallHook;
+        PermissionConsentHook = permissionConsentHook;
     }
 
     private static void ValidateFunctionName(string name)
@@ -223,11 +252,21 @@ public sealed class NativeChatFunction : ChatFunction
     /// <summary>
     /// Creates an <see cref="AIFunction"/> using Everywhere's service-injection and raw-result marshaling conventions.
     /// </summary>
-    public static AIFunction CreateNativeFunction(Delegate method, string? name = null, string? description = null)
+    public static AIFunction CreateNativeFunction(
+        Delegate method,
+        string? name = null,
+        string? description = null,
+        JsonSerializerOptions? jsonSerializerOptions = null
+    )
     {
         var resolvedName = !name.IsNullOrWhiteSpace()
             ? name
             : method.Method.GetCustomAttribute<ChatFunctionAttribute>(false)?.Name;
+
+        // MEAI caches ReflectionAIFunctionDescriptor weakly by SerializerOptions; avoid pinning collectible
+        // mod assemblies into the host-wide AIJsonUtilities.DefaultOptions entry when none was supplied.
+        var effectiveSerializerOptions = jsonSerializerOptions ??
+            (method.Method.Module.Assembly.IsCollectible ? new JsonSerializerOptions(AIJsonUtilities.DefaultOptions) : null);
 
         return AIFunctionFactory.Create(
             method,
@@ -236,6 +275,7 @@ public sealed class NativeChatFunction : ChatFunction
                 Name = resolvedName,
                 Description = description,
                 ExcludeResultSchema = true,
+                SerializerOptions = effectiveSerializerOptions,
                 ConfigureParameterBinding = ConfigureServiceParameterBinding,
                 MarshalResult = static (value, _, _) => ValueTask.FromResult(value)
             });

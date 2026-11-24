@@ -252,7 +252,7 @@
               Text="{I18N {x:Static LocaleKey.ChatPluginPage_Section_Capabilities_Description}}"
               TextWrapping="Wrap"/>
 
-            <ItemsControl ItemsSource="{Binding ToolSettings.BuiltInPlugins}">
+            <ItemsControl ItemsSource="{Binding ToolSettings.NativePlugins}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <v:MasonryPanel
