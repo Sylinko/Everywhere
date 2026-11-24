@@ -375,10 +375,10 @@ public class ToolSettingsTests
         using var plugin = new TestPlugin("terminal", "run_command");
         var function = plugin.GetChatFunctions()[0];
 
-        var builtIns = new BindableList<BuiltInChatPlugin> { plugin };
+        var natives = new BindableList<NativeChatPlugin> { plugin };
         var mcps = new BindableList<McpChatPlugin>();
         var manager = Substitute.For<IChatPluginManager>();
-        manager.BuiltInPlugins.Returns(builtIns);
+        manager.NativePlugins.Returns(natives);
         manager.McpPlugins.Returns(mcps);
 
         var pluginRuleKey = ToolSettingsKey.ForPlugin(plugin);
@@ -468,7 +468,7 @@ public class ToolSettingsTests
         };
 
         var manager = Substitute.For<IChatPluginManager>();
-        manager.BuiltInPlugins.Returns(new BindableList<BuiltInChatPlugin>());
+        manager.NativePlugins.Returns(new BindableList<NativeChatPlugin>());
         manager.McpPlugins.Returns(new BindableList<McpChatPlugin>());
 
         using var viewModel = new ChatPluginPageViewModel(manager, settings, persistentState);
@@ -524,8 +524,8 @@ public class ToolSettingsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(manager.BuiltInPlugins, Contains.Item(primaryPlugin));
-            Assert.That(manager.BuiltInPlugins, Contains.Item(secondaryPlugin));
+            Assert.That(manager.NativePlugins, Contains.Item(primaryPlugin));
+            Assert.That(manager.NativePlugins, Contains.Item(secondaryPlugin));
 
             var scopedPrimary = globalScope.Plugins.Single(p => p.Key == primaryPlugin.Key);
             Assert.That(scopedPrimary.Functions.Select(static f => f.Name), Is.EqualTo(["core_op"]));

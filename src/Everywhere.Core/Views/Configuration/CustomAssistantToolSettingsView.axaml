@@ -152,7 +152,7 @@
                     Text="{I18N {x:Static LocaleKey.ChatPluginPage_Tab_BuiltIn_Header}}"/>
                   <ItemsControl
                     ItemTemplate="{StaticResource AssistantToolPluginTemplate}"
-                    ItemsSource="{Binding ToolSettings?.BuiltInPlugins, RelativeSource={RelativeSource TemplatedParent}}">
+                    ItemsSource="{Binding ToolSettings?.NativePlugins, RelativeSource={RelativeSource TemplatedParent}}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
                         <shadui:ControlGroup
