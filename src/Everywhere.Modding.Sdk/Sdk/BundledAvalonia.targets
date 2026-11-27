@@ -1,0 +1,211 @@
+<!-- Licensed under the Apache License, Version 2.0. -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <_EverywhereHasExternalAvalonia>false</_EverywhereHasExternalAvalonia>
+    <_EverywhereHasExternalAvalonia Condition="'$(AvaloniaBuildTasksLocation)' != '' or '$(EverywhereEnableBundledAvalonia)' != 'true'">true</_EverywhereHasExternalAvalonia>
+    <_EverywhereBundledAvaloniaBuildTasksLocation>$(EverywhereModToolsDirectory)/bundled/avalonia/Avalonia.Build.Tasks.dll</_EverywhereBundledAvaloniaBuildTasksLocation>
+    <AvaloniaBuildTasksLocation Condition="'$(_EverywhereHasExternalAvalonia)' != 'true'">$(_EverywhereBundledAvaloniaBuildTasksLocation)</AvaloniaBuildTasksLocation>
+    <_EverywhereUseBundledAvaloniaTargets Condition="'$(_EverywhereHasExternalAvalonia)' != 'true' And Exists('$(AvaloniaBuildTasksLocation)')">true</_EverywhereUseBundledAvaloniaTargets>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <AvaloniaXamlReportImportance Condition="'$(AvaloniaXamlReportImportance)' == ''">low</AvaloniaXamlReportImportance>
+    <_AvaloniaSkipXamlCompilation Condition="'$(_AvaloniaSkipXamlCompilation)' == ''">false</_AvaloniaSkipXamlCompilation>
+    <AvaloniaUseCompiledBindingsByDefault Condition="'$(AvaloniaUseCompiledBindingsByDefault)' == ''">true</AvaloniaUseCompiledBindingsByDefault>
+    <AvaloniaIncludeApplicationIconAsWindowIcon Condition="'$(AvaloniaIncludeApplicationIconAsWindowIcon)' == ''">true</AvaloniaIncludeApplicationIconAsWindowIcon>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SourceItemGroup"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorIsEnabled"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorBehavior"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorDefaultFieldModifier"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorFilterByPath"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorFilterByNamespace"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorViewFileNamingStrategy"/>
+    <CompilerVisibleProperty Include="AvaloniaNameGeneratorAttachDevTools"/>
+    <CompilerVisibleProperty Include="AvaloniaPropertyGeneratorIsEnabled"/>
+    <CompilerVisibleProperty Include="AvaloniaUseCompiledBindingsByDefault"/>
+    <CompilerVisibleProperty Include="AvaloniaMainPackageVersion"/>
+    <CompilerVisibleProperty Include="AvaloniaPreviewerNetCoreToolPath"/>
+    <CompilerVisibleProperty Include="AvaloniaResourcePaths"/>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And '$(EnableDefaultItems)' == 'True'">
+    <AvaloniaXaml Include="**\*.axaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" SubType="Designer" Condition="'@(AvaloniaXaml)' == ''"/>
+    <AvaloniaXaml Include="**\*.paml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" SubType="Designer" Condition="'@(AvaloniaXaml)' == ''"/>
+    <Compile Update="**\*.paml.cs">
+      <DependentUpon>%(Filename)</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="**\*.axaml.cs">
+      <DependentUpon>%(Filename)</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <None Remove="**\*.axaml"/>
+    <None Remove="**\*.paml"/>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And '$(AvaloniaIncludeApplicationIconAsWindowIcon)' == 'true'">
+    <AvaloniaResource Include="$(ApplicationIcon)"
+                      Visible="false"
+                      Link="!__AvaloniaDefaultWindowIcon"
+                      Condition="'$(ApplicationIcon)' != ''"/>
+  </ItemGroup>
+
+  <UsingTask TaskName="GenerateAvaloniaResourcesTask"
+             AssemblyFile="$(AvaloniaBuildTasksLocation)"
+             Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'"/>
+
+  <UsingTask TaskName="CompileAvaloniaXamlTask"
+             AssemblyFile="$(AvaloniaBuildTasksLocation)"
+             Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'"/>
+
+  <Target Name="_InjectAvaloniaAdditionalFiles"
+          BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun"
+          DependsOnTargets="GenerateAvaloniaResources"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <ItemGroup>
+      <AdditionalFiles Include="@(AvaloniaXaml)" SourceItemGroup="AvaloniaXaml"/>
+      <_AvaloniaResourceXamlOnly Include="@(AvaloniaResource)"
+                                 Condition="'%(Extension)' == '.xaml' OR '%(Extension)' == '.axaml'"
+                                 Exclude="@(AvaloniaXaml)"/>
+      <AdditionalFiles Include="@(_AvaloniaResourceXamlOnly)" SourceItemGroup="AvaloniaResource"/>
+    </ItemGroup>
+    <PropertyGroup>
+      <AvaloniaResourcePaths>@(AvaloniaResource->'%(FullPath)', ',')</AvaloniaResourcePaths>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="AddAvaloniaResources"
+          BeforeTargets="ResolveReferences"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And (('@(AvaloniaResource->Count())' &gt; 0) or ('@(AvaloniaXaml->Count())' &gt; 0))">
+    <PropertyGroup>
+      <AvaloniaResourcesTemporaryFilePath Condition="'$(AvaloniaResourcesTemporaryFilePath)' == ''">$(IntermediateOutputPath)/Avalonia/resources</AvaloniaResourcesTemporaryFilePath>
+    </PropertyGroup>
+    <ItemGroup>
+      <EmbeddedResource Include="$(AvaloniaResourcesTemporaryFilePath)">
+        <LogicalName>!AvaloniaResources</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <BuildAvaloniaResourcesDependsOn>$(BuildAvaloniaResourcesDependsOn);AddAvaloniaResources;ResolveReferences;_GenerateAvaloniaResourcesDependencyCache</BuildAvaloniaResourcesDependsOn>
+    <CompileAvaloniaXamlDependsOn>$(CompileAvaloniaXamlDependsOn);FindReferenceAssembliesForReferences</CompileAvaloniaXamlDependsOn>
+  </PropertyGroup>
+
+  <Target Name="_GenerateAvaloniaResourcesDependencyCache"
+          BeforeTargets="GenerateAvaloniaResources"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <PropertyGroup>
+      <_AvaloniaResourcesInputsCacheFilePath>$(IntermediateOutputPath)/Avalonia/Resources.Inputs.cache</_AvaloniaResourcesInputsCacheFilePath>
+    </PropertyGroup>
+    <ItemGroup>
+      <CustomAdditionalGenerateAvaloniaResourcesInputs Include="$(_AvaloniaResourcesInputsCacheFilePath)"/>
+    </ItemGroup>
+    <Hash ItemsToHash="@(AvaloniaResource);@(AvaloniaXaml);$(MSBuildAllProjects)">
+      <Output TaskParameter="HashResult" PropertyName="AvaloniaResourcesDependencyHash"/>
+    </Hash>
+    <MakeDir Directories="$(IntermediateOutputPath)/Avalonia"/>
+    <WriteLinesToFile Overwrite="true" File="$(_AvaloniaResourcesInputsCacheFilePath)" Lines="$(AvaloniaResourcesDependencyHash)" WriteOnlyWhenDifferent="True"/>
+    <ItemGroup>
+      <FileWrites Include="$(_AvaloniaResourcesInputsCacheFilePath)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="GenerateAvaloniaResources"
+          BeforeTargets="CoreCompile;CoreResGen"
+          Inputs="@(AvaloniaResource);@(AvaloniaXaml);@(CustomAdditionalGenerateAvaloniaResourcesInputs);$(MSBuildAllProjects)"
+          Outputs="$(AvaloniaResourcesTemporaryFilePath)"
+          DependsOnTargets="$(BuildAvaloniaResourcesDependsOn)"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And (('@(AvaloniaResource->Count())' &gt; 0) or ('@(AvaloniaXaml->Count())' &gt; 0))">
+    <ItemGroup>
+      <AvaloniaResource Include="@(AvaloniaXaml)"/>
+    </ItemGroup>
+    <GenerateAvaloniaResourcesTask
+      Output="$(AvaloniaResourcesTemporaryFilePath)"
+      Root="$(MSBuildProjectDirectory)"
+      Resources="@(AvaloniaResource)"
+      ReportImportance="$(AvaloniaXamlReportImportance)"/>
+    <ItemGroup>
+      <FileWrites Include="$(AvaloniaResourcesTemporaryFilePath)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AvaloniaPrepareCoreCompile"
+          BeforeTargets="CoreCompile"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <PropertyGroup>
+      <TargetsTriggeredByCompilation>$(TargetsTriggeredByCompilation);CompileAvaloniaXaml</TargetsTriggeredByCompilation>
+    </PropertyGroup>
+    <ItemGroup>
+      <CustomAdditionalCompileInputs Include="@(AvaloniaResource)"/>
+      <CustomAdditionalCompileInputs Include="@(AvaloniaXaml)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AvaloniaCollectUpToDateCheckInputDesignTime"
+          BeforeTargets="CollectUpToDateCheckInputDesignTime"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <ItemGroup>
+      <UpToDateCheckInput Include="@(AvaloniaResource)"/>
+      <UpToDateCheckInput Include="@(AvaloniaXaml)"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CompileAvaloniaXaml"
+          DependsOnTargets="$(CompileAvaloniaXamlDependsOn)"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And '@(AvaloniaResource)@(AvaloniaXaml)' != '' And $(DesignTimeBuild) != true And $(EnableAvaloniaXamlCompilation) != false">
+    <PropertyGroup>
+      <AvaloniaXamlIlVerifyIl Condition="'$(AvaloniaXamlIlVerifyIl)' == ''">false</AvaloniaXamlIlVerifyIl>
+      <AvaloniaXamlIlDebuggerLaunch Condition="'$(AvaloniaXamlIlDebuggerLaunch)' == ''">false</AvaloniaXamlIlDebuggerLaunch>
+      <AvaloniaXamlVerboseExceptions Condition="'$(AvaloniaXamlVerboseExceptions)' == ''">false</AvaloniaXamlVerboseExceptions>
+      <AvaloniaXamlCreateSourceInfo Condition="'$(AvaloniaXamlCreateSourceInfo)' == '' And '$(Configuration)' == 'Debug'">true</AvaloniaXamlCreateSourceInfo>
+      <AvaloniaXamlCreateSourceInfo Condition="'$(AvaloniaXamlCreateSourceInfo)' == '' And '$(Configuration)' != 'Debug'">false</AvaloniaXamlCreateSourceInfo>
+      <AvaloniaXamlIlCompactHelperNames Condition="'$(AvaloniaXamlIlCompactHelperNames)' == '' And '$(Configuration)' == 'Release'">true</AvaloniaXamlIlCompactHelperNames>
+      <AvaloniaXamlIlCompactHelperNames Condition="'$(AvaloniaXamlIlCompactHelperNames)' == ''">false</AvaloniaXamlIlCompactHelperNames>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <IntermediateAssembly Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+      <_DebugSymbolsIntermediatePath Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+      <IntermediateRefAssembly Update="*" AvaloniaCompileOutput="%(FullPath)"/>
+    </ItemGroup>
+
+    <WriteLinesToFile
+      File="$(IntermediateOutputPath)/Avalonia/references"
+      Lines="@(ReferencePathWithRefAssemblies)"
+      Overwrite="true"/>
+
+    <CompileAvaloniaXamlTask
+      AssemblyFile="@(IntermediateAssembly)"
+      References="@(ReferencePathWithRefAssemblies)"
+      RefAssemblyFile="@(IntermediateRefAssembly)"
+      ProjectDirectory="$(MSBuildProjectDirectory)"
+      VerifyIl="$(AvaloniaXamlIlVerifyIl)"
+      ReportImportance="$(AvaloniaXamlReportImportance)"
+      AssemblyOriginatorKeyFile="$(AssemblyOriginatorKeyFile)"
+      SignAssembly="$(SignAssembly)"
+      DelaySign="$(DelaySign)"
+      PublicSign="$(PublicSign)"
+      SkipXamlCompilation="$(_AvaloniaSkipXamlCompilation)"
+      DebuggerLaunch="$(AvaloniaXamlIlDebuggerLaunch)"
+      CreateSourceInfo="$(AvaloniaXamlCreateSourceInfo)"
+      CompactHelperNames="$(AvaloniaXamlIlCompactHelperNames)"
+      DefaultCompileBindings="$(AvaloniaUseCompiledBindingsByDefault)"
+      VerboseExceptions="$(AvaloniaXamlVerboseExceptions)"
+      AnalyzerConfigFiles="@(EditorConfigFiles)"/>
+  </Target>
+
+  <Target Name="AvaloniaDeleteRefAssemblyBeforeOutputCopy"
+          BeforeTargets="CopyFilesToOutputDirectory"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And
+                     '@(AvaloniaResource)@(AvaloniaXaml)' != '' And
+                     '$(TargetRefPath)' != '' And
+                     '$(ProduceReferenceAssembly)' == 'true' And
+                     ('$(CopyBuildOutputToOutputDirectory)' == '' or '$(CopyBuildOutputToOutputDirectory)' == 'true') And
+                     '$(SkipCopyBuildProduct)' != 'true'">
+    <Delete Files="$(TargetRefPath)" Condition="Exists('$(TargetRefPath)')"/>
+  </Target>
+</Project>

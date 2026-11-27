@@ -1,0 +1,34 @@
+<!-- Licensed under the Apache License, Version 2.0. -->
+<Project>
+  <PropertyGroup Condition="'$(EverywhereEnableI18N)' == 'true' And '$(EverywhereI18NNamespace)' == ''">
+    <EverywhereI18NNamespace>$(RootNamespace).I18N</EverywhereI18NNamespace>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EverywhereEnableI18N)' == 'true'">
+    <CompilerVisibleProperty Include="EverywhereI18NNamespace"/>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(EverywhereEnableI18N)' == 'true' And Exists('$(MSBuildProjectDirectory)/I18N/Strings.resx')">
+    <!-- Deduplicate in case a host targets file or project already included Strings.resx. -->
+    <AdditionalFiles Remove="I18N\Strings.resx"/>
+    <AdditionalFiles Include="I18N\Strings.resx"/>
+    <Using Remove="$(EverywhereI18NNamespace)"/>
+    <Using Include="$(EverywhereI18NNamespace)"/>
+  </ItemGroup>
+
+  <Target Name="NormalizeLocaleResourceNames"
+          AfterTargets="SplitResourcesByCulture"
+          BeforeTargets="CreateManifestResourceNames"
+          Condition="'$(EverywhereEnableI18N)' == 'true'">
+    <ItemGroup>
+      <EmbeddedResource Update="I18N\Strings.*.resx" Condition="'%(EmbeddedResource.Culture)' != ''">
+        <Culture>$([System.Globalization.CultureInfo]::GetCultureInfo('%(EmbeddedResource.Culture)').Name)</Culture>
+      </EmbeddedResource>
+    </ItemGroup>
+    <ItemGroup>
+      <EmbeddedResource Update="I18N\Strings.*.resx" Condition="'%(EmbeddedResource.Culture)' != ''">
+        <LogicalName>$(RootNamespace).I18N.Strings.%(EmbeddedResource.Culture).resources</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+</Project>

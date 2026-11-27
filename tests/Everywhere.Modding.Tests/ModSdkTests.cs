@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Packaging;
+using Everywhere.Modding.Toolchain;
 
 namespace Everywhere.Modding.Tests;
 
@@ -791,6 +792,289 @@ public sealed class ModSdkTests
                 $"OutputPath={outputPath}",
                 $"ProjectDirectory={_root}"
             ]);
+    }
+
+    /// <summary>
+    /// Verifies that a packed <c>Everywhere.Modding.Sdk</c> package compiles an offline standalone mod using bundled
+    /// Avalonia XAML, CommunityToolkit.Mvvm, Configuration, and I18N generators without external NuGet access,
+    /// and skips bundled Avalonia tasks/analyzers cleanly when an external Avalonia package is referenced.
+    /// </summary>
+    [Test]
+    public async Task OfflinePackedSdk_CompilesXamlMvvmConfigAndI18N_WithoutExternalNuGet()
+    {
+        var feedDirectory = Path.Combine(_root, "sdk-feed");
+        var sdkNuGetCache = Path.Combine(_root, "mod-nuget-cache");
+        var sdkProject = Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "Everywhere.Modding.Sdk.csproj");
+        Directory.CreateDirectory(feedDirectory);
+        Directory.CreateDirectory(sdkNuGetCache);
+
+        var packSdk = await RunAsync(
+            _repository,
+            "pack",
+            sdkProject,
+            "-c", _configuration,
+            "-p:Version=1.0.0-test",
+            "-o", feedDirectory,
+            "--no-dependencies",
+            "--disable-build-servers",
+            "-p:UseSharedCompilation=false");
+        Assert.That(packSdk.ExitCode, Is.Zero, packSdk.Output);
+
+        var nupkgPath = Path.Combine(feedDirectory, "Everywhere.Modding.Sdk.1.0.0-test.nupkg");
+        Assert.That(File.Exists(nupkgPath), Is.True, "Expected packed Everywhere.Modding.Sdk nupkg.");
+        await using (var nupkgArchive = await ZipFile.OpenReadAsync(nupkgPath))
+        {
+            var entryNames = nupkgArchive.Entries.Select(static e => e.FullName.Replace('\\', '/')).ToArray();
+            Assert.That(entryNames, Does.Contain("LICENSE"));
+            Assert.That(entryNames, Does.Contain("THIRD-PARTY-NOTICES.txt"));
+            Assert.That(entryNames, Does.Contain("Sdk/BundledAvalonia.targets"));
+            Assert.That(entryNames, Does.Contain("Sdk/BundledI18N.targets"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/avalonia/Avalonia.Build.Tasks.dll"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/Avalonia.Generators.dll"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/CommunityToolkit.Mvvm.SourceGenerators.dll"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/Everywhere.Configuration.SourceGenerator.dll"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/Everywhere.I18N.SourceGenerator.dll"));
+        }
+
+        // Build a minimal self-contained host export containing Avalonia, Mvvm, Configuration, I18N, and Modding abstractions.
+        var hostDir = Path.Combine(_root, "host");
+        Directory.CreateDirectory(hostDir);
+        var hostCsproj = Path.Combine(hostDir, "OfflineTestHost.csproj");
+        var repoPackages = Path.Combine(_repository, ".nuget", "packages");
+        await File.WriteAllTextAsync(
+            Path.Combine(hostDir, "nuget.config"),
+            $"""
+            <configuration>
+              <packageSources>
+                <clear />
+                <add key="repo-packages" value="{Escape(repoPackages)}" />
+              </packageSources>
+            </configuration>
+            """);
+        await File.WriteAllTextAsync(
+            hostCsproj,
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net11.0</TargetFramework>
+                <OutputType>Exe</OutputType>
+                <Version>0.9.5</Version>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Avalonia" Version="12.2.0.1" />
+                <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+                <ProjectReference Include="{Escape(Path.Combine(_repository, "src", "Everywhere.Modding.Abstractions", "Everywhere.Modding.Abstractions.csproj"))}" />
+                <ProjectReference Include="{Escape(Path.Combine(_repository, "src", "Everywhere.Abstractions", "Everywhere.Abstractions.csproj"))}" />
+                <ProjectReference Include="{Escape(Path.Combine(_repository, "src", "Everywhere.I18N.Abstractions", "Everywhere.I18N.Abstractions.csproj"))}" />
+              </ItemGroup>
+              <Import Project="{Escape(Path.Combine(_repository, "src", "Build.Modding.Hosting.targets"))}" />
+            </Project>
+            """);
+        await File.WriteAllTextAsync(Path.Combine(hostDir, "Program.cs"), "Console.WriteLine(\"host\");");
+
+        var buildHost = await RunAsync(
+            hostDir,
+            "build",
+            hostCsproj,
+            "-c", _configuration,
+            "--disable-build-servers",
+            "-p:UseSharedCompilation=false",
+            "-p:RestoreSources=" + repoPackages);
+        Assert.That(buildHost.ExitCode, Is.Zero, buildHost.Output);
+        var hostBinDir = Path.Combine(hostDir, "bin", _configuration, "net11.0");
+        Assert.That(File.Exists(Path.Combine(hostBinDir, "mod-host.json")), Is.True);
+
+        // Create an isolated external workspace consuming ONLY Everywhere.Modding.Sdk from feedDirectory.
+        var modDir = Path.Combine(_root, "standalone-mod");
+        Directory.CreateDirectory(Path.Combine(modDir, "I18N"));
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, "nuget.config"),
+            $"""
+            <configuration>
+              <packageSources>
+                <clear />
+                <add key="local-sdk" value="{Escape(feedDirectory)}" />
+              </packageSources>
+            </configuration>
+            """);
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, "StandaloneMod.csproj"),
+            """
+            <Project Sdk="Everywhere.Modding.Sdk/1.0.0-test">
+              <PropertyGroup>
+                <Version>1.0.0</Version>
+                <EverywhereModId>offline.standalone</EverywhereModId>
+                <EverywhereModEntryType>OfflineStandalone.ModEntry</EverywhereModEntryType>
+                <EverywhereHostVersion>[0.9.5,0.10.0)</EverywhereHostVersion>
+              </PropertyGroup>
+              <ItemGroup>
+                <EverywhereModLocalization Include="en" Name="Offline Standalone" Description="Tests all bundled generators." />
+              </ItemGroup>
+            </Project>
+            """);
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, "I18N", "Strings.resx"),
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <root>
+              <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+              <resheader name="version"><value>2.0</value></resheader>
+              <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+              <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+              <data name="OfflineMod_Title" xml:space="preserve"><value>Hello Offline Mod</value></data>
+            </root>
+            """);
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, "ModEntry.cs"),
+            """
+            using Avalonia.Controls;
+            using CommunityToolkit.Mvvm.ComponentModel;
+            using Everywhere.Configuration;
+            using Everywhere.I18N;
+            using Everywhere.Modding.Abstractions;
+
+            namespace OfflineStandalone;
+
+            public sealed partial class ModSettings : ObservableObject
+            {
+                [ObservableProperty]
+                public partial string Greeting { get; set; } = "Ready";
+            }
+
+            [GeneratedSettingsDescriptor(typeof(ModSettings))]
+            public partial class ModSettingsDescriptors;
+
+            public sealed class ModEntry : IMod
+            {
+                public static string LocalizedTitle => LocaleKey.OfflineMod_Title.I18N();
+                public static Type ViewType => typeof(SampleView);
+                public static Type DescriptorType => typeof(ModSettingsDescriptors);
+
+                public ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+            }
+
+            public sealed partial class SampleView : UserControl
+            {
+                public SampleView() => InitializeComponent();
+            }
+            """);
+        await File.WriteAllTextAsync(
+            Path.Combine(modDir, "SampleView.axaml"),
+            """
+            <UserControl xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:local="using:OfflineStandalone"
+                         x:Class="OfflineStandalone.SampleView"
+                         x:DataType="local:ModSettings">
+              <TextBlock Text="{Binding Greeting}" />
+            </UserControl>
+            """);
+
+        var toolchain = new DotNetSdkToolchain();
+        var sdkInstall = await toolchain.TryFindLocalSdkAsync();
+        if (sdkInstall is null)
+        {
+            Assert.Fail("Expected a local .NET SDK installation.");
+            return;
+        }
+
+        var prevNugetPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
+        try
+        {
+            Environment.SetEnvironmentVariable("NUGET_PACKAGES", sdkNuGetCache);
+            var builder = new ModProjectBuilder();
+            var buildResult = await builder.BuildPackageAsync(
+                sdkInstall,
+                new ModBuildOptions(
+                    ProjectPath: Path.Combine(modDir, "StandaloneMod.csproj"),
+                    EverywhereHost: hostBinDir,
+                    Configuration: _configuration,
+                    RestoreSources: feedDirectory,
+                    NuGetPackageFolders: repoPackages,
+                    IsOfflineRestore: true));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(buildResult.IsSuccess, Is.True, buildResult.StandardOutput + "\n" + buildResult.StandardError);
+                Assert.That(buildResult.PackagePath, Is.Not.Null.And.Exist);
+            });
+
+            if (buildResult.PackagePath is not { } createdPackagePath)
+            {
+                Assert.Fail("Expected PackagePath to be populated.");
+                return;
+            }
+
+            await using var modPackage = await ZipFile.OpenReadAsync(createdPackagePath);
+            var modFiles = modPackage.Entries.Select(static e => e.FullName).ToArray();
+            Assert.That(modFiles, Does.Contain("StandaloneMod.dll"));
+            Assert.That(modFiles, Does.Not.Contain("Avalonia.Generators.dll"));
+            Assert.That(modFiles, Does.Not.Contain("Everywhere.I18N.SourceGenerator.dll"));
+            Assert.That(modFiles, Does.Not.Contain("CommunityToolkit.Mvvm.SourceGenerators.dll"));
+
+            var builtAssembly = Path.Combine(modDir, "bin", _configuration, "net11.0", "StandaloneMod.dll");
+            await using var peStream = File.OpenRead(builtAssembly);
+            using var module = new System.Reflection.PortableExecutable.PEReader(peStream);
+            var mdReader = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(module);
+            var resourceNames = mdReader.ManifestResources
+                .Select(h => mdReader.GetString(mdReader.GetManifestResource(h).Name))
+                .ToArray();
+            Assert.That(resourceNames, Does.Contain("!AvaloniaResources"));
+
+            // Adding an external Avalonia package reference must automatically disable bundled Avalonia targets/analyzers.
+            var dedupDir = Path.Combine(_root, "standalone-mod-external-avalonia");
+            Directory.CreateDirectory(Path.Combine(dedupDir, "I18N"));
+            File.Copy(Path.Combine(modDir, "I18N", "Strings.resx"), Path.Combine(dedupDir, "I18N", "Strings.resx"));
+            File.Copy(Path.Combine(modDir, "ModEntry.cs"), Path.Combine(dedupDir, "ModEntry.cs"));
+            File.Copy(Path.Combine(modDir, "SampleView.axaml"), Path.Combine(dedupDir, "SampleView.axaml"));
+
+            var externalAvaloniaCsproj = Path.Combine(dedupDir, "StandaloneMod.csproj");
+            await File.WriteAllTextAsync(
+                externalAvaloniaCsproj,
+                """
+                <Project Sdk="Everywhere.Modding.Sdk/1.0.0-test">
+                  <PropertyGroup>
+                    <Version>1.0.1</Version>
+                    <EverywhereModId>offline.standalone.external</EverywhereModId>
+                    <EverywhereModEntryType>OfflineStandalone.ModEntry</EverywhereModEntryType>
+                    <EverywhereHostVersion>[0.9.5,0.10.0)</EverywhereHostVersion>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="Avalonia" Version="12.2.0.1" />
+                    <EverywhereModLocalization Include="en" Name="Offline Standalone" Description="Tests external Avalonia deduplication." />
+                  </ItemGroup>
+                </Project>
+                """);
+            await File.WriteAllTextAsync(
+                Path.Combine(dedupDir, "nuget.config"),
+                $"""
+                <configuration>
+                  <packageSources>
+                    <clear />
+                    <add key="local-sdk" value="{Escape(feedDirectory)}" />
+                    <add key="repo-packages" value="{Escape(repoPackages)}" />
+                  </packageSources>
+                </configuration>
+                """);
+            var dedupResult = await builder.BuildPackageAsync(
+                sdkInstall,
+                new ModBuildOptions(
+                    ProjectPath: externalAvaloniaCsproj,
+                    EverywhereHost: hostBinDir,
+                    Configuration: _configuration,
+                    RestoreSources: $"{feedDirectory};{repoPackages}",
+                    NuGetPackageFolders: repoPackages,
+                    IsOfflineRestore: true));
+            var dedupEditorConfigPath = Path.Combine(dedupDir, "obj", _configuration, "net11.0", "StandaloneMod.GeneratedMSBuildEditorConfig.editorconfig");
+            var dedupEditorConfig = File.Exists(dedupEditorConfigPath) ? await File.ReadAllTextAsync(dedupEditorConfigPath) : "<missing editorconfig>";
+            Assert.That(dedupResult.IsSuccess, Is.True, $"{dedupResult.StandardOutput}\n{dedupResult.StandardError}\n---EDITORCONFIG---\n{dedupEditorConfig}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NUGET_PACKAGES", prevNugetPackages);
+        }
     }
 
     /// <summary>

@@ -6,7 +6,7 @@
     <_EverywhereHostPropertiesToRemove>RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishSelfContained;PublishAot;PublishTrimmed;PublishSingleFile</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);OutputPath;OutDir;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;PublishDir</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);Version;PackageVersion;AssemblyVersion;FileVersion;InformationalVersion;AssemblyName;RootNamespace</_EverywhereHostPropertiesToRemove>
-    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace</_EverywhereHostPropertiesToRemove>
+    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
   </PropertyGroup>
 
@@ -21,6 +21,39 @@
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk"/>
+  <Import Project="BundledAvalonia.targets"
+          Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''"/>
+  <Import Project="BundledI18N.targets"/>
+
+  <ItemGroup Condition="'$(EnableDefaultItems)' == 'True' And '@(AvaloniaXaml)' == '' And '$(AvaloniaBuildTasksLocation)' != ''">
+    <!-- External AvaloniaBuildTasks.props imports before Microsoft.NET.Sdk.DefaultItems.props sets EnableDefaultItems. -->
+    <AvaloniaXaml Include="**\*.axaml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" SubType="Designer"/>
+    <AvaloniaXaml Include="**\*.paml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" SubType="Designer"/>
+  </ItemGroup>
+
+  <Target Name="_EverywhereAttachBundledAnalyzers"
+          BeforeTargets="CoreCompile;GenerateMSBuildEditorConfigFileShouldRun">
+    <PropertyGroup>
+      <_EverywhereHasAvaloniaGenerator>@(Analyzer->AnyHaveMetadataValue('Filename', 'Avalonia.Generators'))</_EverywhereHasAvaloniaGenerator>
+      <_EverywhereHasAvaloniaAnalyzer>@(Analyzer->AnyHaveMetadataValue('Filename', 'Avalonia.Analyzers.CSharp'))</_EverywhereHasAvaloniaAnalyzer>
+      <_EverywhereHasMvvmGenerator>@(Analyzer->AnyHaveMetadataValue('Filename', 'CommunityToolkit.Mvvm.SourceGenerators'))</_EverywhereHasMvvmGenerator>
+      <_EverywhereHasConfigGenerator>@(Analyzer->AnyHaveMetadataValue('Filename', 'Everywhere.Configuration.SourceGenerator'))</_EverywhereHasConfigGenerator>
+      <_EverywhereHasI18NGenerator>@(Analyzer->AnyHaveMetadataValue('Filename', 'Everywhere.I18N.SourceGenerator'))</_EverywhereHasI18NGenerator>
+      <_EverywhereBundledAnalyzerDir>$(EverywhereModToolsDirectory)/bundled/analyzers/cs</_EverywhereBundledAnalyzerDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <Analyzer Include="$(_EverywhereBundledAnalyzerDir)/Avalonia.Generators.dll"
+                Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(_EverywhereHasAvaloniaGenerator)' != 'true' And Exists('$(_EverywhereBundledAnalyzerDir)/Avalonia.Generators.dll')"/>
+      <Analyzer Include="$(_EverywhereBundledAnalyzerDir)/Avalonia.Analyzers.CSharp.dll;$(_EverywhereBundledAnalyzerDir)/Avalonia.Analyzers.CodeFixes.CSharp.dll"
+                Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(_EverywhereHasAvaloniaAnalyzer)' != 'true' And Exists('$(_EverywhereBundledAnalyzerDir)/Avalonia.Analyzers.CSharp.dll')"/>
+      <Analyzer Include="$(_EverywhereBundledAnalyzerDir)/CommunityToolkit.Mvvm.SourceGenerators.dll;$(_EverywhereBundledAnalyzerDir)/CommunityToolkit.Mvvm.CodeFixers.dll"
+                Condition="'$(EverywhereEnableBundledMvvmGenerator)' == 'true' And '$(_EverywhereHasMvvmGenerator)' != 'true' And Exists('$(_EverywhereBundledAnalyzerDir)/CommunityToolkit.Mvvm.SourceGenerators.dll')"/>
+      <Analyzer Include="$(_EverywhereBundledAnalyzerDir)/Everywhere.Configuration.SourceGenerator.dll"
+                Condition="'$(EverywhereEnableBundledEverywhereGenerators)' == 'true' And '$(_EverywhereHasConfigGenerator)' != 'true' And Exists('$(_EverywhereBundledAnalyzerDir)/Everywhere.Configuration.SourceGenerator.dll')"/>
+      <Analyzer Include="$(_EverywhereBundledAnalyzerDir)/Everywhere.I18N.SourceGenerator.dll"
+                Condition="'$(EverywhereEnableBundledEverywhereGenerators)' == 'true' And '$(EverywhereEnableI18N)' == 'true' And '$(_EverywhereHasI18NGenerator)' != 'true' And Exists('$(_EverywhereBundledAnalyzerDir)/Everywhere.I18N.SourceGenerator.dll')"/>
+    </ItemGroup>
+  </Target>
 
   <Target Name="EverywherePrepareHostProjectReferences" AfterTargets="IncludeTransitiveProjectReferences"
           Condition="'$(_EverywhereIsSourceHost)' == 'true'">

@@ -82,7 +82,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm"/>
     <PackageReference Include="EverythingNetCore" GeneratePathProperty="true"/>
   </ItemGroup>
 
@@ -93,16 +92,9 @@
       Private="false"
       ExcludeAssets="all"
       GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
-    <ProjectReference
-      Include="../../src/Everywhere.Configuration.SourceGenerator/Everywhere.Configuration.SourceGenerator.csproj"
-      ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
-    <ProjectReference
-      Include="../../src/Everywhere.I18N.SourceGenerator/Everywhere.I18N.SourceGenerator.csproj"
-      ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Everywhere.Mods.Everything.I18N"/>
     <EmbeddedResource Include="Assets/Everything.svg"/>
     <Content Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"/>
     <Content
@@ -110,6 +102,5 @@
       CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 
-  <Import Project="../../src/Build.I18N.targets"/>
   <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>
 </Project>

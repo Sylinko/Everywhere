@@ -14,6 +14,7 @@
     <PackageReference Include="NUnit"/>
     <PackageReference Include="NUnit3TestAdapter"/>
     <ProjectReference Include="../../src/Everywhere.Modding.Hosting/Everywhere.Modding.Hosting.csproj"/>
+    <ProjectReference Include="../../src/Everywhere.Modding.Toolchain/Everywhere.Modding.Toolchain.csproj"/>
     <Using Include="NUnit.Framework"/>
     <ProjectReference Include="Fixtures/A/ModFixture.A.csproj" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="Fixtures/B/ModFixture.B.csproj" ReferenceOutputAssembly="false"/>
