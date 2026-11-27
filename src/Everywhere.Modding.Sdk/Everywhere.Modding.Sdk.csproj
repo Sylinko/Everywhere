@@ -15,15 +15,50 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia" GeneratePathProperty="true" IncludeAssets="none" PrivateAssets="all"/>
+    <PackageReference Include="CommunityToolkit.Mvvm" GeneratePathProperty="true" IncludeAssets="none" PrivateAssets="all"/>
     <ProjectReference Include="../Everywhere.Modding.Packaging/Everywhere.Modding.Packaging.csproj"/>
     <ProjectReference Include="../Everywhere.Modding.Abstractions/Everywhere.Modding.Abstractions.csproj"/>
+    <ProjectReference Include="../Everywhere.Configuration.SourceGenerator/Everywhere.Configuration.SourceGenerator.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all"/>
+    <ProjectReference Include="../Everywhere.I18N.SourceGenerator/Everywhere.I18N.SourceGenerator.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all"/>
     <None Include="Sdk/**/*" Pack="true" PackagePath="Sdk"/>
+    <None Include="LICENSE" Pack="true" PackagePath=""/>
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath=""/>
   </ItemGroup>
 
-  <Target Name="CollectSdkTools" BeforeTargets="_GetPackageFiles" DependsOnTargets="Build">
+  <Target Name="RemoveBundledToolSelfAnalyzers" AfterTargets="ResolvePackageDependenciesForBuild">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)"
+                Condition="'%(Analyzer.NuGetPackageId)' == 'Avalonia' Or '%(Analyzer.NuGetPackageId)' == 'CommunityToolkit.Mvvm'"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="StageBundledModSdkAssets" AfterTargets="Build">
+    <ItemGroup>
+      <_BundledAvaloniaBuildTasks Include="$(PkgAvalonia)/tools/netstandard2.0/Avalonia.Build.Tasks.dll"/>
+      <_BundledAnalyzers Include="$(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Generators.dll;
+                                  $(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Analyzers.CSharp.dll;
+                                  $(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Analyzers.CodeFixes.CSharp.dll;
+                                  $(PkgCommunityToolkit_Mvvm)/analyzers/dotnet/roslyn5.0/cs/CommunityToolkit.Mvvm.SourceGenerators.dll;
+                                  $(PkgCommunityToolkit_Mvvm)/analyzers/dotnet/roslyn5.0/cs/CommunityToolkit.Mvvm.CodeFixers.dll;
+                                  ../Everywhere.Configuration.SourceGenerator/bin/$(Configuration)/netstandard2.0/Everywhere.Configuration.SourceGenerator.dll;
+                                  ../Everywhere.I18N.SourceGenerator/bin/$(Configuration)/netstandard2.0/Everywhere.I18N.SourceGenerator.dll"/>
+    </ItemGroup>
+    <MakeDir Directories="$(OutputPath)bundled/avalonia;$(OutputPath)bundled/analyzers/cs"/>
+    <Copy SourceFiles="@(_BundledAvaloniaBuildTasks)" DestinationFolder="$(OutputPath)bundled/avalonia" SkipUnchangedFiles="true"/>
+    <Copy SourceFiles="@(_BundledAnalyzers)" DestinationFolder="$(OutputPath)bundled/analyzers/cs" SkipUnchangedFiles="true"/>
+  </Target>
+
+  <Target Name="CollectSdkTools" BeforeTargets="_GetPackageFiles" DependsOnTargets="Build;StageBundledModSdkAssets">
     <ItemGroup>
       <None Include="$(OutputPath)*.dll;$(OutputPath)*.json;$(OutputPath)*.xml"
             Pack="true" PackagePath="tools/net11.0"/>
+      <None Include="$(OutputPath)bundled/avalonia/*.dll"
+            Pack="true" PackagePath="tools/net11.0/bundled/avalonia"/>
+      <None Include="$(OutputPath)bundled/analyzers/cs/*.dll"
+            Pack="true" PackagePath="tools/net11.0/bundled/analyzers/cs"/>
     </ItemGroup>
   </Target>
 

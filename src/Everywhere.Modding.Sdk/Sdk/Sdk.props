@@ -3,12 +3,39 @@
 
   <PropertyGroup>
     <TargetFramework Condition="'$(TargetFramework)' == ''">net11.0</TargetFramework>
+    <LangVersion Condition="'$(LangVersion)' == ''">preview</LangVersion>
+    <Nullable Condition="'$(Nullable)' == ''">enable</Nullable>
+    <ImplicitUsings Condition="'$(ImplicitUsings)' == ''">enable</ImplicitUsings>
     <SelfContained>false</SelfContained>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <EverywhereLocalConfiguration Condition="'$(EverywhereLocalConfiguration)' == ''">$(MSBuildProjectDirectory)/Everywhere.local.props</EverywhereLocalConfiguration>
     <EverywhereModToolsDirectory Condition="'$(EverywhereModToolsDirectory)' == ''">$(MSBuildThisFileDirectory)../tools/net11.0</EverywhereModToolsDirectory>
+    <EverywhereEnableBundledAvalonia Condition="'$(EverywhereEnableBundledAvalonia)' == ''">true</EverywhereEnableBundledAvalonia>
+    <EverywhereEnableBundledMvvmGenerator Condition="'$(EverywhereEnableBundledMvvmGenerator)' == ''">true</EverywhereEnableBundledMvvmGenerator>
+    <EverywhereEnableBundledEverywhereGenerators Condition="'$(EverywhereEnableBundledEverywhereGenerators)' == ''">true</EverywhereEnableBundledEverywhereGenerators>
+    <EverywhereEnableI18N Condition="'$(EverywhereEnableI18N)' == ''">true</EverywhereEnableI18N>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''">
+    <EnableAvaloniaXamlCompilation Condition="'$(EnableAvaloniaXamlCompilation)' == ''">true</EnableAvaloniaXamlCompilation>
+    <AvaloniaXamlIlVerifyIl Condition="'$(AvaloniaXamlIlVerifyIl)' == ''">false</AvaloniaXamlIlVerifyIl>
+    <AvaloniaUseCompiledBindingsByDefault Condition="'$(AvaloniaUseCompiledBindingsByDefault)' == ''">true</AvaloniaUseCompiledBindingsByDefault>
+    <AvaloniaNameGeneratorIsEnabled Condition="'$(AvaloniaNameGeneratorIsEnabled)' == ''">true</AvaloniaNameGeneratorIsEnabled>
+    <AvaloniaNameGeneratorBehavior Condition="'$(AvaloniaNameGeneratorBehavior)' == ''">InitializeComponent</AvaloniaNameGeneratorBehavior>
+    <AvaloniaNameGeneratorDefaultFieldModifier Condition="'$(AvaloniaNameGeneratorDefaultFieldModifier)' == ''">internal</AvaloniaNameGeneratorDefaultFieldModifier>
+    <AvaloniaNameGeneratorFilterByPath Condition="'$(AvaloniaNameGeneratorFilterByPath)' == ''">*</AvaloniaNameGeneratorFilterByPath>
+    <AvaloniaNameGeneratorFilterByNamespace Condition="'$(AvaloniaNameGeneratorFilterByNamespace)' == ''">*</AvaloniaNameGeneratorFilterByNamespace>
+    <AvaloniaNameGeneratorViewFileNamingStrategy Condition="'$(AvaloniaNameGeneratorViewFileNamingStrategy)' == ''">NamespaceAndClassName</AvaloniaNameGeneratorViewFileNamingStrategy>
+    <AvaloniaNameGeneratorAttachDevTools Condition="'$(AvaloniaNameGeneratorAttachDevTools)' == ''">true</AvaloniaNameGeneratorAttachDevTools>
+    <AvaloniaPropertyGeneratorIsEnabled Condition="'$(AvaloniaPropertyGeneratorIsEnabled)' == ''">true</AvaloniaPropertyGeneratorIsEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''">
+    <AvailableItemName Include="AvaloniaXaml"/>
+    <AvailableItemName Include="AvaloniaResource"/>
+    <ProjectCapability Include="Avalonia"/>
+  </ItemGroup>
 
   <ItemDefinitionGroup>
     <!-- Localization identities are language tags, not files in the project tree. -->

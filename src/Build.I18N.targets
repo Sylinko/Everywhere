@@ -1,3 +1,4 @@
+<!-- Licensed under the Apache License, Version 2.0. -->
 <Project>
   <ItemGroup>
     <!-- Translations remain standard embedded resources/satellites. Only neutral keys feed the generator. -->
