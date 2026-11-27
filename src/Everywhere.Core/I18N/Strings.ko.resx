@@ -3375,6 +3375,15 @@
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>리소스 해제를 위해 다시 시작 대기 중</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>{0}개의 모드를 놓아 일괄 설치</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>여기에 모드를 놓아 설치</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>한 번에 최대 {0}개의 모드만 가져올 수 있습니다</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>왼쪽에서 모드를 선택하거나 로컬 패키지를 가져오세요</value>
     </data>
@@ -3549,6 +3558,12 @@
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} 업데이트 중...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>이전 세션에서 충돌을 일으켜 자동으로 비활성화됨: {0}. 다시 활성화하기 전에 로그 확인, 롤백 또는 제거를 진행하세요.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>모드가 자동 격리됨</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>이 모드에는 README 문서가 없습니다.</value>
     </data>
@@ -3593,6 +3608,24 @@
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>롤백 ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>안전 모드(내장 모드만 활성화)로 시작되었습니다. 문제가 있는 모드를 비활성화하거나 제거한 뒤 정상적으로 다시 시작하세요.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>예기치 않은 충돌 후 안전 모드로 시작되었습니다. 의심되는 모드를 비활성화하거나 제거한 뒤 정상적으로 다시 시작하세요.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>--no-mods 옵션으로 시작됨: 모든 모드 활성화를 건너뛰었습니다.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>안전 모드 종료 및 Everywhere 다시 시작</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>정상 다시 시작</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>안전 모드 활성화됨</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>모드 검색...</value>
@@ -3729,6 +3762,9 @@
     <data name="ModPage_Title" xml:space="preserve">
         <value>모드</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>{0}개의 모드를 가져왔습니다.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>모드 카탈로그 새로 고침 실패</value>
     </data>
@@ -3788,6 +3824,23 @@
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>자세히 보기</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>서드파티 모드({0})를 불러오는 중 Everywhere가 예기치 않게 종료되었습니다.
+
+'예'를 누르면 안전 모드(내장 모드만)로 시작하고, '아니오'를 누르면 일반 시작을 다시 시도하며, '취소'를 누르면 종료합니다.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Everywhere 안전 모드 복구</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>모드 '{0}'에서 처리되지 않은 UI 오류가 발생했습니다:
+{1}
+
+모드 페이지에서 이 모드를 비활성화하거나 확인할 수 있습니다.</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>모드 오류 ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>쿼터 제한 없음</value>

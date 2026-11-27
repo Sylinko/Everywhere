@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common;
 using Everywhere.Interop;
 using Everywhere.Messages;
+using Everywhere.Modding;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -308,6 +309,7 @@ public partial class App : IDisposable
                     TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
                     _desktopIntegration?.EnableCommands();
                     ShowMainWindowOnNeeded();
+                    serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
                 },
                 DispatcherPriority.Normal,
                 cancellationToken)

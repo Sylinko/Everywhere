@@ -17,7 +17,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Chat.Plugins;
 using Everywhere.Core.I18N;
 using Everywhere.I18N;
-using Everywhere.MarkupExtensions;
 using Everywhere.Terminal;
 using Everywhere.Views;
 using NSubstitute;

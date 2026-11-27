@@ -3375,6 +3375,15 @@
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Ожидание перезапуска для освобождения ресурсов</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>Перетащите {0} модов сюда для установки</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>Перетащите мод сюда для установки</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>Нельзя импортировать более {0} модов за один раз</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Выберите мод слева или импортируйте локальный пакет</value>
     </data>
@@ -3549,6 +3558,12 @@
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Обновление {0}...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>Отключён после сбоя в предыдущем сеансе: {0}. Проверьте журнал, выполните откат или удалите мод перед повторным включением.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Моды автоматически помещены в карантин</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>Этот мод не содержит документа README.</value>
     </data>
@@ -3593,6 +3608,24 @@
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Откатить ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>Запущено в безопасном режиме (только встроенные моды). Вы можете отключить или удалить проблемные моды и перезапустить приложение.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>Запущено в безопасном режиме после аварийного завершения. Отключите или удалите подозрительные моды и выполните обычный перезапуск.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>Запущено с --no-mods: активация всех модов пропущена.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>Выйти из безопасного режима и перезапустить Everywhere</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>Обычный перезапуск</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>Активен безопасный режим</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Поиск модов...</value>
@@ -3729,6 +3762,9 @@
     <data name="ModPage_Title" xml:space="preserve">
         <value>Моды</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>Успешно импортировано модов: {0}.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Не удалось обновить каталоги модов</value>
     </data>
@@ -3788,6 +3824,23 @@
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Подробнее</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>Everywhere неожиданно завершился при загрузке сторонних модов ({0}).
+
+Нажмите Да для запуска в безопасном режиме (только встроенные моды), Нет для повторной обычной загрузки или Отмена для выхода.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Восстановление безопасного режима Everywhere</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>Мод '{0}' вызвал необработанную ошибку интерфейса:
+{1}
+
+Вы можете отключить или проверить этот мод на странице «Моды».</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Ошибка мода ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Без Ограничений Квоты</value>

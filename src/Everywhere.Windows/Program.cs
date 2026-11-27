@@ -65,7 +65,13 @@ public static class Program
 
         await using (Entrance.Initialize(activationServer))
         {
-            return await RunMainAsync(args, hostsControlPlatform, peerVerifier, activationServer).ConfigureAwait(false);
+            var modStartup = ModStartupSafety.Resolve(args);
+            if (modStartup.ShouldExit)
+            {
+                return 0;
+            }
+
+            return await RunMainAsync(args, hostsControlPlatform, peerVerifier, activationServer, modStartup).ConfigureAwait(false);
         }
     }
 
@@ -98,7 +104,8 @@ public static class Program
         string[] args,
         WindowsHostsControlPlatform hostsControlPlatform,
         INamedPipePeerVerifier peerVerifier,
-        ApplicationActivationServer activationServer
+        ApplicationActivationServer activationServer,
+        ModStartupDecision modStartup
     )
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
@@ -132,7 +139,11 @@ public static class Program
                 .AddDatabaseAndStorage()
                 .AddCloudClient()
                 .AddChatEssentials()
-                .AddModding()
+                .AddModding(new ModManagerOptions
+                {
+                    LaunchMode = modStartup.LaunchMode,
+                    SafeModeReason = modStartup.SafeModeReason
+                })
                 .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
                     ModManager.BuiltInSourceId,
                     typeof(Program).Assembly,

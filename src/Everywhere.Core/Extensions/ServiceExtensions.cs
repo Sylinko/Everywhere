@@ -248,7 +248,7 @@ public static class ServiceExtensions
         /// <summary>
         /// Registers the mod manager, configured repository HTTP client, and startup reconciliation initializer.
         /// </summary>
-        public IServiceCollection AddModding()
+        public IServiceCollection AddModding(ModManagerOptions? options = null)
         {
             services
                 .AddHttpClient(ModManager.HttpClientName, static client => client.Timeout = TimeSpan.FromMinutes(5))
@@ -260,7 +260,7 @@ public static class ServiceExtensions
                 });
 
             return services
-                .AddSingleton(sp => new ModManager(sp, builtInSources: sp.GetServices<IModRepositorySource>()))
+                .AddSingleton(sp => new ModManager(sp, options, builtInSources: sp.GetServices<IModRepositorySource>()))
                 .AddSingleton<IModManager>(sp => sp.GetRequiredService<ModManager>())
                 .AddAsyncInitializer<ModManager>();
         }

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
@@ -11,6 +12,7 @@ using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
 using Everywhere.Modding.Hosting.Sources;
 using Everywhere.Modding.Packaging;
+using Everywhere.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
@@ -37,6 +39,22 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     /// </summary>
     public const string HttpClientName = "Everywhere.Modding";
 
+    /// <summary>
+    /// Maximum number of local mod archives or directories accepted in a single <see cref="ImportLocalBatchAsync"/> call.
+    /// </summary>
+    public const int MaxLocalBatchImportCount = 100;
+
+    private const int MaxRuntimeFaultDiagnosticsPerMod = 10;
+
+    /// <inheritdoc />
+    public ModLaunchMode LaunchMode => _options.LaunchMode;
+
+    /// <inheritdoc />
+    public ModSafeModeReason SafeModeReason => _options.SafeModeReason;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> QuarantinedModIds => Volatile.Read(ref _quarantinedModIds);
+
     /// <inheritdoc />
     public ModHostEnvironment? HostEnvironment { get; private set; }
 
@@ -58,23 +76,35 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     /// <inheritdoc />
     public event EventHandler? StateChanged;
 
+    private readonly string _runId = Guid.CreateVersion7().ToString("N");
     private readonly IServiceProvider _services;
     private readonly ModManagerOptions _options;
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
     private readonly ModPackageStore _packageStore;
     private readonly ModStateStore _stateStore;
+    private readonly ModBootGuard _bootGuard;
+    private readonly ModOperationLog _operationLog;
     private readonly Dictionary<string, EmbeddedModSource> _embeddedSources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IModRepositorySource> _runtimeSources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<ModDiagnostic>> _modDiagnostics = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<ModDiagnostic>> _quarantineDiagnostics = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<ModDiagnostic>> _runtimeFaultDiagnostics = new(StringComparer.Ordinal);
     private readonly HashSet<string> _pendingRestartModIds = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _operation = new(1, 1);
+    private readonly Lock _stabilizationGate = new();
+    private readonly EventHandler<UnhandledExceptionEventArgs> _unhandledExceptionHandler;
+    private readonly EventHandler<UnobservedTaskExceptionEventArgs> _unobservedTaskExceptionHandler;
 
     private ModEngine? _engine;
     private IReadOnlyList<ModSummary> _installedMods = [];
     private IReadOnlyList<InstalledModSnapshot> _installedSnapshots = [];
     private IReadOnlyList<ModSourceInfo> _sources = [];
     private IReadOnlyList<ModDiagnostic> _restartDiagnostics = [];
+    private IReadOnlyList<string> _quarantinedModIds = [];
+    private CancellationTokenSource? _stabilizationCts;
+    private bool _isFaultHooksSubscribed;
+    private bool _isApplicationReady;
     private bool _isInitialized;
     private int _disposeState;
 
@@ -109,9 +139,29 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         var dataRoot = _options.DataDirectory ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, "mods-data");
         var stagingRoot = _options.StagingDirectory ?? RuntimeConstants.EnsureCacheFolderPath("mods", "staging");
         var statePath = _options.StateFilePath ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, ModStateStore.DefaultFileName);
+        var stateDirectory = _options.StateFilePath is { Length: > 0 } explicitStatePath
+            ? Path.GetDirectoryName(Path.GetFullPath(explicitStatePath)) ?? RuntimeConstants.ConfigurationFolderPath
+            : RuntimeConstants.ConfigurationFolderPath;
 
         _packageStore = new ModPackageStore(packageRoot, dataRoot, stagingRoot);
         _stateStore = new ModStateStore(statePath, _packageStore);
+        _bootGuard = new ModBootGuard(_options.BootGuardFilePath ?? Path.Combine(stateDirectory, ModBootGuard.DefaultFileName));
+        _operationLog = new ModOperationLog(_options.OperationLogPath ?? Path.Combine(stateDirectory, ModOperationLog.DefaultFileName));
+
+        _unhandledExceptionHandler = (_, e) =>
+        {
+            if (e.ExceptionObject is Exception exception && TryAttributeException(exception, out var modId))
+            {
+                RecordRuntimeFault(modId, "fatal-fault", exception, isTerminating: true);
+            }
+        };
+        _unobservedTaskExceptionHandler = (_, e) =>
+        {
+            if (TryAttributeException(e.Exception, out var modId))
+            {
+                RecordRuntimeFault(modId, "unobserved-fault", e.Exception, isTerminating: false);
+            }
+        };
 
         if (builtInSources is not null)
         {
@@ -138,6 +188,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             if (_isInitialized) return;
 
+            SubscribeFaultHooks();
             TryLoadStateStore();
             var startupDiagnostics = await _stateStore.ReconcileStartupAsync(cancellationToken).ConfigureAwait(false);
             RecordDiagnostics(startupDiagnostics);
@@ -150,16 +201,63 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             RebuildSourcesLocked();
 
+            var previousBoot = _bootGuard.TryRead();
+            if (LaunchMode == ModLaunchMode.Normal && previousBoot is { IsActive: true, BlamedModId: { Length: > 0 } blamedModId })
+            {
+                QuarantineBlamedModLocked(blamedModId, previousBoot.BlamedErrorSummary);
+                _bootGuard.Clear();
+                previousBoot = null;
+            }
+            else if (LaunchMode != ModLaunchMode.Normal)
+            {
+                _bootGuard.Clear();
+                _operationLog.Append(_runId, "safe-mode", "safe-mode", detail: $"LaunchMode={LaunchMode}; Reason={SafeModeReason}");
+            }
+
             if (_engine is not null)
             {
-                await ReconcileEmbeddedSourcesLockedAsync(cancellationToken).ConfigureAwait(false);
-                var applyResult = await _engine.ApplyAsync(BuildDesiredDefinitionsLocked(), cancellationToken).ConfigureAwait(false);
+                if (LaunchMode != ModLaunchMode.NoMods)
+                {
+                    await ReconcileEmbeddedSourcesLockedAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                var desired = BuildDesiredDefinitionsLocked();
+                if (LaunchMode == ModLaunchMode.Normal)
+                {
+                    var candidateModIds = desired
+                        .Where(def => !_stateStore.State.Mods.TryGetValue(def.Id, out var r) ||
+                            !string.Equals(r.SourceId, BuiltInSourceId, StringComparison.Ordinal))
+                        .Select(static def => def.Id)
+                        .ToArray();
+
+                    if (candidateModIds.Length > 0)
+                    {
+                        var previousUnclean = previousBoot is { IsActive: true } ? previousBoot.ConsecutiveUncleanBoots : 0;
+                        _bootGuard.BeginBoot(_runId, candidateModIds, previousUnclean);
+                    }
+                    else
+                    {
+                        _bootGuard.MarkBootSucceeded();
+                    }
+                }
+
+                var applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
                 RecordApplyResult("startup", applyResult);
+                _operationLog.Append(
+                    _runId,
+                    "startup",
+                    ToOperationLogStatus(applyResult.Status),
+                    detail: $"Active={applyResult.ActiveModIds.Length}; Mode={LaunchMode}");
             }
 
             _isInitialized = true;
             RefreshSnapshotsLocked();
             shouldRaiseChanged = true;
+
+            if (Volatile.Read(ref _isApplicationReady) && LaunchMode == ModLaunchMode.Normal)
+            {
+                ScheduleBootStabilization();
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -403,7 +501,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is ModValidationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             return Failed(exception.Message);
         }
@@ -414,7 +512,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         if (result.Status is ModOperationStatus.Applied or ModOperationStatus.CompletedWithErrors or ModOperationStatus.RestartRequired)
         {
+            _operationLog.Append(_runId, "import-zip", ToOperationLogStatus(result.Status), detail: Path.GetFileName(fullPath));
             OnStateChanged();
+        }
+        else if (result.Status == ModOperationStatus.Failed)
+        {
+            _operationLog.Append(_runId, "import-zip", "failed", detail: result.Message);
         }
 
         return result;
@@ -449,7 +552,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is ModValidationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             return Failed(exception.Message);
         }
@@ -460,7 +563,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         if (result.Status is ModOperationStatus.Applied or ModOperationStatus.CompletedWithErrors or ModOperationStatus.RestartRequired)
         {
+            _operationLog.Append(_runId, "import-dir", ToOperationLogStatus(result.Status), detail: fullPath);
             OnStateChanged();
+        }
+        else if (result.Status == ModOperationStatus.Failed)
+        {
+            _operationLog.Append(_runId, "import-dir", "failed", detail: result.Message);
         }
 
         return result;
@@ -489,6 +597,155 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         }
 
         return await ImportDirectoryAsync(trackedDirectory, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<ModOperationResult> ImportLocalBatchAsync(
+        IReadOnlyList<ModLocalImportItem> items,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (items.Count == 0)
+        {
+            return new ModOperationResult { Status = ModOperationStatus.Applied };
+        }
+
+        if (items.Count > MaxLocalBatchImportCount)
+        {
+            return Failed($"Cannot import more than {MaxLocalBatchImportCount} mod packages in a single batch.");
+        }
+
+        ModOperationResult result;
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
+            if (IsRestartRequired)
+            {
+                return RestartRequiredResult();
+            }
+
+            if (HostEnvironment is not { } hostEnvironment || _engine is not { } engine)
+            {
+                return Failed("Mod runtime host descriptor could not be resolved.");
+            }
+
+            var stagedById = new Dictionary<string, StagedBatchImport>(StringComparer.Ordinal);
+            var batchDiagnostics = new List<ModDiagnostic>();
+
+            try
+            {
+                await StageBatchItemsAsync(items, hostEnvironment.RuntimeIdentifier, stagedById, batchDiagnostics, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                CleanupStagedBatch(stagedById.Values);
+                throw;
+            }
+
+            if (stagedById.Count == 0)
+            {
+                result = new ModOperationResult
+                {
+                    Status = ModOperationStatus.Failed,
+                    Diagnostics = [.. batchDiagnostics],
+                    Message = batchDiagnostics.FirstOrDefault()?.Detail ?? "No valid mod packages were found to import."
+                };
+                _operationLog.Append(_runId, "import-batch", "failed", detail: result.Message);
+                return result;
+            }
+
+            var installedSnapshots = BuildInstalledSnapshotsLocked();
+            var installedById = installedSnapshots.ToDictionary(item => item.Id, StringComparer.Ordinal);
+            PruneUnsatisfiedBatchDependencies(stagedById, installedById, batchDiagnostics);
+
+            if (stagedById.Count == 0)
+            {
+                result = new ModOperationResult
+                {
+                    Status = ModOperationStatus.Failed,
+                    Diagnostics = [.. batchDiagnostics],
+                    Message = batchDiagnostics.FirstOrDefault()?.Detail ?? "No imported mods had satisfied dependencies."
+                };
+                _operationLog.Append(_runId, "import-batch", "failed", detail: result.Message);
+                return result;
+            }
+
+            var overrides = new Dictionary<string, ModInstallation>(stagedById.Count, StringComparer.Ordinal);
+            var enabledSet = new HashSet<string>(stagedById.Keys, StringComparer.Ordinal);
+            foreach (var (modId, staged) in stagedById)
+            {
+                overrides[modId] = staged.Installation;
+            }
+
+            CollectRequiredInstalledDependencies(stagedById, installedById, enabledSet);
+
+            var desired = BuildDesiredDefinitionsLocked(overrides: overrides, additionalEnabledIds: enabledSet);
+            var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+            RecordApplyResult("import-batch", applyResult);
+
+            var isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
+            foreach (var (modId, staged) in stagedById)
+            {
+                var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(modId, out var existingRecord) &&
+                    existingRecord.ActiveInstallation is not null;
+                _stateStore.RecordInstallOrUpdate(
+                    modId,
+                    staged.Installation,
+                    staged.SourceId,
+                    ModInstallIntent.Explicit,
+                    isRestartRequired: isRestartRequired && wasAlreadyActive,
+                    localDirectoryPath: staged.LocalDirectoryPath,
+                    localDirectoryFingerprint: staged.LocalDirectoryFingerprint,
+                    shouldSave: false);
+            }
+
+            foreach (var enabledId in enabledSet)
+            {
+                if (!stagedById.ContainsKey(enabledId) && _stateStore.State.Mods.TryGetValue(enabledId, out var depRecord))
+                {
+                    depRecord.IsEnabled = true;
+                }
+            }
+
+            _stateStore.CommitPendingChanges();
+            RefreshSnapshotsLocked();
+
+            var mergedDiagnostics = new ModDiagnostic[batchDiagnostics.Count + applyResult.Diagnostics.Length];
+            batchDiagnostics.CopyTo(mergedDiagnostics, 0);
+            applyResult.Diagnostics.CopyTo(mergedDiagnostics, batchDiagnostics.Count);
+
+            var finalStatus = isRestartRequired
+                ? ModOperationStatus.RestartRequired
+                : mergedDiagnostics.Length > 0 || applyResult.Status != ModApplyStatus.Applied
+                    ? ModOperationStatus.CompletedWithErrors
+                    : ModOperationStatus.Applied;
+
+            result = new ModOperationResult
+            {
+                Status = finalStatus,
+                Diagnostics = mergedDiagnostics,
+                Message = isRestartRequired
+                    ? "Imported packages were staged and require a restart to finish updating active mods."
+                    : finalStatus == ModOperationStatus.CompletedWithErrors
+                        ? batchDiagnostics.FirstOrDefault()?.Detail ?? mergedDiagnostics.FirstOrDefault()?.Detail
+                        : null
+            };
+            _operationLog.Append(
+                _runId,
+                "import-batch",
+                ToOperationLogStatus(result.Status),
+                detail: $"Imported={stagedById.Count}; Diagnostics={mergedDiagnostics.Length}");
+        }
+        finally
+        {
+            _operation.Release();
+        }
+
+        OnStateChanged();
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -574,6 +831,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operation.Release();
         }
 
+        _operationLog.Append(_runId, "disable", ToOperationLogStatus(result.Status), modId, result.Message);
         OnStateChanged();
         return result;
     }
@@ -680,6 +938,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operation.Release();
         }
 
+        _operationLog.Append(_runId, "uninstall", ToOperationLogStatus(result.Status), modId, result.Message);
         OnStateChanged();
         return result;
     }
@@ -758,7 +1017,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operation.Release();
         }
 
-        if (shouldRaiseChanged) OnStateChanged();
+        if (shouldRaiseChanged)
+        {
+            _operationLog.Append(_runId, "rollback", ToOperationLogStatus(result.Status), modId, result.Message);
+            OnStateChanged();
+        }
         return result;
     }
 
@@ -1027,12 +1290,76 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<ModOperationLogEntry> GetRecentOperations(int maxEntries = 100) =>
+        _operationLog.ReadRecent(maxEntries);
+
+    /// <inheritdoc />
+    public bool TryAttributeException(Exception exception, [NotNullWhen(true)] out string? modId)
+    {
+        if (_engine is { } engine)
+        {
+            return engine.TryAttributeException(exception, out modId);
+        }
+
+        modId = null;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void RecordRuntimeFault(string modId, string kind, Exception exception, bool isTerminating = false)
+    {
+        var summary = ModBootGuard.FormatErrorSummary(exception);
+        _operationLog.Append(_runId, kind, "fault", modId, summary);
+
+        if (isTerminating)
+        {
+            _bootGuard.RecordFatalFault(_runId, modId, summary);
+            return;
+        }
+
+        var code = string.Equals(kind, "ui-fault", StringComparison.Ordinal) ? "RuntimeUiFault" : "RuntimeTaskFault";
+        var queue = _runtimeFaultDiagnostics.GetOrAdd(modId, static _ => new ConcurrentQueue<ModDiagnostic>());
+        queue.Enqueue(new ModDiagnostic { ModId = modId, Code = code, Detail = summary });
+        while (queue.Count > MaxRuntimeFaultDiagnosticsPerMod && queue.TryDequeue(out _))
+        {
+        }
+
+        // Only refresh immediately when the operation lock is uncontended so exception handlers can never deadlock.
+        if (_operation.Wait(0))
+        {
+            try
+            {
+                RefreshSnapshotsLocked();
+            }
+            finally
+            {
+                _operation.Release();
+            }
+
+            OnStateChanged();
+        }
+    }
+
+    /// <inheritdoc />
+    public void NotifyApplicationReady()
+    {
+        Volatile.Write(ref _isApplicationReady, true);
+        if (_isInitialized && LaunchMode == ModLaunchMode.Normal)
+        {
+            ScheduleBootStabilization();
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
+
+        CancelBootStabilization();
+        UnsubscribeFaultHooks();
 
         await _operation.WaitAsync().ConfigureAwait(false);
         try
@@ -1058,6 +1385,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         finally
         {
             _operation.Release();
+            _bootGuard.MarkBootSucceeded();
         }
     }
 
@@ -1114,9 +1442,15 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operation.Release();
         }
 
-        if (result.Status is ModOperationStatus.Applied or ModOperationStatus.CompletedWithErrors or ModOperationStatus.RestartRequired)
+        switch (result.Status)
         {
-            OnStateChanged();
+            case ModOperationStatus.Applied or ModOperationStatus.CompletedWithErrors or ModOperationStatus.RestartRequired:
+                _operationLog.Append(_runId, "install", ToOperationLogStatus(result.Status), modId, result.Message);
+                OnStateChanged();
+                break;
+            case ModOperationStatus.Failed:
+                _operationLog.Append(_runId, "install", "failed", modId, result.Message);
+                break;
         }
 
         return result;
@@ -1254,7 +1588,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operation.Release();
         }
 
-        if (shouldRaiseChanged) OnStateChanged();
+        if (shouldRaiseChanged)
+        {
+            _operationLog.Append(_runId, "enable", ToOperationLogStatus(result.Status), modId, result.Message);
+            OnStateChanged();
+        }
         return result;
     }
 
@@ -1993,6 +2331,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         IReadOnlySet<string>? excludedModIds = null
     )
     {
+        if (LaunchMode == ModLaunchMode.NoMods)
+        {
+            return [];
+        }
+
         var host = HostEnvironment;
         if (host is null) return [];
 
@@ -2002,6 +2345,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         foreach (var (modId, record) in _stateStore.State.Mods.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
             if (excludedModIds is not null && excludedModIds.Contains(modId))
+            {
+                continue;
+            }
+
+            if (LaunchMode == ModLaunchMode.SafeMode &&
+                !string.Equals(record.SourceId, BuiltInSourceId, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -2047,6 +2396,13 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             foreach (var (modId, overrideInstall) in overrides)
             {
                 if (excludedModIds is not null && excludedModIds.Contains(modId) || !emitted.Add(modId))
+                {
+                    continue;
+                }
+
+                if (LaunchMode == ModLaunchMode.SafeMode &&
+                    (!_stateStore.State.Mods.TryGetValue(modId, out var overrideRecord) ||
+                     !string.Equals(overrideRecord.SourceId, BuiltInSourceId, StringComparison.Ordinal)))
                 {
                     continue;
                 }
@@ -2148,13 +2504,184 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     LocalDirectoryPath = record.LocalDirectoryPath,
                     PreferredChannel = record.PreferredChannel,
                     PinnedVersion = record.PinnedVersion,
-                    Diagnostics = _modDiagnostics.TryGetValue(modId, out var diagnostics) ? [.. diagnostics] : []
+                    Diagnostics = MergeDiagnosticsLocked(modId)
                 });
         }
 
         Volatile.Write(ref _installedSnapshots, BuildInstalledSnapshotsLocked());
         Volatile.Write(ref _installedMods, summaries.ToArray());
     }
+
+    private ModDiagnostic[] MergeDiagnosticsLocked(string modId)
+    {
+        var list = new List<ModDiagnostic>();
+        if (_quarantineDiagnostics.TryGetValue(modId, out var quarantined))
+        {
+            list.AddRange(quarantined);
+        }
+
+        if (_modDiagnostics.TryGetValue(modId, out var runtime))
+        {
+            list.AddRange(runtime);
+        }
+
+        if (_runtimeFaultDiagnostics.TryGetValue(modId, out var faults))
+        {
+            list.AddRange(faults);
+        }
+
+        return list.Count == 0 ? [] : [.. list];
+    }
+
+    private void SubscribeFaultHooks()
+    {
+        if (_isFaultHooksSubscribed)
+        {
+            return;
+        }
+
+        Entrance.UnhandledExceptionFilter += _unhandledExceptionHandler;
+        Entrance.UnobservedTaskExceptionFilter += _unobservedTaskExceptionHandler;
+        _isFaultHooksSubscribed = true;
+    }
+
+    private void UnsubscribeFaultHooks()
+    {
+        if (!_isFaultHooksSubscribed)
+        {
+            return;
+        }
+
+        Entrance.UnhandledExceptionFilter -= _unhandledExceptionHandler;
+        Entrance.UnobservedTaskExceptionFilter -= _unobservedTaskExceptionHandler;
+        _isFaultHooksSubscribed = false;
+    }
+
+    private void QuarantineBlamedModLocked(string blamedModId, string? errorSummary)
+    {
+        if (!_stateStore.State.Mods.TryGetValue(blamedModId, out var blamedRecord) || !blamedRecord.IsEnabled)
+        {
+            return;
+        }
+
+        var snapshots = BuildInstalledSnapshotsLocked();
+        var dependents = ModDependencySolver.GetReverseDependents(blamedModId, snapshots, shouldIncludeDisabled: false);
+        var quarantined = new List<string> { blamedModId };
+
+        blamedRecord.IsEnabled = false;
+        RecordQuarantineDiagnostic(
+            blamedModId,
+            "CrashQuarantined",
+            errorSummary ?? "Disabled automatically after causing an unhandled crash during the previous session.");
+
+        foreach (var dependentId in dependents)
+        {
+            if (_stateStore.State.Mods.TryGetValue(dependentId, out var dependentRecord) && dependentRecord.IsEnabled)
+            {
+                dependentRecord.IsEnabled = false;
+                quarantined.Add(dependentId);
+                RecordQuarantineDiagnostic(
+                    dependentId,
+                    "DependencyCrashQuarantined",
+                    $"Disabled automatically because required dependency '{blamedModId}' was quarantined after crashing.");
+            }
+        }
+
+        _stateStore.Save();
+        Volatile.Write(ref _quarantinedModIds, [.. quarantined]);
+        _operationLog.Append(_runId, "quarantine", "quarantined", blamedModId, errorSummary);
+        Log.ForContext<ModManager>().Warning(
+            "Automatically quarantined mod '{ModId}' (cascaded: {Cascaded}) after fatal fault in previous session.",
+            blamedModId,
+            dependents);
+    }
+
+    private void RecordQuarantineDiagnostic(string modId, string code, string detail)
+    {
+        if (!_quarantineDiagnostics.TryGetValue(modId, out var list))
+        {
+            list = [];
+            _quarantineDiagnostics.Add(modId, list);
+        }
+
+        list.Add(new ModDiagnostic { ModId = modId, Code = code, Detail = detail });
+    }
+
+    private void ScheduleBootStabilization()
+    {
+        CancellationTokenSource? cts = null;
+        var shouldMarkImmediately = false;
+
+        lock (_stabilizationGate)
+        {
+            if (Volatile.Read(ref _disposeState) != 0)
+            {
+                return;
+            }
+
+            DisposeHelper.CancelAndDisposeToDefault(ref _stabilizationCts);
+
+            if (_options.BootStabilizationDelay <= TimeSpan.Zero)
+            {
+                shouldMarkImmediately = true;
+            }
+            else
+            {
+                cts = new CancellationTokenSource();
+                _stabilizationCts = cts;
+            }
+        }
+
+        if (shouldMarkImmediately)
+        {
+            _bootGuard.MarkBootSucceeded();
+            return;
+        }
+
+        if (cts is not null)
+        {
+            MarkBootSucceededAfterDelayAsync(_options.BootStabilizationDelay, cts.Token).Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+        }
+    }
+
+    private async Task MarkBootSucceededAfterDelayAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            if (!cancellationToken.IsCancellationRequested && Volatile.Read(ref _disposeState) == 0)
+            {
+                _bootGuard.MarkBootSucceeded();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void CancelBootStabilization()
+    {
+        lock (_stabilizationGate)
+        {
+            DisposeHelper.CancelAndDisposeToDefault(ref _stabilizationCts);
+        }
+    }
+
+    private static string ToOperationLogStatus(ModOperationStatus status) => status switch
+    {
+        ModOperationStatus.Applied => "applied",
+        ModOperationStatus.CompletedWithErrors => "completed-with-errors",
+        ModOperationStatus.RestartRequired => "restart-required",
+        ModOperationStatus.ConfirmationRequired => "confirmation-required",
+        _ => "failed"
+    };
+
+    private static string ToOperationLogStatus(ModApplyStatus status) => status switch
+    {
+        ModApplyStatus.Applied => "applied",
+        ModApplyStatus.RestartRequired => "restart-required",
+        _ => "completed-with-errors"
+    };
 
     private void RecordApplyResult(string operation, ModApplyResult result)
     {
@@ -2278,6 +2805,262 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             Diagnostics = RestartDiagnostics,
             Message = "A restart is required before further mod activations or removals can take effect."
         };
+
+    private async Task StageBatchItemsAsync(
+        IReadOnlyList<ModLocalImportItem> items,
+        string runtimeIdentifier,
+        Dictionary<string, StagedBatchImport> stagedById,
+        List<ModDiagnostic> diagnostics,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var item in items)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var fullPath = Path.GetFullPath(item.Path);
+            var displayName = Path.GetFileName(fullPath);
+            try
+            {
+                ModInstallation installation;
+                string sourceId;
+                string? localDirPath = null;
+                string? localDirFingerprint = null;
+
+                if (item.Kind == ModLocalImportKind.Zip)
+                {
+                    if (!File.Exists(fullPath))
+                    {
+                        diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: File does not exist." });
+                        continue;
+                    }
+
+                    await using var stream = File.OpenRead(fullPath);
+                    installation = await _packageStore.ImportAsync(stream, cancellationToken).ConfigureAwait(false);
+                    sourceId = ModStateRecord.LocalZipSourceId;
+                }
+                else
+                {
+                    if (!Directory.Exists(fullPath))
+                    {
+                        diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: Directory does not exist." });
+                        continue;
+                    }
+
+                    localDirFingerprint = await ModPackageStore.ComputeDirectoryFingerprintAsync(fullPath, cancellationToken).ConfigureAwait(false);
+                    installation = await _packageStore.ImportDirectoryAsync(fullPath, cancellationToken).ConfigureAwait(false);
+                    sourceId = ModStateRecord.LocalDirectorySourceId;
+                    localDirPath = fullPath;
+                }
+
+                var modId = installation.Manifest.Id;
+                var candidate = new StagedBatchImport(
+                    installation,
+                    ModPlatformSelector.Select(installation.Manifest, runtimeIdentifier),
+                    sourceId,
+                    localDirPath,
+                    localDirFingerprint);
+
+                if (stagedById.TryGetValue(modId, out var existing))
+                {
+                    if (ModCompatibility.ParseVersion(installation.Manifest.Version) >=
+                        ModCompatibility.ParseVersion(existing.Installation.Manifest.Version))
+                    {
+                        _packageStore.TryRemove(existing.Installation);
+                        stagedById[modId] = candidate;
+                    }
+                    else
+                    {
+                        _packageStore.TryRemove(installation);
+                    }
+                }
+                else
+                {
+                    stagedById[modId] = candidate;
+                }
+            }
+            catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: {exception.Message}" });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Validates required dependencies across the combined installed + staged graph in strict O(V + E)
+    /// time using reverse-edge propagation rather than repeated full scans.
+    /// </summary>
+    private void PruneUnsatisfiedBatchDependencies(
+        Dictionary<string, StagedBatchImport> stagedById,
+        Dictionary<string, InstalledModSnapshot> installedById,
+        List<ModDiagnostic> diagnostics
+    )
+    {
+        var available = new Dictionary<string, (string Version, UniversalModEntry? Entry)>(installedById.Count + stagedById.Count, StringComparer.Ordinal);
+        foreach (var (id, snapshot) in installedById)
+        {
+            available[id] = (snapshot.Version, snapshot.Entry);
+        }
+
+        foreach (var (id, staged) in stagedById)
+        {
+            available[id] = (staged.Installation.Manifest.Version, staged.SelectedEntry);
+        }
+
+        var reverseDependents = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var queue = new Queue<string>();
+        var queuedOrRemoved = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var (modId, staged) in stagedById)
+        {
+            if (staged.SelectedEntry is null)
+            {
+                continue;
+            }
+
+            foreach (var dependency in staged.SelectedEntry.Dependencies)
+            {
+                if (dependency.IsOptional)
+                {
+                    continue;
+                }
+
+                if (!reverseDependents.TryGetValue(dependency.Id, out var consumers))
+                {
+                    consumers = new HashSet<string>(StringComparer.Ordinal);
+                    reverseDependents[dependency.Id] = consumers;
+                }
+
+                consumers.Add(modId);
+            }
+
+            if (FindUnsatisfiedDependency(staged.SelectedEntry, available) is not null && queuedOrRemoved.Add(modId))
+            {
+                queue.Enqueue(modId);
+            }
+        }
+
+        while (queue.Count > 0)
+        {
+            var modId = queue.Dequeue();
+            if (!stagedById.TryGetValue(modId, out var staged))
+            {
+                continue;
+            }
+
+            var detail = staged.SelectedEntry is not null
+                ? FindUnsatisfiedDependency(staged.SelectedEntry, available)
+                : null;
+            if (detail is null)
+            {
+                continue;
+            }
+
+            stagedById.Remove(modId);
+            if (installedById.TryGetValue(modId, out var prior))
+            {
+                available[modId] = (prior.Version, prior.Entry);
+            }
+            else
+            {
+                available.Remove(modId);
+            }
+
+            _packageStore.TryRemove(staged.Installation);
+            diagnostics.Add(new ModDiagnostic { ModId = modId, Code = "MissingDependency", Detail = detail });
+
+            if (!reverseDependents.TryGetValue(modId, out var affectedConsumers))
+            {
+                continue;
+            }
+
+            foreach (var consumerId in affectedConsumers)
+            {
+                if (stagedById.ContainsKey(consumerId) && queuedOrRemoved.Add(consumerId))
+                {
+                    queue.Enqueue(consumerId);
+                }
+            }
+        }
+    }
+
+    private static string? FindUnsatisfiedDependency(
+        UniversalModEntry entry,
+        Dictionary<string, (string Version, UniversalModEntry? Entry)> available
+    )
+    {
+        foreach (var dependency in entry.Dependencies)
+        {
+            if (dependency.IsOptional)
+            {
+                continue;
+            }
+
+            if (!available.TryGetValue(dependency.Id, out var provider) || provider.Entry is null)
+            {
+                return $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.";
+            }
+
+            if (!SemanticVersionRange.TryParse(dependency.Version, out var range) ||
+                !range.Contains(ModCompatibility.ParseVersion(provider.Version)))
+            {
+                return $"Requires '{dependency.Id}' matching '{dependency.Version}', found v{provider.Version}.";
+            }
+        }
+
+        return null;
+    }
+
+    private static void CollectRequiredInstalledDependencies(
+        Dictionary<string, StagedBatchImport> stagedById,
+        Dictionary<string, InstalledModSnapshot> installedById,
+        HashSet<string> enabledSet
+    )
+    {
+        var queue = new Queue<string>(stagedById.Keys);
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            var entry = stagedById.TryGetValue(id, out var staged)
+                ? staged.SelectedEntry
+                : installedById.TryGetValue(id, out var installed)
+                    ? installed.Entry
+                    : null;
+            if (entry is null)
+            {
+                continue;
+            }
+
+            foreach (var dependency in entry.Dependencies)
+            {
+                if (dependency.IsOptional || !installedById.ContainsKey(dependency.Id))
+                {
+                    continue;
+                }
+
+                if (enabledSet.Add(dependency.Id))
+                {
+                    queue.Enqueue(dependency.Id);
+                }
+            }
+        }
+    }
+
+    private void CleanupStagedBatch(IEnumerable<StagedBatchImport> stagedItems)
+    {
+        foreach (var item in stagedItems)
+        {
+            _packageStore.TryRemove(item.Installation);
+        }
+    }
+
+    private sealed record StagedBatchImport(
+        ModInstallation Installation,
+        UniversalModEntry? SelectedEntry,
+        string SourceId,
+        string? LocalDirectoryPath,
+        string? LocalDirectoryFingerprint
+    );
 
     private sealed record PlannedOperation(
         ModSolveResult? SolveResult,

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting.Lifecycle;
 using Everywhere.Modding.Hosting.Loading;
@@ -23,6 +24,13 @@ public sealed class ModEngine : IAsyncDisposable
     /// Gets host-owned snapshots without extending collectible lifetimes.
     /// </summary>
     public IReadOnlyList<ModInfo> Mods => _snapshots.Values.AsValueEnumerable().OrderBy(info => info.Id, StringComparer.Ordinal).ToArray();
+
+    /// <summary>
+    /// Attempts to attribute <paramref name="exception"/> to an active or resident mod loaded by this engine
+    /// by inspecting stack frames and exception types against collectible load contexts.
+    /// </summary>
+    public bool TryAttributeException(Exception exception, [NotNullWhen(true)] out string? modId) =>
+        _registry.TryAttributeException(exception, out modId);
 
     private readonly HostAssemblyCatalog _host;
     private readonly IModServiceBoundaryFactory _services;

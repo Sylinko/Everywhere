@@ -110,11 +110,17 @@ public static class Program
 
         await using (Entrance.Initialize(activationServer))
         {
-            return await RunMainAsync(args, activationServer).ConfigureAwait(false);
+            var modStartup = ModStartupSafety.Resolve(args);
+            if (modStartup.ShouldExit)
+            {
+                return 0;
+            }
+
+            return await RunMainAsync(args, activationServer, modStartup).ConfigureAwait(false);
         }
     }
 
-    private static Task<int> RunMainAsync(string[] args, ApplicationActivationServer activationServer)
+    private static Task<int> RunMainAsync(string[] args, ApplicationActivationServer activationServer, ModStartupDecision modStartup)
     {
         var serviceProvider = ServiceLocator.Build(x => LinuxDesktopServices.AddServices(x)
 
@@ -146,7 +152,11 @@ public static class Program
                 .AddDatabaseAndStorage()
                 .AddCloudClient()
                 .AddChatEssentials()
-                .AddModding()
+                .AddModding(new ModManagerOptions
+                {
+                    LaunchMode = modStartup.LaunchMode,
+                    SafeModeReason = modStartup.SafeModeReason
+                })
                 .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
                     ModManager.BuiltInSourceId,
                     typeof(Program).Assembly,

@@ -256,7 +256,8 @@ public sealed class ModStateStore
         string? channel = null,
         string? pinnedVersion = null,
         string? localDirectoryPath = null,
-        string? localDirectoryFingerprint = null
+        string? localDirectoryFingerprint = null,
+        bool shouldSave = true
     )
     {
         var slot = CreateSlot(installation);
@@ -324,6 +325,17 @@ public sealed class ModStateStore
         }
 
         State.RetiredDataModIds.Remove(modId);
+        if (shouldSave)
+        {
+            CommitPendingChanges();
+        }
+    }
+
+    /// <summary>
+    /// Sweeps retired package and data directories and atomically persists any staged state mutations in one write.
+    /// </summary>
+    public void CommitPendingChanges()
+    {
         SweepRetiredDirectories();
         SweepRetiredDataDirectories();
         Save();

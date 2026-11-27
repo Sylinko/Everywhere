@@ -10,6 +10,7 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.Messages;
+using Everywhere.Modding;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.Views;
@@ -109,9 +110,30 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
             try
             {
+                string? blamedModId = null;
                 try
                 {
-                    Log.Logger.Error(e.Exception, "UI Thread Unhandled Exception");
+                    var modManager = serviceProvider.GetService<IModManager>();
+                    if (modManager is not null && modManager.TryAttributeException(e.Exception, out blamedModId))
+                    {
+                        modManager.RecordRuntimeFault(blamedModId, "ui-fault", e.Exception, isTerminating: false);
+                    }
+                }
+                catch (Exception attributionException)
+                {
+                    Debug.WriteLine(attributionException);
+                }
+
+                try
+                {
+                    if (blamedModId is null)
+                    {
+                        Log.Logger.Error(e.Exception, "UI Thread Unhandled Exception");
+                    }
+                    else
+                    {
+                        Log.Logger.Error(e.Exception, "UI Thread Unhandled Exception (attributed to mod {ModId})", blamedModId);
+                    }
                 }
                 catch (Exception loggingException)
                 {
@@ -121,9 +143,27 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
                 try
                 {
+                    var title = "Unexpected Error";
+                    var message = $"An unexpected error occurred:\n{e.Exception.Message}\n\nPlease check the logs for more details.";
+                    if (blamedModId is not null)
+                    {
+                        try
+                        {
+                            title = LocaleKey.ModSafety_UiException_Title.I18N().Format(blamedModId);
+                            message = LocaleKey.ModSafety_UiException_Message.I18N().Format(blamedModId, e.Exception.Message);
+                        }
+                        catch
+                        {
+                            title = $"Mod Error ({blamedModId})";
+                            message =
+                                $"Mod '{blamedModId}' raised an unhandled UI error:\n{e.Exception.Message}\n\n" +
+                                "You can disable or inspect this mod from the Mods page.";
+                        }
+                    }
+
                     NativeMessageBox.Show(
-                        "Unexpected Error",
-                        $"An unexpected error occurred:\n{e.Exception.Message}\n\nPlease check the logs for more details.",
+                        title,
+                        message,
                         NativeMessageBoxButtons.Ok,
                         NativeMessageBoxIcon.Error);
                 }

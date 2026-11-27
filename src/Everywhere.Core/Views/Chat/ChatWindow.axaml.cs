@@ -21,6 +21,7 @@ using Everywhere.Utilities;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -128,7 +129,7 @@ public sealed partial class ChatWindow :
         ChatInputArea.AddDisposableHandler(TextBox.TextChangedEvent, HandleChatInputAreaTextChanged);
         ChatInputArea.AddDisposableHandler(TextBox.PastingFromClipboardEvent, HandleChatInputAreaPastingFromClipboard);
 
-        SetupDragDropHandlers();
+        _dragDropRegistration = DragDropManager.RegisterHandler(this, new ChatWindowDragDropHandler(this));
 
         // Don't use RegisterAll because base class has Register one, call to RegisterAll will cause exception.
         WeakReferenceMessenger.Default.Register<CloakChatWindowMessage>(this);
@@ -150,15 +151,6 @@ public sealed partial class ChatWindow :
     {
         DisposeHelper.DisposeToDefault(ref _notificationWindow);
         base.OnUnloaded(e);
-    }
-
-    private void SetupDragDropHandlers()
-    {
-        DragDrop.SetAllowDrop(this, true);
-        AddHandler(DragDrop.DragEnterEvent, HandleDragEnter);
-        AddHandler(DragDrop.DragOverEvent, HandleDragOver);
-        AddHandler(DragDrop.DragLeaveEvent, HandleDragLeave);
-        AddHandler(DragDrop.DropEvent, HandleDrop);
     }
 
     /// <summary>
@@ -585,6 +577,7 @@ public sealed partial class ChatWindow :
             Log.ForContext<ChatWindow>().Error("Chat window was closed unexpectedly. This should not happen.");
 
         DisposeHelper.DisposeToDefault(ref _pendingHiddenCompaction);
+        DisposeHelper.DisposeToDefault(ref _dragDropRegistration);
         _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
         ViewModel.CancelSyncDialogs();
@@ -594,98 +587,62 @@ public sealed partial class ChatWindow :
         base.OnClosed(e);
     }
 
-    private void HandleDragEnter(object? sender, DragEventArgs e)
+    private sealed class ChatWindowDragDropHandler(ChatWindow owner) : IDragDropHandler
     {
-        UpdateDragVisuals(e);
-        e.Handled = true;
-    }
-
-    private void HandleDragOver(object? sender, DragEventArgs e)
-    {
-        UpdateDragVisuals(e);
-        e.Handled = true;
-    }
-
-    private void UpdateDragVisuals(DragEventArgs e)
-    {
-        var hasFiles = e.DataTransfer.Contains(DataFormat.File);
-        var hasText = e.DataTransfer.Contains(DataFormat.Text);
-
-        if (!hasFiles && !hasText)
+        public DragDropPreview? Evaluate(DragEventArgs e)
         {
-            e.DragEffects = DragDropEffects.None;
-            DragDropOverlay.IsVisible = false;
-            return;
-        }
-
-        if (hasFiles)
-        {
-            var files = e.DataTransfer.TryGetFiles();
-            if (files?.AsValueEnumerable().Any(TryGetLocalFilePath) is true)
+            var hasFiles = e.DataTransfer.Contains(DataFormat.File);
+            var hasText = e.DataTransfer.Contains(DataFormat.Text);
+            if (!hasFiles && !hasText)
             {
-                if (ViewModel.ChatAttachments.Count >= _persistentState.MaxChatAttachmentCount)
-                {
-                    e.DragEffects = DragDropEffects.None;
-                    DragDropOverlay.IsVisible = false;
-                    return;
-                }
-
-                e.DragEffects = DragDropEffects.Copy;
-                DragDropIcon.Kind = TablerIconKind.FileUpload;
-                DragDropText.Text = LocaleKey.ChatWindow_DragDrop_Overlay_DropFilesHere.I18N();
-                DragDropOverlay.IsVisible = true;
-                return;
+                return null;
             }
+
+            if (hasFiles)
+            {
+                var files = e.DataTransfer.TryGetFiles();
+                if (files?.AsValueEnumerable().Any(TryGetLocalFilePath) is true)
+                {
+                    if (owner.ViewModel.ChatAttachments.Count >= owner._persistentState.MaxChatAttachmentCount)
+                    {
+                        return null;
+                    }
+
+                    return new DragDropPreview(
+                        DragDropEffects.Copy,
+                        TablerIconKind.FileUpload,
+                        LocaleKey.ChatWindow_DragDrop_Overlay_DropFilesHere.I18N());
+                }
+            }
+
+            if (hasText)
+            {
+                return new DragDropPreview(
+                    DragDropEffects.Copy,
+                    TablerIconKind.Forms,
+                    LocaleKey.ChatWindow_DragDrop_Overlay_DropTextHere.I18N());
+            }
+
+            return null;
         }
 
-        // Text only
-        if (hasText)
+        public async Task HandleDropAsync(DragEventArgs e, CancellationToken cancellationToken)
         {
-            e.DragEffects = DragDropEffects.Copy;
-            DragDropIcon.Kind = TablerIconKind.Forms;
-            DragDropText.Text = LocaleKey.ChatWindow_DragDrop_Overlay_DropTextHere.I18N();
-            DragDropOverlay.IsVisible = true;
-            return;
-        }
-
-        e.DragEffects = DragDropEffects.None;
-        DragDropOverlay.IsVisible = false;
-    }
-
-    private void HandleDragLeave(object? sender, DragEventArgs e)
-    {
-        DragDropOverlay.IsVisible = false;
-        e.Handled = true;
-    }
-
-    private void HandleDrop(object? sender, DragEventArgs e)
-    {
-        DragDropOverlay.IsVisible = false;
-        e.Handled = true;
-
-        HandleDropAsync().Detach(PART_ToastHost.ToExceptionHandler());
-
-        async Task HandleDropAsync()
-        {
-            // Handle file drops
             if (e.DataTransfer.Contains(DataFormat.File))
             {
                 var files = e.DataTransfer.TryGetFiles();
                 if (files is null) return;
 
                 var paths = files.Select(item => TryGetLocalFilePath(item, out var path) ? path : null).OfType<string>();
-                // The view's drop event has no cancellation owner; the VM captures one target for the batch.
-                await ViewModel.AddFilesFromDragDropAsync(paths, CancellationToken.None);
+                await owner.ViewModel.AddFilesFromDragDropAsync(paths, cancellationToken);
             }
 
-
-            // Handle text drops
             if (e.DataTransfer.Contains(DataFormat.Text))
             {
                 var text = e.DataTransfer.TryGetText();
                 if (string.IsNullOrWhiteSpace(text)) return;
 
-                ChatInputArea.SelectedText = text;
+                owner.ChatInputArea.SelectedText = text;
             }
         }
     }
@@ -703,4 +660,6 @@ public sealed partial class ChatWindow :
         localPath = path;
         return true;
     }
+
+    private IDisposable? _dragDropRegistration;
 }

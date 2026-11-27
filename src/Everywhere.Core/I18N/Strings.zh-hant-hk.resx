@@ -3375,6 +3375,15 @@
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>等待重新啟動以釋放資源</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>放開以批量安裝 {0} 個模組</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>放開以安裝此模組</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>單次最多支援匯入 {0} 個模組</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>請在左側選擇一個模組，或匯入本地模組套件</value>
     </data>
@@ -3549,6 +3558,12 @@
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>正在更新 {0}...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>以下模組因在上次工作階段引發未處理當機而已自動停用：{0}。重新啟用前請先檢視紀錄、回復版本或解除安裝。</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>已自動隔離異常模組</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>此模組未提供說明文件。</value>
     </data>
@@ -3593,6 +3608,24 @@
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>還原 ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>目前已進入安全模式（僅啟用內置模組）。你可以先停用或解除安裝異常模組，再正常重新啟動。</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>偵測到上次啟動異常結束，目前已進入安全模式（僅啟用內置模組）。建議先停用或解除安裝可疑模組後再正常重新啟動。</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>目前已透過 --no-mods 參數啟動：已略過所有模組載入。</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>退出安全模式並重新啟動 Everywhere</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>正常重新啟動</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>安全模式已啟用</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜尋模組...</value>
@@ -3729,6 +3762,9 @@
     <data name="ModPage_Title" xml:space="preserve">
         <value>模組</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>已成功匯入 {0} 個模組。</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>重新整理模組目錄失敗</value>
     </data>
@@ -3788,6 +3824,23 @@
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>檢視詳細資料</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>Everywhere 上次在載入第三方模組（{0}）期間意外結束。
+
+按「是」以安全模式啟動（僅啟用內置模組），按「否」重試正常啟動，或按「取消」退出。</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Everywhere 安全模式恢復</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>模組「{0}」在介面執行緒引發未處理錯誤：
+{1}
+
+你可以前往「模組」頁面停用或檢查該模組。</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>模組錯誤（{0}）</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>無配額限制</value>
