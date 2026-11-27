@@ -208,6 +208,30 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public partial bool IsRestartRequired { get; private set; }
 
     /// <summary>
+    /// Gets whether the host started in safe or no-mods restricted mode.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsSafeMode { get; private set; }
+
+    /// <summary>
+    /// Gets the localized explanation shown when <see cref="IsSafeMode"/> is active.
+    /// </summary>
+    [ObservableProperty]
+    public partial IDynamicLocaleKey? SafeModeDescriptionKey { get; private set; }
+
+    /// <summary>
+    /// Gets whether one or more mods were automatically quarantined on startup due to a previous crash.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasQuarantinedMods { get; private set; }
+
+    /// <summary>
+    /// Gets the localized summary listing automatically quarantined mods.
+    /// </summary>
+    [ObservableProperty]
+    public partial IDynamicLocaleKey? QuarantinedModsDescriptionKey { get; private set; }
+
+    /// <summary>
     /// Gets whether mod mutations (install, update, enable/disable, import, uninstall, rollback) are currently permitted.
     /// </summary>
     public bool CanMutateMods => IsNotBusy && !IsRestartRequired;
@@ -408,40 +432,43 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// <summary>
     /// Imports a standalone <c>.zip</c> mod archive from <paramref name="path"/> and selects the imported mod.
     /// </summary>
-    public async Task<ModOperationResult> ImportZipFromPathAsync(string path, CancellationToken cancellationToken = default)
-    {
-        ModOperationResult? result = null;
-        await ExecuteBusyTaskAsync(
-            async token =>
-            {
-                var beforeIds = ModManager.InstalledMods.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
-                result = await ModManager.ImportZipAsync(path, token);
-
-                var importedId = ModManager.InstalledMods.Select(item => item.Id).FirstOrDefault(id => !beforeIds.Contains(id));
-                TrySelectMod(importedId);
-                if (importedId is not null) SelectedPaneTabIndex = 0;
-            },
-            ToastExceptionHandler,
-            cancellationToken);
-
-        return result ?? new ModOperationResult { Status = ModOperationStatus.Failed };
-    }
+    public Task<ModOperationResult> ImportZipFromPathAsync(string path, CancellationToken cancellationToken = default) =>
+        ExecuteImportCoreAsync(token => ModManager.ImportZipAsync(path, token), cancellationToken);
 
     /// <summary>
     /// Imports an unpacked local development directory from <paramref name="path"/> and selects the imported mod.
     /// </summary>
-    public async Task<ModOperationResult> ImportDirectoryFromPathAsync(string path, CancellationToken cancellationToken = default)
+    public Task<ModOperationResult> ImportDirectoryFromPathAsync(string path, CancellationToken cancellationToken = default) =>
+        ExecuteImportCoreAsync(token => ModManager.ImportDirectoryAsync(path, token), cancellationToken);
+
+    /// <summary>
+    /// Batch-imports up to <see cref="ModManager.MaxLocalBatchImportCount"/> local <c>.zip</c> archives
+    /// or unpacked development directories in a single runtime transition.
+    /// </summary>
+    public Task<ModOperationResult> ImportLocalBatchFromPathsAsync(
+        IReadOnlyList<ModLocalImportItem> items,
+        CancellationToken cancellationToken = default
+    ) => ExecuteImportCoreAsync(token => ModManager.ImportLocalBatchAsync(items, token), cancellationToken);
+
+    private async Task<ModOperationResult> ExecuteImportCoreAsync(
+        Func<CancellationToken, Task<ModOperationResult>> importAction,
+        CancellationToken cancellationToken
+    )
     {
         ModOperationResult? result = null;
         await ExecuteBusyTaskAsync(
             async token =>
             {
                 var beforeIds = ModManager.InstalledMods.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
-                result = await ModManager.ImportDirectoryAsync(path, token);
+                result = await importAction(token);
 
                 var importedId = ModManager.InstalledMods.Select(item => item.Id).FirstOrDefault(id => !beforeIds.Contains(id));
-                TrySelectMod(importedId);
-                if (importedId is not null) SelectedPaneTabIndex = 0;
+                RebuildModels();
+                if (importedId is not null)
+                {
+                    TrySelectMod(importedId);
+                    SelectedPaneTabIndex = 0;
+                }
             },
             ToastExceptionHandler,
             cancellationToken);
@@ -978,6 +1005,20 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     private void RebuildModels()
     {
         IsRestartRequired = ModManager.IsRestartRequired;
+        IsSafeMode = ModManager.LaunchMode != ModLaunchMode.Normal;
+        SafeModeDescriptionKey = ModManager.LaunchMode switch
+        {
+            ModLaunchMode.NoMods => new DynamicLocaleKey(LocaleKey.ModPage_SafeMode_Description_NoMods),
+            ModLaunchMode.SafeMode => ModManager.SafeModeReason == ModSafeModeReason.CrashRecovery
+                ? new DynamicLocaleKey(LocaleKey.ModPage_SafeMode_Description_CrashRecovery)
+                : new DynamicLocaleKey(LocaleKey.ModPage_SafeMode_Description_CommandLine),
+            _ => null
+        };
+        var quarantined = ModManager.QuarantinedModIds;
+        HasQuarantinedMods = quarantined.Count > 0;
+        QuarantinedModsDescriptionKey = quarantined.Count > 0
+            ? new FormattedDynamicLocaleKey(LocaleKey.ModPage_Quarantined_Description, new DirectLocaleKey(string.Join(", ", quarantined)))
+            : null;
 
         var host = ModManager.HostEnvironment;
         var installedById = ModManager.InstalledMods.ToDictionary(item => item.Id, StringComparer.Ordinal);
@@ -1018,7 +1059,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 }
 
                 var lookup = updater.Lookup(id);
-                var presentation = lookup.HasValue ? lookup.Value : new ModItemPresentation(this, id);
+                var isNew = !lookup.HasValue;
+                var presentation = isNew ? new ModItemPresentation(this, id) : lookup.Value;
                 var updateVersion = ResolveAvailableUpdateVersion(installed, catalog, host);
                 presentation.Update(
                     installed,
@@ -1026,7 +1068,14 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     configuredSource,
                     updateVersion,
                     IsRestartRequired);
-                updater.AddOrUpdate(presentation);
+                if (isNew)
+                {
+                    updater.AddOrUpdate(presentation);
+                }
+                else
+                {
+                    updater.Refresh(id);
+                }
             }
         });
 

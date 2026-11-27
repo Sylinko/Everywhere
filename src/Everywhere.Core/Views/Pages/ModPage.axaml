@@ -534,6 +534,24 @@
           Content="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Description}}"
           IsVisible="{Binding IsRestartRequired}"
           Notification="Warning"/>
+
+        <shadui:Toast
+          Title="{I18N {x:Static LocaleKey.ModPage_SafeMode_Title}}"
+          Padding="12,8" HorizontalAlignment="Stretch"
+          ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_SafeMode_RestartNormallyButton}}"
+          ActionCommand="{Binding #Self.RestartNormallyCommand}"
+          CanDismiss="False" CanDismissByClicking="False"
+          Content="{Binding SafeModeDescriptionKey^, FallbackValue={x:Null}}"
+          IsVisible="{Binding IsSafeMode}"
+          Notification="Warning"/>
+
+        <shadui:Toast
+          Title="{I18N {x:Static LocaleKey.ModPage_Quarantined_Title}}"
+          Padding="12,8" HorizontalAlignment="Stretch"
+          CanDismiss="False" CanDismissByClicking="False"
+          Content="{Binding QuarantinedModsDescriptionKey^, FallbackValue={x:Null}}"
+          IsVisible="{Binding HasQuarantinedMods}"
+          Notification="Error"/>
       </StackPanel>
     </shadui:NavigationView.PaneHeader>
 

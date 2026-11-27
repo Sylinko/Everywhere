@@ -3375,6 +3375,15 @@ Continuando verranno attivati anch'essi.</value>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>In attesa di riavvio per rilasciare le risorse</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>Rilascia qui {0} mod per installarli</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>Rilascia qui il mod per installarlo</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>Impossibile importare più di {0} mod alla volta</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Seleziona un mod a sinistra o importa un pacchetto locale</value>
     </data>
@@ -3549,6 +3558,12 @@ Continuando verranno attivati anch'essi.</value>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Aggiornamento di {0}...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>Disabilitato dopo un arresto anomalo nella sessione precedente: {0}. Controlla i log, ripristina o disinstalla prima di riabilitare.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Mod messi automaticamente in quarantena</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>Questo mod non fornisce un documento README.</value>
     </data>
@@ -3593,6 +3608,24 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Ripristina ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>Avviato in modalità provvisoria (solo mod integrati). Puoi disabilitare o disinstallare i mod problematici e poi riavviare normalmente.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>Avviato in modalità provvisoria dopo un arresto imprevisto. Disabilita o disinstalla i mod sospetti, quindi riavvia normalmente.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>Avviato con --no-mods: tutte le attivazioni dei mod sono state saltate.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>Esci dalla modalità provvisoria e riavvia Everywhere</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>Riavvia normalmente</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>Modalità provvisoria attiva</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Cerca mod...</value>
@@ -3729,6 +3762,9 @@ Continuando verranno attivati anch'essi.</value>
     <data name="ModPage_Title" xml:space="preserve">
         <value>Mod</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>{0} mod importati con successo.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Impossibile aggiornare i cataloghi mod</value>
     </data>
@@ -3788,6 +3824,23 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Vedi dettagli</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>Everywhere si è chiuso in modo imprevisto durante il caricamento di mod di terze parti ({0}).
+
+Scegli Sì per avviare in modalità provvisoria (solo mod integrati), No per riprovare l'avvio normale o Annulla per uscire.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Ripristino modalità provvisoria di Everywhere</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>Il mod '{0}' ha generato un errore UI non gestito:
+{1}
+
+Puoi disabilitare o ispezionare questo mod dalla pagina Mod.</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Errore mod ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Senza Limiti di Quota</value>

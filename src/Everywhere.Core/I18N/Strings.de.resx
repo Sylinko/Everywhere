@@ -3375,6 +3375,15 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Wartet auf Neustart zur Ressourcenfreigabe</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>{0} Mods hier ablegen zum Installieren</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>Mod hier ablegen zum Installieren</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>Maximal {0} Mods können gleichzeitig importiert werden</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Wählen Sie links einen Mod aus oder importieren Sie ein lokales Paket</value>
     </data>
@@ -3549,6 +3558,12 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} wird aktualisiert...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>Nach einem Absturz in der vorherigen Sitzung deaktiviert: {0}. Prüfen Sie die Protokolle oder führen Sie ein Rollback/eine Deinstallation durch.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Mods automatisch unter Quarantäne gestellt</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>Dieser Mod stellt kein README-Dokument bereit.</value>
     </data>
@@ -3593,6 +3608,24 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Zurücksetzen ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>Im abgesicherten Modus gestartet (nur integrierte Mods). Sie können problematische Mods deaktivieren oder deinstallieren und danach normal neu starten.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>Nach einem unerwarteten Absturz im abgesicherten Modus gestartet. Deaktivieren oder deinstallieren Sie verdächtige Mods und starten Sie danach normal neu.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>Mit --no-mods gestartet: Alle Mod-Aktivierungen werden übersprungen.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>Abgesicherten Modus beenden und Everywhere neu starten</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>Normal neu starten</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>Abgesicherter Modus aktiv</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Mods suchen...</value>
@@ -3729,6 +3762,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Title" xml:space="preserve">
         <value>Mods</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>{0} Mods erfolgreich importiert.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Fehler beim Aktualisieren der Mod-Kataloge</value>
     </data>
@@ -3788,6 +3824,23 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Details anzeigen</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>Everywhere wurde beim Laden von Drittanbieter-Mods ({0}) unerwartet beendet.
+
+Wählen Sie Ja für den abgesicherten Modus (nur integrierte Mods), Nein für einen normalen Neustart oder Abbrechen zum Beenden.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Everywhere Wiederherstellung im abgesicherten Modus</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>Der Mod '{0}' hat einen unbehandelten UI-Fehler ausgelöst:
+{1}
+
+Sie können diesen Mod auf der Mods-Seite deaktivieren oder überprüfen.</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Mod-Fehler ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Keine Quotenbeschränkungen</value>

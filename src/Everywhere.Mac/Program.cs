@@ -86,9 +86,15 @@ public static class Program
 
         using (Entrance.Initialize(instanceClaim))
         {
+            var modStartup = ModStartupSafety.Resolve(args);
+            if (modStartup.ShouldExit)
+            {
+                return 0;
+            }
+
             try
             {
-                return RunMain(args, peerVerifier);
+                return RunMain(args, peerVerifier, modStartup);
             }
             finally
             {
@@ -163,7 +169,7 @@ public static class Program
     /// Keeps the full Avalonia/Core startup state machine out of early Host and
     /// controller dispatch so those paths do not resolve the production graph.
     /// </summary>
-    private static int RunMain(string[] args, INamedPipePeerVerifier peerVerifier)
+    private static int RunMain(string[] args, INamedPipePeerVerifier peerVerifier, ModStartupDecision modStartup)
     {
         if (!NSThread.IsMain)
         {
@@ -202,7 +208,11 @@ public static class Program
                 .AddDatabaseAndStorage()
                 .AddCloudClient()
                 .AddChatEssentials()
-                .AddModding()
+                .AddModding(new ModManagerOptions
+                {
+                    LaunchMode = modStartup.LaunchMode,
+                    SafeModeReason = modStartup.SafeModeReason
+                })
                 .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
                     ModManager.BuiltInSourceId,
                     typeof(Program).Assembly,

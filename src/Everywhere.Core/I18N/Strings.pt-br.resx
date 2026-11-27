@@ -3375,6 +3375,15 @@ Continuar também os ativará.</value>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Aguardando reinício para liberar recursos</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>Solte {0} mods aqui para instalar</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>Solte o mod aqui para instalar</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>Não é possível importar mais de {0} mods por vez</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Selecione um mod à esquerda ou importe um pacote local</value>
     </data>
@@ -3549,6 +3558,12 @@ Continuar também os ativará.</value>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Atualizando {0}...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>Desativado após causar falha na sessão anterior: {0}. Verifique os logs, faça rollback ou desinstale antes de reativar.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Mods colocados em quarentena automaticamente</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>Este mod não fornece um documento README.</value>
     </data>
@@ -3593,6 +3608,24 @@ Continuar também os ativará.</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Reverter ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>Iniciado em Modo de Segurança (apenas mods integrados). Você pode desativar ou desinstalar mods problemáticos e reiniciar normalmente.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>Iniciado em Modo de Segurança após uma falha inesperada. Desative ou desinstale mods suspeitos e reinicie normalmente.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>Iniciado com --no-mods: todas as ativações de mods foram ignoradas.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>Sair do Modo de Segurança e reiniciar o Everywhere</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>Reiniciar normalmente</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>Modo de Segurança ativo</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Pesquisar mods...</value>
@@ -3729,6 +3762,9 @@ Continuar também os ativará.</value>
     <data name="ModPage_Title" xml:space="preserve">
         <value>Mods</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>{0} mods importados com sucesso.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Falha ao atualizar os catálogos de mods</value>
     </data>
@@ -3788,6 +3824,23 @@ Continuar também os ativará.</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Ver detalhes</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>O Everywhere foi encerrado inesperadamente ao carregar mods de terceiros ({0}).
+
+Escolha Sim para iniciar em Modo de Segurança (apenas mods integrados), Não para tentar iniciar normalmente ou Cancelar para sair.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Recuperação em Modo de Segurança do Everywhere</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>O mod '{0}' gerou um erro de interface não tratado:
+{1}
+
+Você pode desativar ou inspecionar este mod na página de Mods.</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Erro no mod ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Sem Limite de Cota</value>

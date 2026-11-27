@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
@@ -14,6 +15,21 @@ public interface IModManager
     /// Occurs after installed mod state, runtime activation snapshots, or configured sources change.
     /// </summary>
     event EventHandler? StateChanged;
+
+    /// <summary>
+    /// Gets the launch restriction mode active for this host session.
+    /// </summary>
+    ModLaunchMode LaunchMode { get; }
+
+    /// <summary>
+    /// Gets why the host entered safe or no-mods startup, if restricted.
+    /// </summary>
+    ModSafeModeReason SafeModeReason { get; }
+
+    /// <summary>
+    /// Gets mod identifiers automatically quarantined during startup after causing an unhandled crash.
+    /// </summary>
+    IReadOnlyList<string> QuarantinedModIds { get; }
 
     /// <summary>
     /// Gets the active host platform and API compatibility environment, or <see langword="null"/> if no host descriptor is available.
@@ -105,6 +121,12 @@ public interface IModManager
     Task<ModOperationResult> ImportDirectoryAsync(string directoryPath, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Validates, resolves cross-dependencies, and activates up to <see cref="ModManager.MaxLocalBatchImportCount"/>
+    /// local archives or unpacked development directories in a single runtime transition.
+    /// </summary>
+    Task<ModOperationResult> ImportLocalBatchAsync(IReadOnlyList<ModLocalImportItem> items, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Re-imports and hot-reloads an unpacked development directory mod tracked under <paramref name="modId"/>.
     /// </summary>
     Task<ModOperationResult> ReloadLocalDirectoryAsync(string modId, CancellationToken cancellationToken = default);
@@ -172,4 +194,24 @@ public interface IModManager
     /// Persists source priority order across built-in and custom sources.
     /// </summary>
     Task<ModOperationResult> ReorderSourcesAsync(IReadOnlyList<string> orderedSourceIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads up to <paramref name="maxEntries"/> recent entries from the bounded mod operation and fault audit log.
+    /// </summary>
+    IReadOnlyList<ModOperationLogEntry> GetRecentOperations(int maxEntries = 100);
+
+    /// <summary>
+    /// Attempts to attribute <paramref name="exception"/> to an active or resident mod loaded by the host engine.
+    /// </summary>
+    bool TryAttributeException(Exception exception, [NotNullWhen(true)] out string? modId);
+
+    /// <summary>
+    /// Records an attributed mod runtime fault into the operation audit log, host diagnostics, and (when terminating) boot guard.
+    /// </summary>
+    void RecordRuntimeFault(string modId, string kind, Exception exception, bool isTerminating = false);
+
+    /// <summary>
+    /// Signals that the application shell has initialized its message loop so startup boot-guard settlement can proceed.
+    /// </summary>
+    void NotifyApplicationReady();
 }

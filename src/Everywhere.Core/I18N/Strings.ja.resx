@@ -3375,6 +3375,15 @@
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>リソース解放のため再起動待ち</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>ドロップして {0} 個の Mod を一括インストール</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>ドロップして Mod をインストール</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>一度にインポートできる Mod は最大 {0} 個までです</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>左側から Mod を選択するか、ローカルパッケージをインポートしてください</value>
     </data>
@@ -3549,6 +3558,12 @@
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} を更新中...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>前回のセッションでクラッシュを引き起こしたため無効化されました: {0}。再度有効にする前にログの確認・ロールバック・アンインストールを行ってください。</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Mod を自動隔離しました</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>この Mod には README ドキュメントがありません。</value>
     </data>
@@ -3593,6 +3608,24 @@
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>ロールバック ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>セーフモード（組み込み Mod のみ）で起動しています。問題のある Mod を無効化またはアンインストールしてから通常どおり再起動できます。</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>前回のクラッシュ後にセーフモードで起動しました。疑わしい Mod を無効化またはアンインストールしてから通常どおり再起動してください。</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>--no-mods で起動しています: すべての Mod の有効化をスキップしました。</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>セーフモードを終了して Everywhere を再起動</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>通常再起動</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>セーフモードが有効です</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Mod を検索...</value>
@@ -3729,6 +3762,9 @@
     <data name="ModPage_Title" xml:space="preserve">
         <value>Mod</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>{0} 個の Mod をインポートしました。</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Mod カタログの更新に失敗しました</value>
     </data>
@@ -3788,6 +3824,23 @@
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>詳細を表示</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>サードパーティ Mod ({0}) の読み込み中に Everywhere が予期せず終了しました。
+
+「はい」でセーフモード（組み込み Mod のみ）で起動、「いいえ」で通常起動を再試行、「キャンセル」で終了します。</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Everywhere セーフモード復旧</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>Mod '{0}' が UI スレッドで未処理のエラーを発生させました:
+{1}
+
+Mods ページからこの Mod を無効化または確認できます。</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Mod エラー ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>配額制限なし</value>

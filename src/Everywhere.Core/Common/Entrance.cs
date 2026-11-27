@@ -11,6 +11,11 @@ namespace Everywhere.Common;
 public static class Entrance
 {
     /// <summary>
+    /// Raised before logging when an unhandled domain exception occurs, allowing diagnostics such as mod blame persistence.
+    /// </summary>
+    public static event EventHandler<UnhandledExceptionEventArgs>? UnhandledExceptionFilter;
+
+    /// <summary>
     /// Raised when a task exception is unobserved. The default handler logs the exception and marks it as observed.
     /// </summary>
     public static event EventHandler<UnobservedTaskExceptionEventArgs>? UnobservedTaskExceptionFilter;
@@ -170,8 +175,17 @@ public static class Entrance
 
     private static void InitializeErrorHandling()
     {
-        AppDomain.CurrentDomain.UnhandledException += static (_, e) =>
+        AppDomain.CurrentDomain.UnhandledException += static (s, e) =>
         {
+            try
+            {
+                UnhandledExceptionFilter?.Invoke(s, e);
+            }
+            catch
+            {
+                // Fault attribution must never prevent crash logging.
+            }
+
             Log.Logger.Error(e.ExceptionObject as Exception, "Unhandled Exception");
         };
 

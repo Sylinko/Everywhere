@@ -3375,6 +3375,15 @@ Continuing will also enable them.</value>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Waiting for restart to release resources</value>
     </data>
+    <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
+        <value>Drop {0} mods here to install</value>
+    </data>
+    <data name="ModPage_DragDrop_Overlay_Single" xml:space="preserve">
+        <value>Drop mod here to install</value>
+    </data>
+    <data name="ModPage_DragDrop_TooManyItems" xml:space="preserve">
+        <value>Cannot import more than {0} mods at once</value>
+    </data>
     <data name="ModPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Select a mod on the left or import a local package</value>
     </data>
@@ -3549,6 +3558,12 @@ Continuing will also enable them.</value>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Updating {0}...</value>
     </data>
+    <data name="ModPage_Quarantined_Description" xml:space="preserve">
+        <value>Disabled after crashing the previous session: {0}. Review logs or uninstall/rollback before re-enabling.</value>
+    </data>
+    <data name="ModPage_Quarantined_Title" xml:space="preserve">
+        <value>Mods auto-quarantined</value>
+    </data>
     <data name="ModPage_Readme_Empty" xml:space="preserve">
         <value>This mod does not provide a README document.</value>
     </data>
@@ -3593,6 +3608,24 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Rollback ({0})</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CommandLine" xml:space="preserve">
+        <value>Started in Safe Mode (built-in mods only). You can disable or uninstall problematic mods, then restart normally.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_CrashRecovery" xml:space="preserve">
+        <value>Started in Safe Mode after an unexpected crash. Disable or uninstall suspicious mods, then restart normally.</value>
+    </data>
+    <data name="ModPage_SafeMode_Description_NoMods" xml:space="preserve">
+        <value>Started with --no-mods: all mod activations are skipped.</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartDialog_Title" xml:space="preserve">
+        <value>Exit Safe Mode and Restart Everywhere</value>
+    </data>
+    <data name="ModPage_SafeMode_RestartNormallyButton" xml:space="preserve">
+        <value>Restart normally</value>
+    </data>
+    <data name="ModPage_SafeMode_Title" xml:space="preserve">
+        <value>Safe Mode active</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Search mods...</value>
@@ -3729,6 +3762,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_Title" xml:space="preserve">
         <value>Mods</value>
     </data>
+    <data name="ModPage_Toast_BatchImportSucceeded" xml:space="preserve">
+        <value>Imported {0} mods successfully.</value>
+    </data>
     <data name="ModPage_Toast_CatalogRefreshFailed" xml:space="preserve">
         <value>Failed to refresh mod catalogs</value>
     </data>
@@ -3788,6 +3824,23 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>View Details</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Message" xml:space="preserve">
+        <value>Everywhere exited unexpectedly while loading third-party mods ({0}).
+
+Choose Yes to start in Safe Mode (built-in mods only), No to retry normal startup, or Cancel to exit.</value>
+    </data>
+    <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
+        <value>Everywhere Safe Mode Recovery</value>
+    </data>
+    <data name="ModSafety_UiException_Message" xml:space="preserve">
+        <value>Mod '{0}' raised an unhandled UI error:
+{1}
+
+You can disable or inspect this mod from the Mods page.</value>
+    </data>
+    <data name="ModSafety_UiException_Title" xml:space="preserve">
+        <value>Mod Error ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Quota Limit Free</value>

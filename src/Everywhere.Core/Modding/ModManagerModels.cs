@@ -8,10 +8,79 @@ using Everywhere.Modding.Packaging;
 namespace Everywhere.Modding;
 
 /// <summary>
+/// Controls which installed mods are eligible to activate during the current application run.
+/// </summary>
+public enum ModLaunchMode
+{
+    /// <summary>
+    /// Normal startup: activates all enabled built-in, repository, and local development mods.
+    /// </summary>
+    Normal,
+
+    /// <summary>
+    /// Safe mode: activates only built-in mods and suppresses third-party and local development mods.
+    /// </summary>
+    SafeMode,
+
+    /// <summary>
+    /// Emergency diagnostic mode: skips all mod activations while keeping persisted state manageable.
+    /// </summary>
+    NoMods
+}
+
+/// <summary>
+/// Explains why the host entered a restricted <see cref="ModLaunchMode"/>.
+/// </summary>
+public enum ModSafeModeReason
+{
+    /// <summary>
+    /// The host launched normally without restriction.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Restricted startup was explicitly requested via command-line arguments (<c>--safe-mode</c> or <c>--no-mods</c>).
+    /// </summary>
+    CommandLine,
+
+    /// <summary>
+    /// Restricted startup was selected automatically or by the user after an unclean crash during the previous run.
+    /// </summary>
+    CrashRecovery
+}
+
+/// <summary>
 /// Configures persistent paths, host metadata overrides, official repository defaults, and runtime policy for <see cref="ModManager"/>.
 /// </summary>
 public sealed record ModManagerOptions
 {
+    /// <summary>
+    /// Gets the launch restriction mode applied to mod activation for this session.
+    /// </summary>
+    public ModLaunchMode LaunchMode { get; init; } = ModLaunchMode.Normal;
+
+    /// <summary>
+    /// Gets why <see cref="LaunchMode"/> entered restricted startup, if applicable.
+    /// </summary>
+    public ModSafeModeReason SafeModeReason { get; init; } = ModSafeModeReason.None;
+
+    /// <summary>
+    /// Gets the optional path to the atomic boot-guard sentinel file (<c>mods-boot.json</c>).
+    /// Defaults to the directory containing <see cref="StateFilePath"/>, or <c>~/.everywhere/mods-boot.json</c>.
+    /// </summary>
+    public string? BootGuardFilePath { get; init; }
+
+    /// <summary>
+    /// Gets the optional path to the bounded mod operation audit log (<c>mods-operations.jsonl</c>).
+    /// Defaults to the directory containing <see cref="StateFilePath"/>, or <c>~/.everywhere/mods-operations.jsonl</c>.
+    /// </summary>
+    public string? OperationLogPath { get; init; }
+
+    /// <summary>
+    /// Gets how long the application remains ready before clearing the startup boot guard.
+    /// Defaults to 10 seconds.
+    /// </summary>
+    public TimeSpan BootStabilizationDelay { get; init; } = TimeSpan.FromSeconds(10);
     /// <summary>
     /// Gets the optional path to <c>mods-state.json</c>. Defaults to <c>~/.everywhere/mods-state.json</c>.
     /// </summary>
@@ -248,6 +317,27 @@ public sealed record ModSourceInfo
     /// </summary>
     public string? PublicKey { get; init; }
 }
+
+/// <summary>
+/// Distinguishes local drag-and-drop or picker import sources.
+/// </summary>
+public enum ModLocalImportKind
+{
+    /// <summary>
+    /// Packaged <c>.zip</c> archive.
+    /// </summary>
+    Zip,
+
+    /// <summary>
+    /// Unpacked development directory containing <c>mod.json</c>.
+    /// </summary>
+    Directory
+}
+
+/// <summary>
+/// Identifies a single local mod archive or directory queued for batch import.
+/// </summary>
+public sealed record ModLocalImportItem(string Path, ModLocalImportKind Kind);
 
 /// <summary>
 /// Captures the fetched catalog index (or load error) for a repository source.

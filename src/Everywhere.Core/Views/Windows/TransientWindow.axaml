@@ -50,6 +50,7 @@
   </shadui:ShadWindow.TitleBarContent>
 
   <shadui:ShadWindow.Hosts>
+    <shadui:DragDropHost/>
     <shadui:DialogHost/>
     <shadui:ToastHost/>
   </shadui:ShadWindow.Hosts>

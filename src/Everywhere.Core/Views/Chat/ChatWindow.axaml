@@ -29,23 +29,7 @@
       VerticalAlignment="Top" Background="#AA000000"
       IsHitTestVisible="False"
       Opacity="{Binding #TurnNavigator.PreviewPresence}"/>
-    <Border
-      x:Name="DragDropOverlay" Background="#CC000000"
-      IsVisible="False">
-      <StackPanel
-        HorizontalAlignment="Center" VerticalAlignment="Center"
-        Spacing="16">
-        <TablerIcon
-          x:Name="DragDropIcon" HorizontalAlignment="Center"
-          Foreground="{DynamicResource ForegroundColor}"
-          Kind="FileUpload" Size="64"/>
-        <TextBlock
-          x:Name="DragDropText" HorizontalAlignment="Center"
-          FontSize="18" FontWeight="SemiBold"
-          Foreground="{DynamicResource ForegroundColor}"
-          Text="{I18N {x:Static LocaleKey.ChatWindow_DragDrop_Overlay_DropFilesHere}}"/>
-      </StackPanel>
-    </Border>
+    <shadui:DragDropHost/>
     <shadui:DialogHost
       x:Name="PART_DialogHost" Padding="16,52,16,16"/>
     <shadui:ToastHost

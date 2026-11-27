@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
@@ -38,7 +40,12 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
         var failures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var name in plan.AssemblyOrder)
         {
-            if (_owners.ContainsKey(name)) continue;
+            var ownerModId = ResolveAssemblyOwnerModId(plan, name);
+            if (_owners.TryGetValue(name, out var existing))
+            {
+                existing.SetOwnerModId(ownerModId);
+                continue;
+            }
 
             if (plan.AssemblyDependencies[name].AsValueEnumerable().Any(failures.ContainsKey))
             {
@@ -49,7 +56,7 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
             try
             {
                 var artifact = plan.Assemblies[name];
-                var owner = new AssemblyOwner(name, this, plan.AssemblyDependencies[name], plan.NativeResolvers[name]);
+                var owner = new AssemblyOwner(name, ownerModId, this, plan.AssemblyDependencies[name], plan.NativeResolvers[name]);
                 ModResource.Attach(owner, owner.Resources);
                 _owners[name] = owner;
                 owner.LoadInspected(artifact);
@@ -61,6 +68,101 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
         }
 
         return failures;
+    }
+
+    /// <summary>
+    /// Attempts to attribute <paramref name="exception"/> to a mod owned by this registry
+    /// by inspecting inner causes, stack frames, target sites, and exception runtime types
+    /// without acquiring locks or retaining collectible references.
+    /// </summary>
+    internal bool TryAttributeException(Exception exception, [NotNullWhen(true)] out string? modId)
+    {
+        try
+        {
+            var visited = new HashSet<Exception>(ReferenceEqualityComparer.Instance);
+            return TryAttributeExceptionCore(exception, visited, out modId);
+        }
+        catch
+        {
+            modId = null;
+            return false;
+        }
+    }
+
+    private bool TryAttributeExceptionCore(
+        Exception exception,
+        HashSet<Exception> visited,
+        [NotNullWhen(true)] out string? modId
+    )
+    {
+        if (!visited.Add(exception))
+        {
+            modId = null;
+            return false;
+        }
+
+        if (exception is AggregateException aggregate)
+        {
+            foreach (var inner in aggregate.InnerExceptions)
+            {
+                if (TryAttributeExceptionCore(inner, visited, out modId))
+                {
+                    return true;
+                }
+            }
+        }
+        else if (exception.InnerException is { } inner && TryAttributeExceptionCore(inner, visited, out modId))
+        {
+            return true;
+        }
+
+        var frames = new StackTrace(exception, fNeedFileInfo: false).GetFrames();
+        foreach (var frame in frames)
+        {
+            if (TryAttributeAssembly(frame.GetMethod()?.DeclaringType?.Assembly, out modId))
+            {
+                return true;
+            }
+        }
+
+        return TryAttributeAssembly(exception.TargetSite?.DeclaringType?.Assembly, out modId) ||
+            TryAttributeAssembly(exception.GetType().Assembly, out modId);
+    }
+
+    private bool TryAttributeAssembly(Assembly? assembly, [NotNullWhen(true)] out string? modId)
+    {
+        if (assembly is not null &&
+            AssemblyLoadContext.GetLoadContext(assembly) is AssemblyOwner owner &&
+            ReferenceEquals(owner.Registry, this))
+        {
+            modId = owner.OwnerModId;
+            return true;
+        }
+
+        modId = null;
+        return false;
+    }
+
+    private static string ResolveAssemblyOwnerModId(ModLoadPlan plan, string assemblyName)
+    {
+        foreach (var id in plan.ModOrder)
+        {
+            if (plan.Mods.TryGetValue(id, out var definition) &&
+                string.Equals(plan.GetEntry(definition).Identity.Name, assemblyName, StringComparison.OrdinalIgnoreCase))
+            {
+                return id;
+            }
+        }
+
+        foreach (var id in plan.ModOrder)
+        {
+            if (plan.ModAssemblies.TryGetValue(id, out var assemblies) && assemblies.Contains(assemblyName))
+            {
+                return id;
+            }
+        }
+
+        return assemblyName;
     }
 
     /// <summary>
@@ -340,11 +442,22 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
     /// </summary>
     private sealed class AssemblyOwner(
         string name,
+        string ownerModId,
         AssemblyRegistry registry,
         HashSet<string> allowed,
         ModNativeResolver nativeResolver
     ) : AssemblyLoadContext(name, isCollectible: true)
     {
+        /// <summary>
+        /// Gets the owning <see cref="AssemblyRegistry"/> instance without holding additional state.
+        /// </summary>
+        internal AssemblyRegistry Registry => registry;
+
+        /// <summary>
+        /// Gets the logical mod identifier primarily associated with this assembly owner.
+        /// </summary>
+        internal string OwnerModId => Volatile.Read(ref _ownerModId);
+
         /// <summary>
         /// Gets the assembly after synchronous preparation has completed.
         /// </summary>
@@ -360,9 +473,15 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
         /// </summary>
         internal NativeLibraryHandles NativeLibraries { get; } = new();
 
+        private string _ownerModId = ownerModId;
         private Assembly? _assembly;
         private Dictionary<string, AssemblyArtifact> _satellites = new();
         private readonly HashSet<string> _allowed = new(allowed, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Updates the attributed logical mod identifier when co-owned assembly consumers change.
+        /// </summary>
+        internal void SetOwnerModId(string modId) => Volatile.Write(ref _ownerModId, modId);
 
         /// <summary>
         /// Loads the inspected assembly stream without keeping OS file locks on package binaries.

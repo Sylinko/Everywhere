@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -8,6 +9,7 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Modding;
 using Everywhere.Modding.Hosting.Management;
+using Everywhere.Modding.Packaging;
 using Everywhere.Views.Modding;
 using Tabler.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,7 +50,9 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     }
 
     private readonly PersistentState? _persistentState;
+    private readonly ModPageDragDropHandler _dragDropHandler;
     private ModPageViewModel.ModItemPresentation? _observedSelectedMod;
+    private IDisposable? _dragDropRegistration;
     private bool _isShowingIntroduction;
 
     /// <summary>
@@ -57,6 +61,7 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     public ModPage(IServiceProvider serviceProvider) : base(serviceProvider, disposeOnUnloaded: false)
     {
         _persistentState = serviceProvider.GetService<PersistentState>();
+        _dragDropHandler = new ModPageDragDropHandler(this);
         InitializeComponent();
     }
 
@@ -69,11 +74,15 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         ObserveSelectedMod(ViewModel.SelectedMod);
         ManageSourcesCommand.NotifyCanExecuteChanged();
         NotifyMutationCommandsCanExecuteChanged();
+
+        Interlocked.Exchange(ref _dragDropRegistration, null)?.Dispose();
+        _dragDropRegistration = DragDropManager.RegisterHandler(this, _dragDropHandler);
     }
 
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        Interlocked.Exchange(ref _dragDropRegistration, null)?.Dispose();
         ViewModel.PropertyChanged -= HandleViewModelPropertyChanged;
         ObserveSelectedMod(null);
         ActiveSettingsControl = null;
@@ -180,6 +189,31 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
                 .WithPrimaryButton(LocaleKey.ModPage_RestartDialog_RestartButton.I18N())
                 .WithCancelButton(LocaleKey.Common_Cancel.I18N())
                 .WithMaxWidth(580)
+                .Dismissible()
+                .ShowAsync(cancellationToken);
+
+            if (dialogResult == DialogResult.Primary)
+            {
+                (Application.Current as App)?.Restart("--ui");
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestartNormallyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var dialogResult = await DialogManager
+                .CreateDialog(
+                    LocaleKey.ModPage_RestartDialog_SaveWorkWarning.I18N(),
+                    LocaleKey.ModPage_SafeMode_RestartDialog_Title.I18N(),
+                    TopLevel.GetTopLevel(this))
+                .WithPrimaryButton(LocaleKey.ModPage_SafeMode_RestartNormallyButton.I18N())
+                .WithCancelButton(LocaleKey.Common_Cancel.I18N())
                 .Dismissible()
                 .ShowAsync(cancellationToken);
 
@@ -573,6 +607,103 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         finally
         {
             _isShowingIntroduction = false;
+        }
+    }
+
+    private sealed class ModPageDragDropHandler(ModPage page) : IDragDropHandler
+    {
+        public DragDropPreview? Evaluate(DragEventArgs e)
+        {
+            if (!page.ViewModel.CanMutateMods)
+            {
+                return null;
+            }
+
+            var items = CollectImportItems(e, out var isOverLimit);
+            if (isOverLimit)
+            {
+                return new DragDropPreview(
+                    DragDropEffects.None,
+                    TablerIconKind.AlertTriangle,
+                    LocaleKey.ModPage_DragDrop_TooManyItems.I18N().Format(ModManager.MaxLocalBatchImportCount));
+            }
+
+            if (items.Count == 0)
+            {
+                return null;
+            }
+
+            var message = items.Count == 1
+                ? LocaleKey.ModPage_DragDrop_Overlay_Single.I18N()
+                : LocaleKey.ModPage_DragDrop_Overlay_Multiple.I18N().Format(items.Count);
+            return new DragDropPreview(DragDropEffects.Copy, TablerIconKind.FileImport, message);
+        }
+
+        public async Task HandleDropAsync(DragEventArgs e, CancellationToken cancellationToken)
+        {
+            if (!page.ViewModel.CanMutateMods)
+            {
+                return;
+            }
+
+            var items = CollectImportItems(e, out var isOverLimit);
+            if (isOverLimit || items.Count == 0)
+            {
+                return;
+            }
+
+            var result = await page.ViewModel.ImportLocalBatchFromPathsAsync(items, cancellationToken);
+            await page.PresentOperationResultAsync(result, cancellationToken);
+
+            if (items.Count > 1 && result.Status == ModOperationStatus.Applied)
+            {
+                ToastManager.ResolveHost(TopLevel.GetTopLevel(page))?
+                    .CreateToast(LocaleKey.ModPage_Toast_BatchImportSucceeded.I18N().Format(items.Count))
+                    .DismissOnClick()
+                    .ShowSuccess();
+            }
+        }
+
+        private static List<ModLocalImportItem> CollectImportItems(DragEventArgs e, out bool isOverLimit)
+        {
+            isOverLimit = false;
+            var items = new List<ModLocalImportItem>();
+            if (!e.DataTransfer.Contains(DataFormat.File) || e.DataTransfer.TryGetFiles() is not { } storageItems)
+            {
+                return items;
+            }
+
+            foreach (var storageItem in storageItems)
+            {
+                if (storageItem.TryGetLocalPath() is not { Length: > 0 } localPath)
+                {
+                    continue;
+                }
+
+                ModLocalImportItem? candidate = null;
+                if (localPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(localPath))
+                {
+                    candidate = new ModLocalImportItem(localPath, ModLocalImportKind.Zip);
+                }
+                else if (Directory.Exists(localPath) && File.Exists(Path.Combine(localPath, ModManifestFile.FileName)))
+                {
+                    candidate = new ModLocalImportItem(localPath, ModLocalImportKind.Directory);
+                }
+
+                if (candidate is null)
+                {
+                    continue;
+                }
+
+                items.Add(candidate);
+                if (items.Count > ModManager.MaxLocalBatchImportCount)
+                {
+                    isOverLimit = true;
+                    return items;
+                }
+            }
+
+            return items;
         }
     }
 }
