@@ -74,7 +74,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                     icon: TablerIconKind.Stack2,
                     isDefaultEnabled: true,
                     isVisible: false,
-                    supportsParallelInvoke: true));
+                    supportsParallelInvoke: true,
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     AskUserQuestionAsync,
@@ -107,7 +108,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         [Description("A concise title for the agent's task")] string title,
         [Description("Optional, specifies the agent's area of expertise. Allowed values: default, image-understanding.")]
         string? specialization = null, // TODO: move image understanding to a separate function, and remove specialization parameter
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         // Fork a temporary chat context for the subagent
         var (nestedContext, userNode, assistantNode) = await chatContext.DispatchAsync(() =>
@@ -203,7 +205,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
             For reset, provide every item with id and title. For update, provide only existing IDs and fields to change; omitted fields stay unchanged.
             Use a JSON array, not a string containing JSON.
             """)]
-        List<ChatPluginTodoItem>? items = null)
+        List<ChatPluginTodoItem>? items = null
+    )
     {
         switch (action)
         {
@@ -396,7 +399,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         [FromChatServices] IChatPluginUserInterface userInterface,
         [Description("The questions to present to the user. Each question is shown as a separate page.")]
         IReadOnlyList<ChatPluginQuestion> questions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (questions.Count == 0)
         {
@@ -441,7 +445,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         [FromChatServices] ChatContext chatContext,
         [Description("Local paths or file:// URIs. Relative paths resolve against the working directory.")]
         string[] paths,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         if (paths is null || paths.Length is < 1 or > 8)
         {
@@ -496,10 +501,9 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_Essential_ManageBackgroundJobs_Description)]
     private static string ManageBackgroundJobsAsync(
         [FromChatServices] ChatContext chatContext,
-        [Description("Action to perform: list, output, or stop.")]
-        BackgroundJobAction action,
-        [Description("Target background job ID (required for output and stop actions).")]
-        string? jobId = null)
+        [Description("Action to perform: list, output, or stop.")] BackgroundJobAction action,
+        [Description("Target background job ID (required for output and stop actions).")] string? jobId = null
+    )
     {
         var manager = chatContext.Root.BackgroundJobs;
         switch (action)
@@ -554,6 +558,15 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 else if (!job.IsCompleted)
                 {
                     builder.AppendLine("(no output yet)");
+                }
+
+                if (!job.IsCompleted)
+                {
+                    var spilledOutputs = job.GetSpilledOutputs();
+                    if (spilledOutputs.Count > 0)
+                    {
+                        builder.AppendLine(ToolOutputWriter.FormatLiveSpillSummaries(spilledOutputs, chatContext.WorkingDirectory));
+                    }
                 }
 
                 return builder.TrimEnd().ToString();

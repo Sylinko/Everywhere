@@ -61,6 +61,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     ReadFileAsync,
                     ChatFunctionPermissions.FileRead,
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
@@ -92,14 +93,15 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     [ChatFunction("search_files")]
     [Description("Search for files and directories in a path matching a regex. Common build and hidden folders are ignored.")]
     [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_FileSystem_SearchFiles_Header, LocaleKey.BuiltInChatPlugin_FileSystem_SearchFiles_Description)]
-    private async Task<PromptNode> SearchFilesAsync(
+    private async Task<string> SearchFilesAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         [FromChatServices] ChatContext chatContext,
         string path,
         [Description("Regex search pattern to match file and directory names")] string filePattern = ".*",
         int skip = 0,
         [Description("Maximum number of results to return. Max is 1000")] int maxCount = 100,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         skip = Math.Max(0, skip);
         maxCount = Math.Clamp(maxCount, 0, 1000);
@@ -146,23 +148,19 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 
         await userInterface.DisplaySink.AppendFileReferencesAsync(fileReferences);
 
-        var output = new PromptTokenLimit(40000)
+        var output = new StringBuilder();
+        output.AppendLine($"{totalResults} total {(totalResults == 1 ? "result" : "results")}");
+        foreach (var result in results)
         {
-            $"{totalResults} total {(totalResults == 1 ? "result" : "results")}{Environment.NewLine}"
-        };
-        for (var i = 0; i < results.Count; i++)
-        {
-            output.Add(new PromptText(results[i] + Environment.NewLine).WithPriority(1000 - i));
+            output.AppendLine(result);
         }
 
         if (totalResults > skip + results.Count)
         {
-            output.Add(
-                new PromptText($"... {totalResults - skip - results.Count} more result(s) omitted due to maxCount{Environment.NewLine}")
-                    .WithPriority(0));
+            output.AppendLine($"... {totalResults - skip - results.Count} more result(s) omitted due to maxCount");
         }
 
-        return output;
+        return output.TrimEnd().ToString();
     }
 
     [ChatFunction("get_file_info")]
@@ -174,7 +172,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [FromChatServices] IChatPluginUserInterface userInterface,
         [FromChatServices] ChatContext chatContext,
         string path,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogGettingFileInformationForPath(path);
 
@@ -190,7 +189,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     [DynamicLocaleKey(
         LocaleKey.BuiltInChatPlugin_FileSystem_SearchFileContent_Header,
         LocaleKey.BuiltInChatPlugin_FileSystem_SearchFileContent_Description)]
-    private async Task<PromptNode> SearchFileContentAsync(
+    private async Task<string> SearchFileContentAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         [FromChatServices] ChatContext chatContext,
         [Description("File or directory path to search")] string path,
@@ -199,7 +198,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         bool ignoreCase = true,
         [Description("Regex pattern to include files to search")] string filePattern = ".*",
         [Description("Maximum number of matching lines to return. Max is 200")] int maxResults = 20,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogSearchingFileContentInPath(path, pattern, isRegex, ignoreCase, filePattern);
 
@@ -300,7 +300,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [Description("1-based line or byte offset. Use `nextOffset` from the previous result to continue.")]
         int offset = 1,
         [Description("Maximum number of logical lines or bytes to return.")] int limit = 2000,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogReadingFileAtPath(path, offset, limit);
 
@@ -315,7 +316,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         string workingDirectory,
         int offset,
         int limit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var context = await _contextFactory.CreateAsync(path, workingDirectory, cancellationToken);
         return await ReadContentAsync(context, offset, limit, cancellationToken);
@@ -341,7 +343,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [Description("The existing local file or directory to copy or move.")] string source,
         [Description("The destination path, including the final file or directory name.")] string destination,
         [Description("The operation to perform: copy or move.")] FileTransferOperation operation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogOperationFileFromSourceToDestination(operation, source, destination);
 
@@ -368,13 +371,14 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         var isDirectory = !isFile && Directory.Exists(source);
         var sourceReference = new ChatPluginFileReference(source) { IsDirectory = isDirectory };
         var destinationReference = new ChatPluginFileReference(destination) { IsDirectory = isDirectory };
-        await userInterface.SetActivityPreviewAsync(new ChatPluginFileTransferActivityPreview(
-            sourceReference,
-            new DynamicLocaleKey(
-                operation is FileTransferOperation.Copy ?
-                    LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_CopyTo :
-                    LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_MoveTo),
-            destinationReference));
+        await userInterface.SetActivityPreviewAsync(
+            new ChatPluginFileTransferActivityPreview(
+                sourceReference,
+                new DynamicLocaleKey(
+                    operation is FileTransferOperation.Copy ?
+                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_CopyTo :
+                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_MoveTo),
+                destinationReference));
         await userInterface.DisplaySink.AppendBlockAsync(CreateFileTransferContent(sourceReference, destinationReference, operation));
 
         var operationName = operation is FileTransferOperation.Copy ? "copy" : "move";
@@ -468,7 +472,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [FromChatServices] ChatContext chatContext,
         [Description("Explicit local file or directory paths to delete.")] IReadOnlyList<string> paths,
         [Description("Whether non-empty directories may be deleted recursively.")] bool recursive = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogDeletingPaths(paths, recursive);
         if (paths.Count == 0)
@@ -540,7 +545,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         string path,
         string workingDirectory,
         bool recursive,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var normalizedPath = Path.TrimEndingDirectorySeparator(path);
         var root = Path.TrimEndingDirectorySeparator(Path.GetPathRoot(path) ?? string.Empty);
@@ -605,7 +611,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [FromChatServices] IStorageProvider storageProvider,
         [FromChatServices] ChatContext chatContext,
         string path,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogCreatingDirectoryAtPath(path);
 
@@ -738,13 +745,14 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     [DynamicLocaleKey(
         LocaleKey.BuiltInChatPlugin_FileSystem_ApplyPatch_Header,
         LocaleKey.BuiltInChatPlugin_FileSystem_ApplyPatch_Description)]
-    private async Task<PromptNode> ApplyPatchAsync(
+    private async Task<string> ApplyPatchAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         [FromChatServices] IStorageProvider storageProvider,
         [FromChatServices] ChatContext chatContext,
         [Description("The complete patch document, including the *** Begin Patch and *** End Patch markers.")]
         string? patch,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         LogApplyingAFilePatch(patch?.Length ?? 0);
         if (string.IsNullOrWhiteSpace(patch))
@@ -810,7 +818,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                 showDetails: true);
         }
 
-        return new PromptTokenLimit(40000, FormatPatchCommitResult(result, plan));
+        return FormatPatchCommitResult(result, plan);
     }
 
     private static ChatPluginFileReference[] CreatePatchReferences(PatchPlan plan)
@@ -839,7 +847,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         IStorageProvider storageProvider,
         ChatContext chatContext,
         PatchReviewItem item,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var paths = item.File is PatchMovePlanFile move ? new[] { move.SourcePath, move.DestinationPath } : new[] { item.File.ReviewPath };
         return RequestFileOperationConsentResultAsync(
@@ -997,8 +1006,11 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             {
                 var selection = change.Accepted ? "accepted" : "rejected";
                 output
-                    .Append("  user comment on ").Append(selection).Append(" change ")
-                    .Append(change.Id.AsSpan(0, Math.Min(6, change.Id.Length))).Append(": ")
+                    .Append("  user comment on ")
+                    .Append(selection)
+                    .Append(" change ")
+                    .Append(change.Id.AsSpan(0, Math.Min(6, change.Id.Length)))
+                    .Append(": ")
                     .AppendLine(change.Comment);
             }
         }
@@ -1029,11 +1041,16 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             foreach (var diagnostic in file.MatchDiagnostics)
             {
                 output
-                    .Append("- ").Append(status).Append(": ")
-                    .Append(file.ReviewPath).Append(", ")
+                    .Append("- ")
+                    .Append(status)
+                    .Append(": ")
+                    .Append(file.ReviewPath)
+                    .Append(", ")
                     .Append(IsContextMatch(diagnostic.Kind) ? "anchored hunk #" : "hunk #")
                     .Append(diagnostic.HunkNumber)
-                    .Append(" (patch header line ").Append(diagnostic.HeaderLineNumber).Append(") matched ")
+                    .Append(" (patch header line ")
+                    .Append(diagnostic.HeaderLineNumber)
+                    .Append(") matched ")
                     .AppendLine(DescribePatchMatchFallback(diagnostic.Kind));
             }
         }
@@ -1132,12 +1149,13 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         return output;
     }
 
-    private static async Task<PromptTokenLimit> BuildSearchOutputAsync(
+    private static async Task<string> BuildSearchOutputAsync(
         IChatPluginDisplaySink displaySink,
         List<FileContentMatch> matches,
         string pattern,
         int maxResults,
-        bool limitHit)
+        bool limitHit
+    )
     {
         var files = matches
             .AsValueEnumerable()
@@ -1158,8 +1176,9 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         var shownFiles = files.AsValueEnumerable().Where(static file => file.ShownCount > 0).ToArray();
         var totalLines = files.AsValueEnumerable().Sum(static file => file.Lines.Length);
         var shownLines = shownFiles.AsValueEnumerable().Sum(static file => file.ShownCount);
-        var shownOccurrences = shownFiles.AsValueEnumerable().Sum(static file =>
-            file.Lines.AsValueEnumerable().Take(file.ShownCount).Sum(static line => line.Matches.Count));
+        var shownOccurrences = shownFiles.AsValueEnumerable()
+            .Sum(static file =>
+                file.Lines.AsValueEnumerable().Take(file.ShownCount).Sum(static line => line.Matches.Count));
         var qualifier = shownLines < totalLines ?
             $" (showing {shownOccurrences} {Pluralize(shownOccurrences, "occurrence", "occurrences")} on " +
             $"{shownLines} {Pluralize(shownLines, "line", "lines")} in " +
@@ -1167,16 +1186,14 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             string.Empty;
         if (limitHit) qualifier += " (search limit reached)";
 
-        var output = new PromptTokenLimit(40000)
-        {
+        var output = new StringBuilder();
+        output.AppendLine(
             $"Found {matches.Count} {Pluralize(matches.Count, "occurrence", "occurrences")} on " +
             $"{totalLines} matching {Pluralize(totalLines, "line", "lines")} in " +
-            $"{files.Length} {Pluralize(files.Length, "file", "files")} for \"{pattern}\"{qualifier}{Environment.NewLine}"
-        };
+            $"{files.Length} {Pluralize(files.Length, "file", "files")} for \"{pattern}\"{qualifier}");
 
-        for (var fileIndex = 0; fileIndex < shownFiles.Length; fileIndex++)
+        foreach (var file in shownFiles)
         {
-            var file = shownFiles[fileIndex];
             var lines = new List<string>(file.ShownCount + 2) { string.Empty, file.Path };
             var locations = new HashSet<ChatPluginFileReferenceLocation>();
             foreach (var line in file.Lines.AsValueEnumerable().Take(file.ShownCount))
@@ -1196,12 +1213,10 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             }
 
             await displaySink.AppendFileReferencesAsync(new ChatPluginFileReference(file.Path, locations: locations));
-
-            // Matching lines stay together so the renderer removes complete file blocks.
-            output.Add(new PromptText(string.Join(Environment.NewLine, lines)).WithPriority(1000 - fileIndex));
+            output.AppendLine(string.Join('\n', lines));
         }
 
-        return output;
+        return output.TrimEnd().ToString();
     }
 
     private static void AllocateSearchLines(IReadOnlyList<SearchFileGroup> files, int maxResults)
@@ -1294,7 +1309,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     private static ChatPluginContainerDisplayBlock CreateFileTransferContent(
         ChatPluginFileReference source,
         ChatPluginFileReference destination,
-        FileTransferOperation operation)
+        FileTransferOperation operation
+    )
     {
         return new ChatPluginContainerDisplayBlock
         {
@@ -1366,7 +1382,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     private static async Task PublishFileReferenceAsync(
         IChatPluginUserInterface userInterface,
         ChatPluginFileReference reference,
-        IDynamicLocaleKey? prefixKey = null)
+        IDynamicLocaleKey? prefixKey = null
+    )
     {
         await userInterface.SetActivityPreviewAsync(new ChatPluginFileReferencesActivityPreview([reference], prefixKey));
         await userInterface.DisplaySink.AppendFileReferencesAsync(reference);
@@ -1380,7 +1397,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         string[] paths,
         Func<ChatPluginDisplayBlock>? contentFactory,
         CancellationToken cancellationToken,
-        bool forceConsent = false)
+        bool forceConsent = false
+    )
     {
         var consent = await RequestFileOperationConsentResultAsync(
             userInterface,
@@ -1413,7 +1431,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         string[] paths,
         Func<ChatPluginDisplayBlock>? contentFactory,
         CancellationToken cancellationToken,
-        bool forceConsent = false)
+        bool forceConsent = false
+    )
     {
         if ((chatContext.GenerationContext?.FunctionCallContext.Value ?? FunctionCallContext.Current)?.BypassesApproval is true)
         {
@@ -1423,9 +1442,10 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         var workingDirectory = chatContext.WorkingDirectory;
         var resolvedWorkingDirectory = PathUtilities.ResolvePath(workingDirectory, PathResolutionMode.FollowFinalComponent).ResolvedPath;
         if (!forceConsent && paths.Length > 0 &&
-            paths.AsValueEnumerable().All(path => Path.IsPathFullyQualified(path) &&
-                resolvedWorkingDirectory is not null &&
-                PathUtilities.IsResolvedPathInsideDirectory(path, resolvedWorkingDirectory)))
+            paths.AsValueEnumerable()
+                .All(path => Path.IsPathFullyQualified(path) &&
+                    resolvedWorkingDirectory is not null &&
+                    PathUtilities.IsResolvedPathInsideDirectory(path, resolvedWorkingDirectory)))
         {
             return RequestConsentResult.Accept;
         }
@@ -1508,17 +1528,23 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                 try
                 {
                     // The picker is UI-owned. Cancellation abandons its result, not runtime cleanup.
-                    var folders = await Dispatcher.UIThread.InvokeAsync(async () =>
-                    {
-                        var options = new FolderPickerOpenOptions { AllowMultiple = false };
-                        if (!commonParentDirectory.IsNullOrWhiteSpace())
-                        {
-                            options.SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(commonParentDirectory);
-                        }
+                    var folders = await Dispatcher.UIThread.InvokeAsync(
+                            async () =>
+                            {
+                                var options = new FolderPickerOpenOptions { AllowMultiple = false };
+                                if (!commonParentDirectory.IsNullOrWhiteSpace())
+                                {
+                                    options.SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(commonParentDirectory);
+                                }
 
-                        cancellationToken.ThrowIfCancellationRequested();
-                        return await storageProvider.OpenFolderPickerAsync(options);
-                    }, DispatcherPriority.Normal, cancellationToken).GetTask().Unwrap().WaitAsync(cancellationToken);
+                                cancellationToken.ThrowIfCancellationRequested();
+                                return await storageProvider.OpenFolderPickerAsync(options);
+                            },
+                            DispatcherPriority.Normal,
+                            cancellationToken)
+                        .GetTask()
+                        .Unwrap()
+                        .WaitAsync(cancellationToken);
                     selectedDirectory = folders.FirstOrDefault()?.Path.LocalPath;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1679,7 +1705,9 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     [LoggerMessage(LogLevel.Debug, "Getting file information for path: {Path}")]
     partial void LogGettingFileInformationForPath(string path);
 
-    [LoggerMessage(LogLevel.Debug, "Searching file content in path: {Path} with pattern: {SearchPattern}, isRegex: {IsRegex}, ignoreCase: {IgnoreCase}, filePattern: {FilePattern}")]
+    [LoggerMessage(
+        LogLevel.Debug,
+        "Searching file content in path: {Path} with pattern: {SearchPattern}, isRegex: {IsRegex}, ignoreCase: {IgnoreCase}, filePattern: {FilePattern}")]
     partial void LogSearchingFileContentInPath(string path, string searchPattern, bool isRegex, bool ignoreCase, string filePattern);
 
     [LoggerMessage(LogLevel.Debug, "Reading file at path: {Path}, offset: {Offset}, limit: {Limit}")]

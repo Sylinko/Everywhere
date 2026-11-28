@@ -6,7 +6,6 @@ using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Common;
 using Everywhere.Extensions;
-using Everywhere.Prompting;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Everywhere.Harness;
@@ -222,10 +221,7 @@ public sealed class SystemPlugin : BuiltInChatPlugin
                 throw new ArgumentException($"Unknown action: {action}");
         }
 
-        var remindersResult = await RunAppleScriptAsync(script, cancellationToken);
-        return action == SystemAction.List
-            ? TokenHelper.Omit(remindersResult, maxTokenCount: 40000)
-            : remindersResult;
+        return await RunAppleScriptAsync(script, cancellationToken);
     }
 
     [ChatFunction("manage_calendar")]
@@ -414,10 +410,7 @@ public sealed class SystemPlugin : BuiltInChatPlugin
                 throw new ArgumentException($"Unknown action: {action}");
         }
 
-        var calendarResult = await RunAppleScriptAsync(script, cancellationToken);
-        return action == SystemAction.List
-            ? TokenHelper.Omit(calendarResult, maxTokenCount: 40000)
-            : calendarResult;
+        return await RunAppleScriptAsync(script, cancellationToken);
     }
 
     [ChatFunction("send_email")]
@@ -606,10 +599,7 @@ public sealed class SystemPlugin : BuiltInChatPlugin
                 throw new ArgumentException($"Unknown action: {action}");
         }
 
-        var notesResult = await RunAppleScriptAsync(script, cancellationToken);
-        return action == SystemAction.List
-            ? TokenHelper.Omit(notesResult, maxTokenCount: 40000)
-            : notesResult;
+        return await RunAppleScriptAsync(script, cancellationToken);
     }
 
     [ChatFunction("open_url")]
@@ -681,8 +671,7 @@ public sealed class SystemPlugin : BuiltInChatPlugin
 
         await displaySink.AppendBlocksAsync(detailBlock);
 
-        var rawResult = await RunRawAppleScriptAsync(script, cancellationToken);
-        return TokenHelper.Omit(rawResult, maxTokenCount: 40000);
+        return await RunRawAppleScriptAsync(script, cancellationToken);
     }
 
     private static async Task<string> RunAppleScriptAsync(FormattableString script, CancellationToken cancellationToken)

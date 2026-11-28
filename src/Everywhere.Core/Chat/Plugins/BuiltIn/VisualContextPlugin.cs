@@ -46,26 +46,29 @@ public sealed class VisualContextPlugin : BuiltInChatPlugin
             list.Add(
                 new NativeChatFunction(
                     ListWindowsAsync,
-                    ChatFunctionPermissions.ScreenRead));
+                    ChatFunctionPermissions.ScreenRead,
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     CaptureVisualElementAsync,
-                    ChatFunctionPermissions.ScreenRead));
+                    ChatFunctionPermissions.ScreenRead,
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     QueryVisual,
                     ChatFunctionPermissions.ScreenRead,
-                    isExperimental: true));
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     ReadVisualTextAsync,
                     ChatFunctionPermissions.ScreenRead,
-                    isExperimental: true));
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     ExecuteVisualActionsAsync,
                     ChatFunctionPermissions.ScreenAccess,
                     isExperimental: true,
+                    outputSpillOptions: ToolOutputSpillOptions.Unlimited,
                     permissionConsentHook: BypassPermissionConsentHook)); // Always allow. Handled in tool
         });
     }

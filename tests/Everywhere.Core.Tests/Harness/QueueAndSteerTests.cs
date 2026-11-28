@@ -99,9 +99,10 @@ public sealed class QueueAndSteerTests
             Assert.That(block.ExitCode, Is.EqualTo(23));
             Assert.That(note.Output, Does.Contain($"done=resume FINISHED pid={match.Groups[1].Value}"));
             Assert.That(note.Output, Does.Contain("Exit code: 23"));
-            Assert.That(note.Output, Does.Contain("[earlier output omitted]"));
+            Assert.That(note.Output, Does.Contain(new string('x', 3000)));
+            Assert.That(note.Output, Does.Not.Contain("[earlier output omitted]"));
             Assert.That(note.Output, Does.Not.Contain("The tool reported an error."));
-            Assert.That(note.Output.Length, Is.LessThan(1100));
+            Assert.That(note.Output.Length, Is.GreaterThan(3000));
         });
     }
 
