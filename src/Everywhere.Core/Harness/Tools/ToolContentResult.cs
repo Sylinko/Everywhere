@@ -27,18 +27,18 @@ public sealed partial class ToolContentResult
     /// </summary>
     public string GetPublicText(IReadOnlyList<ToolResultFile> files)
     {
-        return FormatBlocks(files, includeErrorNotice: true);
+        return FormatBlocks(files, includeErrorNotice: true, workingDirectory: null);
     }
 
     /// <summary>
     /// Renders text blocks and structured content for background job notifications without an appended export notice.
     /// </summary>
-    public string FormatNotificationText(IReadOnlyList<ToolResultFile> files)
+    public string FormatNotificationText(IReadOnlyList<ToolResultFile> files, string? workingDirectory = null)
     {
-        return FormatBlocks(files, includeErrorNotice: false);
+        return FormatBlocks(files, includeErrorNotice: false, workingDirectory: workingDirectory);
     }
 
-    private string FormatBlocks(IReadOnlyList<ToolResultFile> files, bool includeErrorNotice)
+    private string FormatBlocks(IReadOnlyList<ToolResultFile> files, bool includeErrorNotice, string? workingDirectory)
     {
         var lines = new List<string>();
         foreach (var block in Blocks)
@@ -63,6 +63,11 @@ public sealed partial class ToolContentResult
                 case ToolContentBlock.Json json:
                 {
                     lines.Add(json.Value.GetRawText());
+                    break;
+                }
+                case ToolContentBlock.SpillOutput spill:
+                {
+                    lines.Add(ToolOutputWriter.FormatSpillBlock(spill, workingDirectory));
                     break;
                 }
             }
@@ -90,7 +95,8 @@ public enum ToolContentBlockKind
     Text = 0,
     File = 1,
     Uri = 2,
-    Json = 3
+    Json = 3,
+    SpillOutput = 4
 }
 
 /// <summary>
@@ -101,9 +107,22 @@ public enum ToolContentBlockKind
 public abstract record ToolContentBlock
 {
     public sealed record Text(string Value) : ToolContentBlock;
+
     public sealed record File(int Index) : ToolContentBlock;
+
     public sealed record Uri(string Address, string? MediaType) : ToolContentBlock;
+
     public sealed record Json(JsonElement Value) : ToolContentBlock;
+
+    public sealed record SpillOutput(
+        string RelativePath,
+        string Description,
+        string HeadPreview,
+        string TailPreview,
+        long TotalBytes,
+        long TotalChars,
+        ToolOutputRetentionMode RetentionMode
+    ) : ToolContentBlock;
 
     /// <summary>
     /// Gets optional private protocol details associated with this block.

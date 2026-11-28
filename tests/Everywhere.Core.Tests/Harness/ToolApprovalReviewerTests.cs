@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia.Headless.NUnit;
 using Everywhere.AI;
@@ -306,7 +305,7 @@ public sealed class ToolApprovalReviewerTests
                 new MEAI.FunctionCallContent(Guid.NewGuid().ToString(), function.Function.Name, new Dictionary<string, object?>()),
                 new ObservableToolRulesets(),
                 _generation,
-                InvokeReviewAsync);
+                _owner);
         }
 
         public Task<ToolApprovalResult> ReviewAsync(params MEAI.ChatMessage[] responses) =>
@@ -323,7 +322,7 @@ public sealed class ToolApprovalReviewerTests
                     AdvertisedNames.Add(options.Tools?.OfType<MEAI.AIFunctionDeclaration>().Select(function => function.Name).ToArray() ?? []);
                     return StreamAsync(pending.Dequeue());
                 });
-            return InvokeReviewAsync(_context, null, CancellationToken.None);
+            return ((IToolApprovalReviewer)_owner).ReviewApprovalAsync(_context, null, CancellationToken.None);
         }
 
         private async IAsyncEnumerable<MEAI.ChatResponseUpdate> StreamAsync(MEAI.ChatResponse response, [EnumeratorCancellation] CancellationToken token = default)
@@ -346,14 +345,6 @@ public sealed class ToolApprovalReviewerTests
                 FinishReason = response.FinishReason ?? MEAI.ChatFinishReason.ToolCalls,
                 Contents = [new MEAI.UsageContent(new MEAI.UsageDetails { InputTokenCount = 12 })]
             };
-        }
-
-        private Task<ToolApprovalResult> InvokeReviewAsync(FunctionCallContext context, ToolApprovalScope? scope, CancellationToken token)
-        {
-            var method = typeof(ChatService).GetMethod("ReviewToolApprovalAsync", BindingFlags.Instance | BindingFlags.NonPublic)
-                ?? throw new AssertionException("Missing production approval entry point.");
-            return method.Invoke(_owner, [context, scope, token]) as Task<ToolApprovalResult>
-                ?? throw new AssertionException("Missing approval task.");
         }
 
         public void Dispose()

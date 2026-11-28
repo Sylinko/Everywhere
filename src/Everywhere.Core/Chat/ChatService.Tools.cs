@@ -128,12 +128,10 @@ partial class ChatService
                     await chatContext.DispatchAsync(() =>
                     {
                         message.Icon = TablerIconKind.X;
-                        var errorKey = scope is null
-                            ? LocaleKey.HandledFunctionInvokingException_FunctionCallingDisabled
-                            : LocaleKey.HandledFunctionInvokingException_FunctionNotFound;
-                        message.ErrorMessageKey = new FormattedDynamicLocaleKey(
-                            errorKey,
-                            new DirectLocaleKey(call.Name));
+                        var errorKey = scope is null ?
+                            LocaleKey.HandledFunctionInvokingException_FunctionCallingDisabled :
+                            LocaleKey.HandledFunctionInvokingException_FunctionNotFound;
+                        message.ErrorMessageKey = new FormattedDynamicLocaleKey(errorKey, new DirectLocaleKey(call.Name));
                         message.AddResult(new ToolResultRecord(call.Name, null, call.CallId, reason.ToString()));
                     });
                     var status = scope is null ? StatisticsToolInvocationStatus.Disabled : StatisticsToolInvocationStatus.NotFound;
@@ -160,7 +158,7 @@ partial class ChatService
                             call,
                             _settings.Plugin.ToolBypassApprovalRulesets,
                             chatContext.GenerationContext ?? generationContext,
-                            ReviewToolApprovalAsync,
+                            this,
                             supportsBackgrounding,
                             jobCts.Token);
                         created.EnableUserCancellation(() =>
@@ -233,10 +231,24 @@ partial class ChatService
                                 message,
                                 TrackDetachedExecutionAsync(),
                                 jobCts,
-                                HandleBackgroundJobCompleted);
+                                this,
+                                activeContext.OutputTracker);
                             if (chatContext.HardCancelEpoch != hardCancelEpoch)
                             {
                                 job.RequestStop(shouldSuppressAutoWake: true);
+                            }
+
+                            var handoffMessage =
+                                $"The tool call '{call.Name}' moved to background execution (job_id: {job.JobId}). " +
+                                $"You will receive a <background-job> notification when it completes, " +
+                                $"or you can use manage_background_jobs to inspect or stop it.";
+                            var spilledOutputs = activeContext.GetSpilledOutputs();
+                            if (spilledOutputs.Count > 0)
+                            {
+                                handoffMessage = string.Concat(
+                                    handoffMessage,
+                                    "\n",
+                                    ToolOutputWriter.FormatLiveSpillSummaries(spilledOutputs, chatContext.WorkingDirectory));
                             }
 
                             await activeContext.DetachPresentationAsync();
@@ -247,7 +259,7 @@ partial class ChatService
                                         call.Name,
                                         binding.Plugin.Key,
                                         call.CallId,
-                                        $"The tool call '{call.Name}' moved to background execution (job_id: {job.JobId}). You will receive a <background-job> notification when it completes, or you can use manage_background_jobs to inspect or stop it."));
+                                        handoffMessage));
                                 Finish(message, isForegroundCanceled: false);
                             });
                             return;

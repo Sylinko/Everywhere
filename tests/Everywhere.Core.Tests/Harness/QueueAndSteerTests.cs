@@ -614,12 +614,6 @@ public sealed class QueueAndSteerTests
             autoHarness.ChatService,
             [autoHarness.Root, assistantNode, autoHarness.Assistant, null, CancellationToken.None, true])!;
 
-        var approvalMethod = typeof(ChatService).GetMethod(
-            "ReviewToolApprovalAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-        Func<FunctionCallContext, ToolApprovalScope?, CancellationToken, Task<ToolApprovalResult>> reviewDelegate =
-            (ctx, scope, ct) => (Task<ToolApprovalResult>)approvalMethod.Invoke(autoHarness.ChatService, [ctx, scope, ct])!;
-
         var functionCallMessage = new FunctionCallChatMessage(TablerIconKind.Hammer, new DirectLocaleKey("probe"));
         var callContent = new Microsoft.Extensions.AI.FunctionCallContent("call-auto", "auto_probe");
         var builtInPlugin = autoHarness.Plugins.BuiltInPlugins.First();
@@ -633,7 +627,7 @@ public sealed class QueueAndSteerTests
             callContent,
             autoHarness.Settings.Plugin.ToolBypassApprovalRulesets,
             generation,
-            reviewDelegate,
+            autoHarness.ChatService,
             supportsBackgrounding: true);
 
         Assert.That(functionContext.TryMoveToBackground(), Is.True);
@@ -768,7 +762,7 @@ public sealed class QueueAndSteerTests
             callMsg,
             ongoingJobTcs.Task,
             jobStopCts,
-            _ => { });
+            Substitute.For<IChatBackgroundJobCompletionHandler>());
 
         try
         {

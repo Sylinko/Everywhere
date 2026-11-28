@@ -42,6 +42,54 @@ public static class TokenHelper
     }
 
     /// <summary>
+    /// Approximates the number of LLM tokens for a character span without allocating a string.
+    /// </summary>
+    public static int EstimateTokenCount(ReadOnlySpan<char> text)
+    {
+        return text.IsEmpty ? 0 : Tokenizer.CountTokens(text);
+    }
+
+    /// <summary>
+    /// Returns a prefix of <paramref name="text"/> that fits within <paramref name="maxTokenCount"/> tokens
+    /// without splitting surrogate pairs.
+    /// </summary>
+    public static string TakeHeadTokens(string? text, int maxTokenCount)
+    {
+        if (string.IsNullOrEmpty(text) || maxTokenCount <= 0) return string.Empty;
+
+        var endIndex = Tokenizer.GetIndexByTokenCount(text, maxTokenCount, out _, out _);
+        if (endIndex <= 0) return string.Empty;
+        if (endIndex >= text.Length) return text;
+
+        if (char.IsHighSurrogate(text[endIndex - 1]))
+        {
+            endIndex--;
+        }
+
+        return endIndex <= 0 ? string.Empty : text[..endIndex];
+    }
+
+    /// <summary>
+    /// Returns a suffix of <paramref name="text"/> that fits within <paramref name="maxTokenCount"/> tokens
+    /// without splitting surrogate pairs.
+    /// </summary>
+    public static string TakeTailTokens(string? text, int maxTokenCount)
+    {
+        if (string.IsNullOrEmpty(text) || maxTokenCount <= 0) return string.Empty;
+
+        var startIndex = Tokenizer.GetIndexByTokenCountFromEnd(text, maxTokenCount, out _, out _);
+        if (startIndex <= 0) return text;
+        if (startIndex >= text.Length) return string.Empty;
+
+        if (char.IsLowSurrogate(text[startIndex]))
+        {
+            startIndex++;
+        }
+
+        return startIndex >= text.Length ? string.Empty : text[startIndex..];
+    }
+
+    /// <summary>
     /// Omits parts of the input text to ensure the total token count does not exceed the specified maximum.
     /// Note that omitText is not included in the token count.
     /// <para>

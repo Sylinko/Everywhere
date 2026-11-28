@@ -7,6 +7,17 @@ using Everywhere.Terminal;
 namespace Everywhere.Harness;
 
 /// <summary>
+/// Receives lifecycle completion callbacks for detached background jobs.
+/// </summary>
+public interface IChatBackgroundJobCompletionHandler
+{
+    /// <summary>
+    /// Invoked once a detached background job finishes running unless root cancellation has already triggered.
+    /// </summary>
+    void OnBackgroundJobCompleted(ChatBackgroundJob job);
+}
+
+/// <summary>
 /// Tracks one detached tool invocation running in the background of a <see cref="RootChatContext"/>.
 /// </summary>
 public sealed class ChatBackgroundJob
@@ -72,7 +83,8 @@ public sealed class ChatBackgroundJob
     public string? ErrorMessage { get; private set; }
 
     private readonly CancellationTokenSource _stopCts;
-    private readonly Action<ChatBackgroundJob>? _onStopRequested;
+    private ToolOutputTracker? _outputTracker;
+
     private int _turnHoldReleased;
     private int _isAutoWakeSuppressed;
     private int _isStopRequested;
@@ -98,7 +110,8 @@ public sealed class ChatBackgroundJob
         ChatTurn? ownerTurn,
         FunctionCallChatMessage? sourceMessage,
         CancellationTokenSource stopCts,
-        Action<ChatBackgroundJob>? onStopRequested = null)
+        ToolOutputTracker? outputTracker = null
+    )
     {
         JobId = jobId;
         ToolName = toolName;
@@ -108,8 +121,14 @@ public sealed class ChatBackgroundJob
         SourceMessage = sourceMessage;
         StartedAt = DateTimeOffset.UtcNow;
         _stopCts = stopCts;
-        _onStopRequested = onStopRequested;
+        _outputTracker = outputTracker;
     }
+
+    /// <summary>
+    /// Returns live snapshots for any tool output writers that have already spilled to disk.
+    /// </summary>
+    public IReadOnlyList<ToolOutputSpillSnapshot> GetSpilledOutputs() =>
+        Volatile.Read(ref _outputTracker)?.GetSpilledSnapshots() ?? [];
 
     internal void ReleaseTurnHold()
     {
@@ -138,7 +157,6 @@ public sealed class ChatBackgroundJob
             OwnerTurn?.Invalidate();
         }
 
-        _onStopRequested?.Invoke(this);
         try
         {
             _stopCts.Cancel();
@@ -208,13 +226,14 @@ public sealed class ChatBackgroundJob
         }
 
         var combined = live.ToString().Trim();
-        return hasTerminalBlock || hasEarlierOmission
-            ? TerminalLineBuffer.TruncateTail(combined, TerminalLineBuffer.DefaultPreviewLength, hasEarlierOmission)
-            : combined;
+        return hasTerminalBlock || hasEarlierOmission ?
+            TerminalLineBuffer.TruncateTail(combined, TerminalLineBuffer.DefaultPreviewLength, hasEarlierOmission) :
+            combined;
     }
 
     internal void MarkCompleted(bool isSuccess, string? output, string? errorMessage)
     {
+        Volatile.Write(ref _outputTracker, null);
         IsSuccess = isSuccess;
         Output = output;
         ErrorMessage = errorMessage;
@@ -276,8 +295,9 @@ public sealed class ChatBackgroundJobManager : IDisposable
         FunctionCallChatMessage? sourceMessage,
         Task<(ToolResultRecord Record, Exception? Error)> executionTask,
         CancellationTokenSource stopCts,
-        Action<ChatBackgroundJob> onCompleted,
-        Action<ChatBackgroundJob>? onStopRequested = null)
+        IChatBackgroundJobCompletionHandler completionHandler,
+        ToolOutputTracker? outputTracker = null
+    )
     {
         var jobNumber = Interlocked.Increment(ref _nextJobNumber);
         var jobId = $"bg-{jobNumber}";
@@ -289,7 +309,7 @@ public sealed class ChatBackgroundJobManager : IDisposable
             ownerTurn,
             sourceMessage,
             stopCts,
-            onStopRequested);
+            outputTracker);
 
         using (_sync.EnterScope())
         {
@@ -312,7 +332,8 @@ public sealed class ChatBackgroundJobManager : IDisposable
                     {
                         var result = await executionTask.ConfigureAwait(false);
                         var content = result.Record.Result as ToolContentResult;
-                        output = content?.FormatNotificationText(result.Record.Files) ?? result.Record.Result?.ToString();
+                        output = content?.FormatNotificationText(result.Record.Files, ownerContext.WorkingDirectory) ??
+                            result.Record.Result?.ToString();
                         if (result.Error is { } error)
                         {
                             errorMessage = stopCts.IsCancellationRequested ? "Stopped." : error.Message;
@@ -348,7 +369,7 @@ public sealed class ChatBackgroundJobManager : IDisposable
                     {
                         if (!rootToken.IsCancellationRequested)
                         {
-                            onCompleted(job);
+                            completionHandler.OnBackgroundJobCompleted(job);
                         }
                     }
                     finally

@@ -50,7 +50,7 @@ public sealed class GenerationApprovalTests
         await using var runtime = new RootChatContext(data, null);
         data.StartTurn(new UserChatMessage("Run the task", [new TextAttachment(new DirectLocaleKey("source"), "task content 中文")]));
         await using var generation = CreateGeneration(session, data);
-        await using var invocation = CreateInvocation(runtime, generation, (_, _, _) => Task.FromResult(ToolApprovalResult.Allow("ok")));
+        await using var invocation = CreateInvocation(runtime, generation, CreateReviewer(_ => ToolApprovalResult.Allow("ok")));
         var arguments = invocation.FunctionCallContent.Arguments ?? throw new AssertionException("Missing arguments.");
         arguments["enabled"] = true;
         arguments["limit"] = 12;
@@ -94,15 +94,15 @@ public sealed class GenerationApprovalTests
         await using var runtime = new RootChatContext(data, null);
         await using var generation = CreateGeneration(session, data);
         var reviews = 0;
-        Task<ToolApprovalResult> ReviewAsync(FunctionCallContext _, ToolApprovalScope? scope, CancellationToken token)
+        var reviewer = CreateReviewer(_ =>
         {
             reviews++;
-            return Task.FromResult(ToolApprovalResult.Deny("not authorized"));
-        }
+            return ToolApprovalResult.Deny("not authorized");
+        });
 
-        await using var first = CreateInvocation(runtime, generation, ReviewAsync);
+        await using var first = CreateInvocation(runtime, generation, reviewer);
         generation.ApprovalState.Mode = ToolApprovalMode.FullAccess;
-        await using var next = CreateInvocation(runtime, generation, ReviewAsync);
+        await using var next = CreateInvocation(runtime, generation, reviewer);
         var firstDecision = await first.RequestConsentAsync("forced", new DirectLocaleKey("test"));
         var nextDecision = await next.RequestConsentAsync("forced", new DirectLocaleKey("test"));
         Assert.Multiple(() =>
@@ -122,8 +122,10 @@ public sealed class GenerationApprovalTests
         using var data = new ChatData();
         await using var runtime = new RootChatContext(data, null);
         await using var generation = CreateGeneration(session, data);
-        await using var invocation = CreateInvocation(runtime, generation, (_, _, _) =>
-            throw new AssertionException("Remembered consent must bypass review."));
+        await using var invocation = CreateInvocation(
+            runtime,
+            generation,
+            CreateReviewer(_ => throw new AssertionException("Remembered consent must bypass review.")));
         runtime.ToolBypassApprovalRulesets[ToolSettingsKey.ForPermission(invocation.ChatPlugin, invocation.ChatFunction, "path")] = true;
         var decision = await invocation.RequestConsentAsync("path", new DirectLocaleKey("test"));
         Assert.That(decision.IsAccepted, Is.True);
@@ -157,7 +159,7 @@ public sealed class GenerationApprovalTests
         using var data = new ChatData();
         await using var runtime = new RootChatContext(data, null);
         await using var generation = CreateGeneration(session, data);
-        await using var first = CreateInvocation(runtime, generation, (_, _, _) => Task.FromResult(ToolApprovalResult.Allow("ok")));
+        await using var first = CreateInvocation(runtime, generation, CreateReviewer(_ => ToolApprovalResult.Allow("ok")));
         using (generation.EnterFunctionCallContext(first))
         {
             using (generation.SuppressFunctionCallContext()) Assert.That(generation.FunctionCallContext.Value, Is.Null);
@@ -191,10 +193,21 @@ public sealed class GenerationApprovalTests
             true,
             data.SelectedNodes[^1]);
 
+    private static IToolApprovalReviewer CreateReviewer(Func<FunctionCallContext, ToolApprovalResult> review)
+    {
+        var reviewer = Substitute.For<IToolApprovalReviewer>();
+        reviewer.ReviewApprovalAsync(
+                Arg.Any<FunctionCallContext>(),
+                Arg.Any<ToolApprovalScope?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(callInfo => Task.FromResult(review(callInfo.ArgAt<FunctionCallContext>(0))));
+        return reviewer;
+    }
+
     private static FunctionCallContext CreateInvocation(
         ChatContext context,
         GenerationContext generation,
-        Func<FunctionCallContext, ToolApprovalScope?, CancellationToken, Task<ToolApprovalResult>> review)
+        IToolApprovalReviewer approvalReviewer)
     {
         var plugin = new FileSystemPlugin(
             new Settings(Substitute.For<IServiceProvider>()),
@@ -210,6 +223,6 @@ public sealed class GenerationApprovalTests
             call,
             new ObservableToolRulesets(),
             generation,
-            review);
+            approvalReviewer);
     }
 }

@@ -28,7 +28,7 @@ using PromptTemplateRenderer = Everywhere.AI.Prompts.PromptTemplateRenderer;
 
 namespace Everywhere.Chat;
 
-public sealed partial class ChatService : IChatService
+public sealed partial class ChatService : IChatService, IToolApprovalReviewer, IChatBackgroundJobCompletionHandler
 {
     private readonly IChatContextManager _chatContextManager;
     private readonly IChatPluginManager _chatPluginManager;
@@ -635,6 +635,8 @@ public sealed partial class ChatService : IChatService
                 .Detach(IExceptionHandler.DangerouslyIgnoreAllException);
         }
     }
+
+    void IChatBackgroundJobCompletionHandler.OnBackgroundJobCompleted(ChatBackgroundJob job) => HandleBackgroundJobCompleted(job);
 
     private void HandleBackgroundJobCompleted(ChatBackgroundJob job)
     {
@@ -1943,7 +1945,15 @@ public sealed partial class ChatService : IChatService
             {
                 Metadata = Serialization.MetadataDictionaryMessagePackFormatter.CaptureProperties(completed.AdditionalProperties)
             };
-            record = await ToolResultCapture.CaptureAsync(output, _blobStorage, cancellationToken);
+            var autoSpillOptions = context.OutputTracker.HasCreatedWriters
+                ? ToolOutputSpillOptions.Unlimited
+                : context.ChatFunction.OutputSpillOptions;
+            record = await ToolResultCapture.CaptureAsync(
+                output,
+                _blobStorage,
+                cancellationToken,
+                context.ChatContext.WorkingDirectory,
+                autoSpillOptions);
             if (context.ApprovalFailure is not null || record.Result is ToolContentResult { IsError: true })
             {
                 toolStatus = StatisticsToolInvocationStatus.Error;
