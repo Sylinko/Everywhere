@@ -505,6 +505,87 @@
     <data name="BuiltInChatPlugin_ListWindows_WindowCount" xml:space="preserve">
         <value>Found {0} windows</value>
     </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_CaptureScreenshot_Description" xml:space="preserve">
+        <value>Render a PNG screenshot of a window inside the isolated mod test host.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_CaptureScreenshot_Header" xml:space="preserve">
+        <value>Capture Test Host Screenshot</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_Description" xml:space="preserve">
+        <value>Launch and automate isolated Everywhere test host instances to load, inspect, and verify mods safely without affecting your main profile or system state.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_GetStatus_Description" xml:space="preserve">
+        <value>Inspect readiness, loaded mod states, and diagnostics from an isolated mod test host.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_GetStatus_Header" xml:space="preserve">
+        <value>Get Test Host Status</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_Header" xml:space="preserve">
+        <value>Mod Test Host</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_InspectUi_Description" xml:space="preserve">
+        <value>Inspect a bounded Avalonia visual tree snapshot inside an isolated mod test host window.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_InspectUi_Header" xml:space="preserve">
+        <value>Inspect Test Host UI</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_InteractUi_Description" xml:space="preserve">
+        <value>Click a control or enter text inside an isolated mod test host window.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_InteractUi_Header" xml:space="preserve">
+        <value>Interact With Test Host UI</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_LaunchTestHost_Description" xml:space="preserve">
+        <value>Launch an isolated Everywhere test host instance with optional local development mods.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_LaunchTestHost_Header" xml:space="preserve">
+        <value>Launch Mod Test Host</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_Launched" xml:space="preserve">
+        <value>Launched isolated test host session {0}</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_Launching" xml:space="preserve">
+        <value>Launching isolated mod test host...</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ListWindows_Description" xml:space="preserve">
+        <value>List open windows inside an isolated mod test host.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ListWindows_Header" xml:space="preserve">
+        <value>List Test Host Windows</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ManageMod_Description" xml:space="preserve">
+        <value>Import, reload, enable, disable, or uninstall a mod inside an isolated test host.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ManageMod_Header" xml:space="preserve">
+        <value>Manage Mod In Test Host</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ModActionCompleted" xml:space="preserve">
+        <value>Mod action {0} completed with status {1}</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_OpenPage_Description" xml:space="preserve">
+        <value>Open the isolated test host window and navigate to a built-in or mod page.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_OpenPage_Header" xml:space="preserve">
+        <value>Open Test Host Page</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_OperationFailed_ErrorMessage" xml:space="preserve">
+        <value>Mod test host operation failed.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_ScreenshotCaptured" xml:space="preserve">
+        <value>Captured {0} screenshot of window {1}</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_SessionNotFound_ErrorMessage" xml:space="preserve">
+        <value>Isolated mod test host session was not found.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_StopTestHost_Description" xml:space="preserve">
+        <value>Shut down an isolated mod test host session and clean up its temporary profile.</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_StopTestHost_Header" xml:space="preserve">
+        <value>Stop Mod Test Host</value>
+    </data>
+    <data name="BuiltInChatPlugin_ModDevelopment_Stopped" xml:space="preserve">
+        <value>Stopped isolated test host session {0}</value>
+    </data>
     <data name="BuiltInChatPlugin_OfficeCLI_Description" xml:space="preserve">
         <value>Allows reading, editing, and automating Word, Excel, and PowerPoint files without needing to install Office.</value>
     </data>

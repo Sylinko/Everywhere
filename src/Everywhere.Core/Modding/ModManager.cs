@@ -216,7 +216,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             if (_engine is not null)
             {
-                if (LaunchMode != ModLaunchMode.NoMods)
+                if (LaunchMode != ModLaunchMode.NoMods && !_options.OnlyDevMods)
                 {
                     await ReconcileEmbeddedSourcesLockedAsync(cancellationToken).ConfigureAwait(false);
                 }
@@ -276,6 +276,48 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             OnStateChanged();
         }
+
+        if (LaunchMode != ModLaunchMode.NoMods && _options.InitialDevModPaths.Count > 0)
+        {
+            var devItems = BuildInitialDevImportItems(_options.InitialDevModPaths);
+            if (devItems.Count > 0)
+            {
+                await ImportLocalBatchAsync(devItems, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private List<ModLocalImportItem> BuildInitialDevImportItems(IReadOnlyList<string> paths)
+    {
+        var items = new List<ModLocalImportItem>(paths.Count);
+        foreach (var rawPath in paths)
+        {
+            if (string.IsNullOrWhiteSpace(rawPath)) continue;
+
+            var fullPath = Path.GetFullPath(rawPath.Trim().Trim('"'));
+            if (Directory.Exists(fullPath))
+            {
+                items.Add(new ModLocalImportItem(fullPath, ModLocalImportKind.Directory));
+            }
+            else if (File.Exists(fullPath))
+            {
+                items.Add(new ModLocalImportItem(fullPath, ModLocalImportKind.Zip));
+            }
+            else
+            {
+                RecordDiagnostics(
+                [
+                    new ModDiagnostic
+                    {
+                        ModId = Path.GetFileName(fullPath),
+                        Code = "DevModNotFound",
+                        Detail = $"Requested dev mod path '{fullPath}' does not exist."
+                    }
+                ]);
+            }
+        }
+
+        return items;
     }
 
     /// <inheritdoc />

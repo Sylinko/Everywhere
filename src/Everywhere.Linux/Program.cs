@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
+using Everywhere.CommandLine;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Extensions;
@@ -80,43 +81,53 @@ public static class Program
         }
 
         var peerVerifier = new LinuxNamedPipePeerVerifier();
-        if (ProcessRoleCommandLine.ParseHostsControl(args) is { } hostsControlCommand)
+        switch (EverywhereCommandLine.Parse(args))
         {
-            return await HostsControlRunner.RunAsync(hostsControlCommand, DirectHostsControlPlatform.Instance, peerVerifier).ConfigureAwait(false);
-        }
-
-        var role = ProcessRoleCommandLine.Parse(args);
-        if (role == ProcessRole.Input)
-        {
-            return await ProcessRoleHostRunner.RunAsync(role, args, peerVerifier, LinuxDesktopServices.CreateInputHostSession).ConfigureAwait(false);
-        }
-
-        if (role == ProcessRole.Automation)
-        {
-            return await ProcessRoleHostRunner.RunAsync(
-                    role,
-                    args,
-                    peerVerifier,
-                    static () => LinuxDesktopServices.Create().CreateAutomationHostSession())
-                .ConfigureAwait(false);
-        }
-
-        // Claim before runtime initialization; Entrance disposes services and the lock before running post-exit hooks.
-        var activationServer = ApplicationActivationEntrance.TryCreateServer(args, peerVerifier);
-        if (activationServer is null)
-        {
-            return await ApplicationActivationEntrance.SendToPrimaryAsync(args, peerVerifier).ConfigureAwait(false);
-        }
-
-        await using (Entrance.Initialize(activationServer))
-        {
-            var modStartup = ModStartupSafety.Resolve(args);
-            if (modStartup.ShouldExit)
+            case HostsControlLaunchCommand hostsControl:
             {
-                return 0;
+                return await HostsControlRunner
+                    .RunAsync(hostsControl.Command, DirectHostsControlPlatform.Instance, peerVerifier)
+                    .ConfigureAwait(false);
             }
+            case ProcessRoleHostLaunchCommand { Role: ProcessRole.Input } roleHost:
+            {
+                return await ProcessRoleHostRunner
+                    .RunAsync(roleHost.Role, roleHost.RpcEndpointOverride, peerVerifier, LinuxDesktopServices.CreateInputHostSession)
+                    .ConfigureAwait(false);
+            }
+            case ProcessRoleHostLaunchCommand { Role: ProcessRole.Automation } roleHost:
+            {
+                return await ProcessRoleHostRunner.RunAsync(
+                        roleHost.Role,
+                        roleHost.RpcEndpointOverride,
+                        peerVerifier,
+                        static () => LinuxDesktopServices.Create().CreateAutomationHostSession())
+                    .ConfigureAwait(false);
+            }
+            case MainAppLaunchCommand main:
+            {
+                // Claim before runtime initialization; Entrance disposes services and the lock before running post-exit hooks.
+                var activationServer = ApplicationActivationEntrance.TryCreateServer(main.CallbackUrl, peerVerifier);
+                if (activationServer is null)
+                {
+                    return await ApplicationActivationEntrance.SendToPrimaryAsync(main.CallbackUrl, peerVerifier).ConfigureAwait(false);
+                }
 
-            return await RunMainAsync(args, activationServer, modStartup).ConfigureAwait(false);
+                await using (Entrance.Initialize(activationServer))
+                {
+                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode, main.TestHost.IsIsolated);
+                    if (modStartup.ShouldExit)
+                    {
+                        return 0;
+                    }
+
+                    return await RunMainAsync(args, activationServer, modStartup).ConfigureAwait(false);
+                }
+            }
+            default:
+            {
+                throw new InvalidOperationException("Unsupported launch command.");
+            }
         }
     }
 

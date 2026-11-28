@@ -11,6 +11,17 @@ namespace Everywhere.Common;
 public static class Entrance
 {
     /// <summary>
+    /// File name used for human-readable shared log output inside an isolated test host profile.
+    /// </summary>
+    public const string IsolatedLogFileName = "testhost.log";
+
+    /// <summary>
+    /// Returns the deterministic shared log file path inside an isolated host data directory.
+    /// </summary>
+    public static string GetIsolatedLogFilePath(string dataDirectory) =>
+        Path.Combine(dataDirectory, "logs", IsolatedLogFileName);
+
+    /// <summary>
     /// Raised before logging when an unhandled domain exception occurs, allowing diagnostics such as mod blame persistence.
     /// </summary>
     public static event EventHandler<UnhandledExceptionEventArgs>? UnhandledExceptionFilter;
@@ -31,11 +42,14 @@ public static class Entrance
     /// container, releases the asynchronous single-instance lock, flushes logs, and invokes
     /// any registered post-exit callback when disposed.
     /// </summary>
-    public static IAsyncDisposable Initialize(IAsyncDisposable instanceLock)
+    public static IAsyncDisposable Initialize(
+        IAsyncDisposable instanceLock,
+        bool isIsolated = false
+    )
     {
         try
         {
-            InitializeCore();
+            InitializeCore(isIsolated);
             return new AsyncEntranceScope(instanceLock);
         }
         catch
@@ -50,11 +64,14 @@ public static class Entrance
     /// container, releases the single-instance lock, flushes logs, and invokes any registered
     /// post-exit callback when disposed.
     /// </summary>
-    public static IDisposable Initialize(IDisposable instanceLock)
+    public static IDisposable Initialize(
+        IDisposable instanceLock,
+        bool isIsolated = false
+    )
     {
         try
         {
-            InitializeCore();
+            InitializeCore(isIsolated);
             return new EntranceScope(instanceLock);
         }
         catch
@@ -66,7 +83,7 @@ public static class Entrance
 
     internal static void RegisterExitedCallback(Action? callback) => _onExited = callback;
 
-    private static void InitializeCore()
+    private static void InitializeCore(bool isIsolated)
     {
 #if DEBUG
         Debug.Assert(!_isInitialized, $"{nameof(Entrance)}.{nameof(Initialize)} must be called only once.");
@@ -75,8 +92,12 @@ public static class Entrance
         Debug.Assert(_onExited is null);
 
         InitializeRuntimeConstants();
-        Telemetry.Initialize();
-        InitializeLogger();
+        if (!isIsolated)
+        {
+            Telemetry.Initialize();
+        }
+
+        InitializeLogger(isIsolated);
         InitializeErrorHandling();
     }
 
@@ -143,34 +164,55 @@ public static class Entrance
         }
     }
 
-    private static void InitializeLogger()
+    private static void InitializeLogger(bool isIsolated)
     {
-        Log.Logger = new LoggerConfiguration()
+        const string ConsoleTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}";
+        var logsDirectory = RuntimeConstants.EnsureWritableDataFolderPath("logs");
+        var configuration = new LoggerConfiguration()
 #if DEBUG
             .MinimumLevel.Debug()
 #endif
             .Enrich.FromLogContext()
-            .Enrich.With<ActivityEnricher>()
-            .WriteTo.Console(
-                outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}")
-            .WriteTo.File(
-                new JsonFormatter(),
-                Path.Combine(RuntimeConstants.EnsureWritableDataFolderPath("logs"), ".jsonl"),
-                rollingInterval: RollingInterval.Day,
-                shared: true)
-            .WriteTo.Logger(lc => lc
-                .Filter.ByIncludingOnly(logEvent =>
-                    logEvent.Properties.TryGetValue("SourceContext", out var sourceContextValue) &&
-                    sourceContextValue.As<ScalarValue>()?.Value?.ToString()?.StartsWith("Everywhere.") is true)
-                .Filter.ByExcluding(logEvent => logEvent.Exception.Segregate()
-                    .AsValueEnumerable()
-                    .Any(e => e is
-                        OperationCanceledException or
-                        TimeoutException or
-                        HandledException { IsExpected: true } or
-                        PuppeteerException))
-                .WriteTo.Sentry(LogEventLevel.Error, LogEventLevel.Information))
-            .CreateLogger();
+            .Enrich.With<ActivityEnricher>();
+
+        // Skip duplicating Serilog lines to stdout when an isolated host's stdout/stderr are already captured to process.log.
+        if (!isIsolated || !Console.IsOutputRedirected)
+        {
+            configuration = configuration.WriteTo.Console(outputTemplate: ConsoleTemplate);
+        }
+
+        if (isIsolated)
+        {
+            // Non-exclusive shared log file allows parent harnesses, read_file, and shell tools to tail live logs safely.
+            configuration = configuration.WriteTo.File(
+                outputTemplate: ConsoleTemplate,
+                path: Path.Combine(logsDirectory, IsolatedLogFileName),
+                shared: true,
+                flushToDiskInterval: TimeSpan.FromMilliseconds(250));
+        }
+        else
+        {
+            configuration = configuration
+                .WriteTo.File(
+                    new JsonFormatter(),
+                    Path.Combine(logsDirectory, ".jsonl"),
+                    rollingInterval: RollingInterval.Day,
+                    shared: true)
+                .WriteTo.Logger(lc => lc
+                    .Filter.ByIncludingOnly(logEvent =>
+                        logEvent.Properties.TryGetValue("SourceContext", out var sourceContextValue) &&
+                        sourceContextValue.As<ScalarValue>()?.Value?.ToString()?.StartsWith("Everywhere.") is true)
+                    .Filter.ByExcluding(logEvent => logEvent.Exception.Segregate()
+                        .AsValueEnumerable()
+                        .Any(e => e is
+                            OperationCanceledException or
+                            TimeoutException or
+                            HandledException { IsExpected: true } or
+                            PuppeteerException))
+                    .WriteTo.Sentry(LogEventLevel.Error, LogEventLevel.Information));
+        }
+
+        Log.Logger = configuration.CreateLogger();
     }
 
     private static void InitializeErrorHandling()

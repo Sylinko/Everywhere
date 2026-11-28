@@ -186,18 +186,21 @@ public sealed class ModManagerSafetyTests
             var guardPath = Path.Combine(tempDir, ModBootGuard.DefaultFileName);
             var guard = new ModBootGuard(guardPath);
 
-            // Command-line switches take precedence without prompting.
-            var noMods = ModStartupSafety.Resolve(["--no-mods"], guardPath, (_, _, _, _) => throw new InvalidOperationException("No prompt expected"));
+            // Command-line overrides take precedence without prompting.
+            var noMods = ModStartupSafety.Resolve(ModLaunchMode.NoMods, isIsolated: false, guardPath, (_, _, _, _) => throw new InvalidOperationException("No prompt expected"));
             Assert.That(noMods, Is.EqualTo(new ModStartupDecision(ModLaunchMode.NoMods, ModSafeModeReason.CommandLine)));
 
-            var safeMode = ModStartupSafety.Resolve(["--safe-mode"], guardPath, (_, _, _, _) => throw new InvalidOperationException("No prompt expected"));
+            var safeMode = ModStartupSafety.Resolve(ModLaunchMode.SafeMode, isIsolated: false, guardPath, (_, _, _, _) => throw new InvalidOperationException("No prompt expected"));
             Assert.That(safeMode, Is.EqualTo(new ModStartupDecision(ModLaunchMode.SafeMode, ModSafeModeReason.CommandLine)));
+
+            var isolated = ModStartupSafety.Resolve(null, isIsolated: true, guardPath, (_, _, _, _) => throw new InvalidOperationException("No prompt expected"));
+            Assert.That(isolated, Is.EqualTo(new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None)));
 
             // Unattributed active boot guard prompts the user.
             guard.BeginBoot("run-1", ["acme.crash"]);
 
             var prompted = false;
-            var recoverSafe = ModStartupSafety.Resolve([], guardPath, (_, _, _, _) =>
+            var recoverSafe = ModStartupSafety.Resolve(null, isIsolated: false, guardPath, (_, _, _, _) =>
             {
                 prompted = true;
                 return NativeMessageBoxResult.Yes;
@@ -208,16 +211,17 @@ public sealed class ModManagerSafetyTests
                 Assert.That(recoverSafe, Is.EqualTo(new ModStartupDecision(ModLaunchMode.SafeMode, ModSafeModeReason.CrashRecovery)));
             }
 
-            var retryNormal = ModStartupSafety.Resolve([], guardPath, (_, _, _, _) => NativeMessageBoxResult.No);
+            var retryNormal = ModStartupSafety.Resolve(null, isIsolated: false, guardPath, (_, _, _, _) => NativeMessageBoxResult.No);
             Assert.That(retryNormal, Is.EqualTo(new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None)));
 
-            var exitChoice = ModStartupSafety.Resolve([], guardPath, (_, _, _, _) => NativeMessageBoxResult.Cancel);
+            var exitChoice = ModStartupSafety.Resolve(null, isIsolated: false, guardPath, (_, _, _, _) => NativeMessageBoxResult.Cancel);
             Assert.That(exitChoice, Is.EqualTo(new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None, ShouldExit: true)));
 
             // Blamed boot guard resolves silently to Normal startup so ModManager auto-quarantines only the offending mod.
             guard.RecordFatalFault("run-1", "acme.crash", "boom");
             var autoQuarantine = ModStartupSafety.Resolve(
-                [],
+                null,
+                isIsolated: false,
                 guardPath,
                 (_, _, _, _) => throw new InvalidOperationException("Blamed crashes auto-quarantine without modal prompt"));
             Assert.That(autoQuarantine, Is.EqualTo(new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None)));

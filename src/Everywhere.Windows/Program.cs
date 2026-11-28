@@ -1,5 +1,7 @@
 ﻿using Avalonia;
+using Avalonia.Headless;
 using Everywhere.Cloud;
+using Everywhere.CommandLine;
 using Everywhere.Common;
 using Everywhere.Extensions;
 using Everywhere.Initialization;
@@ -7,9 +9,11 @@ using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
 using Everywhere.Modding.Hosting.Sources;
+using Everywhere.Modding.TestHost;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
+using Everywhere.ProcessIsolation.ModTestHost;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
@@ -41,41 +45,75 @@ public static class Program
     {
         var hostsControlPlatform = new WindowsHostsControlPlatform();
         var peerVerifier = WindowsNamedPipePeerVerifier.Instance;
-        if (ProcessRoleCommandLine.ParseHostsControl(args) is { } hostsControlCommand)
-        {
-            return await HostsControlRunner.RunAsync(hostsControlCommand, hostsControlPlatform, peerVerifier).ConfigureAwait(false);
-        }
 
-        var role = ProcessRoleCommandLine.Parse(args);
-        if (role is not ProcessRole.Main)
+        switch (EverywhereCommandLine.Parse(args))
         {
-            return await (role is ProcessRole.Input
-                ? ProcessRoleHostRunner.RunAsync(role, args, peerVerifier, static () => new WindowsInputHostSession())
-                : RunAutomationHostAsync(args, peerVerifier)).ConfigureAwait(false);
-        }
-
-        // Claim before runtime initialization; Entrance disposes services and the lock before running post-exit hooks.
-        var activationServer = ApplicationActivationEntrance.TryCreateServer(args, peerVerifier);
-        if (activationServer is null)
-        {
-            // Login startup must not activate an already running Main. Primary window policy is unchanged.
-            if (args.Contains("--autorun")) return 0;
-            return await ApplicationActivationEntrance.SendToPrimaryAsync(args, peerVerifier).ConfigureAwait(false);
-        }
-
-        await using (Entrance.Initialize(activationServer))
-        {
-            var modStartup = ModStartupSafety.Resolve(args);
-            if (modStartup.ShouldExit)
+            case HostsControlLaunchCommand hostsControl:
             {
-                return 0;
+                return await HostsControlRunner
+                    .RunAsync(hostsControl.Command, hostsControlPlatform, peerVerifier)
+                    .ConfigureAwait(false);
             }
+            case ProcessRoleHostLaunchCommand roleHost:
+            {
+                return await (roleHost.Role is ProcessRole.Input ?
+                        ProcessRoleHostRunner.RunAsync(
+                            roleHost.Role,
+                            roleHost.RpcEndpointOverride,
+                            peerVerifier,
+                            static () => new WindowsInputHostSession()) :
+                        RunAutomationHostAsync(roleHost.RpcEndpointOverride, peerVerifier))
+                    .ConfigureAwait(false);
+            }
+            case MainAppLaunchCommand { TestHost.IsIsolated: true } main:
+            {
+                await using (Entrance.Initialize(AsyncDisposable.Empty, isIsolated: true))
+                {
+                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode, isIsolated: true);
+                    if (modStartup.ShouldExit)
+                    {
+                        return 0;
+                    }
 
-            return await RunMainAsync(args, hostsControlPlatform, peerVerifier, activationServer, modStartup).ConfigureAwait(false);
+                    return await RunIsolatedMainAsync(
+                            args,
+                            hostsControlPlatform,
+                            peerVerifier,
+                            modStartup,
+                            main.TestHost)
+                        .ConfigureAwait(false);
+                }
+            }
+            case MainAppLaunchCommand main:
+            {
+                // Claim before runtime initialization; Entrance disposes services and the lock before running post-exit hooks.
+                var activationServer = ApplicationActivationEntrance.TryCreateServer(main.CallbackUrl, peerVerifier);
+                if (activationServer is null)
+                {
+                    // Login startup must not activate an already running Main. Primary window policy is unchanged.
+                    if (main.IsAutorun) return 0;
+                    return await ApplicationActivationEntrance.SendToPrimaryAsync(main.CallbackUrl, peerVerifier).ConfigureAwait(false);
+                }
+
+                await using (Entrance.Initialize(activationServer))
+                {
+                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode);
+                    if (modStartup.ShouldExit)
+                    {
+                        return 0;
+                    }
+
+                    return await RunMainAsync(args, hostsControlPlatform, peerVerifier, activationServer, modStartup).ConfigureAwait(false);
+                }
+            }
+            default:
+            {
+                throw new InvalidOperationException("Unsupported launch command.");
+            }
         }
     }
 
-    private static Task<int> RunAutomationHostAsync(string[] args, INamedPipePeerVerifier peerVerifier) => Task.Run(async () =>
+    private static Task<int> RunAutomationHostAsync(string? rpcEndpointOverride, INamedPipePeerVerifier peerVerifier) => Task.Run(async () =>
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.MTA)
         {
@@ -83,7 +121,7 @@ public static class Program
         }
 
         return await ProcessRoleHostRunner
-            .RunAsync(ProcessRole.Automation, args, peerVerifier, CreateAutomationHostSession)
+            .RunAsync(ProcessRole.Automation, rpcEndpointOverride, peerVerifier, CreateAutomationHostSession)
             .ConfigureAwait(false);
     });
 
@@ -139,11 +177,12 @@ public static class Program
                 .AddDatabaseAndStorage()
                 .AddCloudClient()
                 .AddChatEssentials()
-                .AddModding(new ModManagerOptions
-                {
-                    LaunchMode = modStartup.LaunchMode,
-                    SafeModeReason = modStartup.SafeModeReason
-                })
+                .AddModding(
+                    new ModManagerOptions
+                    {
+                        LaunchMode = modStartup.LaunchMode,
+                        SafeModeReason = modStartup.SafeModeReason
+                    })
                 .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
                     ModManager.BuiltInSourceId,
                     typeof(Program).Assembly,
@@ -169,6 +208,67 @@ public static class Program
             .UsePlatformDetect()
             .With(new Win32PlatformOptions { UseCompositionSwapChain = true })
             .RunClassicDesktopAsync(args);
+    }
+
+    private static Task<int> RunIsolatedMainAsync(
+        string[] args,
+        WindowsHostsControlPlatform hostsControlPlatform,
+        INamedPipePeerVerifier peerVerifier,
+        ModStartupDecision modStartup,
+        ModTestHostRuntimeOptions testHostOptions
+    )
+    {
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+        {
+            throw new InvalidOperationException("Avalonia must be initialized on an STA thread.");
+        }
+
+        var serviceProvider = ServiceLocator.Build(x =>
+        {
+            x.AddApplicationLogging()
+                .AddSingleton<IHostsServiceModeManager>(hostsControlPlatform)
+                .AddSingleton(peerVerifier)
+                .AddSingleton(testHostOptions)
+                .AddSingleton<ModTestHostRpcServer>()
+                .AddAsyncInitializer<ModTestHostRpcServer>()
+                .AddIsolatedProcessIsolation()
+                .AddSingleton<WindowsScreenSelectionService>()
+                .AddSingleton<IScreenSelectionService>(sp => sp.GetRequiredService<WindowsScreenSelectionService>())
+                .AddSingleton<INativeHelper, NativeHelper>()
+                .AddSingleton<ILinkFileOperations, LinkFileOperations>()
+                .AddSingleton<IWindowHelper, WindowHelper>()
+                .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
+                .AddSingleton<IPlatformUpdateHandler, WindowsUpdateHandler>()
+                .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
+                .AddSettings()
+                .ConfigureNetwork()
+                .AddViewsAndViewModels()
+                .AddDatabaseAndStorage()
+                .AddCloudClient()
+                .AddChatEssentials()
+                .AddModding(
+                    new ModManagerOptions
+                    {
+                        LaunchMode = modStartup.LaunchMode,
+                        SafeModeReason = modStartup.SafeModeReason,
+                        InitialDevModPaths = testHostOptions.DevModPaths,
+                        OnlyDevMods = testHostOptions.OnlyDevMods
+                    })
+                .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
+                    ModManager.BuiltInSourceId,
+                    typeof(Program).Assembly,
+                    "Everywhere.BuiltInMods",
+                    isSignatureRequired: false))
+                .AddStrategyEngine()
+                .AddTextSelection();
+        });
+
+        var builder = App.CreateBuilder(serviceProvider);
+        builder = testHostOptions.IsHeadless ?
+            builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).UseSkia() :
+            builder.UsePlatformDetect().With(new Win32PlatformOptions { UseCompositionSwapChain = true });
+
+        return builder.RunClassicDesktopAsync(args);
     }
 
     /// <summary>

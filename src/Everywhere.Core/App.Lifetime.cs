@@ -287,11 +287,20 @@ public partial class App : IDisposable
                 // A failed initializer also cancels the shared token. Only an actual exit request
                 // makes cancellation expected; an independent timeout still reports startup failure.
                 Log.Logger.Fatal(exception, "Application startup or activation delivery failed.");
-                NativeMessageBox.Show(
-                    "Application Error",
-                    $"An error occurred during application startup or activation:\n{exception.Message}\n\nPlease check the logs for more details.",
-                    NativeMessageBoxButtons.Ok,
-                    NativeMessageBoxIcon.Error);
+                if (!_testHostOptions.IsIsolated)
+                {
+                    NativeMessageBox.Show(
+                        "Application Error",
+                        $"""
+                         An error occurred during application startup or activation:
+                         {exception.Message}
+
+                         Please check the logs for more details.
+                         """,
+                        NativeMessageBoxButtons.Ok,
+                        NativeMessageBoxIcon.Error);
+                }
+
                 Shutdown(1);
             });
         }
@@ -306,6 +315,18 @@ public partial class App : IDisposable
                 () =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (_testHostOptions.IsIsolated)
+                    {
+                        if (!_testHostOptions.IsHeadless && string.IsNullOrWhiteSpace(_testHostOptions.ControlPipeName))
+                        {
+                            ShowMainWindow();
+                        }
+
+                        serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
+                        _testHostRpcServer?.NotifyApplicationReady();
+                        return;
+                    }
+
                     TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
                     _desktopIntegration?.EnableCommands();
                     ShowMainWindowOnNeeded();

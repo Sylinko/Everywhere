@@ -3,9 +3,11 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Everywhere.Common;
 using Everywhere.Modding.Toolchain;
+using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Everywhere.Modding.Tests;
+namespace Everywhere.Core.Tests.Modding;
 
 /// <summary>
 /// Verifies <see cref="DotNetSdkRequirement"/>, <see cref="DotNetSdkToolchain"/>, and <see cref="ModProjectBuilder"/> diagnostics.
@@ -40,8 +42,9 @@ public sealed class ModToolchainTests
         }
 
         Assert.That(dir, Is.Not.Null, "Could not locate repository global.json.");
-        var parsed = DotNetSdkRequirement.FromGlobalJson(File.ReadAllText(Path.Combine(dir!.FullName, "global.json")));
+        if (dir is null) return;
 
+        var parsed = DotNetSdkRequirement.FromGlobalJson(File.ReadAllText(Path.Combine(dir.FullName, "global.json")));
         Assert.That(DotNetSdkRequirement.Default, Is.EqualTo(parsed));
     }
 
@@ -78,16 +81,18 @@ public sealed class ModToolchainTests
         var mockExe = Path.Combine(mockRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
         await File.WriteAllBytesAsync(mockExe, []);
 
-        var toolchain = new DotNetSdkToolchain();
+        var toolchain = CreateToolchain(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
         var explicitResult = await toolchain.TryFindLocalSdkAsync(
             new DotNetSdkProbeOptions(
                 ExplicitDotNetRoot: mockRoot,
                 ManagedCacheDirectory: Path.Combine(_tempDir, "empty-cache")));
 
         Assert.That(explicitResult, Is.Not.Null);
+        if (explicitResult is null) return;
+
         Assert.Multiple(() =>
         {
-            Assert.That(explicitResult!.Source, Is.EqualTo(DotNetSdkSource.Explicit));
+            Assert.That(explicitResult.Source, Is.EqualTo(DotNetSdkSource.Explicit));
             Assert.That(explicitResult.SdkVersion, Is.EqualTo("11.0.199"));
             Assert.That(explicitResult.DotNetRoot, Is.EqualTo(mockRoot));
         });
@@ -95,7 +100,9 @@ public sealed class ModToolchainTests
         var systemSdk = await toolchain.TryFindLocalSdkAsync(
             new DotNetSdkProbeOptions(ManagedCacheDirectory: Path.Combine(_tempDir, "empty-cache")));
         Assert.That(systemSdk, Is.Not.Null);
-        Assert.That(DotNetSdkRequirement.Default.IsSatisfiedBy(systemSdk!.SdkVersion), Is.True);
+        if (systemSdk is null) return;
+
+        Assert.That(DotNetSdkRequirement.Default.IsSatisfiedBy(systemSdk.SdkVersion), Is.True);
     }
 
     [Test]
@@ -130,9 +137,9 @@ public sealed class ModToolchainTests
             """;
 
         var downloadCalls = 0;
-        using var handler = new StubHttpHandler(request =>
+        var toolchain = CreateToolchain(request =>
         {
-            if (request.RequestUri!.AbsolutePath.EndsWith("releases.json", StringComparison.Ordinal))
+            if (request.RequestUri?.AbsolutePath.EndsWith("releases.json", StringComparison.Ordinal) == true)
             {
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -149,10 +156,6 @@ public sealed class ModToolchainTests
 
         var managedCache = Path.Combine(_tempDir, "managed-cache");
         var explicitEmpty = Path.Combine(_tempDir, "nonexistent");
-        var toolchain = new DotNetSdkToolchain(httpClientFactory: () => new HttpClient(handler, disposeHandler: false));
-
-        // Force ManagedCache path cleanly by picking a synthetic patch version higher than local SDK or using LatestPatch?
-        // Wait: if machine already has 11.0.100, LatestPatch matches machine! So use Exact/Disable 11.0.109 requirement:
         var requirement = new DotNetSdkRequirement("11.0.109", false, DotNetRollForwardPolicy.Disable);
         var options = new DotNetSdkProbeOptions(
             ExplicitDotNetRoot: explicitEmpty,
@@ -181,14 +184,12 @@ public sealed class ModToolchainTests
     [Test]
     public async Task EnsureSdkAsync_RejectsTamperedArchiveDigest()
     {
-        var archiveBytes = CreateSyntheticSdkZip("11.0.109");
+        var archiveBytes = OperatingSystem.IsWindows()
+            ? CreateSyntheticSdkZip("11.0.109")
+            : CreateSyntheticSdkTarGz("11.0.109");
         var wrongHash = Convert.ToHexString(SHA512.HashData("tampered"u8.ToArray()));
         var rid = DotNetSdkToolchain.GetCurrentSdkRid();
         var ext = OperatingSystem.IsWindows() ? "zip" : "tar.gz";
-        if (!OperatingSystem.IsWindows())
-        {
-            archiveBytes = CreateSyntheticSdkTarGz("11.0.109");
-        }
 
         var metadataJson = $$"""
             {
@@ -212,9 +213,9 @@ public sealed class ModToolchainTests
             }
             """;
 
-        using var handler = new StubHttpHandler(request =>
+        var toolchain = CreateToolchain(request =>
         {
-            if (request.RequestUri!.AbsolutePath.EndsWith("releases.json", StringComparison.Ordinal))
+            if (request.RequestUri?.AbsolutePath.EndsWith("releases.json", StringComparison.Ordinal) == true)
             {
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -228,7 +229,6 @@ public sealed class ModToolchainTests
             };
         });
 
-        var toolchain = new DotNetSdkToolchain(httpClientFactory: () => new HttpClient(handler, disposeHandler: false));
         var options = new DotNetSdkProbeOptions(
             ManagedCacheDirectory: Path.Combine(_tempDir, "bad-cache"),
             Requirement: new DotNetSdkRequirement("11.0.109", false, DotNetRollForwardPolicy.Disable),
@@ -287,6 +287,13 @@ public sealed class ModToolchainTests
         });
     }
 
+    private static DotNetSdkToolchain CreateToolchain(Func<HttpRequestMessage, HttpResponseMessage> handler)
+    {
+        var httpFactory = new StubHttpClientFactory(new StubHttpHandler(handler));
+        var downloader = new FileDownloadService(httpFactory, NullLogger<FileDownloadService>.Instance);
+        return new DotNetSdkToolchain(downloader, httpFactory, NullLogger<DotNetSdkToolchain>.Instance);
+    }
+
     private static byte[] CreateSyntheticSdkZip(string version)
     {
         using var ms = new MemoryStream();
@@ -326,6 +333,11 @@ public sealed class ModToolchainTests
         }
 
         return ms.ToArray();
+    }
+
+    private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
