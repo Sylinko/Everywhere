@@ -675,17 +675,31 @@ public sealed partial class ChatContextManager :
     /// </summary>
     private void TryCleanupDeletedWorkingDirectory(ChatMetadata metadata)
     {
+        var workspacesRoot = RuntimeConstants.GetUserFolderPath("workspaces");
         var workspaceDirectory = RootChatContext.GetWorkingDirectoryPath(metadata);
-        if (!Directory.Exists(workspaceDirectory)) return;
+        if (Path.GetDirectoryName(workspaceDirectory) is not { } dateDirectory ||
+            !PathUtilities.IsResolvedPathInsideDirectory(dateDirectory, workspacesRoot) ||
+            !Directory.Exists(workspaceDirectory))
+        {
+            return;
+        }
+
+        try
+        {
+            if ((File.GetAttributes(workspacesRoot) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(dateDirectory) & FileAttributes.ReparsePoint) != 0)
+            {
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Failed to inspect workspace directory attributes: {Directory}", dateDirectory);
+            return;
+        }
 
         CleanupEmptyWorkingDirectory(workspaceDirectory);
-
-        var workspacesRoot = RuntimeConstants.GetUserFolderPath("workspaces");
-        if (Path.GetDirectoryName(workspaceDirectory) is { } dateDirectory &&
-            PathUtilities.IsResolvedPathInsideDirectory(dateDirectory, workspacesRoot))
-        {
-            CleanupEmptyWorkingDirectory(dateDirectory);
-        }
+        CleanupEmptyWorkingDirectory(dateDirectory);
     }
 
     /// <summary>
