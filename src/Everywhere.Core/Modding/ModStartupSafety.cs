@@ -34,7 +34,7 @@ public static class ModStartupSafety
             return new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None);
         }
 
-        var path = bootGuardFilePath ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, ModBootGuard.DefaultFileName);
+        var path = bootGuardFilePath ?? Path.Combine(RuntimeConstants.UserFolderPath, ModBootGuard.DefaultFileName);
         var document = new ModBootGuard(path).TryRead();
         if (document is not { IsActive: true } ||
             !string.IsNullOrWhiteSpace(document.BlamedModId) ||

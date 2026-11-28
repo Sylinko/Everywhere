@@ -1,10 +1,12 @@
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Common;
+using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.TestHost;
 using Everywhere.ProcessIsolation.ModTestHost;
 using Everywhere.Storage;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -81,8 +83,10 @@ public sealed class ModTestHostTests
         var processLogPath = session.ProcessLogPath;
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(session.SessionId, Does.StartWith("run-"));
             Assert.That(session.IsHeadless, Is.True);
             Assert.That(Directory.Exists(profileDir), Is.True);
+            Assert.That(PathUtilities.IsResolvedPathInsideDirectory(profileDir, RuntimeConstants.GetUserFolderPath("sessions", "mod-host")), Is.True);
             Assert.That(profileDir, Is.Not.EqualTo(RuntimeConstants.WritableFolderPath));
             Assert.That(File.Exists(logFilePath), Is.True);
             Assert.That(File.Exists(processLogPath), Is.True);
@@ -126,6 +130,120 @@ public sealed class ModTestHostTests
             Assert.That(session.HasExited, Is.True);
             Assert.That(service.TryGetSession(session.SessionId), Is.Null);
             Assert.That(Directory.Exists(profileDir), Is.False);
+        }
+    }
+
+    [Test]
+    public async Task ModDevelopmentPlugin_SessionResolution_DefaultsToSoleActiveSessionAndRejectsAmbiguousOrEmpty()
+    {
+        var service = Substitute.For<IModTestHostService>();
+        var blobStorage = Substitute.For<IBlobStorage>();
+        var plugin = new ModDevelopmentPlugin(service, blobStorage, NullLogger<ModDevelopmentPlugin>.Instance);
+        var statusFn = plugin.GetChatFunctions()
+            .Single(static f => f.Name == "get_mod_test_host_status");
+
+        service.Sessions.Returns([]);
+        var emptyError = await Assert.ThrowsAsync<HandledFunctionInvokingException>(async () =>
+            await statusFn.Function.InvokeAsync(new AIFunctionArguments()));
+        if (emptyError is null)
+        {
+            Assert.Fail("Expected HandledFunctionInvokingException.");
+            return;
+        }
+
+        Assert.That(emptyError.SubExceptionType, Is.EqualTo(HandledFunctionInvokingExceptionType.ArgumentMissing));
+
+        var sessionA = Substitute.For<IModTestHostSession>();
+        sessionA.SessionId.Returns("alpha");
+        sessionA.GetStatusAsync(Arg.Any<CancellationToken>()).Returns(
+            new ModTestHostStatus("alpha", 123, true, true, false, "/profile", "/host.log", "/proc.log", ModLaunchMode.Normal, [], []));
+        service.Sessions.Returns([sessionA]);
+
+        var singleResult = await statusFn.Function.InvokeAsync(new AIFunctionArguments());
+        Assert.That(singleResult?.ToString(), Does.Contain("\"sessionId\": \"alpha\""));
+
+        var sessionB = Substitute.For<IModTestHostSession>();
+        sessionB.SessionId.Returns("beta");
+        service.Sessions.Returns([sessionA, sessionB]);
+
+        var ambiguousError = await Assert.ThrowsAsync<HandledFunctionInvokingException>(async () =>
+            await statusFn.Function.InvokeAsync(new AIFunctionArguments()));
+        if (ambiguousError is null)
+        {
+            Assert.Fail("Expected HandledFunctionInvokingException.");
+            return;
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ambiguousError.SubExceptionType, Is.EqualTo(HandledFunctionInvokingExceptionType.ArgumentError));
+            Assert.That(ambiguousError.Message, Does.Contain("alpha").And.Contain("beta"));
+        }
+    }
+
+    [Test]
+    [Platform("Win")]
+    public async Task LaunchAsync_NamedSession_PersistsUnderUserSessionsAndRejectsDuplicateActiveLaunch()
+    {
+        var repoRoot = FindRepositoryRoot();
+        var configuration = DetectBuildConfiguration();
+        var hostExe = LocateSingleFile(
+            Path.Combine(repoRoot, "src", "Everywhere.Windows", "bin", configuration),
+            "Everywhere.exe");
+        if (hostExe is null)
+        {
+            Assert.Fail("Everywhere.exe must be built before running named test host integration tests.");
+            return;
+        }
+
+        var sessionId = $"named-{Guid.NewGuid():N}"[..16];
+        var expectedProfileDir = Path.GetFullPath(Path.Combine(RuntimeConstants.UserFolderPath, "sessions", "mod-host", sessionId));
+
+        await using var service = new ModTestHostService();
+        try
+        {
+            var session = await service.LaunchAsync(
+                new ModTestHostLaunchOptions
+                {
+                    SessionId = sessionId,
+                    IsHeadless = true,
+                    OnlyDevMods = true,
+                    HostExecutablePath = hostExe,
+                    StartupTimeout = TimeSpan.FromSeconds(45)
+                });
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(session.SessionId, Is.EqualTo(sessionId));
+                Assert.That(session.ProfileDirectory, Is.EqualTo(expectedProfileDir));
+                Assert.That(Directory.Exists(expectedProfileDir), Is.True);
+            }
+
+            var activeService = service;
+            await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await activeService.LaunchAsync(
+                    new ModTestHostLaunchOptions
+                    {
+                        SessionId = sessionId,
+                        IsHeadless = true,
+                        OnlyDevMods = true,
+                        HostExecutablePath = hostExe,
+                        StartupTimeout = TimeSpan.FromSeconds(10)
+                    }));
+
+            await service.StopSessionAsync(sessionId);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(session.HasExited, Is.True);
+                Assert.That(Directory.Exists(expectedProfileDir), Is.True);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(expectedProfileDir))
+            {
+                Directory.Delete(expectedProfileDir, recursive: true);
+            }
         }
     }
 

@@ -50,18 +50,27 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
     )
     {
         var effective = options ?? new ModTestHostLaunchOptions();
-        var sessionId = Guid.NewGuid().ToString("N")[..12];
+        var explicitSessionId = string.IsNullOrWhiteSpace(effective.SessionId) ? null : effective.SessionId.Trim();
+        var hasExplicitSessionId = explicitSessionId is not null;
+        var sessionId = explicitSessionId ?? $"run-{Guid.NewGuid():N}"[..12];
+
+        if (hasExplicitSessionId && _sessions.ContainsKey(sessionId))
+        {
+            throw new InvalidOperationException($"An isolated mod test host session with ID '{sessionId}' is already running.");
+        }
+
         var pipeName = $"everywhere.modtesthost.{Environment.ProcessId}.{Guid.NewGuid():N}";
-        var ownsProfileDir = string.IsNullOrWhiteSpace(effective.ProfileDirectory);
-        var profileDir = effective.ProfileDirectory is { Length: > 0 } configuredProfile && !string.IsNullOrWhiteSpace(configuredProfile) ?
-            Path.GetFullPath(configuredProfile) :
-            Path.Combine(Path.GetTempPath(), "Everywhere.ModTestHosts", sessionId);
+        var explicitProfileDir = string.IsNullOrWhiteSpace(effective.ProfileDirectory) ? null : effective.ProfileDirectory.Trim();
+        var ownsProfileDir = !hasExplicitSessionId && explicitProfileDir is null;
+        var profileDir = explicitProfileDir is not null ?
+            Path.GetFullPath(explicitProfileDir) :
+            RuntimeConstants.EnsureSessionFolderPath("mod-host", sessionId);
 
         var dataDir = Path.Combine(profileDir, "data");
-        var configDir = Path.Combine(profileDir, "config");
+        var userDir = Path.Combine(profileDir, "user");
         var logsDir = Path.Combine(dataDir, "logs");
         Directory.CreateDirectory(dataDir);
-        Directory.CreateDirectory(configDir);
+        Directory.CreateDirectory(userDir);
         Directory.CreateDirectory(logsDir);
 
         var logFilePath = Entrance.GetIsolatedLogFilePath(dataDir);
@@ -78,7 +87,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             Environment =
             {
                 ["EVERYWHERE_DATA_DIR"] = dataDir,
-                ["EVERYWHERE_CONFIG_DIR"] = configDir,
+                ["EVERYWHERE_USER_DIR"] = userDir,
                 ["EVERYWHERE_CACHE_DIR"] = RuntimeConstants.CacheFolderPath
             }
         };
