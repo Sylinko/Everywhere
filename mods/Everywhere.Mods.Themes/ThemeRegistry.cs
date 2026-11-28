@@ -1,3 +1,6 @@
+using Everywhere.Utilities;
+using ZLinq;
+
 namespace Everywhere.Mods.Themes;
 
 /// <summary>
@@ -9,7 +12,8 @@ public static class ThemeRegistry
     private readonly record struct RegisteredEntry(
         ThemeDefinition Theme,
         long Order,
-        int RegistrationToken);
+        int RegistrationToken
+    );
 
     private static readonly Lock Gate = new();
     private static readonly Dictionary<string, RegisteredEntry> Entries = new(StringComparer.OrdinalIgnoreCase);
@@ -46,7 +50,7 @@ public static class ThemeRegistry
 
         if (items.Length == 0)
         {
-            return EmptyDisposable.Shared;
+            return Disposable.Empty;
         }
 
         int token;
@@ -90,14 +94,13 @@ public static class ThemeRegistry
     {
         lock (Gate)
         {
-            return
-            [
-                .. Entries.Values
-                    .Where(entry => variant is null || entry.Theme.Variant == variant.Value)
-                    .OrderBy(entry => entry.Theme.IsHostDefault ? 0 : entry.Theme.IsCustomJson ? 2 : 1)
-                    .ThenBy(entry => entry.Order)
-                    .Select(entry => entry.Theme)
-            ];
+            return Entries.Values
+                .AsValueEnumerable()
+                .Where(entry => variant is null || entry.Theme.Variant == variant.Value)
+                .OrderBy(entry => entry.Theme.IsHostDefault ? 0 : entry.Theme.IsCustomJson ? 2 : 1)
+                .ThenBy(entry => entry.Order)
+                .Select(entry => entry.Theme)
+                .ToArray();
         }
     }
 
@@ -128,7 +131,7 @@ public static class ThemeRegistry
 
         if (!theme.IsHostDefault &&
             (string.Equals(theme.Id, BuiltInThemes.DefaultLightId, StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(theme.Id, BuiltInThemes.DefaultDarkId, StringComparison.OrdinalIgnoreCase)))
+                string.Equals(theme.Id, BuiltInThemes.DefaultDarkId, StringComparison.OrdinalIgnoreCase)))
         {
             throw new ArgumentException($"Theme ID '{theme.Id}' is reserved for the built-in default.", nameof(theme));
         }
@@ -140,6 +143,7 @@ public static class ThemeRegistry
         lock (Gate)
         {
             var keysToRemove = Entries
+                .AsValueEnumerable()
                 .Where(pair => pair.Value.RegistrationToken == token)
                 .Select(pair => pair.Key)
                 .ToArray();
@@ -170,12 +174,5 @@ public static class ThemeRegistry
 
             UnregisterByToken(token);
         }
-    }
-
-    private sealed class EmptyDisposable : IDisposable
-    {
-        public static EmptyDisposable Shared { get; } = new();
-
-        public void Dispose() { }
     }
 }
