@@ -1,12 +1,15 @@
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Everywhere.Common;
 using Everywhere.Interop;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
+using Everywhere.Modding.Hosting.Installation;
 using Everywhere.Modding.Hosting.Loading;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
@@ -358,6 +361,32 @@ public sealed class ModManagerSafetyTests
             }
         };
         ModManifestFile.Write(directory, manifest);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_packageStore")]
+    private static extern ref ModPackageStore GetPackageStore(ModManager manager);
+
+    [Test]
+    public async Task ModManager_DefaultPaths_StoresInstalledPackagesOutsideCacheFolder()
+    {
+        var services = new HostServiceContainer(new ServiceCollection());
+        await using var manager = new ModManager(
+            services,
+            new ModManagerOptions
+            {
+                OfficialSourceUrl = string.Empty,
+                OfficialSourceMirrors = string.Empty,
+                OfficialSourcePublicKey = string.Empty
+            });
+
+        var store = GetPackageStore(manager);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(store.RootDirectory, Is.EqualTo(RuntimeConstants.EnsureWritableDataFolderPath("mods")));
+            Assert.That(PathUtilities.IsResolvedPathInsideDirectory(store.RootDirectory, RuntimeConstants.CacheFolderPath), Is.False);
+            Assert.That(store.DataDirectory, Is.EqualTo(Path.GetFullPath(Path.Combine(RuntimeConstants.UserFolderPath, "mods-data"))));
+            Assert.That(store.StagingDirectory, Is.EqualTo(RuntimeConstants.EnsureCacheFolderPath("mods", "staging")));
+        }
     }
 
     private sealed class SafetyHarness : IAsyncDisposable

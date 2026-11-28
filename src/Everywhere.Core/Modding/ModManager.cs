@@ -135,13 +135,13 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _ownsHttpClient = true;
         }
 
-        var packageRoot = _options.PackageStoreDirectory ?? RuntimeConstants.EnsureCacheFolderPath("mods");
-        var dataRoot = _options.DataDirectory ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, "mods-data");
+        var packageRoot = _options.PackageStoreDirectory ?? RuntimeConstants.EnsureWritableDataFolderPath("mods");
+        var dataRoot = _options.DataDirectory ?? Path.Combine(RuntimeConstants.UserFolderPath, "mods-data");
         var stagingRoot = _options.StagingDirectory ?? RuntimeConstants.EnsureCacheFolderPath("mods", "staging");
-        var statePath = _options.StateFilePath ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, ModStateStore.DefaultFileName);
+        var statePath = _options.StateFilePath ?? Path.Combine(RuntimeConstants.UserFolderPath, ModStateStore.DefaultFileName);
         var stateDirectory = _options.StateFilePath is { Length: > 0 } explicitStatePath
-            ? Path.GetDirectoryName(Path.GetFullPath(explicitStatePath)) ?? RuntimeConstants.ConfigurationFolderPath
-            : RuntimeConstants.ConfigurationFolderPath;
+            ? Path.GetDirectoryName(Path.GetFullPath(explicitStatePath)) ?? RuntimeConstants.UserFolderPath
+            : RuntimeConstants.UserFolderPath;
 
         _packageStore = new ModPackageStore(packageRoot, dataRoot, stagingRoot);
         _stateStore = new ModStateStore(statePath, _packageStore);

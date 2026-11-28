@@ -29,7 +29,14 @@ public sealed record ModTestHostLaunchOptions
     public string? HostExecutablePath { get; init; }
 
     /// <summary>
-    /// Gets an optional profile root directory; when omitted, an isolated temporary folder is created and cleaned up on stop.
+    /// Gets an optional caller-specified session identifier. When provided, the session profile persists under
+    /// <c>~/.everywhere/sessions/mod-host/&lt;sessionId&gt;</c> after stopping; when omitted, an ephemeral session ID
+    /// is generated and cleaned up automatically when stopped.
+    /// </summary>
+    public string? SessionId { get; init; }
+
+    /// <summary>
+    /// Gets an optional profile root directory; overrides the default <c>sessions/mod-host/&lt;sessionId&gt;</c> location.
     /// </summary>
     public string? ProfileDirectory { get; init; }
 

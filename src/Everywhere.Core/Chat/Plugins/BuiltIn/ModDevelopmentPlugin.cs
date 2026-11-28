@@ -128,6 +128,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         bool onlyDevMods = false,
         [Description("Startup readiness timeout in seconds (5-180). Default is 45.")]
         int startupTimeoutSeconds = 45,
+        [Description("Optional session ID. Named sessions persist their profile under ~/.everywhere/sessions/mod-host/<sessionId>; omit for an ephemeral auto-cleaned session.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         await displaySink.AppendDynamicLocaleKeyAsync(
@@ -148,7 +150,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
                     IsHeadless = isHeadless,
                     DevModPaths = normalizedPaths,
                     OnlyDevMods = onlyDevMods,
-                    StartupTimeout = TimeSpan.FromSeconds(clampedTimeout)
+                    StartupTimeout = TimeSpan.FromSeconds(clampedTimeout),
+                    SessionId = string.IsNullOrWhiteSpace(sessionId) ? null : sessionId.Trim()
                 },
                 cancellationToken).ConfigureAwait(false);
 
@@ -184,14 +187,14 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
     }
 
     [ChatFunction("stop_mod_test_host")]
-    [Description("Gracefully shuts down an isolated mod test host session and removes its temporary profile directory.")]
+    [Description("Gracefully shuts down an isolated mod test host session and removes its temporary profile directory unless launched with a named sessionId.")]
     [DynamicLocaleKey(
         LocaleKey.BuiltInChatPlugin_ModDevelopment_StopTestHost_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_StopTestHost_Description)]
     private async Task<string> StopTestHostAsync(
         [FromChatServices] IChatPluginDisplaySink displaySink,
-        [Description("Target test host session ID returned by launch_mod_test_host.")]
-        string sessionId,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var session = GetRequiredSession(sessionId);
@@ -231,7 +234,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_GetStatus_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_GetStatus_Description)]
     private Task<string> GetTestHostStatusAsync(
-        [Description("Target test host session ID.")] string sessionId,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         return InvokeSessionAsync(
@@ -251,9 +255,10 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_ManageMod_Description)]
     private Task<string> ManageTestHostModAsync(
         [FromChatServices] IChatPluginDisplaySink displaySink,
-        [Description("Target test host session ID.")] string sessionId,
         [Description("Mod lifecycle action: ImportOrReload, Enable, Disable, or Uninstall.")]
         ModLifecycleAction action,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         [Description("Path to local mod .zip or unpacked directory (required for ImportOrReload).")]
         string? path = null,
         [Description("Target mod ID (required for Enable, Disable, and Uninstall).")]
@@ -318,7 +323,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_ListWindows_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_ListWindows_Description)]
     private Task<string> ListTestHostWindowsAsync(
-        [Description("Target test host session ID.")] string sessionId,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         return InvokeSessionAsync(
@@ -337,8 +343,9 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_OpenPage_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_OpenPage_Description)]
     private Task<string> OpenTestHostPageAsync(
-        [Description("Target test host session ID.")] string sessionId,
         [Description("Route, type name, or navigation title of the page to open.")] string routeOrTitle,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var normalizedTarget = RequireArgument(routeOrTitle, nameof(routeOrTitle), "routeOrTitle is required.");
@@ -357,7 +364,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_InspectUi_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_InspectUi_Description)]
     private Task<string> InspectTestHostUiAsync(
-        [Description("Target test host session ID.")] string sessionId,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         [Description("Optional target window ID from list_mod_test_host_windows. Uses primary window if omitted.")]
         string? windowId = null,
         [Description("Maximum visual tree depth (1-25). Default is 10.")]
@@ -384,7 +392,8 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_CaptureScreenshot_Description)]
     private Task<VisualAttachmentFunctionResult> CaptureTestHostScreenshotAsync(
         [FromChatServices] IChatPluginDisplaySink displaySink,
-        [Description("Target test host session ID.")] string sessionId,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         [Description("Optional target window ID from list_mod_test_host_windows. Uses primary window if omitted.")]
         string? windowId = null,
         CancellationToken cancellationToken = default)
@@ -424,9 +433,10 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
         LocaleKey.BuiltInChatPlugin_ModDevelopment_InteractUi_Header,
         LocaleKey.BuiltInChatPlugin_ModDevelopment_InteractUi_Description)]
     private Task<string> InteractTestHostUiAsync(
-        [Description("Target test host session ID.")] string sessionId,
         [Description("UI interaction to perform: Click or InputText.")]
         ModTestHostUiAction action,
+        [Description("Optional target test host session ID. Defaults to the sole active session when only one is running.")]
+        string? sessionId = null,
         [Description("Optional target window ID.")] string? windowId = null,
         [Description("Optional Avalonia control Name to target.")] string? targetName = null,
         [Description("Optional visible text or content substring to match.")] string? targetText = null,
@@ -446,21 +456,41 @@ public sealed class ModDevelopmentPlugin : BuiltInChatPlugin
             });
     }
 
-    private IModTestHostSession GetRequiredSession(string sessionId)
+    private IModTestHostSession GetRequiredSession(string? sessionId)
     {
-        var normalizedId = RequireArgument(sessionId, nameof(sessionId), "sessionId is required.");
-        if (_testHostService.TryGetSession(normalizedId) is { } session)
+        if (!string.IsNullOrWhiteSpace(sessionId))
         {
-            return session;
+            var normalizedId = sessionId.Trim();
+            if (_testHostService.TryGetSession(normalizedId) is { } session)
+            {
+                return session;
+            }
+
+            throw new HandledException(
+                new KeyNotFoundException($"Isolated mod test host session '{normalizedId}' was not found."),
+                LocaleKey.BuiltInChatPlugin_ModDevelopment_SessionNotFound_ErrorMessage,
+                showDetails: true);
         }
 
-        throw new HandledException(
-            new KeyNotFoundException($"Isolated mod test host session '{normalizedId}' was not found."),
-            LocaleKey.BuiltInChatPlugin_ModDevelopment_SessionNotFound_ErrorMessage,
-            showDetails: true);
+        var activeSessions = _testHostService.Sessions;
+        if (activeSessions.Count == 1)
+        {
+            return activeSessions.First();
+        }
+
+        var message = activeSessions.Count == 0
+            ? "No active mod test host session is running. Launch a session first or provide sessionId."
+            : $"Multiple mod test host sessions are active ({string.Join(", ", activeSessions.Select(static s => s.SessionId))}). Specify sessionId.";
+
+        throw new HandledFunctionInvokingException(
+            activeSessions.Count == 0
+                ? HandledFunctionInvokingExceptionType.ArgumentMissing
+                : HandledFunctionInvokingExceptionType.ArgumentError,
+            nameof(sessionId),
+            new ArgumentException(message, nameof(sessionId)));
     }
 
-    private async Task<TResult> InvokeSessionAsync<TResult>(string sessionId, Func<IModTestHostSession, Task<TResult>> action)
+    private async Task<TResult> InvokeSessionAsync<TResult>(string? sessionId, Func<IModTestHostSession, Task<TResult>> action)
     {
         var session = GetRequiredSession(sessionId);
 
