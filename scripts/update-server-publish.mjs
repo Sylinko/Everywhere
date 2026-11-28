@@ -2,37 +2,87 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncReleaseAssetsToCnb } from "./cnb-release-sync.mjs";
+import {
+  collectVerifiedCnbMirrors,
+  prepareCnbRelease,
+  syncSingleAssetToCnb,
+} from "./cnb-release-sync.mjs";
 import { parseReleaseTag } from "./release-tag.mjs";
 
 export const DEFAULT_GITHUB_REPOSITORY = "Sylinko/Everywhere";
 export const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
 
+const VALID_COMMANDS = new Set([
+  "resolve",
+  "publish-github",
+  "prepare-cnb",
+  "sync-cnb-asset",
+  "publish-mirrors",
+]);
+
 function parseCliArgs(argv) {
+  let command;
   let tag;
+  let asset;
   let skipUpdateServer = false;
-  let resolveOnly = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--tag" && i + 1 < argv.length) {
+    if ((arg === "--tag" || arg === "-t") && i + 1 < argv.length) {
       tag = argv[++i];
     } else if (arg.startsWith("--tag=")) {
       tag = arg.slice("--tag=".length);
+    } else if ((arg === "--asset" || arg === "-a") && i + 1 < argv.length) {
+      asset = argv[++i];
+    } else if (arg.startsWith("--asset=")) {
+      asset = arg.slice("--asset=".length);
     } else if (arg === "--skip-update-server") {
       skipUpdateServer = true;
-    } else if (arg === "--resolve-only") {
-      resolveOnly = true;
-    } else if (arg && !arg.startsWith("-") && !tag) {
-      tag = arg;
+    } else if (arg && !arg.startsWith("-") && !command) {
+      command = arg;
+    } else if (arg) {
+      throw new Error(`Unexpected CLI argument: ${arg}`);
     }
   }
 
-  return { tag, skipUpdateServer, resolveOnly };
+  if (!command || !VALID_COMMANDS.has(command)) {
+    throw new Error(
+      `Missing or invalid subcommand '${command ?? ""}'. Expected one of: ${Array.from(VALID_COMMANDS).join(", ")}.`,
+    );
+  }
+
+  return { command, tag, asset, skipUpdateServer };
 }
 
 function isFullCommitSha(value) {
   return typeof value === "string" && /^[0-9a-f]{40}$/i.test(value.trim());
+}
+
+function createGitHubHeaders(githubToken) {
+  const headers = {
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "Everywhere-Update-Publisher/1.0",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  if (githubToken) {
+    headers.Authorization = `Bearer ${githubToken}`;
+  }
+
+  return headers;
+}
+
+async function fetchGitHubJson(url, { githubToken, fetchImpl }) {
+  const response = await fetchImpl(url, {
+    headers: createGitHubHeaders(githubToken),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`GitHub API request failed: ${response.status} ${text}`);
+  }
+
+  return response.json();
 }
 
 async function resolveGitHubTagCommit({ githubApiBase, githubRepo, tagName, githubToken, fetchImpl }) {
@@ -53,72 +103,23 @@ async function resolveGitHubTagCommit({ githubApiBase, githubRepo, tagName, gith
   return object.sha.trim().toLowerCase();
 }
 
-function createGitHubHeaders(githubToken) {
-  const headers = {
-    "Accept": "application/vnd.github+json",
-    "User-Agent": "Everywhere-Update-Publisher/1.0",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-
-  if (githubToken) {
-    headers.Authorization = `Bearer ${githubToken}`;
-  }
-
-  return headers;
-}
-
-async function fetchGitHubJson(url, { githubToken, fetchImpl }) {
-  const response = await fetchImpl(url, {
-    headers: createGitHubHeaders(githubToken),
-  });
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`GitHub API request failed: ${response.status} ${text}`);
-  }
-
-  return response.json();
-}
-
-/**
- * Resolves a GitHub release (from release.published event payload or explicit tag backfill),
- * syncs assets to the CNB mirror, attaches verified `mirrors.cn`, and publishes metadata
- * to download-center.
- */
-export async function runUpdateServerPublish({
-  env = process.env,
-  argv = [],
-  fetchImpl = fetch,
-  logger = console,
-  retryDelayMs = 500,
-} = {}) {
-  const cli = parseCliArgs(argv);
-  const explicitTag = (cli.tag || env.RELEASE_TAG || "").trim();
-  const skipUpdateServer = cli.skipUpdateServer || env.SKIP_UPDATE_SERVER === "true";
-  const resolveOnly = cli.resolveOnly;
-
-  const requiredEnv = ["GITHUB_TOKEN"];
-  if (!skipUpdateServer && !resolveOnly) {
-    requiredEnv.push("UPDATE_SERVER_URL", "RELEASE_ADMIN_SECRET");
-  }
-  if (!explicitTag) {
-    requiredEnv.push("GITHUB_EVENT_PATH");
-  }
-
-  for (const name of requiredEnv) {
-    if (!env[name]) {
-      throw new Error(`${name} is required.`);
-    }
-  }
-
-  const githubToken = env.GITHUB_TOKEN;
-  const githubRepo = (env.GITHUB_REPOSITORY || DEFAULT_GITHUB_REPOSITORY).replace(/^\/+|\/+$/g, "");
-  const githubApiBase = (env.GITHUB_API_BASE_URL || DEFAULT_GITHUB_API_BASE_URL).replace(/\/+$/, "");
-
+async function loadValidatedGitHubRelease({
+  env,
+  explicitTag,
+  githubToken,
+  githubRepo,
+  githubApiBase,
+  fetchImpl,
+}) {
   let releaseUrl;
   let fallbackAssetsUrl;
   if (explicitTag) {
     releaseUrl = `${githubApiBase}/repos/${githubRepo}/releases/tags/${encodeURIComponent(explicitTag)}`;
   } else {
+    if (!env.GITHUB_EVENT_PATH) {
+      throw new Error("GITHUB_EVENT_PATH is required when tag is not provided.");
+    }
+
     const event = JSON.parse(await fs.readFile(env.GITHUB_EVENT_PATH, "utf8"));
     const eventRelease = event.release;
     if (!eventRelease?.url) {
@@ -148,55 +149,22 @@ export async function runUpdateServerPublish({
     throw new Error("Published release must contain at least one asset.");
   }
 
-  const expectedTagCommit = isFullCommitSha(env.EXPECTED_TAG_COMMIT)
-    ? env.EXPECTED_TAG_COMMIT.trim().toLowerCase()
-    : await resolveGitHubTagCommit({
-        githubApiBase,
-        githubRepo,
-        tagName: release.tag_name,
-        githubToken,
-        fetchImpl,
-      });
-
-  if (resolveOnly) {
-    if (env.GITHUB_OUTPUT) {
-      await fs.appendFile(
-        env.GITHUB_OUTPUT,
-        `tag_name=${release.tag_name}\ntag_commit=${expectedTagCommit}\n`,
-        "utf8",
-      );
+  const seenNames = new Set();
+  for (const asset of assets) {
+    if (typeof asset?.name !== "string" || !asset.name.trim()) {
+      throw new Error("Published release contains an asset without a valid name.");
     }
-
-    logger.log(
-      `Validated GitHub release '${release.tag_name}' (${parsedTag.channel} ${parsedTag.version}, commit ${expectedTagCommit}).`,
-    );
-    return {
-      resolvedOnly: true,
-      tagName: release.tag_name,
-      tagCommit: expectedTagCommit,
-      channel: parsedTag.channel,
-      version: parsedTag.version,
-    };
+    if (seenNames.has(asset.name)) {
+      throw new Error(`Published release contains duplicate asset name '${asset.name}'.`);
+    }
+    seenNames.add(asset.name);
   }
 
-  const cnbSyncResult = await syncReleaseAssetsToCnb({
-    release,
-    assets,
-    cnbToken: env.CNB_TOKEN,
-    githubToken,
-    expectedTagCommit,
-    cnbTagCommit: env.CNB_TAG_COMMIT,
-    makeLatest: !skipUpdateServer && !release.prerelease,
-    timeoutMs: Number(env.CNB_SYNC_TIMEOUT_MS) > 0 ? Number(env.CNB_SYNC_TIMEOUT_MS) : undefined,
-    cnbRepo: env.CNB_REPO,
-    apiBaseUrl: env.CNB_API_BASE_URL,
-    webBaseUrl: env.CNB_WEB_BASE_URL,
-    fetchImpl,
-    retryDelayMs,
-    logger,
-  });
+  return { release, parsedTag, assets };
+}
 
-  const metadata = {
+function buildReleaseMetadata({ release, parsedTag, assets, verifiedMirrors = new Map() }) {
+  return {
     channel: parsedTag.channel,
     version: parsedTag.version,
     releaseId: release.id,
@@ -212,7 +180,7 @@ export async function runUpdateServerPublish({
     prerelease: release.prerelease,
     draft: release.draft,
     assets: assets.map((asset) => {
-      const verifiedMirrorUrl = cnbSyncResult.verifiedMirrors.get(asset.name);
+      const verifiedMirrorUrl = verifiedMirrors.get(asset.name);
       return {
         id: asset.id,
         name: asset.name,
@@ -226,17 +194,14 @@ export async function runUpdateServerPublish({
       };
     }),
   };
+}
 
-  if (skipUpdateServer) {
-    if (cnbSyncResult.verifiedMirrors.size === 0) {
-      const detail = cnbSyncResult.error || cnbSyncResult.reason || "no assets verified";
-      throw new Error(`Mirror-only CNB publish failed for '${release.tag_name}': ${detail}.`);
-    }
-
-    logger.log(
-      `Skipped update server publish for ${parsedTag.channel} ${parsedTag.version} (${cnbSyncResult.verifiedMirrors.size} verified CNB mirrors).`,
-    );
-    return { metadata, cnbSyncResult, skippedUpdateServer: true };
+async function publishMetadataToUpdateServer({ metadata, parsedTag, env, fetchImpl }) {
+  if (!env.UPDATE_SERVER_URL) {
+    throw new Error("UPDATE_SERVER_URL is required.");
+  }
+  if (!env.RELEASE_ADMIN_SECRET) {
+    throw new Error("RELEASE_ADMIN_SECRET is required.");
   }
 
   const method = "PUT";
@@ -258,18 +223,192 @@ export async function runUpdateServerPublish({
       "X-Everywhere-Signature": `v1=${signature}`,
     },
     body,
+    signal: AbortSignal.timeout(60_000),
   });
 
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`Update server publish failed: ${response.status} ${text}`);
   }
+}
 
-  logger.log(
-    `Published ${parsedTag.channel} latest metadata for ${parsedTag.version} (${cnbSyncResult.verifiedMirrors.size}/${assets.length} CNB mirrors attached).`,
-  );
+async function writeGitHubOutputs(githubOutputPath, entries) {
+  if (!githubOutputPath) {
+    return;
+  }
 
-  return { metadata, cnbSyncResult, skippedUpdateServer: false };
+  const lines = [];
+  for (const [key, rawValue] of Object.entries(entries)) {
+    const value = String(rawValue);
+    if (/[\r\n=]/.test(key) || /[\r\n]/.test(value)) {
+      throw new Error(`Invalid GitHub Actions output entry for '${key}'.`);
+    }
+    lines.push(`${key}=${value}`);
+  }
+
+  await fs.appendFile(githubOutputPath, `${lines.join("\n")}\n`, "utf8");
+}
+
+/**
+ * Executes one stage of the release publication DAG (`resolve`, `publish-github`,
+ * `prepare-cnb`, `sync-cnb-asset`, or `publish-mirrors`).
+ */
+export async function runUpdateServerPublish({
+  env = process.env,
+  argv = [],
+  fetchImpl = fetch,
+  logger = console,
+  retryDelayMs = 500,
+} = {}) {
+  const cli = parseCliArgs(argv);
+  if (!env.GITHUB_TOKEN) {
+    throw new Error("GITHUB_TOKEN is required.");
+  }
+
+  const explicitTag = (cli.tag || env.RELEASE_TAG || "").trim();
+  const skipUpdateServer = cli.skipUpdateServer || env.SKIP_UPDATE_SERVER === "true";
+  const githubToken = env.GITHUB_TOKEN;
+  const githubRepo = (env.GITHUB_REPOSITORY || DEFAULT_GITHUB_REPOSITORY).replace(/^\/+|\/+$/g, "");
+  const githubApiBase = (env.GITHUB_API_BASE_URL || DEFAULT_GITHUB_API_BASE_URL).replace(/\/+$/, "");
+
+  const { release, parsedTag, assets } = await loadValidatedGitHubRelease({
+    env,
+    explicitTag,
+    githubToken,
+    githubRepo,
+    githubApiBase,
+    fetchImpl,
+  });
+
+  switch (cli.command) {
+    case "resolve": {
+      const tagCommit = await resolveGitHubTagCommit({
+        githubApiBase,
+        githubRepo,
+        tagName: release.tag_name,
+        githubToken,
+        fetchImpl,
+      });
+      const assetNames = assets.map((asset) => asset.name);
+      await writeGitHubOutputs(env.GITHUB_OUTPUT, {
+        tag_name: release.tag_name,
+        tag_commit: tagCommit,
+        assets_json: JSON.stringify(assetNames),
+      });
+
+      logger.log(
+        `Validated GitHub release '${release.tag_name}' (${parsedTag.channel} ${parsedTag.version}, commit ${tagCommit}, ${assetNames.length} assets).`,
+      );
+      return {
+        command: "resolve",
+        tagName: release.tag_name,
+        tagCommit,
+        channel: parsedTag.channel,
+        version: parsedTag.version,
+        assetNames,
+      };
+    }
+
+    case "publish-github": {
+      const metadata = buildReleaseMetadata({ release, parsedTag, assets });
+      await publishMetadataToUpdateServer({ metadata, parsedTag, env, fetchImpl });
+
+      logger.log(
+        `Published ${parsedTag.channel} GitHub metadata for ${parsedTag.version} (${assets.length} assets).`,
+      );
+      return { command: "publish-github", metadata };
+    }
+
+    case "prepare-cnb": {
+      const expectedTagCommit = isFullCommitSha(env.EXPECTED_TAG_COMMIT)
+        ? env.EXPECTED_TAG_COMMIT.trim().toLowerCase()
+        : await resolveGitHubTagCommit({
+            githubApiBase,
+            githubRepo,
+            tagName: release.tag_name,
+            githubToken,
+            fetchImpl,
+          });
+
+      const cnbRelease = await prepareCnbRelease({
+        release,
+        expectedTagCommit,
+        makeLatest: !skipUpdateServer && !release.prerelease,
+        cnbToken: env.CNB_TOKEN,
+        cnbRepo: env.CNB_REPO,
+        apiBaseUrl: env.CNB_API_BASE_URL,
+        fetchImpl,
+        logger,
+      });
+
+      const releaseId = String(cnbRelease.id);
+      await writeGitHubOutputs(env.GITHUB_OUTPUT, {
+        cnb_release_id: releaseId,
+      });
+
+      return { command: "prepare-cnb", releaseId };
+    }
+
+    case "sync-cnb-asset": {
+      const assetName = (cli.asset || env.ASSET_NAME || "").trim();
+      if (!assetName) {
+        throw new Error("ASSET_NAME or --asset is required for sync-cnb-asset.");
+      }
+
+      const asset = assets.find((item) => item.name === assetName);
+      if (!asset) {
+        throw new Error(`Asset '${assetName}' was not found in GitHub release '${release.tag_name}'.`);
+      }
+
+      const result = await syncSingleAssetToCnb({
+        release,
+        asset,
+        cnbReleaseId: env.CNB_RELEASE_ID,
+        cnbToken: env.CNB_TOKEN,
+        githubToken,
+        cnbRepo: env.CNB_REPO,
+        apiBaseUrl: env.CNB_API_BASE_URL,
+        webBaseUrl: env.CNB_WEB_BASE_URL,
+        fetchImpl,
+        retryDelayMs,
+        logger,
+      });
+
+      return { command: "sync-cnb-asset", result };
+    }
+
+    case "publish-mirrors": {
+      const verifiedMirrors = await collectVerifiedCnbMirrors({
+        release,
+        assets,
+        cnbReleaseId: env.CNB_RELEASE_ID,
+        cnbToken: env.CNB_TOKEN,
+        cnbRepo: env.CNB_REPO,
+        apiBaseUrl: env.CNB_API_BASE_URL,
+        webBaseUrl: env.CNB_WEB_BASE_URL,
+        fetchImpl,
+        retryDelayMs,
+        logger,
+      });
+
+      const metadata = buildReleaseMetadata({
+        release,
+        parsedTag,
+        assets,
+        verifiedMirrors,
+      });
+      await publishMetadataToUpdateServer({ metadata, parsedTag, env, fetchImpl });
+
+      logger.log(
+        `Published ${parsedTag.channel} metadata for ${parsedTag.version} with ${verifiedMirrors.size}/${assets.length} verified CNB mirrors.`,
+      );
+      return {
+        command: "publish-mirrors",
+        metadata,
+        verifiedMirrorCount: verifiedMirrors.size,
+      };
+    }
+  }
 }
 
 function isDirectExecution() {

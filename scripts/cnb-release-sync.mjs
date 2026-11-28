@@ -7,81 +7,20 @@ import path from "node:path";
 export const DEFAULT_CNB_REPO = "sylinko/Everywhere";
 export const DEFAULT_CNB_API_BASE_URL = "https://api.cnb.cool";
 export const DEFAULT_CNB_WEB_BASE_URL = "https://cnb.cool";
-export const DEFAULT_CNB_SYNC_TIMEOUT_MS = 10 * 60 * 1000;
 const DEFAULT_CNB_REQUEST_TIMEOUT_MS = 60 * 1000;
+const DEFAULT_CNB_TRANSFER_TIMEOUT_MS = 5 * 60 * 1000;
+const VERIFY_RANGE_MAX_BYTES = 1024;
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
 const GITHUB_AUTH_HOSTS = new Set(["github.com", "api.github.com", "uploads.github.com"]);
 const FULL_COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/i;
 
-class CnbDeadlineExceededError extends Error {
-  constructor(message = "CNB mirror sync deadline exceeded.") {
-    super(message);
-    this.name = "CnbDeadlineExceededError";
-  }
+function buildTimeoutSignal(timeoutMs) {
+  return Number.isFinite(timeoutMs) && timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
 }
 
 function isFullCommitSha(value) {
   return typeof value === "string" && FULL_COMMIT_SHA_PATTERN.test(value.trim());
-}
-
-function createOperationSignal(deadlineMs, maxOperationMs) {
-  if (!Number.isFinite(deadlineMs)) {
-    if (!Number.isFinite(maxOperationMs) || maxOperationMs <= 0) {
-      return { signal: undefined, cleanup() {} };
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(
-      () => controller.abort(new CnbDeadlineExceededError(`CNB request timed out after ${maxOperationMs}ms.`)),
-      maxOperationMs,
-    );
-    return {
-      signal: controller.signal,
-      cleanup() {
-        clearTimeout(timer);
-      },
-    };
-  }
-
-  const remainingMs = deadlineMs - Date.now();
-  if (remainingMs <= 0) {
-    throw new CnbDeadlineExceededError();
-  }
-
-  const effectiveMs = Number.isFinite(maxOperationMs) && maxOperationMs > 0
-    ? Math.min(remainingMs, maxOperationMs)
-    : remainingMs;
-
-  const controller = new AbortController();
-  const reason = new CnbDeadlineExceededError(
-    effectiveMs === remainingMs
-      ? "CNB mirror sync deadline exceeded."
-      : `CNB request timed out after ${effectiveMs}ms.`,
-  );
-  const timer = setTimeout(() => controller.abort(reason), effectiveMs);
-
-  return {
-    signal: controller.signal,
-    cleanup() {
-      clearTimeout(timer);
-    },
-  };
-}
-
-function rethrowIfDeadlineExceeded(error, signal) {
-  if (error instanceof CnbDeadlineExceededError) {
-    throw error;
-  }
-
-  if (signal?.aborted) {
-    if (signal.reason instanceof CnbDeadlineExceededError) {
-      throw signal.reason;
-    }
-    throw new CnbDeadlineExceededError(
-      signal.reason instanceof Error ? signal.reason.message : "CNB mirror sync deadline exceeded.",
-    );
-  }
 }
 
 /**
@@ -139,25 +78,88 @@ async function cancelBodySafely(response) {
   }
 }
 
-function parseContentRangeTotal(headerValue) {
+function parseContentRange(headerValue) {
   if (typeof headerValue !== "string") {
     return null;
   }
 
-  const match = headerValue.trim().match(/^bytes\s+\d+-\d+\/(\d+|\*)$/i);
-  if (!match || match[1] === "*") {
+  const match = headerValue.trim().match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
+  if (!match) {
     return null;
   }
 
-  const parsed = Number(match[1]);
-  return Number.isFinite(parsed) ? parsed : null;
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const total = match[3] === "*" ? null : Number(match[3]);
+  if (
+    !Number.isSafeInteger(start)
+    || !Number.isSafeInteger(end)
+    || start > end
+    || (total !== null && !Number.isSafeInteger(total))
+  ) {
+    return null;
+  }
+
+  return { start, end, total };
+}
+
+async function readStreamWithLimit(body, { targetBytes, stopOnFirstNonEmpty = false }) {
+  if (body?.getReader) {
+    const reader = body.getReader();
+    let bytesRead = 0;
+    let shouldCancel = false;
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+
+        bytesRead += value?.byteLength ?? 0;
+        if (stopOnFirstNonEmpty && bytesRead > 0) {
+          shouldCancel = true;
+          break;
+        }
+
+        if (targetBytes !== undefined && bytesRead >= targetBytes) {
+          if (targetBytes === VERIFY_RANGE_MAX_BYTES) {
+            shouldCancel = true;
+            break;
+          }
+          if (bytesRead > targetBytes) {
+            shouldCancel = true;
+            break;
+          }
+        }
+      }
+    } finally {
+      if (shouldCancel) {
+        try {
+          await reader.cancel();
+        } catch {
+          // Best-effort stream cleanup.
+        }
+      } else {
+        try {
+          reader.releaseLock();
+        } catch {
+          // Best-effort lock release.
+        }
+      }
+    }
+
+    return bytesRead;
+  }
+
+  return null;
 }
 
 /**
  * Verifies that an anonymous client (no Authorization, Cookie, or Referer)
  * can fetch the CNB download URL over HTTPS-only redirects and receive binary bytes.
  * @param {string} url
- * @param {{ expectedSize?: number, fetchImpl?: typeof fetch, maxRedirects?: number }} [options]
+ * @param {{ expectedSize?: number, fetchImpl?: typeof fetch, maxRedirects?: number, requestTimeoutMs?: number }} [options]
  * @returns {Promise<{ ok: boolean, status?: number, finalUrl?: string, reason?: string }>}
  */
 export async function verifyAnonymousCnbAssetUrl(
@@ -166,7 +168,6 @@ export async function verifyAnonymousCnbAssetUrl(
     expectedSize,
     fetchImpl = fetch,
     maxRedirects = 5,
-    deadlineMs = Infinity,
     requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
   } = {},
 ) {
@@ -178,32 +179,20 @@ export async function verifyAnonymousCnbAssetUrl(
   }
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    let op;
-    try {
-      op = createOperationSignal(deadlineMs, requestTimeoutMs);
-    } catch (error) {
-      return {
-        ok: false,
-        deadlineExceeded: error instanceof CnbDeadlineExceededError,
-        reason: error.message,
-      };
-    }
-
     let response;
     try {
+      const signal = buildTimeoutSignal(requestTimeoutMs);
       response = await fetchImpl(currentUrl, {
         method: "GET",
         headers: {
           "Range": "bytes=0-1023",
         },
         redirect: "manual",
-        ...(op.signal ? { signal: op.signal } : {}),
+        ...(signal ? { signal } : {}),
       });
     } catch (error) {
-      op.cleanup();
       return {
         ok: false,
-        deadlineExceeded: error instanceof CnbDeadlineExceededError || op.signal?.aborted === true,
         reason: `Request failed: ${error.message}`,
       };
     }
@@ -211,7 +200,6 @@ export async function verifyAnonymousCnbAssetUrl(
     if (REDIRECT_STATUS_CODES.has(response.status)) {
       const location = response.headers?.get?.("location");
       await cancelBodySafely(response);
-      op.cleanup();
 
       if (!location) {
         return { ok: false, status: response.status, reason: "Redirect response is missing Location header." };
@@ -239,7 +227,6 @@ export async function verifyAnonymousCnbAssetUrl(
 
     if (response.status !== 206 && response.status !== 200) {
       await cancelBodySafely(response);
-      op.cleanup();
       return {
         ok: false,
         status: response.status,
@@ -250,7 +237,6 @@ export async function verifyAnonymousCnbAssetUrl(
 
     if (contentType.includes("text/html") || contentType.includes("application/xhtml+xml")) {
       await cancelBodySafely(response);
-      op.cleanup();
       return {
         ok: false,
         status: response.status,
@@ -259,78 +245,123 @@ export async function verifyAnonymousCnbAssetUrl(
       };
     }
 
-    if (typeof expectedSize === "number" && expectedSize > 0) {
-      if (response.status === 206 && contentRange) {
-        const total = parseContentRangeTotal(contentRange);
-        if (total !== null && total !== expectedSize) {
-          await cancelBodySafely(response);
-          op.cleanup();
-          return {
-            ok: false,
-            status: response.status,
-            finalUrl: currentUrl,
-            reason: `Content-Range total ${total} does not match expected size ${expectedSize}.`,
-          };
-        }
-      } else if (response.status === 200 && contentLengthHeader !== null && contentLengthHeader !== undefined) {
-        const actualLength = Number(contentLengthHeader);
-        if (Number.isFinite(actualLength) && actualLength !== expectedSize) {
-          await cancelBodySafely(response);
-          op.cleanup();
-          return {
-            ok: false,
-            status: response.status,
-            finalUrl: currentUrl,
-            reason: `Content-Length ${actualLength} does not match expected size ${expectedSize}.`,
-          };
-        }
-      }
-    }
-
-    // Read a bounded non-empty sample from the stream before canceling so empty or broken
-    // responses are caught without buffering the entire asset.
-    try {
-      let sampleBytes = 0;
-      if (response.body?.getReader) {
-        const reader = response.body.getReader();
-        try {
-          while (sampleBytes === 0) {
-            const { done, value } = await reader.read();
-            if (done) {
-              break;
-            }
-            sampleBytes += value?.byteLength ?? 0;
-          }
-        } finally {
-          try {
-            await reader.cancel();
-          } catch {
-            // Best-effort stream cleanup.
-          }
-        }
-      } else if (typeof response.arrayBuffer === "function") {
-        const buffer = await response.arrayBuffer();
-        sampleBytes = buffer.byteLength;
-      }
-
-      if (sampleBytes === 0) {
+    let parsedRange = null;
+    if (response.status === 206 && contentRange) {
+      parsedRange = parseContentRange(contentRange);
+      if (!parsedRange) {
+        await cancelBodySafely(response);
         return {
           ok: false,
           status: response.status,
           finalUrl: currentUrl,
-          reason: "CNB asset response body was empty.",
+          reason: `Malformed Content-Range header: ${contentRange}.`,
         };
+      }
+
+      if (typeof expectedSize === "number" && expectedSize > 0) {
+        if (parsedRange.total !== null && parsedRange.total !== expectedSize) {
+          await cancelBodySafely(response);
+          return {
+            ok: false,
+            status: response.status,
+            finalUrl: currentUrl,
+            reason: `Content-Range total ${parsedRange.total} does not match expected size ${expectedSize}.`,
+          };
+        }
+
+        if (parsedRange.end >= expectedSize) {
+          await cancelBodySafely(response);
+          return {
+            ok: false,
+            status: response.status,
+            finalUrl: currentUrl,
+            reason: `Content-Range end ${parsedRange.end} exceeds expected size ${expectedSize}.`,
+          };
+        }
+      }
+    } else if (
+      response.status === 200
+      && typeof expectedSize === "number"
+      && expectedSize > 0
+      && contentLengthHeader !== null
+      && contentLengthHeader !== undefined
+    ) {
+      const actualLength = Number(contentLengthHeader);
+      if (Number.isFinite(actualLength) && actualLength !== expectedSize) {
+        await cancelBodySafely(response);
+        return {
+          ok: false,
+          status: response.status,
+          finalUrl: currentUrl,
+          reason: `Content-Length ${actualLength} does not match expected size ${expectedSize}.`,
+        };
+      }
+    }
+
+    try {
+      if (response.status === 206 && parsedRange) {
+        const expectedRangeLength = parsedRange.end - parsedRange.start + 1;
+        let bytesRead;
+        if (response.body?.getReader) {
+          bytesRead = await readStreamWithLimit(response.body, {
+            targetBytes: expectedRangeLength <= VERIFY_RANGE_MAX_BYTES
+              ? expectedRangeLength
+              : VERIFY_RANGE_MAX_BYTES,
+          });
+        } else if (typeof response.arrayBuffer === "function") {
+          const buffer = await response.arrayBuffer();
+          bytesRead = buffer.byteLength;
+        } else {
+          bytesRead = 0;
+        }
+
+        if (expectedRangeLength <= VERIFY_RANGE_MAX_BYTES) {
+          if (bytesRead !== expectedRangeLength || bytesRead <= 0) {
+            return {
+              ok: false,
+              status: response.status,
+              finalUrl: currentUrl,
+              reason: `Partial CNB asset body length ${bytesRead} did not match Content-Range length ${expectedRangeLength}.`,
+            };
+          }
+        } else if (bytesRead < VERIFY_RANGE_MAX_BYTES) {
+          return {
+            ok: false,
+            status: response.status,
+            finalUrl: currentUrl,
+            reason: `CNB asset stream ended prematurely after ${bytesRead} bytes.`,
+          };
+        }
+      } else {
+        let sampleBytes;
+        if (response.body?.getReader) {
+          sampleBytes = await readStreamWithLimit(response.body, {
+            targetBytes: VERIFY_RANGE_MAX_BYTES,
+            stopOnFirstNonEmpty: true,
+          });
+        } else if (typeof response.arrayBuffer === "function") {
+          const buffer = await response.arrayBuffer();
+          sampleBytes = buffer.byteLength;
+        } else {
+          sampleBytes = 0;
+        }
+
+        if (sampleBytes <= 0) {
+          return {
+            ok: false,
+            status: response.status,
+            finalUrl: currentUrl,
+            reason: "CNB asset response body was empty.",
+          };
+        }
       }
     } catch (error) {
       return {
         ok: false,
         status: response.status,
         finalUrl: currentUrl,
-        deadlineExceeded: error instanceof CnbDeadlineExceededError || op.signal?.aborted === true,
         reason: `Failed to read asset body sample: ${error.message}`,
       };
-    } finally {
-      op.cleanup();
     }
 
     return { ok: true, status: response.status, finalUrl: currentUrl };
@@ -347,76 +378,62 @@ function buildCnbApiHeaders(token, extra = {}) {
   };
 }
 
-async function fetchCnbTagCommit({ apiBaseUrl, cnbRepo, tagName, cnbToken, fetchImpl, deadlineMs, requestTimeoutMs }) {
+async function fetchCnbTagCommit({ apiBaseUrl, cnbRepo, tagName, cnbToken, fetchImpl, requestTimeoutMs }) {
   const url = `${apiBaseUrl}/${cnbRepo}/-/git/tags/${encodeURIComponent(tagName)}`;
-  const op = createOperationSignal(deadlineMs, requestTimeoutMs);
-  try {
-    const response = await fetchImpl(url, {
-      method: "GET",
-      headers: buildCnbApiHeaders(cnbToken),
-      ...(op.signal ? { signal: op.signal } : {}),
-    });
+  const signal = buildTimeoutSignal(requestTimeoutMs);
+  const response = await fetchImpl(url, {
+    method: "GET",
+    headers: buildCnbApiHeaders(cnbToken),
+    ...(signal ? { signal } : {}),
+  });
 
-    if (response.status === 404) {
-      await cancelBodySafely(response);
-      return null;
-    }
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`CNB tag lookup failed (${response.status}): ${text}`);
-    }
-
-    const payload = await response.json();
-    const candidates = [
-      payload?.commit?.sha,
-      payload?.target?.commit?.sha,
-      payload?.target?.sha,
-      payload?.target,
-      payload?.sha,
-    ];
-    for (const candidate of candidates) {
-      if (isFullCommitSha(candidate)) {
-        return candidate.trim().toLowerCase();
-      }
-    }
-
-    throw new Error(`CNB tag '${tagName}' response did not include a commit SHA.`);
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, op.signal);
-    throw error;
-  } finally {
-    op.cleanup();
+  if (response.status === 404) {
+    await cancelBodySafely(response);
+    return null;
   }
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`CNB tag lookup failed (${response.status}): ${text}`);
+  }
+
+  const payload = await response.json();
+  const candidates = [
+    payload?.commit?.sha,
+    payload?.target?.commit?.sha,
+    payload?.target?.sha,
+    payload?.target,
+    payload?.sha,
+  ];
+  for (const candidate of candidates) {
+    if (isFullCommitSha(candidate)) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+
+  throw new Error(`CNB tag '${tagName}' response did not include a commit SHA.`);
 }
 
-async function fetchCnbReleaseByTag({ apiBaseUrl, cnbRepo, tagName, cnbToken, fetchImpl, deadlineMs, requestTimeoutMs }) {
+async function fetchCnbReleaseByTag({ apiBaseUrl, cnbRepo, tagName, cnbToken, fetchImpl, requestTimeoutMs }) {
   const url = `${apiBaseUrl}/${cnbRepo}/-/releases/tags/${encodeURIComponent(tagName)}`;
-  const op = createOperationSignal(deadlineMs, requestTimeoutMs);
-  try {
-    const response = await fetchImpl(url, {
-      method: "GET",
-      headers: buildCnbApiHeaders(cnbToken),
-      ...(op.signal ? { signal: op.signal } : {}),
-    });
+  const signal = buildTimeoutSignal(requestTimeoutMs);
+  const response = await fetchImpl(url, {
+    method: "GET",
+    headers: buildCnbApiHeaders(cnbToken),
+    ...(signal ? { signal } : {}),
+  });
 
-    if (response.status === 404) {
-      await cancelBodySafely(response);
-      return null;
-    }
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`CNB release lookup failed (${response.status}): ${text}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, op.signal);
-    throw error;
-  } finally {
-    op.cleanup();
+  if (response.status === 404) {
+    await cancelBodySafely(response);
+    return null;
   }
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`CNB release lookup failed (${response.status}): ${text}`);
+  }
+
+  return response.json();
 }
 
 async function createCnbRelease({
@@ -426,7 +443,6 @@ async function createCnbRelease({
   makeLatest = !release.prerelease,
   cnbToken,
   fetchImpl,
-  deadlineMs,
   requestTimeoutMs,
 }) {
   const url = `${apiBaseUrl}/${cnbRepo}/-/releases`;
@@ -439,29 +455,22 @@ async function createCnbRelease({
     make_latest: makeLatest ? "true" : "false",
   };
 
-  const op = createOperationSignal(deadlineMs, requestTimeoutMs);
-  try {
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers: buildCnbApiHeaders(cnbToken, {
-        "Content-Type": "application/json",
-      }),
-      body: JSON.stringify(payload),
-      ...(op.signal ? { signal: op.signal } : {}),
-    });
+  const signal = buildTimeoutSignal(requestTimeoutMs);
+  const response = await fetchImpl(url, {
+    method: "POST",
+    headers: buildCnbApiHeaders(cnbToken, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify(payload),
+    ...(signal ? { signal } : {}),
+  });
 
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`CNB release create failed (${response.status}): ${text}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, op.signal);
-    throw error;
-  } finally {
-    op.cleanup();
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`CNB release create failed (${response.status}): ${text}`);
   }
+
+  return response.json();
 }
 
 function isCnbAssetMatching(cnbAsset, ghAsset) {
@@ -552,7 +561,13 @@ async function fetchWithGitHubRedirectIsolation(
   throw new Error("GitHub asset download redirect loop terminated unexpectedly.");
 }
 
-async function downloadAssetToTempFile({ asset, tempDir, githubToken, fetchImpl, deadlineMs }) {
+async function downloadAssetToTempFile({
+  asset,
+  tempDir,
+  githubToken,
+  fetchImpl,
+  transferTimeoutMs = DEFAULT_CNB_TRANSFER_TIMEOUT_MS,
+}) {
   const downloadUrl = asset.browser_download_url || asset.url;
   if (!downloadUrl) {
     throw new Error(`GitHub asset '${asset.name}' is missing download URL.`);
@@ -561,13 +576,13 @@ async function downloadAssetToTempFile({ asset, tempDir, githubToken, fetchImpl,
   const filePath = path.join(tempDir, path.basename(asset.name));
   const hash = crypto.createHash("sha256");
   let writtenBytes = 0;
-  const op = createOperationSignal(deadlineMs);
+  const signal = buildTimeoutSignal(transferTimeoutMs);
 
   try {
     const response = await fetchWithGitHubRedirectIsolation(downloadUrl, {
       githubToken,
       fetchImpl,
-      signal: op.signal,
+      signal,
     });
 
     const fileHandle = await fs.open(filePath, "w");
@@ -588,28 +603,26 @@ async function downloadAssetToTempFile({ asset, tempDir, githubToken, fetchImpl,
     } finally {
       await fileHandle.close();
     }
+
+    if (typeof asset.size === "number" && asset.size > 0 && writtenBytes !== asset.size) {
+      throw new Error(
+        `Downloaded size mismatch for '${asset.name}': expected ${asset.size} bytes, got ${writtenBytes} bytes.`,
+      );
+    }
+
+    const expectedSha256 = parseSha256Digest(asset.digest);
+    const actualSha256 = hash.digest("hex");
+    if (expectedSha256 && actualSha256 !== expectedSha256) {
+      throw new Error(
+        `Downloaded SHA-256 mismatch for '${asset.name}': expected ${expectedSha256}, got ${actualSha256}.`,
+      );
+    }
+
+    return { filePath, size: writtenBytes, sha256: actualSha256 };
   } catch (error) {
-    rethrowIfDeadlineExceeded(error, op.signal);
+    await fs.rm(filePath, { force: true }).catch(() => {});
     throw error;
-  } finally {
-    op.cleanup();
   }
-
-  if (typeof asset.size === "number" && asset.size > 0 && writtenBytes !== asset.size) {
-    throw new Error(
-      `Downloaded size mismatch for '${asset.name}': expected ${asset.size} bytes, got ${writtenBytes} bytes.`,
-    );
-  }
-
-  const expectedSha256 = parseSha256Digest(asset.digest);
-  const actualSha256 = hash.digest("hex");
-  if (expectedSha256 && actualSha256 !== expectedSha256) {
-    throw new Error(
-      `Downloaded SHA-256 mismatch for '${asset.name}': expected ${expectedSha256}, got ${actualSha256}.`,
-    );
-  }
-
-  return { filePath, size: writtenBytes, sha256: actualSha256 };
 }
 
 async function uploadFileToCnbRelease({
@@ -621,391 +634,339 @@ async function uploadFileToCnbRelease({
   size,
   cnbToken,
   fetchImpl,
-  deadlineMs,
-  requestTimeoutMs,
+  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+  transferTimeoutMs = DEFAULT_CNB_TRANSFER_TIMEOUT_MS,
 }) {
   const uploadUrlEndpoint = `${apiBaseUrl}/${cnbRepo}/-/releases/${encodeURIComponent(cnbReleaseId)}/asset-upload-url`;
-  let uploadUrl;
-  let verifyUrl;
+  const initSignal = buildTimeoutSignal(requestTimeoutMs);
+  const initResponse = await fetchImpl(uploadUrlEndpoint, {
+    method: "POST",
+    headers: buildCnbApiHeaders(cnbToken, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify({
+      asset_name: asset.name,
+      size,
+      overwrite: true,
+      ttl: 0,
+    }),
+    ...(initSignal ? { signal: initSignal } : {}),
+  });
 
-  const initOp = createOperationSignal(deadlineMs, requestTimeoutMs);
-  try {
-    const initResponse = await fetchImpl(uploadUrlEndpoint, {
-      method: "POST",
-      headers: buildCnbApiHeaders(cnbToken, {
-        "Content-Type": "application/json",
-      }),
-      body: JSON.stringify({
-        asset_name: asset.name,
-        size,
-        overwrite: true,
-        ttl: 0,
-      }),
-      ...(initOp.signal ? { signal: initOp.signal } : {}),
-    });
+  if (!initResponse.ok) {
+    const text = await initResponse.text();
+    throw new Error(`CNB asset-upload-url failed (${initResponse.status}): ${text}`);
+  }
 
-    if (!initResponse.ok) {
-      const text = await initResponse.text();
-      throw new Error(`CNB asset-upload-url failed (${initResponse.status}): ${text}`);
-    }
-
-    ({ upload_url: uploadUrl, verify_url: verifyUrl } = await initResponse.json());
-    if (!uploadUrl || !verifyUrl) {
-      throw new Error("CNB asset-upload-url response is missing upload_url or verify_url.");
-    }
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, initOp.signal);
-    throw error;
-  } finally {
-    initOp.cleanup();
+  const { upload_url: uploadUrl, verify_url: verifyUrl } = await initResponse.json();
+  if (!uploadUrl || !verifyUrl) {
+    throw new Error("CNB asset-upload-url response is missing upload_url or verify_url.");
   }
 
   // Upload bytes directly to the signed COS URL without forwarding the CNB bearer token.
   const fileBlob = await openAsBlob(filePath, {
     type: asset.content_type || "application/octet-stream",
   });
-  const putOp = createOperationSignal(deadlineMs);
-  try {
-    const putResponse = await fetchImpl(uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": asset.content_type || "application/octet-stream",
-        "Content-Length": String(size),
-      },
-      body: fileBlob,
-      ...(putOp.signal ? { signal: putOp.signal } : {}),
-    });
+  const putSignal = buildTimeoutSignal(transferTimeoutMs);
+  const putResponse = await fetchImpl(uploadUrl, {
+    method: "PUT",
+    headers: {
+      "Content-Type": asset.content_type || "application/octet-stream",
+      "Content-Length": String(size),
+    },
+    body: fileBlob,
+    ...(putSignal ? { signal: putSignal } : {}),
+  });
 
-    if (!putResponse.ok) {
-      const text = await putResponse.text();
-      throw new Error(`CNB COS PUT upload failed (${putResponse.status}): ${text}`);
-    }
-    await cancelBodySafely(putResponse);
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, putOp.signal);
-    throw error;
-  } finally {
-    putOp.cleanup();
+  if (!putResponse.ok) {
+    const text = await putResponse.text();
+    throw new Error(`CNB COS PUT upload failed (${putResponse.status}): ${text}`);
   }
+  await cancelBodySafely(putResponse);
 
   const resolvedVerifyUrl = new URL(verifyUrl, apiBaseUrl);
   resolvedVerifyUrl.searchParams.set("ttl", "0");
 
-  const verifyOp = createOperationSignal(deadlineMs, requestTimeoutMs);
-  try {
-    const verifyResponse = await fetchImpl(resolvedVerifyUrl.toString(), {
-      method: "POST",
-      headers: buildCnbApiHeaders(cnbToken),
-      ...(verifyOp.signal ? { signal: verifyOp.signal } : {}),
-    });
+  const verifySignal = buildTimeoutSignal(requestTimeoutMs);
+  const verifyResponse = await fetchImpl(resolvedVerifyUrl.toString(), {
+    method: "POST",
+    headers: buildCnbApiHeaders(cnbToken),
+    ...(verifySignal ? { signal: verifySignal } : {}),
+  });
 
-    if (!verifyResponse.ok) {
-      const text = await verifyResponse.text();
-      throw new Error(`CNB asset verify failed (${verifyResponse.status}): ${text}`);
-    }
-    await cancelBodySafely(verifyResponse);
-  } catch (error) {
-    rethrowIfDeadlineExceeded(error, verifyOp.signal);
-    throw error;
-  } finally {
-    verifyOp.cleanup();
+  if (!verifyResponse.ok) {
+    const text = await verifyResponse.text();
+    throw new Error(`CNB asset verify failed (${verifyResponse.status}): ${text}`);
   }
+  await cancelBodySafely(verifyResponse);
 }
 
-async function verifyCnbAssetWithRetry(url, { expectedSize, fetchImpl, retryDelayMs, deadlineMs, requestTimeoutMs }) {
+async function verifyCnbAssetWithRetry(
+  url,
+  { expectedSize, fetchImpl, retryDelayMs = 500, requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS },
+) {
   const firstAttempt = await verifyAnonymousCnbAssetUrl(url, {
     expectedSize,
     fetchImpl,
-    deadlineMs,
     requestTimeoutMs,
   });
-  if (firstAttempt.ok || firstAttempt.deadlineExceeded) {
+  if (firstAttempt.ok) {
     return firstAttempt;
   }
 
-  const remainingMs = Number.isFinite(deadlineMs) ? deadlineMs - Date.now() : Infinity;
-  if (remainingMs <= 0) {
-    return {
-      ok: false,
-      deadlineExceeded: true,
-      reason: "CNB mirror sync deadline exceeded.",
-    };
-  }
-
   if (retryDelayMs > 0) {
-    await new Promise((resolve) => setTimeout(resolve, Math.min(retryDelayMs, remainingMs)));
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
   }
 
   return verifyAnonymousCnbAssetUrl(url, {
     expectedSize,
     fetchImpl,
-    deadlineMs,
     requestTimeoutMs,
   });
 }
 
+function normalizeCnbOptions({
+  cnbToken = process.env.CNB_TOKEN,
+  cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
+  apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
+  webBaseUrl = process.env.CNB_WEB_BASE_URL || DEFAULT_CNB_WEB_BASE_URL,
+}) {
+  const trimmedToken = typeof cnbToken === "string" ? cnbToken.trim() : "";
+  if (!trimmedToken) {
+    throw new Error("CNB_TOKEN is required.");
+  }
+
+  return {
+    cnbToken: trimmedToken,
+    normalizedRepo: cnbRepo.replace(/^\/+|\/+$/g, ""),
+    normalizedApiBase: apiBaseUrl.replace(/\/+$/, ""),
+    normalizedWebBase: webBaseUrl.replace(/\/+$/, ""),
+  };
+}
+
 /**
- * Mirrors GitHub release assets to CNB Release and verifies anonymous HTTPS accessibility.
- * All CNB network/API errors are fault-isolated so download-center publishing never aborts.
- *
+ * Verifies the synced CNB tag commit matches GitHub and gets or creates the target CNB Release.
  * @param {{
- *   release: { tag_name: string, name?: string, body?: string, prerelease?: boolean, target_commitish?: string },
- *   assets: Array<{ name: string, size?: number, digest?: string, content_type?: string, browser_download_url?: string, url?: string }>,
+ *   release: { tag_name: string, name?: string, body?: string, prerelease?: boolean },
+ *   expectedTagCommit: string,
+ *   makeLatest?: boolean,
+ *   cnbToken?: string,
+ *   cnbRepo?: string,
+ *   apiBaseUrl?: string,
+ *   fetchImpl?: typeof fetch,
+ *   requestTimeoutMs?: number,
+ *   logger?: Pick<Console, "log" | "warn">,
+ * }} params
+ */
+export async function prepareCnbRelease({
+  release,
+  expectedTagCommit,
+  makeLatest = !release?.prerelease,
+  cnbToken = process.env.CNB_TOKEN,
+  cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
+  apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
+  fetchImpl = fetch,
+  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+  logger = console,
+}) {
+  const { cnbToken: token, normalizedRepo, normalizedApiBase } = normalizeCnbOptions({
+    cnbToken,
+    cnbRepo,
+    apiBaseUrl,
+  });
+
+  if (!isFullCommitSha(expectedTagCommit)) {
+    throw new Error(
+      `Missing or invalid GitHub tag commit SHA for '${release.tag_name}'; refusing unverified CNB release creation.`,
+    );
+  }
+
+  const expectedSha = expectedTagCommit.trim().toLowerCase();
+  const resolvedCnbTagCommit = await fetchCnbTagCommit({
+    apiBaseUrl: normalizedApiBase,
+    cnbRepo: normalizedRepo,
+    tagName: release.tag_name,
+    cnbToken: token,
+    fetchImpl,
+    requestTimeoutMs,
+  });
+
+  if (!resolvedCnbTagCommit) {
+    throw new Error(`CNB tag '${release.tag_name}' does not exist; refusing to create a release from a branch.`);
+  }
+
+  if (resolvedCnbTagCommit !== expectedSha) {
+    throw new Error(
+      `CNB tag '${release.tag_name}' points to ${resolvedCnbTagCommit}, expected GitHub commit ${expectedSha}.`,
+    );
+  }
+
+  let cnbRelease = await fetchCnbReleaseByTag({
+    apiBaseUrl: normalizedApiBase,
+    cnbRepo: normalizedRepo,
+    tagName: release.tag_name,
+    cnbToken: token,
+    fetchImpl,
+    requestTimeoutMs,
+  });
+
+  if (!cnbRelease) {
+    cnbRelease = await createCnbRelease({
+      apiBaseUrl: normalizedApiBase,
+      cnbRepo: normalizedRepo,
+      release,
+      makeLatest,
+      cnbToken: token,
+      fetchImpl,
+      requestTimeoutMs,
+    });
+    logger.log(`Created CNB release '${release.tag_name}' (id: ${cnbRelease.id}, commit: ${expectedSha}).`);
+  } else {
+    logger.log(`Using existing CNB release '${release.tag_name}' (id: ${cnbRelease.id}, commit: ${expectedSha}).`);
+  }
+
+  if (!cnbRelease?.id) {
+    throw new Error(`CNB release '${release.tag_name}' response is missing id.`);
+  }
+
+  return cnbRelease;
+}
+
+/**
+ * Mirrors a single GitHub release asset to an existing CNB Release and verifies anonymous HTTPS access.
+ * @param {{
+ *   release: { tag_name: string },
+ *   asset: { name: string, size?: number, digest?: string, content_type?: string, browser_download_url?: string, url?: string },
+ *   cnbReleaseId?: string,
  *   cnbToken?: string,
  *   githubToken?: string,
- *   expectedTagCommit?: string,
- *   cnbTagCommit?: string,
- *   makeLatest?: boolean,
- *   timeoutMs?: number,
- *   requestTimeoutMs?: number,
  *   cnbRepo?: string,
  *   apiBaseUrl?: string,
  *   webBaseUrl?: string,
  *   fetchImpl?: typeof fetch,
  *   retryDelayMs?: number,
+ *   requestTimeoutMs?: number,
+ *   transferTimeoutMs?: number,
  *   logger?: Pick<Console, "log" | "warn">,
  * }} params
- * @returns {Promise<{
- *   skipped: boolean,
- *   reason?: string,
- *   error?: string,
- *   releaseId?: string,
- *   verifiedMirrors: Map<string, string>,
- *   assets: Array<{ name: string, status: "uploaded" | "skipped-existing" | "failed", mirrorUrl?: string, error?: string }>,
- * }>}
+ * @returns {Promise<{ name: string, status: "uploaded" | "skipped-existing", mirrorUrl: string }>}
  */
-export async function syncReleaseAssetsToCnb({
+export async function syncSingleAssetToCnb({
   release,
-  assets,
+  asset,
+  cnbReleaseId,
   cnbToken = process.env.CNB_TOKEN,
   githubToken = process.env.GITHUB_TOKEN,
-  expectedTagCommit,
-  cnbTagCommit,
-  makeLatest = !release?.prerelease,
-  timeoutMs = Number(process.env.CNB_SYNC_TIMEOUT_MS) > 0
-    ? Number(process.env.CNB_SYNC_TIMEOUT_MS)
-    : DEFAULT_CNB_SYNC_TIMEOUT_MS,
-  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
   cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
   apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
   webBaseUrl = process.env.CNB_WEB_BASE_URL || DEFAULT_CNB_WEB_BASE_URL,
   fetchImpl = fetch,
   retryDelayMs = 500,
+  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+  transferTimeoutMs = DEFAULT_CNB_TRANSFER_TIMEOUT_MS,
   logger = console,
 }) {
-  const normalizedApiBase = apiBaseUrl.replace(/\/+$/, "");
-  const normalizedWebBase = webBaseUrl.replace(/\/+$/, "");
-  const normalizedRepo = cnbRepo.replace(/^\/+|\/+$/g, "");
-  const verifiedMirrors = new Map();
-  const assetResults = [];
-  const deadlineMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? Date.now() + timeoutMs : Infinity;
+  const { cnbToken: token, normalizedRepo, normalizedApiBase, normalizedWebBase } = normalizeCnbOptions({
+    cnbToken,
+    cnbRepo,
+    apiBaseUrl,
+    webBaseUrl,
+  });
 
-  if (!cnbToken || !String(cnbToken).trim()) {
-    logger.warn("CNB_TOKEN is not configured; skipping CNB mirror sync and publishing GitHub-only metadata.");
-    return {
-      skipped: true,
-      reason: "missing-token",
-      verifiedMirrors,
-      assets: assetResults,
-    };
+  const cnbRelease = await fetchCnbReleaseByTag({
+    apiBaseUrl: normalizedApiBase,
+    cnbRepo: normalizedRepo,
+    tagName: release.tag_name,
+    cnbToken: token,
+    fetchImpl,
+    requestTimeoutMs,
+  });
+
+  if (!cnbRelease) {
+    throw new Error(`CNB release '${release.tag_name}' was not found; run prepare-cnb first.`);
   }
 
-  let cnbRelease;
-  try {
-    if (!isFullCommitSha(expectedTagCommit)) {
-      throw new Error(
-        `Missing or invalid GitHub tag commit SHA for '${release.tag_name}'; refusing unverified CNB release sync.`,
-      );
-    }
+  if (cnbReleaseId && String(cnbRelease.id) !== String(cnbReleaseId)) {
+    throw new Error(
+      `CNB release '${release.tag_name}' resolved to id '${cnbRelease.id}', expected '${cnbReleaseId}'.`,
+    );
+  }
 
-    const expectedSha = expectedTagCommit.trim().toLowerCase();
-    let resolvedCnbTagCommit = null;
-    if (isFullCommitSha(cnbTagCommit)) {
-      resolvedCnbTagCommit = cnbTagCommit.trim().toLowerCase();
-    } else {
-      resolvedCnbTagCommit = await fetchCnbTagCommit({
-        apiBaseUrl: normalizedApiBase,
-        cnbRepo: normalizedRepo,
-        tagName: release.tag_name,
-        cnbToken,
-        fetchImpl,
-        deadlineMs,
-        requestTimeoutMs,
-      });
-    }
+  const expectedMirrorUrl = buildCnbAssetDownloadUrl(release.tag_name, asset.name, {
+    webBaseUrl: normalizedWebBase,
+    cnbRepo: normalizedRepo,
+  });
 
-    if (!resolvedCnbTagCommit) {
-      throw new Error(`CNB tag '${release.tag_name}' does not exist; refusing to create a release from a branch.`);
-    }
+  const existingAsset = Array.isArray(cnbRelease.assets)
+    ? cnbRelease.assets.find((item) => item?.name === asset.name)
+    : undefined;
 
-    if (resolvedCnbTagCommit !== expectedSha) {
-      throw new Error(
-        `CNB tag '${release.tag_name}' points to ${resolvedCnbTagCommit}, expected GitHub commit ${expectedSha}.`,
-      );
-    }
-
-    cnbRelease = await fetchCnbReleaseByTag({
-      apiBaseUrl: normalizedApiBase,
-      cnbRepo: normalizedRepo,
-      tagName: release.tag_name,
-      cnbToken,
+  if (existingAsset && isCnbAssetMatching(existingAsset, asset)) {
+    const existingVerification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
+      expectedSize: asset.size,
       fetchImpl,
-      deadlineMs,
+      retryDelayMs,
       requestTimeoutMs,
     });
-
-    if (!cnbRelease) {
-      cnbRelease = await createCnbRelease({
-        apiBaseUrl: normalizedApiBase,
-        cnbRepo: normalizedRepo,
-        release,
-        makeLatest,
-        cnbToken,
-        fetchImpl,
-        deadlineMs,
-        requestTimeoutMs,
-      });
+    if (existingVerification.ok) {
+      logger.log(`CNB mirror asset already up-to-date and verified: ${asset.name}`);
+      return {
+        name: asset.name,
+        status: "skipped-existing",
+        mirrorUrl: expectedMirrorUrl,
+      };
     }
-  } catch (error) {
-    logger.warn(`CNB release preparation failed for '${release.tag_name}'; falling back to proxy mode: ${error.message}`);
-    return {
-      skipped: false,
-      error: error.message,
-      verifiedMirrors,
-      assets: assetResults,
-    };
-  }
 
-  const existingCnbAssets = new Map(
-    Array.isArray(cnbRelease.assets)
-      ? cnbRelease.assets.map((item) => [item.name, item])
-      : [],
-  );
-
-  let tempDir;
-  try {
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "cnb-release-sync-"));
-  } catch (error) {
-    logger.warn(`CNB staging directory creation failed for '${release.tag_name}'; falling back to proxy mode: ${error.message}`);
-    return {
-      skipped: false,
-      error: error.message,
-      releaseId: cnbRelease.id,
-      verifiedMirrors,
-      assets: assetResults,
-    };
-  }
-
-  let syncError;
-  try {
-    for (const asset of assets) {
-      if (Number.isFinite(deadlineMs) && Date.now() >= deadlineMs) {
-        throw new CnbDeadlineExceededError();
-      }
-
-      const expectedMirrorUrl = buildCnbAssetDownloadUrl(release.tag_name, asset.name, {
-        webBaseUrl: normalizedWebBase,
-        cnbRepo: normalizedRepo,
-      });
-
-      try {
-        const existingAsset = existingCnbAssets.get(asset.name);
-        if (existingAsset && isCnbAssetMatching(existingAsset, asset)) {
-          const existingVerification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
-            expectedSize: asset.size,
-            fetchImpl,
-            retryDelayMs,
-            deadlineMs,
-            requestTimeoutMs,
-          });
-          if (existingVerification.deadlineExceeded) {
-            throw new CnbDeadlineExceededError(existingVerification.reason);
-          }
-
-          if (existingVerification.ok) {
-            verifiedMirrors.set(asset.name, expectedMirrorUrl);
-            assetResults.push({
-              name: asset.name,
-              status: "skipped-existing",
-              mirrorUrl: expectedMirrorUrl,
-            });
-            logger.log(`CNB mirror asset already up-to-date and verified: ${asset.name}`);
-            continue;
-          }
-
-          logger.warn(
-            `Existing CNB asset '${asset.name}' failed anonymous check (${existingVerification.reason}); re-uploading.`,
-          );
-        }
-
-        const downloaded = await downloadAssetToTempFile({
-          asset,
-          tempDir,
-          githubToken,
-          fetchImpl,
-          deadlineMs,
-        });
-
-        try {
-          await uploadFileToCnbRelease({
-            apiBaseUrl: normalizedApiBase,
-            cnbRepo: normalizedRepo,
-            cnbReleaseId: cnbRelease.id,
-            asset,
-            filePath: downloaded.filePath,
-            size: downloaded.size,
-            cnbToken,
-            fetchImpl,
-            deadlineMs,
-            requestTimeoutMs,
-          });
-        } finally {
-          await fs.rm(downloaded.filePath, { force: true });
-        }
-
-        const verification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
-          expectedSize: downloaded.size,
-          fetchImpl,
-          retryDelayMs,
-          deadlineMs,
-          requestTimeoutMs,
-        });
-        if (verification.deadlineExceeded) {
-          throw new CnbDeadlineExceededError(verification.reason);
-        }
-        if (!verification.ok) {
-          throw new Error(`Anonymous CNB mirror verification failed: ${verification.reason}`);
-        }
-
-        verifiedMirrors.set(asset.name, expectedMirrorUrl);
-        assetResults.push({
-          name: asset.name,
-          status: "uploaded",
-          mirrorUrl: expectedMirrorUrl,
-        });
-        logger.log(`Uploaded and verified CNB mirror asset: ${asset.name}`);
-      } catch (error) {
-        if (error instanceof CnbDeadlineExceededError) {
-          syncError = error.message;
-          logger.warn(
-            `CNB mirror sync stopped early for '${release.tag_name}' (${error.message}); returning ${verifiedMirrors.size} verified mirror(s).`,
-          );
-          break;
-        }
-
-        logger.warn(`CNB mirror sync failed for asset '${asset.name}': ${error.message}`);
-        assetResults.push({
-          name: asset.name,
-          status: "failed",
-          error: error.message,
-        });
-      }
-    }
-  } catch (error) {
-    syncError = error.message;
     logger.warn(
-      `CNB mirror sync aborted for '${release.tag_name}' (${error.message}); returning ${verifiedMirrors.size} verified mirror(s).`,
+      `Existing CNB asset '${asset.name}' failed anonymous check (${existingVerification.reason}); re-uploading.`,
     );
+  }
+
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "cnb-release-sync-"));
+  try {
+    const downloaded = await downloadAssetToTempFile({
+      asset,
+      tempDir,
+      githubToken,
+      fetchImpl,
+      transferTimeoutMs,
+    });
+
+    await uploadFileToCnbRelease({
+      apiBaseUrl: normalizedApiBase,
+      cnbRepo: normalizedRepo,
+      cnbReleaseId: cnbRelease.id,
+      asset,
+      filePath: downloaded.filePath,
+      size: downloaded.size,
+      cnbToken: token,
+      fetchImpl,
+      requestTimeoutMs,
+      transferTimeoutMs,
+    });
+
+    try {
+      await fs.rm(downloaded.filePath, { force: true });
+    } catch (cleanupError) {
+      logger.warn(`Failed to remove staged file '${downloaded.filePath}': ${cleanupError.message}`);
+    }
+
+    const verification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
+      expectedSize: downloaded.size,
+      fetchImpl,
+      retryDelayMs,
+      requestTimeoutMs,
+    });
+    if (!verification.ok) {
+      throw new Error(`Anonymous CNB mirror verification failed for '${asset.name}': ${verification.reason}`);
+    }
+
+    logger.log(`Uploaded and verified CNB mirror asset: ${asset.name}`);
+    return {
+      name: asset.name,
+      status: "uploaded",
+      mirrorUrl: expectedMirrorUrl,
+    };
   } finally {
     try {
       await fs.rm(tempDir, { recursive: true, force: true });
@@ -1013,12 +974,112 @@ export async function syncReleaseAssetsToCnb({
       logger.warn(`Failed to remove CNB staging directory '${tempDir}': ${cleanupError.message}`);
     }
   }
+}
 
-  return {
-    skipped: false,
-    ...(syncError ? { error: syncError } : {}),
-    releaseId: cnbRelease.id,
-    verifiedMirrors,
-    assets: assetResults,
-  };
+/**
+ * Verifies every expected release asset exists on the CNB Release with matching metadata
+ * and is anonymously downloadable, returning a name -> URL map.
+ * @param {{
+ *   release: { tag_name: string },
+ *   assets: Array<{ name: string, size?: number, digest?: string }>,
+ *   cnbReleaseId?: string,
+ *   cnbToken?: string,
+ *   cnbRepo?: string,
+ *   apiBaseUrl?: string,
+ *   webBaseUrl?: string,
+ *   fetchImpl?: typeof fetch,
+ *   retryDelayMs?: number,
+ *   requestTimeoutMs?: number,
+ *   logger?: Pick<Console, "log" | "warn">,
+ * }} params
+ * @returns {Promise<Map<string, string>>}
+ */
+export async function collectVerifiedCnbMirrors({
+  release,
+  assets,
+  cnbReleaseId,
+  cnbToken = process.env.CNB_TOKEN,
+  cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
+  apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
+  webBaseUrl = process.env.CNB_WEB_BASE_URL || DEFAULT_CNB_WEB_BASE_URL,
+  fetchImpl = fetch,
+  retryDelayMs = 500,
+  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+  logger = console,
+}) {
+  const { cnbToken: token, normalizedRepo, normalizedApiBase, normalizedWebBase } = normalizeCnbOptions({
+    cnbToken,
+    cnbRepo,
+    apiBaseUrl,
+    webBaseUrl,
+  });
+
+  const cnbRelease = await fetchCnbReleaseByTag({
+    apiBaseUrl: normalizedApiBase,
+    cnbRepo: normalizedRepo,
+    tagName: release.tag_name,
+    cnbToken: token,
+    fetchImpl,
+    requestTimeoutMs,
+  });
+
+  if (!cnbRelease) {
+    throw new Error(`CNB release '${release.tag_name}' was not found.`);
+  }
+
+  if (cnbReleaseId && String(cnbRelease.id) !== String(cnbReleaseId)) {
+    throw new Error(
+      `CNB release '${release.tag_name}' resolved to id '${cnbRelease.id}', expected '${cnbReleaseId}'.`,
+    );
+  }
+
+  const cnbAssetsByName = new Map(
+    Array.isArray(cnbRelease.assets)
+      ? cnbRelease.assets.filter((item) => item?.name).map((item) => [item.name, item])
+      : [],
+  );
+
+  const checks = await Promise.all(
+    assets.map(async (asset) => {
+      const cnbAsset = cnbAssetsByName.get(asset.name);
+      if (!cnbAsset) {
+        return { name: asset.name, ok: false, reason: "missing from CNB release" };
+      }
+
+      if (!isCnbAssetMatching(cnbAsset, asset)) {
+        return { name: asset.name, ok: false, reason: "CNB asset size or SHA-256 mismatch" };
+      }
+
+      const expectedMirrorUrl = buildCnbAssetDownloadUrl(release.tag_name, asset.name, {
+        webBaseUrl: normalizedWebBase,
+        cnbRepo: normalizedRepo,
+      });
+
+      const verification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
+        expectedSize: asset.size,
+        fetchImpl,
+        retryDelayMs,
+        requestTimeoutMs,
+      });
+      if (!verification.ok) {
+        return { name: asset.name, ok: false, reason: verification.reason };
+      }
+
+      return { name: asset.name, ok: true, mirrorUrl: expectedMirrorUrl };
+    }),
+  );
+
+  const failures = checks.filter((item) => !item.ok);
+  if (failures.length > 0) {
+    const summary = failures.map((item) => `${item.name} (${item.reason})`).join(", ");
+    throw new Error(`CNB mirror verification failed for '${release.tag_name}': ${summary}.`);
+  }
+
+  const verifiedMirrors = new Map();
+  for (const item of checks) {
+    verifiedMirrors.set(item.name, item.mirrorUrl);
+  }
+
+  logger.log(`Verified ${verifiedMirrors.size}/${assets.length} CNB mirror asset(s) for '${release.tag_name}'.`);
+  return verifiedMirrors;
 }
