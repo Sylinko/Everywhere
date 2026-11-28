@@ -22,7 +22,11 @@ partial class ChatContextManagerIncrementalLoadingTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var settings = new Settings(services);
         settings.ChatWindow.TemporaryChatMode = TemporaryChatMode.Always;
-        await using var manager = new ChatContextManager(settings, storage, NullLogger<ChatContextManager>.Instance);
+        await using var manager = new ChatContextManager(
+            settings,
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var root = manager.CreateChat(isTemporary: true);
         var metadata = root.Data.Metadata;
         var syncRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

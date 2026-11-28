@@ -182,7 +182,11 @@ public sealed class GeminiDesktopLoopTests
             Substitute.For<IRuntimeManager>(),
             NullLogger<ChatPluginManager>.Instance);
         configure?.Invoke(settings, plugins, services);
-        await using var manager = new ChatContextManager(settings, storage, NullLogger<ChatContextManager>.Instance);
+        await using var manager = new ChatContextManager(
+            settings,
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var http = Substitute.For<IHttpClientFactory>();
         http.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(wire, false));
         var configuration = new AdvancedAssistantConfiguration

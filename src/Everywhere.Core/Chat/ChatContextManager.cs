@@ -175,8 +175,11 @@ public sealed partial class ChatContextManager :
 
     private readonly Settings _settings;
     private readonly IChatContextStorage _chatContextStorage;
+    private readonly PersistentState _persistentState;
     private readonly ILogger<ChatContextManager> _logger;
     private readonly DebounceExecutor<ChatContextManager, ThreadingTimerImpl> _saveDebounceExecutor;
+    private readonly CancellationTokenSource _cleanupCancellation = new();
+    private readonly Task _cleanupTask;
 
     private readonly Lock _rootsLock = new();
     private readonly Dictionary<Guid, ResilientReference<RootChatContext>> _roots = [];
@@ -199,11 +202,13 @@ public sealed partial class ChatContextManager :
     public ChatContextManager(
         Settings settings,
         IChatContextStorage chatContextStorage,
+        PersistentState persistentState,
         ILogger<ChatContextManager> logger
     )
     {
         _settings = settings;
         _chatContextStorage = chatContextStorage;
+        _persistentState = persistentState;
         _logger = logger;
 
         // Group by stable chat identity so refreshing activity moves a row only when its
@@ -233,7 +238,10 @@ public sealed partial class ChatContextManager :
         WeakReferenceMessenger.Default.Register<ChatContextMetadataChangedMessage>(this);
         WeakReferenceMessenger.Default.Register<ChatPersistenceChangedMessage>(this);
 
-        Task.Run(CleanupUnusedWorkingDirectories).Detach(logger.ToExceptionHandler());
+        var yesterdayUtc = DateTime.UtcNow.Date.AddDays(-1);
+        _cleanupTask = _persistentState.LastWorkspaceCleanupDateUtc?.Date is not { } lastCleaned || lastCleaned < yesterdayUtc ?
+            RunDelayedWorkspaceCleanupAsync() :
+            Task.CompletedTask;
     }
 
     /// <summary>
@@ -612,43 +620,102 @@ public sealed partial class ChatContextManager :
         }
     }
 
+    private async Task RunDelayedWorkspaceCleanupAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), _cleanupCancellation.Token).ConfigureAwait(false);
+            await Task.Run(() => CleanupUnusedWorkingDirectories(), _cleanupCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (_cleanupCancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to clean up unused working directories.");
+        }
+    }
+
     /// <summary>
-    /// Removes empty chat workspaces under UTC date directories older than today, then removes empty date directories.
-    /// Nonempty workspaces and historical shared tool directories are preserved.
+    /// Removes empty chat workspaces under UTC date directories older than today and newer than the persisted
+    /// cleanup watermark, then removes empty date directories. Nonempty workspaces and live roots are preserved.
     /// </summary>
-    private void CleanupUnusedWorkingDirectories()
+    internal void CleanupUnusedWorkingDirectories(DateTime? utcNowOverride = null)
     {
         // TODO: Replace automatic startup scanning, whose cost grows with workspace count, with a unified
         // storage usage and user-initiated cleanup entry point. Treat workspace outputs separately from disposable caches.
-        var workspacesDirectory = RuntimeConstants.GetUserFolderPath("workspaces");
-        if (!Directory.Exists(workspacesDirectory)) return;
+        var cutoff = (utcNowOverride ?? DateTime.UtcNow).Date;
+        var yesterdayUtc = cutoff.AddDays(-1);
+        var lastCleaned = _persistentState.LastWorkspaceCleanupDateUtc?.Date;
+        if (lastCleaned >= yesterdayUtc) return;
 
-        var cutoff = DateTime.UtcNow.Date;
+        var workspacesDirectory = RuntimeConstants.GetUserFolderPath("workspaces");
+        if (!Directory.Exists(workspacesDirectory))
+        {
+            _persistentState.LastWorkspaceCleanupDateUtc = DateTime.SpecifyKind(yesterdayUtc, DateTimeKind.Utc);
+            return;
+        }
+
         var activeWorkingDirectories = CaptureActiveWorkingDirectories();
+        DateTime? earliestIncompleteDate = null;
+
         foreach (var dateDirectory in Directory.EnumerateDirectories(workspacesDirectory))
         {
+            if (_cleanupCancellation.IsCancellationRequested) return;
+
             var dateName = Path.GetFileName(dateDirectory);
             if (!DateTime.TryParseExact(dateName, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) continue;
             if (date >= cutoff) continue;
+            if (date <= lastCleaned) continue;
 
             try
             {
                 // Do not follow a directory link into files outside the managed workspace tree.
                 if ((File.GetAttributes(dateDirectory) & FileAttributes.ReparsePoint) != 0) continue;
 
+                var hasSkippedActiveWorkspace = false;
                 foreach (var workspaceDirectory in Directory.EnumerateDirectories(dateDirectory))
                 {
-                    if (activeWorkingDirectories.Contains(Path.GetFullPath(workspaceDirectory))) continue;
+                    if (activeWorkingDirectories.Contains(Path.GetFullPath(workspaceDirectory)))
+                    {
+                        hasSkippedActiveWorkspace = true;
+                        continue;
+                    }
 
                     CleanupEmptyWorkingDirectory(workspaceDirectory);
+                }
+
+                if (hasSkippedActiveWorkspace)
+                {
+                    if (earliestIncompleteDate is null || date < earliestIncompleteDate.Value)
+                    {
+                        earliestIncompleteDate = date;
+                    }
+
+                    continue;
                 }
 
                 CleanupEmptyWorkingDirectory(dateDirectory);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                if (earliestIncompleteDate is null || date < earliestIncompleteDate.Value)
+                {
+                    earliestIncompleteDate = date;
+                }
+
                 _logger.LogWarning(ex, "Failed to inspect workspace date directory: {Directory}", dateDirectory);
             }
+        }
+
+        if (_cleanupCancellation.IsCancellationRequested) return;
+
+        var completedThrough = earliestIncompleteDate is { } incomplete ? incomplete.AddDays(-1) : yesterdayUtc;
+        if (completedThrough > yesterdayUtc) completedThrough = yesterdayUtc;
+
+        if (lastCleaned is null || completedThrough > lastCleaned)
+        {
+            _persistentState.LastWorkspaceCleanupDateUtc = DateTime.SpecifyKind(completedThrough, DateTimeKind.Utc);
         }
     }
 
@@ -661,8 +728,7 @@ public sealed partial class ChatContextManager :
             {
                 if (weakReference.Target is { } liveRoot)
                 {
-                    // Compute the path without calling WorkingDirectory to avoid materializing untouched workspaces.
-                    activeDirectories.Add(RootChatContext.GetWorkingDirectoryPath(liveRoot.Data.Metadata));
+                    activeDirectories.Add(liveRoot.WorkingDirectory);
                 }
             }
         }
@@ -1121,9 +1187,9 @@ public sealed partial class ChatContextManager :
     public Task<RootChatContext?> LoadChatContextAsync(ChatMetadata metadata, CancellationToken cancellationToken = default)
     {
         _metadataMap.TryAdd(metadata.Id, metadata);
-        return metadata.Id == _current?.Data.Metadata.Id
-            ? Task.FromResult<RootChatContext?>(_current)
-            : LoadChatContextAsync(metadata.Id, cancellationToken);
+        return metadata.Id == _current?.Data.Metadata.Id ?
+            Task.FromResult<RootChatContext?>(_current) :
+            LoadChatContextAsync(metadata.Id, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -1289,9 +1355,9 @@ public sealed partial class ChatContextManager :
                 pending.ShouldReload = false;
             }
 
-            var data = metadata.IsPersisted
-                ? await _chatContextStorage.GetChatContextAsync(metadata, cancellationToken).ConfigureAwait(false)
-                : new ChatData(metadata);
+            var data = metadata.IsPersisted ?
+                await _chatContextStorage.GetChatContextAsync(metadata, cancellationToken).ConfigureAwait(false) :
+                new ChatData(metadata);
             try
             {
                 var input = await _chatContextStorage.ReadInputAsync(metadata.Id, cancellationToken).ConfigureAwait(false);
@@ -1737,9 +1803,9 @@ public sealed partial class ChatContextManager :
 
         try
         {
-            var context = metadata.Id == _current?.Data.Metadata.Id
-                ? _current
-                : await GetOrLoadContextAsync(metadata, cancellationToken).ConfigureAwait(false);
+            var context = metadata.Id == _current?.Data.Metadata.Id ?
+                _current :
+                await GetOrLoadContextAsync(metadata, cancellationToken).ConfigureAwait(false);
             return context is not null && await ChatTextSearcher.ContainsAsync(
                 context,
                 pattern,
@@ -1994,8 +2060,10 @@ public sealed partial class ChatContextManager :
     {
         _saveDebounceExecutor.Dispose();
         CancelCurrentSwitch();
+        await _cleanupCancellation.CancelAsync().ConfigureAwait(false);
         await _historyGenerationCancellation.CancelAsync().ConfigureAwait(false);
         var stopping = Task.WhenAll(roots.Select(root => root.StopAsync()));
+        await _cleanupTask.ConfigureAwait(false);
         try
         {
             await Task.WhenAll(cancellations.Concat(loads)).ConfigureAwait(false);
@@ -2030,6 +2098,7 @@ public sealed partial class ChatContextManager :
             }
 
             _roots.Clear();
+            _cleanupCancellation.Dispose();
             _historyGenerationCancellation.Dispose();
             _historyConnection.Dispose();
             _materializedHistorySource.Dispose();

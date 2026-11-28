@@ -66,7 +66,11 @@ public sealed class ImageViewRecoveryTests
         using var essential = new EssentialPlugin(settings, specializations, blobStorage);
         await using var pluginManager = new ChatPluginManager(
             serviceProvider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
-        await using var manager = new ChatContextManager(settings, storage, NullLogger<ChatContextManager>.Instance);
+        await using var manager = new ChatContextManager(
+            settings,
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var root = manager.Current;
         var data = root.Data;
 

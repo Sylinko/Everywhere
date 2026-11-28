@@ -20,17 +20,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     /// <inheritdoc />
     /// <remarks>
-    /// Ensures the workspace directory exists on disk on each access so that consumers never observe a missing path
-    /// even if the directory was removed externally. Do not call this property from hot paths or loops without caching.
+    /// Computes and returns the workspace path without creating the directory on disk.
+    /// Callers that require the directory to exist before use (such as spawning a process or writing files)
+    /// must create it explicitly.
     /// </remarks>
-    public override string WorkingDirectory
-    {
-        get
-        {
-            Directory.CreateDirectory(_workingDirectory);
-            return _workingDirectory;
-        }
-    }
+    public override string WorkingDirectory { get; }
 
     internal IChatTurnLoader? Loader { get; }
 
@@ -75,7 +69,6 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     private readonly Dictionary<ChatContext, Operation> _foregroundOperations = new();
     private readonly HashSet<Operation> _operations = [];
     private readonly Dictionary<ChatData, NestedChatContext> _children = new(ReferenceEqualityComparer.Instance);
-    private readonly string _workingDirectory;
 
     private CancellationTokenSource _lifetimeCancellation = new();
     private bool _isStopping;
@@ -89,7 +82,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     {
         Loader = loader;
         Reference = new ResilientReference<RootChatContext>(this, isActive: false);
-        _workingDirectory = GetWorkingDirectoryPath(data.Metadata);
+        WorkingDirectory = GetWorkingDirectoryPath(data.Metadata);
         SharedUserInterfaceBroker = new ChatPluginUserInterfaceBroker(SetHasNotification);
         BackgroundJobs = new ChatBackgroundJobManager(this);
         foreach (var node in data.GetAllNodes().Where(node => node.IsMessageLoaded))

@@ -236,7 +236,10 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         // Disposal is explicitly bounded below. A using scope would synchronously wait again
         // after a timeout, hiding the shutdown deadlock this regression test must report.
         var manager = new ChatContextManager(
-            new Settings(new ServiceCollection().BuildServiceProvider()), storage, logger);
+            new Settings(new ServiceCollection().BuildServiceProvider()),
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            logger);
         using var firstData = new ChatData();
         using var secondData = new ChatData();
         var first = ChatStorageTestExtensions.AttachRoot(manager, firstData);

@@ -450,7 +450,11 @@ public sealed class ContextPrefixStateTests
             settings,
             Substitute.For<IRuntimeManager>(),
             NullLogger<ChatPluginManager>.Instance);
-        await using var manager = new ChatContextManager(settings, storage, NullLogger<ChatContextManager>.Instance);
+        await using var manager = new ChatContextManager(
+            settings,
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
 
         var promptService = Substitute.For<IPromptService>();
         promptService.DefaultPrompt.Returns(

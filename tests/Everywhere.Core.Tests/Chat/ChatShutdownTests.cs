@@ -88,6 +88,8 @@ public sealed class ChatShutdownTests
         await using var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<Settings>()
+            .AddSingleton<IKeyValueStorage, InMemoryKeyValueStorage>()
+            .AddSingleton<PersistentState>()
             .AddDatabaseAndStorage()
             .AddChatContextManager()
             .ConfigureDbContext<ChatV2DbContext>(options => options.AddInterceptors(writes))

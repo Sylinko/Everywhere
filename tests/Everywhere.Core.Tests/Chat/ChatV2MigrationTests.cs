@@ -222,7 +222,11 @@ public sealed class ChatV2MigrationTests
         var user = new UserChatMessage("question", []);
         var userNode = data.StartTurn(user);
         await storage.SaveDataAsync(data);
-        using var manager = new ChatContextManager(new Settings(new ServiceCollection().BuildServiceProvider()), storage, NullLogger<ChatContextManager>.Instance);
+        using var manager = new ChatContextManager(
+            new Settings(new ServiceCollection().BuildServiceProvider()),
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var runtime = ChatStorageTestExtensions.AttachRoot(manager, data);
         using var session = manager.BeginLoadSession();
         await session.LoadMoreAsync(20);
@@ -364,7 +368,10 @@ public sealed class ChatV2MigrationTests
 
         var metadata = (await ReadPageAsync(10)).Single(item => item.Id == first.Metadata.Id);
         using var manager = new ChatContextManager(
-            new Settings(new ServiceCollection().BuildServiceProvider()), coldStorage, NullLogger<ChatContextManager>.Instance);
+            new Settings(new ServiceCollection().BuildServiceProvider()),
+            coldStorage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var reads = await Task.WhenAll(manager.LoadChatContextAsync(metadata), manager.LoadChatContextAsync(metadata));
         var cold = reads[0] ?? throw new AssertionException("Missing conversation.");
         Assert.That(cold.Data.Metadata, Is.SameAs(metadata));
@@ -519,7 +526,10 @@ public sealed class ChatV2MigrationTests
         data.StartTurn(new UserChatMessage("retained", []));
         await storage.SaveDataAsync(data);
         using var manager = new ChatContextManager(
-            new Settings(new ServiceCollection().BuildServiceProvider()), storage, NullLogger<ChatContextManager>.Instance);
+            new Settings(new ServiceCollection().BuildServiceProvider()),
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var runtime = ChatStorageTestExtensions.AttachRoot(manager, data);
         await using (var db = files.Factory.CreateDbContext())
         {
@@ -559,7 +569,10 @@ public sealed class ChatV2MigrationTests
         }
 
         using var manager = new ChatContextManager(
-            new Settings(new ServiceCollection().BuildServiceProvider()), storage, NullLogger<ChatContextManager>.Instance);
+            new Settings(new ServiceCollection().BuildServiceProvider()),
+            storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
+            NullLogger<ChatContextManager>.Instance);
         var runtime = ChatStorageTestExtensions.AttachRoot(manager, data);
         await runtime.DispatchAsync(() => message.Content = "queued before deletion");
         await manager.DeletePermanentlyAsync(data.Metadata);
