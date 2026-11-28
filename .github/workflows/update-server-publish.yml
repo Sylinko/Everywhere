@@ -186,7 +186,6 @@ jobs:
           CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
           RELEASE_TAG: ${{ needs.resolve.outputs.tag_name }}
           EXPECTED_TAG_COMMIT: ${{ needs.resolve.outputs.tag_commit }}
-          SKIP_UPDATE_SERVER: ${{ inputs.skip_update_server || 'false' }}
         run: node scripts/update-server-publish.mjs prepare-cnb
 
   sync-cnb-asset:
@@ -194,7 +193,7 @@ jobs:
     needs: [resolve, prepare-cnb]
     if: ${{ success() && needs.prepare-cnb.outputs.cnb_enabled == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -226,7 +225,7 @@ jobs:
     needs: [resolve, publish-github, prepare-cnb, sync-cnb-asset]
     if: ${{ success() && !inputs.skip_update_server && needs.prepare-cnb.outputs.cnb_enabled == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code

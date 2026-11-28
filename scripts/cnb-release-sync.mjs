@@ -8,6 +8,7 @@ export const DEFAULT_CNB_REPO = "sylinko/Everywhere";
 export const DEFAULT_CNB_API_BASE_URL = "https://api.cnb.cool";
 export const DEFAULT_CNB_WEB_BASE_URL = "https://cnb.cool";
 const DEFAULT_CNB_REQUEST_TIMEOUT_MS = 60 * 1000;
+const DEFAULT_CNB_VERIFY_TIMEOUT_MS = 20 * 1000;
 const DEFAULT_CNB_TRANSFER_TIMEOUT_MS = 5 * 60 * 1000;
 const VERIFY_RANGE_MAX_BYTES = 1024;
 
@@ -168,7 +169,7 @@ export async function verifyAnonymousCnbAssetUrl(
     expectedSize,
     fetchImpl = fetch,
     maxRedirects = 5,
-    requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+    requestTimeoutMs = DEFAULT_CNB_VERIFY_TIMEOUT_MS,
   } = {},
 ) {
   let currentUrl;
@@ -255,6 +256,16 @@ export async function verifyAnonymousCnbAssetUrl(
           status: response.status,
           finalUrl: currentUrl,
           reason: `Malformed Content-Range header: ${contentRange}.`,
+        };
+      }
+
+      if (parsedRange.start !== 0 || parsedRange.end >= VERIFY_RANGE_MAX_BYTES) {
+        await cancelBodySafely(response);
+        return {
+          ok: false,
+          status: response.status,
+          finalUrl: currentUrl,
+          reason: `Content-Range ${contentRange} does not start at 0 within requested 0-${VERIFY_RANGE_MAX_BYTES - 1}.`,
         };
       }
 
@@ -440,7 +451,6 @@ async function createCnbRelease({
   apiBaseUrl,
   cnbRepo,
   release,
-  makeLatest = !release.prerelease,
   cnbToken,
   fetchImpl,
   requestTimeoutMs,
@@ -452,7 +462,7 @@ async function createCnbRelease({
     body: release.body ?? "",
     draft: false,
     prerelease: Boolean(release.prerelease),
-    make_latest: makeLatest ? "true" : "false",
+    make_latest: "false",
   };
 
   const signal = buildTimeoutSignal(requestTimeoutMs);
@@ -703,7 +713,7 @@ async function uploadFileToCnbRelease({
 
 async function verifyCnbAssetWithRetry(
   url,
-  { expectedSize, fetchImpl, retryDelayMs = 500, requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS },
+  { expectedSize, fetchImpl, retryDelayMs = 500, requestTimeoutMs = DEFAULT_CNB_VERIFY_TIMEOUT_MS },
 ) {
   const firstAttempt = await verifyAnonymousCnbAssetUrl(url, {
     expectedSize,
@@ -749,7 +759,6 @@ function normalizeCnbOptions({
  * @param {{
  *   release: { tag_name: string, name?: string, body?: string, prerelease?: boolean },
  *   expectedTagCommit: string,
- *   makeLatest?: boolean,
  *   cnbToken?: string,
  *   cnbRepo?: string,
  *   apiBaseUrl?: string,
@@ -761,7 +770,6 @@ function normalizeCnbOptions({
 export async function prepareCnbRelease({
   release,
   expectedTagCommit,
-  makeLatest = !release?.prerelease,
   cnbToken = process.env.CNB_TOKEN,
   cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
   apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
@@ -815,7 +823,6 @@ export async function prepareCnbRelease({
       apiBaseUrl: normalizedApiBase,
       cnbRepo: normalizedRepo,
       release,
-      makeLatest,
       cnbToken: token,
       fetchImpl,
       requestTimeoutMs,
@@ -830,6 +837,73 @@ export async function prepareCnbRelease({
   }
 
   return cnbRelease;
+}
+
+/**
+ * Promotes a verified CNB Release to latest.
+ * @param {{
+ *   release: { tag_name: string },
+ *   cnbReleaseId?: string,
+ *   cnbToken?: string,
+ *   cnbRepo?: string,
+ *   apiBaseUrl?: string,
+ *   fetchImpl?: typeof fetch,
+ *   requestTimeoutMs?: number,
+ *   logger?: Pick<Console, "log" | "warn">,
+ * }} params
+ * @returns {Promise<{ releaseId: string }>}
+ */
+export async function promoteCnbReleaseAsLatest({
+  release,
+  cnbReleaseId,
+  cnbToken = process.env.CNB_TOKEN,
+  cnbRepo = process.env.CNB_REPO || DEFAULT_CNB_REPO,
+  apiBaseUrl = process.env.CNB_API_BASE_URL || DEFAULT_CNB_API_BASE_URL,
+  fetchImpl = fetch,
+  requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
+  logger = console,
+}) {
+  const { cnbToken: token, normalizedRepo, normalizedApiBase } = normalizeCnbOptions({
+    cnbToken,
+    cnbRepo,
+    apiBaseUrl,
+  });
+
+  let targetReleaseId = cnbReleaseId ? String(cnbReleaseId) : "";
+  if (!targetReleaseId) {
+    const cnbRelease = await fetchCnbReleaseByTag({
+      apiBaseUrl: normalizedApiBase,
+      cnbRepo: normalizedRepo,
+      tagName: release.tag_name,
+      cnbToken: token,
+      fetchImpl,
+      requestTimeoutMs,
+    });
+    if (!cnbRelease?.id) {
+      throw new Error(`CNB release '${release.tag_name}' was not found; cannot promote as latest.`);
+    }
+    targetReleaseId = String(cnbRelease.id);
+  }
+
+  const url = `${normalizedApiBase}/${normalizedRepo}/-/releases/${encodeURIComponent(targetReleaseId)}`;
+  const signal = buildTimeoutSignal(requestTimeoutMs);
+  const response = await fetchImpl(url, {
+    method: "PATCH",
+    headers: buildCnbApiHeaders(token, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify({ make_latest: "true" }),
+    ...(signal ? { signal } : {}),
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`CNB release promote failed (${response.status}): ${text}`);
+  }
+  await cancelBodySafely(response);
+
+  logger.log(`Promoted CNB release '${release.tag_name}' (id: ${targetReleaseId}) as latest.`);
+  return { releaseId: targetReleaseId };
 }
 
 /**

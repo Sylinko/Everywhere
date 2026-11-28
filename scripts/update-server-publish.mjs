@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   collectVerifiedCnbMirrors,
   prepareCnbRelease,
+  promoteCnbReleaseAsLatest,
   syncSingleAssetToCnb,
 } from "./cnb-release-sync.mjs";
 import { parseReleaseTag } from "./release-tag.mjs";
@@ -267,6 +268,9 @@ export async function runUpdateServerPublish({
 
   const explicitTag = (cli.tag || env.RELEASE_TAG || "").trim();
   const skipUpdateServer = cli.skipUpdateServer || env.SKIP_UPDATE_SERVER === "true";
+  if (skipUpdateServer && (cli.command === "publish-github" || cli.command === "publish-mirrors")) {
+    throw new Error(`'${cli.command}' cannot be used with --skip-update-server or SKIP_UPDATE_SERVER=true.`);
+  }
   const githubToken = env.GITHUB_TOKEN;
   const githubRepo = (env.GITHUB_REPOSITORY || DEFAULT_GITHUB_REPOSITORY).replace(/^\/+|\/+$/g, "");
   const githubApiBase = (env.GITHUB_API_BASE_URL || DEFAULT_GITHUB_API_BASE_URL).replace(/\/+$/, "");
@@ -333,7 +337,6 @@ export async function runUpdateServerPublish({
       const cnbRelease = await prepareCnbRelease({
         release,
         expectedTagCommit,
-        makeLatest: !skipUpdateServer && !release.prerelease,
         cnbToken: env.CNB_TOKEN,
         cnbRepo: env.CNB_REPO,
         apiBaseUrl: env.CNB_API_BASE_URL,
@@ -390,6 +393,18 @@ export async function runUpdateServerPublish({
         retryDelayMs,
         logger,
       });
+
+      if (!release.prerelease) {
+        await promoteCnbReleaseAsLatest({
+          release,
+          cnbReleaseId: env.CNB_RELEASE_ID,
+          cnbToken: env.CNB_TOKEN,
+          cnbRepo: env.CNB_REPO,
+          apiBaseUrl: env.CNB_API_BASE_URL,
+          fetchImpl,
+          logger,
+        });
+      }
 
       const metadata = buildReleaseMetadata({
         release,
