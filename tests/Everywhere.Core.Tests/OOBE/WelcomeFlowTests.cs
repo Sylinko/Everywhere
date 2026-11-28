@@ -187,35 +187,40 @@ public sealed class WelcomeFlowTests
     }
 
     [AvaloniaTest]
-    public async Task ConfigurationEdits_WhenModifiedOrApiKeySecretEdited_InvalidateConnectivityAndPreventDuplicates()
+    public async Task ConfigurationEdits_AfterSuccessfulConnection_DoNotRequireAnotherTestToContinue()
     {
         using var harness = new TestHarness();
         using var flow = harness.CreateFlow();
         var apiKey = new ApiKey { Name = "Primary", SecretKey = "secret-1" };
         harness.Settings.Model.ApiKeys.Add(apiKey);
 
-        flow.SelectSourceCommand.Execute(WelcomeModelSource.Own);
-        flow.SelectModeCommand.Execute(true);
         await flow.ContinueCommand.ExecuteAsync(null); // -> Source
+        flow.SelectSourceCommand.Execute(WelcomeModelSource.Own);
         await flow.ContinueCommand.ExecuteAsync(null); // -> Configure
 
-        var advanced = (AdvancedAssistantConfiguration)flow.Assistant.Configuration;
-        advanced.Endpoint = "https://api.example.com/v1";
-        advanced.Schema = ModelProviderSchema.OpenAI;
-        advanced.ModelId = "gpt-5-mini";
-        advanced.ApiKey = apiKey.Id;
+        flow.SelectedPresetProvider = WelcomeFlow.PresetProviders.First(p => p.Id == "openai");
+        var configuration = flow.Assistant.Configuration;
+        configuration.ModelId = "gpt-5-mini";
+        configuration.ApiKey = apiKey.Id;
 
         await flow.ContinueCommand.ExecuteAsync(null);
         Assert.That(flow.IsConnectivityChecked, Is.True);
 
-        // Editing referenced ApiKey SecretKey invalidates verified status
         apiKey.SecretKey = "secret-2";
         Dispatcher.UIThread.RunJobs();
-        Assert.That(flow.IsConnectivityChecked, Is.False);
-
-        // Re-verifying reuses the same assistant instance without adding duplicates
-        await flow.ContinueCommand.ExecuteAsync(null);
         Assert.That(flow.IsConnectivityChecked, Is.True);
+        await flow.ContinueCommand.ExecuteAsync(null);
+        Assert.That(flow.CurrentStep, Is.TypeOf<WelcomePersonalizationStep>());
+
+        flow.Personalization.ToggleScenarioCommand.Execute(flow.Personalization.ScenarioOptions[0]);
+        // The catalog may fill in missing metadata after the assistant has been saved.
+        configuration.ReleaseDate = new DateOnly(2026, 4, 23);
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(flow.ContinueCommand.CanExecute(null), Is.True);
+        await flow.ContinueCommand.ExecuteAsync(null);
+
+        Assert.That(flow.CurrentStep, Is.TypeOf<WelcomeShortcutStep>());
+        harness.ModelSessionFactory.Received(1).Create(flow.Assistant);
         Assert.That(harness.Settings.Model.CustomAssistants, Has.One.Items.EqualTo(flow.Assistant));
     }
 
@@ -591,25 +596,27 @@ public sealed class WelcomeFlowTests
     }
 
     [AvaloniaTest]
-    public async Task ShortcutStep_WhenSkippedViaSecondaryAction_DisablesShortcutAndCompletesFlow()
+    public async Task ShortcutStep_WhenCloudProfileRefreshes_StillAllowsConfirmAndSkip()
     {
         using var harness = new TestHarness();
+        static UserProfile CreateProfile() => new() { Subject = "account-1", Name = "Tester", Email = "tester@example.com" };
+        harness.SetSignedIn(CreateProfile());
         using var flow = harness.CreateFlow();
 
         await flow.ContinueCommand.ExecuteAsync(null); // -> Source
-        flow.SelectSourceCommand.Execute(WelcomeModelSource.Own);
-        flow.SelectModeCommand.Execute(true);
+        flow.SelectSourceCommand.Execute(WelcomeModelSource.Cloud);
         await flow.ContinueCommand.ExecuteAsync(null); // -> Configure
-        var advanced = (AdvancedAssistantConfiguration)flow.Assistant.Configuration;
-        advanced.Endpoint = "https://api.example.com/v1";
-        advanced.Schema = ModelProviderSchema.OpenAI;
-        advanced.ModelId = "gpt-5-mini";
+        flow.Assistant.Configuration.ModelId = "gpt-5-mini";
         await flow.ContinueCommand.ExecuteAsync(null); // Test connectivity
         await flow.ContinueCommand.ExecuteAsync(null); // -> Personalize
         flow.Personalization.ToggleScenarioCommand.Execute(flow.Personalization.ScenarioOptions[0]);
         await flow.ContinueCommand.ExecuteAsync(null); // -> Shortcut
 
         Assert.That(flow.CurrentStep, Is.TypeOf<WelcomeShortcutStep>());
+        harness.SetSignedIn(CreateProfile());
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(flow.ContinueCommand.CanExecute(null), Is.True);
+        Assert.That(flow.SecondaryActionCommand.CanExecute(null), Is.True);
         harness.Settings.Shortcut.ChatWindow.Main = default;
         Assert.That(flow.CanContinue, Is.False);
         Assert.That(flow.CanSecondaryAction, Is.True);

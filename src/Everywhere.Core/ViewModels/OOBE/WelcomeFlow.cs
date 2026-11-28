@@ -57,6 +57,10 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     [NotifyPropertyChangedFor(nameof(EndpointPreviewText))]
     public partial bool IsAdvancedMode { get; private set; }
 
+    /// <summary>
+    /// Gets whether a connection test has succeeded during this onboarding session.
+    /// Later configuration edits and catalog or account refreshes do not reset this milestone.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTelemetryHeader))]
     public partial bool IsConnectivityChecked { get; private set; }
@@ -697,7 +701,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         ObserveSelectedApiKey();
         ReconcileCatalogSelection();
         NotifyModelCapabilitiesChanged();
-        InvalidateConnectivity();
+        InvalidatePendingConnectivityCheck();
     }
 
     private void HandleConfigurationChanged(object? sender, PropertyChangedEventArgs e)
@@ -732,7 +736,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
                 ReconcileCatalogSelection();
             }
             NotifyModelCapabilitiesChanged();
-            InvalidateConnectivity();
+            InvalidatePendingConnectivityCheck();
         });
     }
 
@@ -743,7 +747,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         if (_observedApiKey is not null) _observedApiKey.PropertyChanged -= HandleApiKeyChanged;
         _observedApiKey = key;
         if (key is not null) key.PropertyChanged += HandleApiKeyChanged;
-        InvalidateConnectivity();
+        InvalidatePendingConnectivityCheck();
     }
 
     private void HandleApiKeyChanged(object? sender, PropertyChangedEventArgs e)
@@ -751,7 +755,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         if (e.PropertyName != nameof(ApiKey.SecretKey)) return;
         Dispatcher.UIThread.PostOnDemand(() =>
         {
-            if (!_isDisposed) InvalidateConnectivity();
+            if (!_isDisposed) InvalidatePendingConnectivityCheck();
         });
     }
 
@@ -888,7 +892,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
 
         ReconcileCatalogSelection();
         NotifyModelCapabilitiesChanged();
-        InvalidateConnectivity();
+        InvalidatePendingConnectivityCheck();
     }
 
     private void SetInputModality(Modalities modality, bool isSupported)
@@ -948,10 +952,11 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         });
     }
 
-    private void InvalidateConnectivity()
+    private void InvalidatePendingConnectivityCheck()
     {
+        if (IsConnectivityChecked) return;
+
         _configurationRevision++;
-        IsConnectivityChecked = false;
         ErrorKey = null;
         RefreshNavigation();
     }
@@ -965,7 +970,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
             OnPropertyChanged(nameof(IsSignedIn));
             OnPropertyChanged(nameof(CanLogIn));
             LogInCommand.NotifyCanExecuteChanged();
-            if (IsCloudSource) InvalidateConnectivity();
+            if (IsCloudSource) InvalidatePendingConnectivityCheck();
             RefreshNavigation();
         });
     }
