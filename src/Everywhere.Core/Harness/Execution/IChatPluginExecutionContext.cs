@@ -45,4 +45,14 @@ public interface IChatPluginExecutionContext
     /// <paramref name="budget"/> elapses, transitions it to background execution.
     /// </summary>
     IDisposable BeginForegroundBudget(TimeSpan budget);
+
+    /// <summary>
+    /// Creates a lazy-spilling output writer scoped to the owning chat workspace.
+    /// No disk file or workspace directory is created until the output exceeds the spill threshold.
+    /// </summary>
+    ToolOutputWriter CreateOutputWriter(
+        string description,
+        string suggestedFileName,
+        ToolOutputSpillOptions? options = null
+    );
 }

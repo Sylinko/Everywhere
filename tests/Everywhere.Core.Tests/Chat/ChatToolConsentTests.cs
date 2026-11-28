@@ -213,6 +213,16 @@ public sealed class ChatToolConsentTests
                 _chatData.SelectedNodes[^1]);
 
             var call = new FunctionCallContent(Guid.NewGuid().ToString(), binding.Declaration.Name);
+            var reviewer = Substitute.For<IToolApprovalReviewer>();
+            reviewer.ReviewApprovalAsync(
+                    Arg.Any<FunctionCallContext>(),
+                    Arg.Any<ToolApprovalScope?>(),
+                    Arg.Any<CancellationToken>())
+                .Returns(_ =>
+                {
+                    ReviewCount++;
+                    return Task.FromResult(ToolApprovalResult.Allow("Reviewed"));
+                });
             Context = new FunctionCallContext(
                 _generation.Services,
                 _rootChatContext,
@@ -221,11 +231,7 @@ public sealed class ChatToolConsentTests
                 call,
                 Settings.Plugin.ToolBypassApprovalRulesets,
                 _generation,
-                (_, _, _) =>
-                {
-                    ReviewCount++;
-                    return Task.FromResult(ToolApprovalResult.Allow("Reviewed"));
-                });
+                reviewer);
 
             _service = new ChatService(
                 Substitute.For<IChatContextManager>(),

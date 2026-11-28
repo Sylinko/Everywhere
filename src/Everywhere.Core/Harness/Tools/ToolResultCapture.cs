@@ -1,6 +1,8 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Everywhere.Chat;
+using Everywhere.Prompting;
 using Everywhere.Prompting.Documents;
 using Everywhere.Serialization;
 using Everywhere.Storage;
@@ -15,20 +17,74 @@ namespace Everywhere.Harness;
 public static class ToolResultCapture
 {
     /// <summary>
-    /// Captures and normalizes a <see cref="ToolResultRecord"/>, storing any inline binary blobs.
+    /// Captures and normalizes a <see cref="ToolResultRecord"/>, storing any inline binary blobs and spilling
+    /// unexpectedly oversized textual results into the workspace <c>.outputs</c> directory.
     /// </summary>
     public static async ValueTask<ToolResultRecord> CaptureAsync(
         ToolResultRecord result,
         IBlobStorage storage,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? workingDirectory = null,
+        ToolOutputSpillOptions? spillOptions = null
+    )
     {
+        var effectiveSpillOptions = spillOptions ?? ToolOutputSpillOptions.Default;
+        var canSpill = !string.IsNullOrWhiteSpace(workingDirectory) && !effectiveSpillOptions.IsUnlimited;
         var files = default(List<ToolResultFile>);
         object? value;
         switch (result.Result)
         {
-            case null or string or ChatFunctionResult or ChatAttachment or PromptNode or ToolContentResult:
+            case null or ChatFunctionResult or ChatAttachment:
             {
                 return result;
+            }
+            case PromptNode promptNode:
+            {
+                if (!canSpill)
+                {
+                    return result;
+                }
+
+                var spilled = await TrySpillTextAsync(
+                        promptNode.ToString(),
+                        workingDirectory!,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                return spilled is null ? result : result with { Result = new ToolContentResult { Blocks = [spilled] } };
+            }
+            case string text:
+            {
+                if (!canSpill)
+                {
+                    return result;
+                }
+
+                var spilled = await TrySpillTextAsync(
+                        text,
+                        workingDirectory!,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                return spilled is null ? result : result with { Result = new ToolContentResult { Blocks = [spilled] } };
+            }
+            case ToolContentResult rich:
+            {
+                if (!canSpill)
+                {
+                    return result;
+                }
+
+                var spilledResult = await ApplyFallbackSpillAsync(
+                        rich,
+                        workingDirectory!,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                return ReferenceEquals(spilledResult, rich) ? result : result with { Result = spilledResult };
             }
             case JsonElement json when json.ValueKind != JsonValueKind.Undefined:
             {
@@ -96,6 +152,40 @@ public static class ToolResultCapture
                 value = JsonSerializer.SerializeToElement(result.Result, result.Result.GetType(), AIJsonUtilities.DefaultOptions);
                 break;
             }
+        }
+
+        if (canSpill)
+        {
+            value = value switch
+            {
+                string capturedText => await TrySpillTextAsync(
+                        capturedText,
+                        workingDirectory!,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false) is { } textSpill ?
+                    new ToolContentResult { Blocks = [textSpill] } :
+                    capturedText,
+                ToolContentResult capturedRich => await ApplyFallbackSpillAsync(
+                        capturedRich,
+                        workingDirectory!,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false),
+                JsonElement capturedJson when capturedJson.ValueKind != JsonValueKind.Undefined =>
+                    await TrySpillTextAsync(
+                            capturedJson.GetRawText(),
+                            workingDirectory!,
+                            result.FunctionName,
+                            effectiveSpillOptions,
+                            cancellationToken)
+                        .ConfigureAwait(false) is { } jsonSpill ?
+                        new ToolContentResult { Blocks = [jsonSpill] } :
+                        capturedJson,
+                _ => value
+            };
         }
 
         return result with { Result = value, Files = files?.ToArray() ?? [] };
@@ -173,16 +263,21 @@ public static class ToolResultCapture
 
         async ValueTask<ToolContentBlock.File> StoreFileAsync(ReadOnlyMemory<byte> data, string mediaType)
         {
-            using var stream = MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } buffer
-                ? new MemoryStream(buffer, segment.Offset, segment.Count, writable: false)
-                : new MemoryStream(data.ToArray(), writable: false);
+            using var stream = MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } buffer ?
+                new MemoryStream(buffer, segment.Offset, segment.Count, writable: false) :
+                new MemoryStream(data.ToArray(), writable: false);
             var blob = await storage.StorageBlobAsync(stream, mediaType, cancellationToken: cancellationToken);
             files ??= [];
             var index = files.FindIndex(file => file.Sha256 == blob.Sha256 && file.MimeType == mediaType);
             if (index >= 0) return new ToolContentBlock.File(index);
 
-            var file = new ToolResultFile(blob.Sha256, mediaType);
-            file.Attachment.FilePath = blob.LocalPath;
+            var file = new ToolResultFile(blob.Sha256, mediaType)
+            {
+                Attachment =
+                {
+                    FilePath = blob.LocalPath,
+                },
+            };
             files.Add(file);
             return new ToolContentBlock.File(files.Count - 1);
         }
@@ -190,4 +285,145 @@ public static class ToolResultCapture
 
     private static JsonElement? ToElement(JsonNode? node) =>
         node is null ? null : JsonSerializer.SerializeToElement(node);
+
+    private static string NormalizeSpillToolName(string? functionName) =>
+        string.IsNullOrWhiteSpace(functionName) ? "tool" : functionName;
+
+    private static string BuildSpillFileName(string effectiveName, ToolOutputSpillOptions spillOptions) =>
+        $"{effectiveName}{spillOptions.GetNormalizedFileExtension()}";
+
+    private static int GetSpillThresholdTokens(ToolOutputSpillOptions spillOptions)
+    {
+        var maxInline = Math.Max(1, spillOptions.MaxInlineTokens);
+        return Math.Max(maxInline, spillOptions.SpillThresholdTokens ?? maxInline + maxInline / 4);
+    }
+
+    private static async ValueTask<ToolContentResult> ApplyFallbackSpillAsync(
+        ToolContentResult result,
+        string workingDirectory,
+        string? functionName,
+        ToolOutputSpillOptions spillOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        if (result.Blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.SpillOutput))
+        {
+            return result;
+        }
+
+        var threshold = GetSpillThresholdTokens(spillOptions);
+        var totalUtf8Bytes = 0;
+        var hasTextBlocks = false;
+        foreach (var block in result.Blocks)
+        {
+            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
+            {
+                hasTextBlocks = true;
+                totalUtf8Bytes += Encoding.UTF8.GetByteCount(textBlock.Value);
+            }
+        }
+
+        if (!hasTextBlocks || totalUtf8Bytes <= threshold)
+        {
+            return result;
+        }
+
+        var totalTokens = 0;
+        foreach (var block in result.Blocks)
+        {
+            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
+            {
+                totalTokens += TokenHelper.EstimateTokenCount(textBlock.Value);
+                if (totalTokens > threshold) break;
+            }
+        }
+
+        if (totalTokens <= threshold)
+        {
+            return result;
+        }
+
+        var effectiveName = NormalizeSpillToolName(functionName);
+        var spilledIndividual = false;
+        var updatedBlocks = new List<ToolContentBlock>(result.Blocks.Length);
+        foreach (var block in result.Blocks)
+        {
+            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock &&
+                await TrySpillTextAsync(
+                        textBlock.Value,
+                        workingDirectory,
+                        effectiveName,
+                        spillOptions,
+                        cancellationToken)
+                    .ConfigureAwait(false) is { } blockSpill)
+            {
+                spilledIndividual = true;
+                updatedBlocks.Add(
+                    blockSpill with
+                    {
+                        ProtocolDetails = textBlock.ProtocolDetails,
+                        Properties = textBlock.Properties
+                    });
+            }
+            else
+            {
+                updatedBlocks.Add(block);
+            }
+        }
+
+        if (!spilledIndividual)
+        {
+            // Multiple moderate text blocks summed past the threshold; coalesce them into one spill block while
+            // keeping non-text blocks intact.
+            var combinedText = string.Join("\n", result.Blocks.OfType<ToolContentBlock.Text>().Select(static b => b.Value));
+            await using var writer = new ToolOutputWriter(
+                workingDirectory,
+                $"Output from tool '{effectiveName}'",
+                BuildSpillFileName(effectiveName, spillOptions),
+                spillOptions);
+            writer.Write(combinedText);
+            var coalescedBlock = await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
+            updatedBlocks.Clear();
+            updatedBlocks.Add(coalescedBlock);
+            foreach (var block in result.Blocks)
+            {
+                if (block is not ToolContentBlock.Text)
+                {
+                    updatedBlocks.Add(block);
+                }
+            }
+        }
+
+        return new ToolContentResult
+        {
+            Blocks = updatedBlocks.ToArray(),
+            StructuredContent = result.StructuredContent,
+            IsError = result.IsError,
+            ProtocolMetadata = result.ProtocolMetadata
+        };
+    }
+
+    private static async ValueTask<ToolContentBlock?> TrySpillTextAsync(
+        string text,
+        string workingDirectory,
+        string? functionName,
+        ToolOutputSpillOptions spillOptions,
+        CancellationToken cancellationToken
+    )
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+
+        var threshold = GetSpillThresholdTokens(spillOptions);
+        if (Encoding.UTF8.GetByteCount(text) <= threshold) return null;
+        if (TokenHelper.EstimateTokenCount(text) <= threshold) return null;
+
+        var effectiveName = NormalizeSpillToolName(functionName);
+        await using var writer = new ToolOutputWriter(
+            workingDirectory,
+            $"Output from tool '{effectiveName}'",
+            BuildSpillFileName(effectiveName, spillOptions),
+            spillOptions);
+        writer.Write(text);
+        return await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
+    }
 }

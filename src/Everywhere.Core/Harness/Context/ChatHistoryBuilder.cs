@@ -181,6 +181,7 @@ public static partial class ChatHistoryBuilder
 
         (List<MEAI.ChatMessage> History, List<PendingMedia> Images) Capture()
         {
+            var workingDirectory = context?.WorkingDirectory;
             var history = new List<MEAI.ChatMessage>
             {
                 new(MEAI.ChatRole.System, systemPrompt)
@@ -196,7 +197,8 @@ public static partial class ChatHistoryBuilder
                         offloadedImages,
                         images,
                         targetDialect,
-                        supportsToolResultBlocks));
+                        supportsToolResultBlocks,
+                        workingDirectory));
             }
 
             return (history, images);
@@ -488,7 +490,8 @@ public static partial class ChatHistoryBuilder
         IReadOnlySet<ChatImageOccurrence>? offloadedImages,
         List<PendingMedia> pendingImages,
         string? targetDialect,
-        bool supportsToolResultBlocks)
+        bool supportsToolResultBlocks,
+        string? workingDirectory)
     {
         switch (chatMessage)
         {
@@ -703,6 +706,9 @@ public static partial class ChatHistoryBuilder
                     case ToolContentBlock.Json json:
                         parts.Add(new MEAI.TextContent(json.Value.GetRawText()));
                         break;
+                    case ToolContentBlock.SpillOutput spill:
+                        parts.Add(new MEAI.TextContent(ToolOutputWriter.FormatSpillBlock(spill, workingDirectory)));
+                        break;
                     case ToolContentBlock.Uri uri:
                         if (supportsToolResultBlocks &&
                             canSendImages &&
@@ -722,6 +728,7 @@ public static partial class ChatHistoryBuilder
                         parts.Add(new MEAI.TextContent(uri.Address));
                         break;
                     case ToolContentBlock.File file when (uint)file.Index < (uint)record.Files.Length:
+                    {
                         var attachment = record.Files[file.Index].Attachment;
                         if (!attachment.IsImage)
                         {
@@ -747,6 +754,7 @@ public static partial class ChatHistoryBuilder
                         parts.Add(new MEAI.TextContent("Tool image omitted."));
                         if (canSendImages && offloadedImages?.Contains(position) != true)
                         {
+                            var slotIndex = index;
                             var image = new ImageReference(attachment.FilePath, attachment.MimeType, true, null, null, record.CallId, null);
                             pendingImages.Add(
                                 new PendingImage(
@@ -754,11 +762,12 @@ public static partial class ChatHistoryBuilder
                                     position,
                                     null,
                                     null,
-                                    (_, bytes, mime) => parts[index] = new MEAI.DataContent(bytes, mime),
-                                    _ => parts[index] = new MEAI.TextContent("Tool image unavailable.")));
+                                    (_, bytes, mime) => parts[slotIndex] = new MEAI.DataContent(bytes, mime),
+                                    _ => parts[slotIndex] = new MEAI.TextContent("Tool image unavailable.")));
                         }
 
                         break;
+                    }
                 }
             }
 

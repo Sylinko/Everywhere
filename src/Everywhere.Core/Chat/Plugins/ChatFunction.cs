@@ -35,7 +35,7 @@ public abstract class ChatFunction
     /// <summary>
     /// Gets whether persistent rules may bypass approval for this function.
     /// </summary>
-    public bool CanBypassApproval { get; protected init; } = true;
+    public virtual bool CanBypassApproval => false;
 
     /// <summary>
     /// Gets whether this function is considered experimental and shows a warning badge in the UI. Experimental functions may be removed or changed without notice.
@@ -61,6 +61,12 @@ public abstract class ChatFunction
     /// Gets the input modalities a model must support for this function to be available.
     /// </summary>
     public Modalities RequiredModalities { get; protected init; } = Modalities.None;
+
+    /// <summary>
+    /// Gets the automatic spill options applied during result capture when the invocation did not manage output
+    /// streams explicitly. Use <see cref="ToolOutputSpillOptions.Unlimited"/> to disable automatic fallback spilling.
+    /// </summary>
+    public virtual ToolOutputSpillOptions OutputSpillOptions => ToolOutputSpillOptions.Default;
 
     /// <summary>
     /// Gets the native MEAI <see cref="AIFunction"/> backing this descriptor.
@@ -94,12 +100,22 @@ public sealed class NativeChatFunction : ChatFunction
     /// </summary>
     public const int MaxNativeFunctionNameLength = 55;
 
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; }
 
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey => field ?? base.DescriptionKey;
 
+    /// <inheritdoc />
     public override ChatFunctionPermissions Permissions { get; }
 
+    /// <inheritdoc />
+    public override bool CanBypassApproval { get; }
+
+    /// <inheritdoc />
+    public override ToolOutputSpillOptions OutputSpillOptions { get; }
+
+    /// <inheritdoc />
     public override AIFunction Function { get; }
 
     /// <inheritdoc />
@@ -125,6 +141,8 @@ public sealed class NativeChatFunction : ChatFunction
         Function = function;
         Permissions = permissions;
         IsDefaultBypassApproval = permissions <= ChatFunctionPermissions.BypassApproval;
+        CanBypassApproval = true;
+        OutputSpillOptions = ToolOutputSpillOptions.Default;
         HeaderKey = headerKey ?? new DirectLocaleKey(function.Name);
         if (descriptionKey is not null)
         {
@@ -144,6 +162,7 @@ public sealed class NativeChatFunction : ChatFunction
         bool supportsParallelInvoke = false,
         bool supportsBackgrounding = false,
         Modalities requiredModalities = Modalities.None,
+        ToolOutputSpillOptions? outputSpillOptions = null,
         BeforeCallHook? beforeCallHook = null,
         PermissionConsentHook? permissionConsentHook = null,
         string? functionName = null,
@@ -191,6 +210,7 @@ public sealed class NativeChatFunction : ChatFunction
         SupportsParallelInvoke = supportsParallelInvoke;
         SupportsBackgrounding = supportsBackgrounding;
         RequiredModalities = requiredModalities;
+        OutputSpillOptions = outputSpillOptions ?? ToolOutputSpillOptions.Default;
         BeforeCallHook = beforeCallHook;
         PermissionConsentHook = permissionConsentHook;
 
@@ -260,25 +280,34 @@ public sealed class NativeChatFunction : ChatFunction
 /// <summary>
 /// Wraps a remote MCP tool as a <see cref="ChatFunction"/>.
 /// </summary>
-public class McpChatFunction : ChatFunction
+public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 {
+    /// <inheritdoc />
     public override ChatFunctionPermissions Permissions => ChatFunctionPermissions.MCP;
 
+    /// <inheritdoc />
+    public override bool CanBypassApproval => true;
+
+    /// <inheritdoc />
+    public override ToolOutputSpillOptions OutputSpillOptions => ToolOutputSpillOptions.Default;
+
+    /// <inheritdoc />
     public override ManagedMcpClientTool Function => _tool;
 
     /// <inheritdoc />
     public override PermissionConsentHook PermissionConsentHook => PermissionConsent;
 
+    /// <summary>
+    /// The original name of the MCP tool.
+    /// </summary>
     public string OriginalName => _tool.ProtocolTool.Name;
 
-    private ManagedMcpClientTool _tool;
+    private ManagedMcpClientTool _tool = tool;
 
-    public McpChatFunction(ManagedMcpClientTool tool)
-    {
-        _tool = tool;
-        CanBypassApproval = true;
-    }
-
+    /// <summary>
+    /// Updates the underlying MCP tool to a new instance, preserving the original name and consent behavior.
+    /// </summary>
+    /// <param name="tool"></param>
     public void Update(ManagedMcpClientTool tool)
     {
         _tool = tool;

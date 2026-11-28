@@ -114,10 +114,15 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     private const int DetachStateForegroundCompleted = 3;
 
     private readonly FunctionCallChatMessage.ActivityPresentationSlot _activityPresentationSlot;
-    private readonly Func<FunctionCallContext, ToolApprovalScope?, CancellationToken, Task<ToolApprovalResult>> _reviewAsync;
+    private readonly IToolApprovalReviewer _approvalReviewer;
     private readonly TaskCompletionSource _backgroundMovedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _detachState;
     private int _isUserCanceled;
+
+    /// <summary>
+    /// Gets the output tracker owning explicit spill-capable writers created by this invocation.
+    /// </summary>
+    public ToolOutputTracker OutputTracker { get; }
 
     /// <summary>
     /// Creates the invocation and registers its presentation slot inside the root execution domain.
@@ -131,9 +136,10 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         FunctionCallContent functionCallContent,
         ObservableToolRulesets toolBypassApprovalRulesets,
         GenerationContext generationContext,
-        Func<FunctionCallContext, ToolApprovalScope?, CancellationToken, Task<ToolApprovalResult>> reviewAsync,
+        IToolApprovalReviewer approvalReviewer,
         bool supportsBackgrounding = false,
-        CancellationToken executionCancellationToken = default)
+        CancellationToken executionCancellationToken = default
+    )
     {
         if (functionCallContent.CallId.IsNullOrEmpty())
         {
@@ -147,11 +153,12 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         FunctionCallContent = functionCallContent;
         GenerationContext = generationContext;
         ApprovalMode = generationContext.ApprovalMode;
-        _reviewAsync = reviewAsync;
+        _approvalReviewer = approvalReviewer;
         SupportsBackgrounding = supportsBackgrounding;
         ExecutionCancellationToken = executionCancellationToken;
         InvocationId = functionCallContent.CallId;
         ToolBypassApprovalRulesets = toolBypassApprovalRulesets;
+        OutputTracker = new ToolOutputTracker(ChatContext.WorkingDirectory);
         _activityPresentationSlot = functionCallChatMessage.RegisterActivityPresentation(InvocationId);
     }
 
@@ -253,7 +260,8 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         RequestConsentRememberMasks rememberMasks = RequestConsentRememberMasks.All,
         IReadOnlyList<RequestConsentCustomOption>? customOptions = null,
         ToolApprovalScope? approvalScope = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         if (ApprovalMode == ToolApprovalMode.FullAccess || id.IsNullOrEmpty() && BypassesApproval)
         {
@@ -313,7 +321,8 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
 
     public async Task<IReadOnlyList<ChatPluginQuestionAnswer>> AskQuestionAsync(
         IReadOnlyList<ChatPluginQuestion> questions,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var effectiveToken = cancellationToken.CanBeCanceled ? cancellationToken : ExecutionCancellationToken;
         return await WaitForUserInputAsync(() => ChatContext.UserInterfaceBroker.HandleAskQuestionAsync(questions, effectiveToken));
@@ -339,7 +348,7 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         }
         try
         {
-            var result = await _reviewAsync(this, scope, cancellationToken);
+            var result = await _approvalReviewer.ReviewApprovalAsync(this, scope, cancellationToken);
             HasApprovalDenied |= !result.IsAllowed;
             ApprovalFailure ??= result.Failure;
             if (!result.IsAllowed)
@@ -389,12 +398,24 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     /// Ends the invocation-scoped presentation lifetime. Removing the stable slot cannot clear or
     /// overwrite state owned by another invocation in the same aggregate message.
     /// </summary>
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        return new ValueTask(
-            ChatContext.DispatchAsync(() =>
-                FunctionCallChatMessage.UnregisterActivityPresentation(InvocationId, _activityPresentationSlot)));
+        await OutputTracker.DisposeAsync().ConfigureAwait(false);
+        await ChatContext.DispatchAsync(() => FunctionCallChatMessage.UnregisterActivityPresentation(InvocationId, _activityPresentationSlot))
+            .ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public ToolOutputWriter CreateOutputWriter(
+        string description,
+        string suggestedFileName,
+        ToolOutputSpillOptions? options = null
+    ) => OutputTracker.CreateWriter(description, suggestedFileName, options);
+
+    /// <summary>
+    /// Returns snapshots for output writers registered on this invocation that have already spilled to disk.
+    /// </summary>
+    public IReadOnlyList<ToolOutputSpillSnapshot> GetSpilledOutputs() => OutputTracker.GetSpilledSnapshots();
 
     /// <inheritdoc />
     public Task SetActivityPreviewAsync(ChatPluginActivityPreview? preview)

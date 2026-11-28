@@ -13,10 +13,17 @@ namespace Everywhere.Chat;
 
 partial class ChatService
 {
+    Task<ToolApprovalResult> IToolApprovalReviewer.ReviewApprovalAsync(
+        FunctionCallContext context,
+        ToolApprovalScope? scope,
+        CancellationToken cancellationToken
+    ) => ReviewToolApprovalAsync(context, scope, cancellationToken);
+
     private async Task<ToolApprovalResult> ReviewToolApprovalAsync(
         FunctionCallContext context,
         ToolApprovalScope? scope,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var generationContext = context.GenerationContext;
         ModelSession? selectedSession = null;
@@ -31,7 +38,8 @@ partial class ChatService
             else if (session is null)
             {
                 var fallbackAssistant = generationContext.Assistant ??
-                    throw new InvalidOperationException("Cannot create an approval session after generation disposal without an assistant configuration.");
+                    throw new InvalidOperationException(
+                        "Cannot create an approval session after generation disposal without an assistant configuration.");
                 session = selectedSession = _modelSessionFactory.Create(fallbackAssistant);
             }
 
@@ -82,7 +90,8 @@ partial class ChatService
         FunctionCallContext context,
         ToolApprovalScope? scope,
         int contextLimit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var generation = context.GenerationContext;
         var historySelection = await ChatHistoryBuilder.SelectContextMessagesAsync(
@@ -216,7 +225,8 @@ partial class ChatService
             FunctionCallContext context,
             ModelSession session,
             FileSystemPlugin fileSystemPlugin,
-            bool canReadFiles)
+            bool canReadFiles
+        )
         {
             _owner = owner;
             _context = context;
@@ -227,33 +237,36 @@ partial class ChatService
 
             if (canReadFiles)
             {
-                AddTool(MEAI.AIFunctionFactory.Create(
-                    _tools.ReadAsync,
+                AddTool(
+                    MEAI.AIFunctionFactory.Create(
+                        _tools.ReadAsync,
+                        new MEAI.AIFunctionFactoryOptions
+                        {
+                            Name = "read_file",
+                            ExcludeResultSchema = true,
+                            MarshalResult = static (result, _, _) => ValueTask.FromResult(result)
+                        }));
+            }
+
+            AddTool(
+                MEAI.AIFunctionFactory.Create(
+                    ReviewTools.SubmitApproval,
                     new MEAI.AIFunctionFactoryOptions
                     {
-                        Name = "read_file",
+                        Name = "submit_approval",
                         ExcludeResultSchema = true,
                         MarshalResult = static (result, _, _) => ValueTask.FromResult(result)
                     }));
-            }
-
-            AddTool(MEAI.AIFunctionFactory.Create(
-                ReviewTools.SubmitApproval,
-                new MEAI.AIFunctionFactoryOptions
-                {
-                    Name = "submit_approval",
-                    ExcludeResultSchema = true,
-                    MarshalResult = static (result, _, _) => ValueTask.FromResult(result)
-                }));
 
             void AddTool(MEAI.AIFunction function)
             {
                 _executables[function.Name] = function;
-                _declarations.Add(MEAI.AIFunctionFactory.CreateDeclaration(
-                    function.Name,
-                    function.Description,
-                    function.JsonSchema,
-                    function.ReturnJsonSchema));
+                _declarations.Add(
+                    MEAI.AIFunctionFactory.CreateDeclaration(
+                        function.Name,
+                        function.Description,
+                        function.JsonSchema,
+                        function.ReturnJsonSchema));
             }
         }
 
@@ -406,7 +419,8 @@ partial class ChatService
         public async Task<bool> TrySubmitAsync(
             MEAI.ChatResponseUpdate update,
             IReadOnlyList<MEAI.FunctionCallContent> assembledCalls,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken
+        )
         {
             foreach (var call in update.Contents.OfType<MEAI.FunctionCallContent>())
             {
@@ -505,7 +519,8 @@ partial class ChatService
                 int offset = 1,
                 [Description("Maximum logical lines for text/PDF or bytes for binary files; binary data is returned as hexadecimal.")]
                 int limit = 2000,
-                CancellationToken cancellationToken = default)
+                CancellationToken cancellationToken = default
+            )
             {
                 ArgumentException.ThrowIfNullOrWhiteSpace(path);
                 if (!_hasReadRequests)
@@ -539,7 +554,8 @@ partial class ChatService
             public static ToolApprovalResult SubmitApproval(
                 [Description("Exactly allow or deny.")] string decision,
                 [Description("Briefly explain the relevant effects, authorization, or missing evidence.")]
-                string reason)
+                string reason
+            )
             {
                 if (string.IsNullOrWhiteSpace(reason))
                 {

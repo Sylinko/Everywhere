@@ -46,6 +46,19 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
                 options.Resolver.GetFormatterWithVerify<JsonElement>().Serialize(ref writer, json.Value, options);
                 break;
             }
+            case ToolContentBlock.SpillOutput spill:
+            {
+                writer.Write((int)ToolContentBlockKind.SpillOutput);
+                writer.WriteArrayHeader(7);
+                writer.Write(spill.RelativePath);
+                writer.Write(spill.Description);
+                writer.Write(spill.HeadPreview);
+                writer.Write(spill.TailPreview);
+                writer.Write(spill.TotalBytes);
+                writer.Write(spill.TotalChars);
+                writer.Write((int)spill.RetentionMode);
+                break;
+            }
             default:
             {
                 throw new MessagePackSerializationException($"Unregistered tool block: {value.GetType().Name}.");
@@ -77,6 +90,7 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
             ToolContentBlockKind.Uri => ReadUri(ref reader),
             ToolContentBlockKind.Json => new ToolContentBlock.Json(
                 options.Resolver.GetFormatterWithVerify<JsonElement>().Deserialize(ref reader, options)),
+            ToolContentBlockKind.SpillOutput => ReadSpillOutput(ref reader),
             _ => SkipUnknownBlock(ref reader)
         };
         if (count == 2) return block;
@@ -96,6 +110,32 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
         if (reader.ReadArrayHeader() != 2) throw new MessagePackSerializationException("Invalid URI block.");
         var address = reader.ReadString() ?? throw new MessagePackSerializationException("Missing block URI.");
         return new ToolContentBlock.Uri(address, reader.ReadString());
+    }
+
+    private static ToolContentBlock.SpillOutput ReadSpillOutput(ref MessagePackReader reader)
+    {
+        var length = reader.ReadArrayHeader();
+        if (length < 7) throw new MessagePackSerializationException("Invalid spill output block.");
+        var relativePath = reader.ReadString() ?? throw new MessagePackSerializationException("Missing spill relative path.");
+        var description = reader.ReadString() ?? string.Empty;
+        var headPreview = reader.ReadString() ?? string.Empty;
+        var tailPreview = reader.ReadString() ?? string.Empty;
+        var totalBytes = reader.ReadInt64();
+        var totalChars = reader.ReadInt64();
+        var retentionMode = (ToolOutputRetentionMode)reader.ReadInt32();
+        for (var i = 7; i < length; i++)
+        {
+            reader.Skip();
+        }
+
+        return new ToolContentBlock.SpillOutput(
+            relativePath,
+            description,
+            headPreview,
+            tailPreview,
+            totalBytes,
+            totalChars,
+            retentionMode);
     }
 
     private static ToolContentBlock.Text SkipUnknownBlock(ref MessagePackReader reader)
