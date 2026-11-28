@@ -40,7 +40,7 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
         """
         AI-friendly CLI for .docx, .xlsx, .pptx. Single binary, no dependencies, no Office installation needed.
         This tool allows you to call `officecli` directly without having to install or locate the executable.
-        Please use the `read_file` tool to read `skill://builtin.officecli/SKILL.md` to get detailed calling instructions.
+        Please use the `read_file` tool to read the `officecli` skill file listed in `<skills>` to get detailed calling instructions.
         """)]
     [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_OfficeCLI_Header, LocaleKey.Empty)]
     private async Task<string> ExecuteAsync(

@@ -5,7 +5,7 @@ namespace Everywhere.Terminal;
 
 /// <summary>
 /// Manages Shell Integration scripts deployed alongside the application.
-/// Scripts are deployed via CopyToOutputDirectory to {AppContext.BaseDirectory}/Terminal/.
+/// Scripts are deployed under <see cref="RuntimeConstants.BundledAssetsFolderPath"/>/Terminal.
 /// Wrapper files (containing nonce) are generated at runtime to the application data directory.
 /// </summary>
 public static class ShellIntegrationScript
@@ -13,7 +13,7 @@ public static class ShellIntegrationScript
     /// <summary>
     /// Directory where shell integration scripts are deployed (alongside the application).
     /// </summary>
-    private static string ScriptsDirectory => Path.Combine(AppContext.BaseDirectory, "Assets", "Terminal");
+    private static string ScriptsDirectory => RuntimeConstants.GetBundledAssetPath("Terminal");
 
     /// <summary>
     /// Directory where wrapper files (.zshrc, .bashrc with nonce) are generated at runtime.

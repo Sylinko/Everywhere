@@ -1,12 +1,6 @@
 ﻿using System.Text.RegularExpressions;
-using System.Runtime.CompilerServices;
-using Everywhere.AI;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Common;
-using Everywhere.Configuration;
-using Everywhere.Skills;
-using Microsoft.Extensions.Logging;
-using NSubstitute;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.Standard14Fonts;
@@ -217,151 +211,6 @@ public class FileHandlerTests
         }
     }
 
-    [Test]
-    public async Task SkillHandler_ReadsPhysicalAndVirtualResources_AndRejectsTraversal()
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var physicalDirectory = Path.Combine(root, "sample");
-        var physicalSkillPath = Path.Combine(physicalDirectory, "SKILL.md");
-        Directory.CreateDirectory(physicalDirectory);
-        await File.WriteAllTextAsync(
-            physicalSkillPath,
-            "---\nname: Sample\ndescription: Physical sample\n---\n# Sample");
-        await File.WriteAllTextAsync(Path.Combine(physicalDirectory, "reference.txt"), "physical resource");
-
-        using var source = new SkillSource(
-            Substitute.For<ILogger<SkillSource>>(),
-            () => [new SkillRoot(SkillSourceRoot.Agents, "Agents", root)]);
-        var manager = new SkillManager(
-            new PersistentState(new InMemoryKeyValueStorage()),
-            source,
-            [new StaticVirtualSkillProvider(
-                new VirtualSkill(
-                    "builtin.demo",
-                    "---\nname: Demo\ndescription: Virtual sample\n---\n# Demo",
-                    new Dictionary<string, string>
-                    {
-                        ["reference.txt"] = "virtual resource",
-                        ["references/tips.md"] = "nested resource"
-                    })
-            )],
-            Substitute.For<ILogger<SkillManager>>());
-        await manager.RefreshAsync();
-        var factory = new FileHandlerContextFactory([new SkillFileHandler(manager)]);
-        try
-        {
-            var physical = await factory.CreateAsync("skill://agents.sample/reference.txt", root);
-            var physicalRead = await physical.Handler.ReadAsync(physical, 1, 10, CancellationToken.None);
-            var virtualContext = await factory.CreateAsync("skill://builtin.demo/reference.txt", root);
-            var virtualRead = await virtualContext.Handler.ReadAsync(virtualContext, 1, 10, CancellationToken.None);
-            var prompt = manager.GetPrompt(ToolCallStatus.Enabled);
-            var virtualRoot = await factory.CreateAsync("skill://builtin.demo/", root);
-            var topLevelResources = new List<(string Path, bool IsDirectory)>();
-            await foreach (var resource in virtualRoot.Handler.EnumerateAsync(
-                               virtualRoot,
-                               new Regex(".*"),
-                               false,
-                               false,
-                               CancellationToken.None))
-            {
-                topLevelResources.Add(resource);
-            }
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(physical.Path, Is.EqualTo("skill://agents.sample/reference.txt"));
-                Assert.That(physicalRead.Items.Single().Content, Is.EqualTo("physical resource"));
-                Assert.That(virtualRead.Items.Single().Content, Is.EqualTo("virtual resource"));
-                Assert.That(prompt, Does.Contain($"<file>{physicalSkillPath}</file>"));
-                Assert.That(prompt, Does.Not.Contain("skill://agents.sample/SKILL.md"));
-                Assert.That(prompt, Does.Contain("<file>skill://builtin.demo/SKILL.md</file>"));
-                Assert.That(topLevelResources, Does.Contain(("skill://builtin.demo/references", true)));
-            });
-
-            await Assert.ThrowsAsync<HandledException>(async () =>
-                await factory.CreateAsync("skill://agents.sample/%2E%2E/outside.txt", root));
-            await Assert.ThrowsAsync<HandledException>(async () =>
-                await factory.CreateAsync("skill://agents.sample/references%2Ftips.md", root));
-            await Assert.ThrowsAsync<HandledException>(async () =>
-                await factory.CreateAsync("skill://sample/reference.txt", root));
-            await Assert.ThrowsAsync<HandledException>(async () =>
-                await factory.CreateAsync("skill://unknown.missing/SKILL.md", root));
-        }
-        finally
-        {
-            Directory.Delete(root, true);
-        }
-    }
-
-    [Test]
-    public async Task SkillHandler_BinaryReadClampsExtremeNegativeOffset()
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        try
-        {
-            using var source = new SkillSource(
-                Substitute.For<ILogger<SkillSource>>(),
-                () => []);
-            var manager = new SkillManager(
-                new PersistentState(new InMemoryKeyValueStorage()),
-                source,
-                [new StaticVirtualSkillProvider(
-                    new VirtualSkill(
-                        "builtin.binary",
-                        "---\nname: Binary\ndescription: Binary sample\n---\n# Binary",
-                        new Dictionary<string, ReadOnlyMemory<byte>>
-                        {
-                            ["data.bin"] = new byte[] { 0, 1, 2, 3, 4 }
-                        }))],
-                Substitute.For<ILogger<SkillManager>>());
-            await manager.RefreshAsync();
-
-            var context = await new FileHandlerContextFactory([new SkillFileHandler(manager)])
-                .CreateAsync("skill://builtin.binary/data.bin", root);
-            var result = await context.Handler.ReadAsync(context, int.MinValue, 4, CancellationToken.None);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(result.Offset, Is.EqualTo(1));
-                Assert.That(result.Items.Single().Content, Is.EqualTo("00-01-02-03"));
-            });
-        }
-        finally
-        {
-            Directory.Delete(root, true);
-        }
-    }
-
-    [Test]
-    public void LocalSkillResourceStore_RejectsEscapingLink()
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var outside = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var link = Path.Combine(root, "linked");
-        Directory.CreateDirectory(root);
-        Directory.CreateDirectory(outside);
-        try
-        {
-            try
-            {
-                Directory.CreateSymbolicLink(link, outside);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
-            {
-                Assert.Ignore($"Symbolic links are unavailable: {ex.Message}");
-            }
-
-            var store = new LocalSkillResourceStore(root);
-            Assert.Throws<UnauthorizedAccessException>(() => store.Resolve("agents.sample", "linked/secret.txt"));
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-            if (Directory.Exists(outside)) Directory.Delete(outside, true);
-        }
-    }
-
     private static FileHandlerContextFactory CreateLocalFactory() =>
         new([new PdfFileHandler(), new TextFileHandler(), new BinaryFileHandler()]);
 
@@ -376,20 +225,6 @@ public class FileHandlerTests
         {
             MatchCount++;
             return ValueTask.FromResult(result ? new FileHandlerContext(this, path, workingDirectory) : null);
-        }
-    }
-
-    private sealed class StaticVirtualSkillProvider(params VirtualSkill[] skills) : IVirtualSkillProvider
-    {
-        public async IAsyncEnumerable<VirtualSkill> ListAsync(
-            [EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            foreach (var skill in skills)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                yield return skill;
-                await Task.CompletedTask;
-            }
         }
     }
 }

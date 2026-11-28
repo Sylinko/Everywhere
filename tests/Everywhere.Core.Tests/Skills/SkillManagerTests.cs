@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using Everywhere.Configuration;
 using Everywhere.Skills;
 using Microsoft.Extensions.Logging;
@@ -14,11 +13,11 @@ public class SkillManagerTests
     [Test]
     public async Task RefreshAsync_SerializesConcurrentRequests()
     {
-        var provider = new ControlledVirtualSkillProvider();
+        var provider = new ControlledRootProvider();
         var firstDiscovery = provider.BlockNextRefresh();
         var followUpDiscovery = provider.BlockNextRefresh();
-        using var source = CreateSource();
-        var manager = CreateManager(source, provider);
+        using var source = CreateSource(provider);
+        var manager = CreateManager(source);
         var refreshNotifications = 0;
         manager.PropertyChanged += (_, args) =>
         {
@@ -31,11 +30,11 @@ public class SkillManagerTests
         var secondRefresh = manager.RefreshAsync();
         Assert.That(secondRefresh, Is.Not.SameAs(firstRefresh));
 
-        firstDiscovery.Continue.TrySetResult(true);
+        firstDiscovery.Continue.Set();
         await followUpDiscovery.Started.Task.WaitAsync(Timeout);
         Assert.That(manager.IsRefreshing, Is.True);
 
-        followUpDiscovery.Continue.TrySetResult(true);
+        followUpDiscovery.Continue.Set();
         await Task.WhenAll(firstRefresh, secondRefresh).WaitAsync(Timeout);
 
         Assert.Multiple(() =>
@@ -49,10 +48,10 @@ public class SkillManagerTests
     [Test]
     public async Task RefreshAsync_CancellingQueuedRequestDoesNotCancelActiveRefresh()
     {
-        var provider = new ControlledVirtualSkillProvider();
+        var provider = new ControlledRootProvider();
         var firstDiscovery = provider.BlockNextRefresh();
-        using var source = CreateSource();
-        var manager = CreateManager(source, provider);
+        using var source = CreateSource(provider);
+        var manager = CreateManager(source);
 
         var sharedRefresh = manager.RefreshAsync();
         await firstDiscovery.Started.Task.WaitAsync(Timeout);
@@ -62,7 +61,7 @@ public class SkillManagerTests
         cancellation.Cancel();
         await Assert.CatchAsync<OperationCanceledException>(async () => await cancelledWait);
 
-        firstDiscovery.Continue.TrySetResult(true);
+        firstDiscovery.Continue.Set();
         await sharedRefresh.WaitAsync(Timeout);
 
         Assert.Multiple(() =>
@@ -75,10 +74,10 @@ public class SkillManagerTests
     [Test]
     public async Task RefreshAsync_CanRetryAfterDiscoveryFailure()
     {
-        var provider = new ControlledVirtualSkillProvider();
+        var provider = new ControlledRootProvider();
         provider.FailNextRefresh();
-        using var source = CreateSource();
-        var manager = CreateManager(source, provider);
+        using var source = CreateSource(provider);
+        var manager = CreateManager(source);
 
         var failedRefresh = manager.RefreshAsync();
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await failedRefresh);
@@ -93,21 +92,21 @@ public class SkillManagerTests
         });
     }
 
-    private static SkillSource CreateSource() =>
-        new(Substitute.For<ILogger<SkillSource>>(), () => []);
+    private static SkillSource CreateSource(ControlledRootProvider provider) =>
+        new(Substitute.For<ILogger<SkillSource>>(), provider.GetRoots);
 
-    private static SkillManager CreateManager(SkillSource source, IVirtualSkillProvider provider) =>
+    private static SkillManager CreateManager(SkillSource source) =>
         new(
             new PersistentState(new InMemoryKeyValueStorage()),
             source,
-            [provider],
             Substitute.For<ILogger<SkillManager>>());
 
-    private sealed class ControlledVirtualSkillProvider : IVirtualSkillProvider
+    private sealed class ControlledRootProvider
     {
         private readonly ConcurrentQueue<RefreshControl> _refreshControls = new();
         private int _invocationCount;
         private int _failNextRefresh;
+        private int _initialized;
 
         public int InvocationCount => Volatile.Read(ref _invocationCount);
 
@@ -120,22 +119,23 @@ public class SkillManagerTests
 
         public void FailNextRefresh() => Interlocked.Exchange(ref _failNextRefresh, 1);
 
-        public async IAsyncEnumerable<VirtualSkill> ListAsync(
-            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        public IEnumerable<SkillRoot> GetRoots()
         {
+            // SkillSource constructor invokes GetRoots once synchronously to attach FileSystemWatchers.
+            if (Interlocked.Exchange(ref _initialized, 1) == 0) return [];
+
             Interlocked.Increment(ref _invocationCount);
             if (Interlocked.Exchange(ref _failNextRefresh, 0) != 0)
             {
                 throw new InvalidOperationException("Simulated skill discovery failure.");
             }
 
-            if (_refreshControls.TryDequeue(out var control))
-            {
-                control.Started.TrySetResult(true);
-                await control.Continue.Task.WaitAsync(cancellationToken);
-            }
+            if (!_refreshControls.TryDequeue(out var control)) return [];
 
-            yield break;
+            control.Started.TrySetResult(true);
+            control.Continue.Wait(Timeout);
+
+            return [];
         }
     }
 
@@ -143,6 +143,6 @@ public class SkillManagerTests
     {
         public TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public TaskCompletionSource<bool> Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public ManualResetEventSlim Continue { get; } = new(false);
     }
 }

@@ -234,11 +234,12 @@
     </None>
   </ItemGroup>
 
-  <Target Name="_SetShellScriptsPublishFolderType" BeforeTargets="_ComputePublishLocation" Condition="'$(IsMacEnabled)' == 'true'">
+  <Target Name="_SetBundledAssetsPublishFolderType" BeforeTargets="_ComputePublishLocation" Condition="'$(IsMacEnabled)' == 'true'">
     <ItemGroup>
       <ResolvedFileToPublish
-        Condition="'%(Extension)' == '.zsh' Or '%(Extension)' == '.bash' Or '%(Extension)' == '.ps1'">
-        <PublishFolderType>Assembly</PublishFolderType>
+        Condition="$([System.String]::Copy('%(RelativePath)').Replace('\','/').StartsWith('Assets/', System.StringComparison.OrdinalIgnoreCase))">
+        <PublishFolderType>Resource</PublishFolderType>
+        <RelativePath>$([System.String]::Copy('%(RelativePath)').Replace('\','/').Substring(7))</RelativePath>
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>

@@ -452,7 +452,7 @@ public sealed class RuntimeManager(
 
     private static string? GetBundledWindowsShimPath()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Shims", "kiennq", "shim.exe");
+        var path = RuntimeConstants.GetBundledAssetPath("Shims", "kiennq", "shim.exe");
         return File.Exists(path) ? path : null;
     }
 

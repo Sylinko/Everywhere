@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Everywhere.Skills;
 
 /// <summary>
-/// Discovers, tracks, and resolves physical and virtual skills and their resources.
+/// Discovers and tracks skills from built-in bundled assets and local skill directories.
 /// </summary>
 public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPromptProvider, IAsyncInitializer
 {
@@ -23,7 +23,6 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
 
     private readonly PersistentState _persistentState;
     private readonly SkillSource _skillSource;
-    private readonly IReadOnlyList<IVirtualSkillProvider> _virtualSkillProviders;
     private readonly ILogger<SkillManager> _logger;
     private readonly SourceList<SkillSourceGroup> _sourceGroupsSource = new();
     private readonly CompositeDisposable _disposables = new(1);
@@ -35,12 +34,10 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
     public SkillManager(
         PersistentState persistentState,
         SkillSource skillSource,
-        IEnumerable<IVirtualSkillProvider> providers,
         ILogger<SkillManager> logger)
     {
         _persistentState = persistentState;
         _skillSource = skillSource;
-        _virtualSkillProviders = [.. providers];
         _logger = logger;
         _skillSource.Changed += HandleSkillSourceChanged;
 
@@ -112,7 +109,7 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
                 builder.AppendLine(
                     "When a user asks you to perform a task that falls within the domain of a skill, " +
                     "read the listed file to acquire the full instructions. " +
-                    "Use the 'read_file' tool for skill:// resources; physical file paths may also be accessed through command-line or script tools. " +
+                    "Use the 'read_file' tool to read the listed file, or access it through command-line or script tools. " +
                     "Ask the user to enable tool calling if unavailable.");
                 break;
             case ToolCallStatus.Disabled:
@@ -141,48 +138,6 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
         return builder.TrimEnd().ToString();
     }
 
-    /// <summary>
-    /// Resolves a <c>skill://</c> URI whose host is a complete source-qualified skill ID.
-    /// </summary>
-    public SkillResource ResolveResource(string reference)
-    {
-        if (!TryParseResourceReference(reference, out var skill, out var relativePath, out var error))
-        {
-            throw new FileNotFoundException(error ?? $"Skill resource '{reference}' was not found.");
-        }
-
-        var state = CurrentState;
-        if (skill is null || !state.ResourceStoresById.TryGetValue(skill.Id, out var resourceStore))
-        {
-            throw new FileNotFoundException($"Skill resource '{reference}' was not found.");
-        }
-
-        return resourceStore.Resolve(skill.Id, relativePath);
-    }
-
-    /// <summary>
-    /// Enumerates the files and directories beneath a skill resource.
-    /// </summary>
-    public IEnumerable<SkillResource> EnumerateResources(string reference, bool recurseSubdirectories)
-    {
-        var root = ResolveResource(reference);
-        if (!root.IsDirectory)
-        {
-            yield return root;
-            yield break;
-        }
-
-        if (!TryParseResourceReference(root.Uri, out var skill, out _, out _)) yield break;
-
-        var state = CurrentState;
-        if (skill is null || !state.ResourceStoresById.TryGetValue(skill.Id, out var resourceStore)) yield break;
-
-        foreach (var resource in resourceStore.Enumerate(skill.Id, root.RelativePath, recurseSubdirectories))
-        {
-            yield return resource;
-        }
-    }
-
     private async Task RefreshCoreAsync(CancellationToken cancellationToken)
     {
         var candidateSubscriptions = new CompositeDisposable();
@@ -190,73 +145,25 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
         try
         {
             var overrides = GetSkillEnabledOverrides();
-            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var allSkills = new List<SkillDescriptor>();
-            var entriesById = new Dictionary<string, SkillEntry>(StringComparer.OrdinalIgnoreCase);
-            var groups = new List<SkillSourceGroup>();
+            var (allSkills, groups) = await Task.Run(
+                () => DiscoverSkills(overrides, cancellationToken),
+                cancellationToken).ConfigureAwait(false);
 
-            foreach (var root in _skillSource.Roots)
+            foreach (var descriptor in allSkills)
             {
-                var skills = new BindableList<SkillDescriptor>();
-                var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
-                foreach (var filePath in EnumerateSkillFiles(root.DirectoryPath, deadline))
+                if (descriptor.SourceRoot == SkillSourceRoot.BuiltIn) continue;
+
+                descriptor.WhenPropertyChanged(x => x.IsEnabled, false).Subscribe(x =>
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var entry = CreatePhysicalEntry(root, filePath, seenIds);
-                    if (entry is null) continue;
-
-                    var descriptor = CreateSkillDescriptor(entry, overrides, candidateSubscriptions);
-                    skills.Add(descriptor);
-                    allSkills.Add(descriptor);
-                    entriesById.Add(entry.Id, entry);
-                }
-
-                groups.Add(new SkillSourceGroup(root.Root, root.Name, root.DirectoryPath, skills));
-            }
-
-            await foreach (var virtualSkill in EnumerateVirtualSkillsAsync(cancellationToken).ConfigureAwait(false))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (string.IsNullOrWhiteSpace(virtualSkill.Id))
-                {
-                    _logger.LogWarning("Skipping virtual skill provider item without an id.");
-                    continue;
-                }
-
-                if (!seenIds.Add(virtualSkill.Id))
-                {
-                    _logger.LogWarning("Skipping virtual skill with duplicate id {SkillId}.", virtualSkill.Id);
-                    continue;
-                }
-
-                SkillEntry? entry;
-                try
-                {
-                    entry = CreateVirtualEntry(virtualSkill);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Skipping malformed virtual skill.");
-                    continue;
-                }
-
-                if (entry is null)
-                {
-                    _logger.LogWarning("Skipping virtual skill without a valid id.");
-                    continue;
-                }
-
-                var descriptor = CreateSkillDescriptor(entry, overrides, candidateSubscriptions);
-                allSkills.Add(descriptor);
-                entriesById.Add(entry.Id, entry);
+                    var skill = x.Sender;
+                    var currentOverrides = GetSkillEnabledOverrides();
+                    if (x.Value == SkillSource.IsDefaultEnabled(skill.SourceRoot)) currentOverrides.Remove(skill.Id);
+                    else currentOverrides[skill.Id] = x.Value;
+                    _persistentState.SkillEnabledOverrides = ToOrderedStateDictionary(currentOverrides);
+                }).DisposeWith(candidateSubscriptions);
             }
 
             var skillsById = allSkills.ToDictionary(skill => skill.Id, StringComparer.OrdinalIgnoreCase);
-            var resourceStoresById = entriesById.ToDictionary(
-                pair => pair.Key,
-                pair => pair.Value.ResourceStore,
-                StringComparer.OrdinalIgnoreCase);
 
             var cleanedOverrides = overrides
                 .Where(kvp =>
@@ -266,7 +173,7 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
                 .ToDictionary(StringComparer.OrdinalIgnoreCase);
             cancellationToken.ThrowIfCancellationRequested();
 
-            var candidateState = new SkillCatalogState(skillsById, resourceStoresById, candidateSubscriptions);
+            var candidateState = new SkillCatalogState(skillsById, candidateSubscriptions);
             var previousState = Interlocked.Exchange(ref _state, candidateState);
             committed = true;
             try
@@ -288,15 +195,36 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
         }
     }
 
-    private async IAsyncEnumerable<VirtualSkill> EnumerateVirtualSkillsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    private (List<SkillDescriptor> AllSkills, List<SkillSourceGroup> Groups) DiscoverSkills(
+        Dictionary<string, bool> overrides,
+        CancellationToken cancellationToken)
     {
-        foreach (var provider in _virtualSkillProviders)
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var allSkills = new List<SkillDescriptor>();
+        var groups = new List<SkillSourceGroup>();
+
+        foreach (var root in _skillSource.Roots)
         {
-            await foreach (var skill in provider.ListAsync(cancellationToken).ConfigureAwait(false))
+            var skills = new BindableList<SkillDescriptor>();
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+            foreach (var filePath in EnumerateSkillFiles(root.DirectoryPath, deadline))
             {
-                yield return skill;
+                cancellationToken.ThrowIfCancellationRequested();
+                var entry = CreatePhysicalEntry(root, filePath, seenIds);
+                if (entry is null) continue;
+
+                var descriptor = CreateSkillDescriptor(entry, overrides);
+                skills.Add(descriptor);
+                allSkills.Add(descriptor);
+            }
+
+            if (root.Root != SkillSourceRoot.BuiltIn)
+            {
+                groups.Add(new SkillSourceGroup(root.Root, root.Name, root.DirectoryPath, skills));
             }
         }
+
+        return (allSkills, groups);
     }
 
     private SkillEntry? CreatePhysicalEntry(SkillRoot root, string filePath, HashSet<string> seenIds)
@@ -331,33 +259,12 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
             root.Name,
             root.Root,
             markdownContent,
-            new LocalSkillResourceStore(skillDirectory),
             readException);
-    }
-
-    private static SkillEntry? CreateVirtualEntry(VirtualSkill virtualSkill)
-    {
-        if (!SkillId.IsFull(virtualSkill.Id)) return null;
-
-        var folderName = virtualSkill.Id.Split('.').LastOrDefault();
-        if (string.IsNullOrWhiteSpace(folderName)) return null;
-
-        return new SkillEntry(
-            virtualSkill.Id,
-            folderName,
-            $"skill://{virtualSkill.Id}/SKILL.md",
-            $"skill://{virtualSkill.Id}/",
-            "Built-in",
-            SkillSourceRoot.BuiltIn,
-            virtualSkill.MarkdownContent,
-            new VirtualSkillResourceStore(virtualSkill),
-            null);
     }
 
     private SkillDescriptor CreateSkillDescriptor(
         SkillEntry entry,
-        Dictionary<string, bool> skillEnabledOverrides,
-        CompositeDisposable descriptorSubscriptions)
+        Dictionary<string, bool> skillEnabledOverrides)
     {
         var diagnostics = new BindableList<SkillDiagnostic>();
         SkillParseResult? parseResult = null;
@@ -377,7 +284,7 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
         var isEnabled = isValid &&
             (entry.SourceRoot == SkillSourceRoot.BuiltIn || skillEnabledOverrides.GetValueOrDefault(entry.Id, isDefaultEnabled));
 
-        var descriptor = new SkillDescriptor
+        return new SkillDescriptor
         {
             Id = entry.Id,
             Name = parseResult?.FrontmatterName ?? parseResult?.HeadingName ?? entry.FolderName,
@@ -393,70 +300,6 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
             IsEnabled = isEnabled,
             Diagnostics = diagnostics
         };
-
-        if (entry.SourceRoot != SkillSourceRoot.BuiltIn)
-        {
-            descriptor.WhenPropertyChanged(x => x.IsEnabled, false).Subscribe(x =>
-            {
-                var skill = x.Sender;
-                var overrides = GetSkillEnabledOverrides();
-                if (x.Value == SkillSource.IsDefaultEnabled(skill.SourceRoot)) overrides.Remove(skill.Id);
-                else overrides[skill.Id] = x.Value;
-                _persistentState.SkillEnabledOverrides = ToOrderedStateDictionary(overrides);
-            }).DisposeWith(descriptorSubscriptions);
-        }
-
-        return descriptor;
-    }
-
-    private bool TryParseResourceReference(string reference, out SkillDescriptor? skill, out string relativePath, out string? error)
-    {
-        skill = null;
-        relativePath = string.Empty;
-        error = null;
-        if (!Uri.TryCreate(reference, UriKind.Absolute, out var uri) ||
-            !uri.Scheme.Equals("skill", StringComparison.OrdinalIgnoreCase) ||
-            uri.Host.Length == 0 ||
-            uri.Port != -1 ||
-            uri.UserInfo.Length > 0 ||
-            uri.Query.Length > 0 ||
-            uri.Fragment.Length > 0)
-        {
-            error = $"'{reference}' is not a skill URI.";
-            return false;
-        }
-
-        var snapshot = CurrentState;
-        var skillReference = Uri.UnescapeDataString(uri.Host);
-        if (!SkillId.IsFull(skillReference))
-        {
-            error = "Skill URI must use a complete skill ID, such as 'builtin.officecli'.";
-            return false;
-        }
-
-        skill = snapshot.SkillsById.GetValueOrDefault(skillReference);
-        if (skill is null)
-        {
-            error = $"Skill '{skillReference}' was not found.";
-            return false;
-        }
-
-        var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        var decoded = new List<string>(segments.Length);
-        foreach (var segment in segments)
-        {
-            var value = Uri.UnescapeDataString(segment);
-            if (value is "." or ".." || value.Contains('/') || value.Contains('\\') || Path.IsPathRooted(value))
-            {
-                error = "Skill resource path contains an invalid segment.";
-                return false;
-            }
-
-            decoded.Add(value);
-        }
-
-        relativePath = string.Join('/', decoded);
-        return true;
     }
 
     private static IEnumerable<string> EnumerateSkillFiles(string root, DateTimeOffset deadline)
@@ -536,24 +379,20 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
     /// </summary>
     private sealed class SkillCatalogState(
         IReadOnlyDictionary<string, SkillDescriptor> skillsById,
-        IReadOnlyDictionary<string, SkillResourceStore> resourceStoresById,
         CompositeDisposable descriptorSubscriptions
     ) : IDisposable
     {
         public static SkillCatalogState CreateEmpty() => new(
             new Dictionary<string, SkillDescriptor>(StringComparer.OrdinalIgnoreCase),
-            new Dictionary<string, SkillResourceStore>(StringComparer.OrdinalIgnoreCase),
             []);
 
         public IReadOnlyDictionary<string, SkillDescriptor> SkillsById { get; } = skillsById;
-
-        public IReadOnlyDictionary<string, SkillResourceStore> ResourceStoresById { get; } = resourceStoresById;
 
         public void Dispose() => descriptorSubscriptions.Dispose();
     }
 
     /// <summary>
-    /// Carries the parsed source data and resource store needed to build one descriptor.
+    /// Carries the parsed source data needed to build one descriptor.
     /// </summary>
     private sealed record SkillEntry(
         string Id,
@@ -563,7 +402,6 @@ public sealed class SkillManager : ObservableObject, ISkillManager, ISkillPrompt
         string SourceName,
         SkillSourceRoot SourceRoot,
         string MarkdownContent,
-        SkillResourceStore ResourceStore,
         Exception? ReadException
     );
 }
