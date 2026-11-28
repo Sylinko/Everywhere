@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Packaging;
-using Everywhere.Modding.Toolchain;
 
 namespace Everywhere.Modding.Tests;
 
@@ -879,6 +878,7 @@ public sealed class ModSdkTests
             "build",
             hostCsproj,
             "-c", _configuration,
+            "-m:1",
             "--disable-build-servers",
             "-p:UseSharedCompilation=false",
             "-p:RestoreSources=" + repoPackages);
@@ -972,40 +972,30 @@ public sealed class ModSdkTests
             </UserControl>
             """);
 
-        var toolchain = new DotNetSdkToolchain();
-        var sdkInstall = await toolchain.TryFindLocalSdkAsync();
-        if (sdkInstall is null)
-        {
-            Assert.Fail("Expected a local .NET SDK installation.");
-            return;
-        }
-
         var prevNugetPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
         try
         {
             Environment.SetEnvironmentVariable("NUGET_PACKAGES", sdkNuGetCache);
-            var builder = new ModProjectBuilder();
-            var buildResult = await builder.BuildPackageAsync(
-                sdkInstall,
-                new ModBuildOptions(
-                    ProjectPath: Path.Combine(modDir, "StandaloneMod.csproj"),
-                    EverywhereHost: hostBinDir,
-                    Configuration: _configuration,
-                    RestoreSources: feedDirectory,
-                    NuGetPackageFolders: repoPackages,
-                    IsOfflineRestore: true));
+            var standaloneProject = Path.Combine(modDir, "StandaloneMod.csproj");
+            var packStandalone = await RunAsync(
+                modDir,
+                "msbuild",
+                standaloneProject,
+                "-restore",
+                "-t:EverywherePack",
+                "-nodeReuse:false",
+                "-m:1",
+                "-v:minimal",
+                "-p:UseSharedCompilation=false",
+                "-p:Configuration=" + _configuration,
+                "-p:EverywhereHost=" + hostBinDir,
+                "-p:RestoreSources=" + feedDirectory,
+                "-p:RestoreIgnoreFailedSources=true",
+                "-p:NuGetPackageFolders=" + repoPackages);
+            Assert.That(packStandalone.ExitCode, Is.Zero, packStandalone.Output);
 
-            Assert.Multiple(() =>
-            {
-                Assert.That(buildResult.IsSuccess, Is.True, buildResult.StandardOutput + "\n" + buildResult.StandardError);
-                Assert.That(buildResult.PackagePath, Is.Not.Null.And.Exist);
-            });
-
-            if (buildResult.PackagePath is not { } createdPackagePath)
-            {
-                Assert.Fail("Expected PackagePath to be populated.");
-                return;
-            }
+            var createdPackagePath = Path.Combine(modDir, "bin", _configuration, "net11.0", "offline.standalone-1.0.0.zip");
+            Assert.That(File.Exists(createdPackagePath), Is.True, packStandalone.Output);
 
             await using var modPackage = await ZipFile.OpenReadAsync(createdPackagePath);
             var modFiles = modPackage.Entries.Select(static e => e.FullName).ToArray();
@@ -1058,18 +1048,22 @@ public sealed class ModSdkTests
                   </packageSources>
                 </configuration>
                 """);
-            var dedupResult = await builder.BuildPackageAsync(
-                sdkInstall,
-                new ModBuildOptions(
-                    ProjectPath: externalAvaloniaCsproj,
-                    EverywhereHost: hostBinDir,
-                    Configuration: _configuration,
-                    RestoreSources: $"{feedDirectory};{repoPackages}",
-                    NuGetPackageFolders: repoPackages,
-                    IsOfflineRestore: true));
-            var dedupEditorConfigPath = Path.Combine(dedupDir, "obj", _configuration, "net11.0", "StandaloneMod.GeneratedMSBuildEditorConfig.editorconfig");
-            var dedupEditorConfig = File.Exists(dedupEditorConfigPath) ? await File.ReadAllTextAsync(dedupEditorConfigPath) : "<missing editorconfig>";
-            Assert.That(dedupResult.IsSuccess, Is.True, $"{dedupResult.StandardOutput}\n{dedupResult.StandardError}\n---EDITORCONFIG---\n{dedupEditorConfig}");
+            var dedupPack = await RunAsync(
+                dedupDir,
+                "msbuild",
+                externalAvaloniaCsproj,
+                "-restore",
+                "-t:EverywherePack",
+                "-nodeReuse:false",
+                "-m:1",
+                "-v:minimal",
+                "-p:UseSharedCompilation=false",
+                "-p:Configuration=" + _configuration,
+                "-p:EverywhereHost=" + hostBinDir,
+                $"-p:RestoreSources={feedDirectory};{repoPackages}",
+                "-p:RestoreIgnoreFailedSources=true",
+                "-p:NuGetPackageFolders=" + repoPackages);
+            Assert.That(dedupPack.ExitCode, Is.Zero, dedupPack.Output);
         }
         finally
         {

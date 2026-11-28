@@ -2,6 +2,7 @@
 using Avalonia.Platform;
 using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
+using Everywhere.CommandLine;
 using Everywhere.Common;
 using Everywhere.Extensions;
 using Everywhere.Initialization;
@@ -40,36 +41,36 @@ public static class Program
     private static async Task<int> RunAsync(string[] args)
     {
         var peerVerifier = MacNamedPipePeerVerifier.Instance;
-        if (ProcessRoleCommandLine.ParseHostsControl(args) is { } hostsControlCommand)
+        switch (EverywhereCommandLine.Parse(args))
         {
-            return await HostsControlRunner.RunAsync(hostsControlCommand, DirectHostsControlPlatform.Instance, peerVerifier).ConfigureAwait(false);
-        }
-
-        var role = ProcessRoleCommandLine.Parse(args);
-        switch (role)
-        {
-            case ProcessRole.Main:
+            case HostsControlLaunchCommand hostsControl:
             {
-                return RunApplication(args, peerVerifier);
-            }
-            case ProcessRole.Input:
-            {
-                return await ProcessRoleHostRunner
-                    .RunAsync(role, args, peerVerifier, static () => new MacInputHostSession())
+                return await HostsControlRunner
+                    .RunAsync(hostsControl.Command, DirectHostsControlPlatform.Instance, peerVerifier)
                     .ConfigureAwait(false);
             }
-            case ProcessRole.Automation:
+            case ProcessRoleHostLaunchCommand { Role: ProcessRole.Input } roleHost:
             {
-                return await RunAutomationHostAsync(args, peerVerifier).ConfigureAwait(false);
+                return await ProcessRoleHostRunner
+                    .RunAsync(roleHost.Role, roleHost.RpcEndpointOverride, peerVerifier, static () => new MacInputHostSession())
+                    .ConfigureAwait(false);
+            }
+            case ProcessRoleHostLaunchCommand { Role: ProcessRole.Automation } roleHost:
+            {
+                return await RunAutomationHostAsync(roleHost.RpcEndpointOverride, peerVerifier).ConfigureAwait(false);
+            }
+            case MainAppLaunchCommand main:
+            {
+                return RunApplication(args, peerVerifier, main);
             }
             default:
             {
-                throw new ArgumentOutOfRangeException(nameof(role), role, null);
+                throw new InvalidOperationException("Unsupported launch command.");
             }
         }
     }
 
-    private static int RunApplication(string[] args, INamedPipePeerVerifier peerVerifier)
+    private static int RunApplication(string[] args, INamedPipePeerVerifier peerVerifier, MainAppLaunchCommand launchCommand)
     {
         // Retain the previous named-object claim for direct executable and LaunchAgent starts.
         // Do not acquire the mutex: the claim must outlive UI and asynchronous DI cleanup
@@ -86,7 +87,7 @@ public static class Program
 
         using (Entrance.Initialize(instanceClaim))
         {
-            var modStartup = ModStartupSafety.Resolve(args);
+            var modStartup = ModStartupSafety.Resolve(launchCommand.RequestedModLaunchMode, launchCommand.TestHost.IsIsolated);
             if (modStartup.ShouldExit)
             {
                 return 0;
@@ -112,7 +113,7 @@ public static class Program
         }
     }
 
-    private static Task<int> RunAutomationHostAsync(string[] args, INamedPipePeerVerifier peerVerifier)
+    private static Task<int> RunAutomationHostAsync(string? rpcEndpointOverride, INamedPipePeerVerifier peerVerifier)
     {
         if (!NSThread.IsMain)
         {
@@ -132,7 +133,7 @@ public static class Program
         // owns the native application loop.
         var hostTask = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Automation,
-            args,
+            rpcEndpointOverride,
             peerVerifier,
             static () => new AutomationHostSession(
                 new MacVisualElementBackend(),

@@ -13,125 +13,6 @@ namespace Everywhere.ProcessIsolation.Tests;
 [TestFixture]
 public class ProcessRoleAndRpcTests
 {
-    [TestCase("--process-role=input", ProcessRole.Input)]
-    [TestCase("--process-role", ProcessRole.Automation)]
-    public void ParseRole_RecognizesRoleSwitch(string switchValue, ProcessRole expectedRole)
-    {
-        var args = switchValue == "--process-role"
-            ? new[] { switchValue, "automation" }
-            : new[] { switchValue };
-
-        Assert.That(ProcessRoleCommandLine.Parse(args), Is.EqualTo(expectedRole));
-    }
-
-    [TestCase("--process-role")]
-    [TestCase("--process-role=invalid")]
-    public void ParseRole_InvalidSwitch_Throws(string switchValue)
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.Parse(new[] { switchValue }));
-    }
-
-    [Test]
-    public void ParseRole_DuplicateSwitch_Throws()
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.Parse(
-            new[] { "--process-role=input", "--process-role=automation" }));
-    }
-
-    [TestCase("--hosts-control=start", HostsControlOperation.Start)]
-    [TestCase("--hosts-control", HostsControlOperation.Stop)]
-    [TestCase("--hosts-control=shutdown", HostsControlOperation.Shutdown)]
-    [TestCase("--hosts-control=install", HostsControlOperation.Install)]
-    [TestCase("--hosts-control", HostsControlOperation.Uninstall)]
-    [TestCase("--hosts-control=launch", HostsControlOperation.Launch)]
-    public void ParseHostsControl_RecognizesOperation(string switchValue, HostsControlOperation expectedOperation)
-    {
-        var args = switchValue == "--hosts-control"
-            ? new[] { switchValue, expectedOperation.ToString().ToLowerInvariant() }
-            : new[] { switchValue };
-
-        Assert.That(ProcessRoleCommandLine.ParseHostsControl(args)?.Operation, Is.EqualTo(expectedOperation));
-    }
-
-    [Test]
-    public void ParseHostsControl_InstallOptions_ReturnsValidatedCommand()
-    {
-        var command = ProcessRoleCommandLine.ParseHostsControl(
-            new[] { "--hosts-control", "install", "--replace-existing" });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(command?.Operation, Is.EqualTo(HostsControlOperation.Install));
-            Assert.That(command?.ShouldReplaceExisting, Is.True);
-        });
-    }
-
-    [TestCase("--replace-existing")]
-    public void ParseHostsControl_NonInstallOptions_Throws(string option)
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostsControl(
-            new[] { "--hosts-control=start", option }));
-    }
-
-    [Test]
-    public void ParseHostsControl_Absent_ReturnsNull()
-    {
-        Assert.That(ProcessRoleCommandLine.ParseHostsControl(Array.Empty<string>()), Is.Null);
-    }
-
-    [TestCase("--hosts-control")]
-    [TestCase("--hosts-control=invalid")]
-    public void ParseHostsControl_InvalidOperation_Throws(string switchValue)
-    {
-        var args = switchValue == "--hosts-control"
-            ? new[] { switchValue }
-            : new[] { switchValue };
-
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostsControl(args));
-    }
-
-    [Test]
-    public void ParseHostsControl_RejectsAdditionalArguments()
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostsControl(
-            new[] { "--hosts-control=start", "--load-user-profile" }));
-    }
-
-    [Test]
-    public void ParseHostsControl_RejectsRoleCombination()
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostsControl(
-            new[] { "--hosts-control=start", "--process-role=input" }));
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.Parse(
-            new[] { "--hosts-control=start", "--process-role=input" }));
-    }
-
-    [Test]
-    public void ParseHostEndpointOverride_UnknownArgument_Throws()
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostEndpointOverride(
-            ProcessRole.Input,
-            new[] { "--process-role=input", "--unknown" }));
-    }
-
-    [Test]
-    public void ParseHostEndpointOverride_MismatchedRole_Throws()
-    {
-        Assert.Throws<ArgumentException>(() => ProcessRoleCommandLine.ParseHostEndpointOverride(
-            ProcessRole.Automation,
-            new[] { "--process-role=input" }));
-    }
-
-    [Test]
-    public void ParseHostEndpointOverride_ValidDiagnosticOverride_ReturnsEndpoint()
-    {
-        var endpoint = ProcessRoleCommandLine.ParseHostEndpointOverride(
-            ProcessRole.Input,
-            new[] { "--process-role=input", "--rpc-endpoint", "Everywhere.Test.Endpoint" });
-
-        Assert.That(endpoint, Is.EqualTo("Everywhere.Test.Endpoint"));
-    }
-
     [Test]
     public void GetDefaultEndpoint_WithSameIdentity_IsStableAndRoleSpecific()
     {
@@ -689,7 +570,7 @@ public class ProcessRoleAndRpcTests
         using var runnerCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var runner = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             runnerCancellation.Token);
 
@@ -730,7 +611,7 @@ public class ProcessRoleAndRpcTests
         using var runnerCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var runner = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             runnerCancellation.Token);
 
@@ -768,7 +649,7 @@ public class ProcessRoleAndRpcTests
         using var firstCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var firstRunner = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             firstCancellation.Token);
 
@@ -782,7 +663,7 @@ public class ProcessRoleAndRpcTests
         using var secondCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var secondResult = await ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             secondCancellation.Token);
 
@@ -799,7 +680,7 @@ public class ProcessRoleAndRpcTests
         using var runnerCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var runner = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             runnerCancellation.Token);
 

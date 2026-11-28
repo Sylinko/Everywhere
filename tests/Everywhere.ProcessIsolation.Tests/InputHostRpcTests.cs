@@ -128,7 +128,7 @@ public sealed class InputHostRpcTests
         using var runnerCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var runner = ProcessRoleHostRunner.RunAsync(
             ProcessRole.Input,
-            new[] { "--rpc-endpoint", endpoint },
+            endpoint,
             TestNamedPipePeerVerifier.Instance,
             () =>
             {

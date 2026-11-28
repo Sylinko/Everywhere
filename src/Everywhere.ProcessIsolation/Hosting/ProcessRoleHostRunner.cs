@@ -22,15 +22,15 @@ public static class ProcessRoleHostRunner
     /// startup/handshake, connection, and cleanup failures for the parent process.
     /// </summary>
     /// <param name="role">The non-Main role hosted by this process.</param>
-    /// <param name="args">Role command-line arguments, including an optional endpoint override.</param>
+    /// <param name="rpcEndpointOverride">Optional diagnostic named-pipe endpoint override.</param>
     /// <param name="peerVerifier">Platform policy that authenticates the connected Main process.</param>
     /// <param name="cancellationToken">Stops startup or the active connection.</param>
     public static Task<int> RunAsync(
         ProcessRole role,
-        IReadOnlyList<string> args,
+        string? rpcEndpointOverride,
         INamedPipePeerVerifier peerVerifier,
         CancellationToken cancellationToken = default) =>
-        RunCoreAsync(role, args, peerVerifier, null, cancellationToken);
+        RunCoreAsync(role, rpcEndpointOverride, peerVerifier, null, cancellationToken);
 
     /// <summary>
     /// Starts the role shell and composes one connection-owned platform session.
@@ -38,21 +38,21 @@ public static class ProcessRoleHostRunner
     /// is established and before the first asynchronous connection wait.
     /// </summary>
     /// <param name="role">The non-Main role hosted by this process.</param>
-    /// <param name="args">Role command-line arguments, including an optional endpoint override.</param>
+    /// <param name="rpcEndpointOverride">Optional diagnostic named-pipe endpoint override.</param>
     /// <param name="peerVerifier">Platform policy that authenticates the connected Main process.</param>
     /// <param name="sessionFactory">Creates the role-specific session without resolving Main's service graph.</param>
     /// <param name="cancellationToken">Stops startup or the active connection.</param>
     public static Task<int> RunAsync(
         ProcessRole role,
-        IReadOnlyList<string> args,
+        string? rpcEndpointOverride,
         INamedPipePeerVerifier peerVerifier,
         Func<IProcessRoleSession> sessionFactory,
         CancellationToken cancellationToken = default) =>
-        RunCoreAsync(role, args, peerVerifier, sessionFactory, cancellationToken);
+        RunCoreAsync(role, rpcEndpointOverride, peerVerifier, sessionFactory, cancellationToken);
 
     private static async Task<int> RunCoreAsync(
         ProcessRole role,
-        IReadOnlyList<string> args,
+        string? rpcEndpointOverride,
         INamedPipePeerVerifier peerVerifier,
         Func<IProcessRoleSession>? sessionFactory,
         CancellationToken cancellationToken)
@@ -62,9 +62,13 @@ public static class ProcessRoleHostRunner
             throw new ArgumentException("The main role cannot be hosted by ProcessRoleHostRunner.", nameof(role));
         }
 
+        if (rpcEndpointOverride is not null && string.IsNullOrWhiteSpace(rpcEndpointOverride))
+        {
+            throw new ArgumentException("The RPC endpoint override must not be empty.", nameof(rpcEndpointOverride));
+        }
+
         var localIdentity = RpcRuntimeIdentity.CreateCurrent(role);
-        var configuredEndpoint = ProcessRoleCommandLine.ParseHostEndpointOverride(role, args);
-        var endpoint = configuredEndpoint ?? ProcessRoleNames.GetDefaultEndpoint(role, localIdentity.DesktopSessionId);
+        var endpoint = rpcEndpointOverride ?? ProcessRoleNames.GetDefaultEndpoint(role, localIdentity.DesktopSessionId);
 
         Console.Out.WriteLine($"Everywhere role={ProcessRoleNames.ToWireName(role)} endpoint={endpoint}");
 

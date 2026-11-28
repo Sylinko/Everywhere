@@ -210,16 +210,6 @@ public sealed record DotNetSdkRequirement(
         return bestRaw;
     }
 
-    internal static int CompareSdkVersions(string left, string right)
-    {
-        if (!TryParseSdkVersion(left, out var l) || !TryParseSdkVersion(right, out var r))
-        {
-            return StringComparer.OrdinalIgnoreCase.Compare(left, right);
-        }
-
-        return CompareVersions(l, r);
-    }
-
     private static int CompareVersions(ParsedSdkVersion left, ParsedSdkVersion right)
     {
         var cmp = left.Major.CompareTo(right.Major);

@@ -10,37 +10,28 @@ namespace Everywhere.Modding;
 public sealed record ModStartupDecision(ModLaunchMode LaunchMode, ModSafeModeReason SafeModeReason, bool ShouldExit = false);
 
 /// <summary>
-/// Resolves mod safe-mode flags and handles unattributed unclean-boot recovery prompts before Avalonia startup.
+/// Evaluates mod safe-mode overrides and handles unattributed unclean-boot recovery prompts before Avalonia startup.
 /// </summary>
 public static class ModStartupSafety
 {
     /// <summary>
-    /// Command-line switch enabling built-in mods only while keeping third-party mods disabled.
-    /// </summary>
-    public const string SafeModeArgument = "--safe-mode";
-
-    /// <summary>
-    /// Command-line switch disabling all mod activations for diagnostic startup.
-    /// </summary>
-    public const string NoModsArgument = "--no-mods";
-
-    /// <summary>
-    /// Evaluates <paramref name="args"/> and any unattributed active boot sentinel to determine how mods should start.
+    /// Evaluates optional parsed launch mode overrides and any unattributed active boot sentinel to determine how mods should start.
     /// </summary>
     public static ModStartupDecision Resolve(
-        string[] args,
+        ModLaunchMode? requestedLaunchMode = null,
+        bool isIsolated = false,
         string? bootGuardFilePath = null,
         NativeMessageBoxHandler? promptHandler = null
     )
     {
-        if (args.AsValueEnumerable().Any(static arg => string.Equals(arg, NoModsArgument, StringComparison.OrdinalIgnoreCase)))
+        if (requestedLaunchMode is { } mode)
         {
-            return new ModStartupDecision(ModLaunchMode.NoMods, ModSafeModeReason.CommandLine);
+            return new ModStartupDecision(mode, ModSafeModeReason.CommandLine);
         }
 
-        if (args.AsValueEnumerable().Any(static arg => string.Equals(arg, SafeModeArgument, StringComparison.OrdinalIgnoreCase)))
+        if (isIsolated)
         {
-            return new ModStartupDecision(ModLaunchMode.SafeMode, ModSafeModeReason.CommandLine);
+            return new ModStartupDecision(ModLaunchMode.Normal, ModSafeModeReason.None);
         }
 
         var path = bootGuardFilePath ?? Path.Combine(RuntimeConstants.ConfigurationFolderPath, ModBootGuard.DefaultFileName);

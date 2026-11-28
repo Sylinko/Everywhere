@@ -14,12 +14,12 @@ public static class ApplicationActivationEntrance
     /// Null means this process must take its platform's secondary path. The caller retains the server through
     /// application and DI cleanup; DI may consume the existing instance but does not own its disposal.
     /// </summary>
-    public static ApplicationActivationServer? TryCreateServer(string[] args, INamedPipePeerVerifier peerVerifier)
+    public static ApplicationActivationServer? TryCreateServer(string? callbackUrl, INamedPipePeerVerifier peerVerifier)
     {
         var server = ApplicationActivationServer.TryCreate(ActivationEndpoint, peerVerifier);
         if (server is null) return null;
 
-        if (CreateRequest(args) is UrlCallbackActivationRequest request) server.Enqueue(request);
+        if (CreateRequest(callbackUrl) is UrlCallbackActivationRequest request) server.Enqueue(request);
         return server;
     }
 
@@ -27,11 +27,12 @@ public static class ApplicationActivationEntrance
     /// Forwards a command-line URL or a chat-window request to the existing Main and returns the secondary exit code.
     /// The platform entry point decides whether this launch should activate Main before calling this method.
     /// </summary>
-    public static async Task<int> SendToPrimaryAsync(string[] args, INamedPipePeerVerifier peerVerifier)
+    public static async Task<int> SendToPrimaryAsync(string? callbackUrl, INamedPipePeerVerifier peerVerifier)
     {
         try
         {
-            var status = await ApplicationActivationClient.SendAsync(ActivationEndpoint, CreateRequest(args), peerVerifier).ConfigureAwait(false);
+            var status = await ApplicationActivationClient.SendAsync(ActivationEndpoint, CreateRequest(callbackUrl), peerVerifier)
+                .ConfigureAwait(false);
             if (status == ApplicationActivationStatus.Accepted) return 0;
             await Console.Error.WriteLineAsync($"Application activation was rejected: {status}.");
         }
@@ -50,9 +51,9 @@ public static class ApplicationActivationEntrance
         return 1;
     }
 
-    private static ApplicationActivationRequest CreateRequest(string[] args)
-    {
-        var callbackUrl = args.FirstOrDefault(x => x.StartsWith($"{UrlCallbackActivationRequest.UrlScheme}:", StringComparison.OrdinalIgnoreCase));
-        return callbackUrl is null ? new ShowChatWindowActivationRequest() : new UrlCallbackActivationRequest(callbackUrl);
-    }
+    private static ApplicationActivationRequest CreateRequest(string? callbackUrl) =>
+        callbackUrl is { Length: > 0 } &&
+        callbackUrl.StartsWith($"{UrlCallbackActivationRequest.UrlScheme}:", StringComparison.OrdinalIgnoreCase) ?
+            new UrlCallbackActivationRequest(callbackUrl) :
+            new ShowChatWindowActivationRequest();
 }

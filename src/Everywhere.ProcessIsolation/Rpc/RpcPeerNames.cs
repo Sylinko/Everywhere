@@ -11,4 +11,10 @@ public static class RpcPeerNames
 
     /// <summary>Wire identity claimed by the dedicated Watchdog process.</summary>
     public const string Watchdog = "watchdog";
+
+    /// <summary>Wire identity claimed by an isolated mod test host control client.</summary>
+    public const string ModTestHostClient = "mod-test-host-client";
+
+    /// <summary>Wire identity claimed by an isolated mod test host RPC server.</summary>
+    public const string ModTestHostServer = "mod-test-host-server";
 }

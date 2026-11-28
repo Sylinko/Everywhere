@@ -144,6 +144,16 @@ public sealed record ModManagerOptions
     /// Gets the runtime activation and collection policy passed to <see cref="ModEngine"/>.
     /// </summary>
     public ModEngineOptions EngineOptions { get; init; } = new();
+
+    /// <summary>
+    /// Gets initial local mod <c>.zip</c> archives or unpacked development directories to import and activate on startup.
+    /// </summary>
+    public IReadOnlyList<string> InitialDevModPaths { get; init; } = [];
+
+    /// <summary>
+    /// Gets whether default built-in mod installation/activation should be suppressed in favor of explicit dev mods.
+    /// </summary>
+    public bool OnlyDevMods { get; init; }
 }
 
 /// <summary>

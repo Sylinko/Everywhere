@@ -73,6 +73,7 @@
     <PackageReference Include="Serilog.Sinks.File"/>
     <PackageReference Include="SharpYaml"/>
     <PackageReference Include="Svg.Controls.Skia.Avalonia"/>
+    <PackageReference Include="System.CommandLine"/>
     <PackageReference Include="System.Drawing.Common"/>
     <PackageReference Include="TextMateSharp.Grammars"/>
   </ItemGroup>
@@ -188,5 +189,37 @@
   <Import Project="..\Build.Generate.Cloud.targets"/>
   <Import Project="..\Build.Generate.Modding.targets"/>
   <Import Project="..\Build.Modding.Hosting.targets"/>
+
+  <Target Name="GenerateDotNetSdkDefaults"
+          BeforeTargets="CoreCompile"
+          Inputs="$(MSBuildThisFileDirectory)..\..\global.json"
+          Outputs="$(IntermediateOutputPath)DotNetSdkDefaults.g.cs">
+    <PropertyGroup>
+      <_GlobalJsonPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\global.json'))</_GlobalJsonPath>
+      <_GlobalJsonText>$([System.IO.File]::ReadAllText('$(_GlobalJsonPath)'))</_GlobalJsonText>
+      <_DotNetSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($(_GlobalJsonText), '"version"\s*:\s*"([^"]+)"').Groups[1].Value)</_DotNetSdkVersion>
+      <_DotNetSdkAllowPrerelease>$([System.Text.RegularExpressions.Regex]::Match($(_GlobalJsonText), '"allowPrerelease"\s*:\s*(true|false)').Groups[1].Value)</_DotNetSdkAllowPrerelease>
+      <_DotNetSdkRollForward>$([System.Text.RegularExpressions.Regex]::Match($(_GlobalJsonText), '"rollForward"\s*:\s*"([^"]+)"').Groups[1].Value)</_DotNetSdkRollForward>
+      <_DotNetSdkAllowPrerelease Condition="'$(_DotNetSdkAllowPrerelease)' == ''">false</_DotNetSdkAllowPrerelease>
+      <_DotNetSdkRollForward Condition="'$(_DotNetSdkRollForward)' == ''">latestPatch</_DotNetSdkRollForward>
+      <_DotNetSdkDefaultsFile>$(IntermediateOutputPath)DotNetSdkDefaults.g.cs</_DotNetSdkDefaultsFile>
+    </PropertyGroup>
+    <Error Condition="'$(_DotNetSdkVersion)' == ''" Text="Failed to read sdk.version from $(_GlobalJsonPath)."/>
+    <ItemGroup>
+      <_DotNetSdkLine Include="// &lt;auto-generated /&gt;"/>
+      <_DotNetSdkLine Include="namespace Everywhere.Modding.Toolchain%3B"/>
+      <_DotNetSdkLine Include="internal static class DotNetSdkDefaults"/>
+      <_DotNetSdkLine Include="{"/>
+      <_DotNetSdkLine Include="    public const string Version = &quot;$(_DotNetSdkVersion)&quot;%3B"/>
+      <_DotNetSdkLine Include="    public const bool AllowPrerelease = $(_DotNetSdkAllowPrerelease)%3B"/>
+      <_DotNetSdkLine Include="    public const string RollForward = &quot;$(_DotNetSdkRollForward)&quot;%3B"/>
+      <_DotNetSdkLine Include="}"/>
+    </ItemGroup>
+    <WriteLinesToFile File="$(_DotNetSdkDefaultsFile)" Lines="@(_DotNetSdkLine)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+    <ItemGroup>
+      <Compile Include="$(_DotNetSdkDefaultsFile)"/>
+      <FileWrites Include="$(_DotNetSdkDefaultsFile)"/>
+    </ItemGroup>
+  </Target>
 
 </Project>

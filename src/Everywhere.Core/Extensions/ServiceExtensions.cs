@@ -18,10 +18,14 @@ using Everywhere.Initialization;
 using Everywhere.Interop;
 using Everywhere.Modding;
 using Everywhere.Modding.Hosting.Sources;
+using Everywhere.Modding.TestHost;
+using Everywhere.Modding.Toolchain;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Input;
+using Everywhere.ProcessIsolation.ModTestHost;
 using Everywhere.ProcessIsolation.Rpc;
+using Everywhere.ProcessIsolation.Watchdog;
 using Everywhere.Skills;
 using Everywhere.Statistics;
 using Everywhere.Statistics.Database;
@@ -65,6 +69,21 @@ public static class ServiceExtensions
                     sp.GetRequiredService<INamedPipePeerVerifier>()))
                 .AddAsyncInitializer<HostProcessCoordinator>()
                 .AddAsyncInitializer<MainHostControlServer>();
+
+        /// <summary>
+        /// Registers non-spawning process-isolation stubs for isolated mod test hosts so side-effect
+        /// child processes (InputHost, AutomationHost, Watchdog) and global control pipes are never launched.
+        /// </summary>
+        public IServiceCollection AddIsolatedProcessIsolation() =>
+            services
+                .AddSingleton<HostProcessCoordinator>(sp => new HostProcessCoordinator(
+                    sp.GetRequiredService<INamedPipePeerVerifier>(),
+                    sp.GetService<IHostsServiceModeManager>()))
+                .AddSingleton<IHostConnectionSource>(sp => sp.GetRequiredService<HostProcessCoordinator>())
+                .AddSingleton(sp => new ChatVisualService(sp.GetRequiredService<IHostConnectionSource>()))
+                .AddSingleton(sp => new DebuggerVisualContext(sp.GetRequiredService<IHostConnectionSource>()))
+                .AddSingleton<IShortcutListener, IsolatedShortcutListener>()
+                .AddSingleton<IWatchdogManager, IsolatedWatchdogManager>();
 
         /// <summary>
         /// Registers Main's connection-restoring Input Host proxy for direct use or platform composition.
@@ -243,7 +262,8 @@ public static class ServiceExtensions
                 .AddSingleton<BuiltInChatPlugin, FileSystemPlugin>()
                 .AddSingleton<BuiltInChatPlugin, WebPlugin>()
                 .AddSingleton<BuiltInChatPlugin, TerminalPlugin>()
-                .AddSingleton<BuiltInChatPlugin, OfficeCLIPlugin>();
+                .AddSingleton<BuiltInChatPlugin, OfficeCLIPlugin>()
+                .AddSingleton<BuiltInChatPlugin, ModDevelopmentPlugin>();
 
         /// <summary>
         /// Registers the mod manager, configured repository HTTP client, and startup reconciliation initializer.
@@ -262,7 +282,49 @@ public static class ServiceExtensions
             return services
                 .AddSingleton(sp => new ModManager(sp, options, builtInSources: sp.GetServices<IModRepositorySource>()))
                 .AddSingleton<IModManager>(sp => sp.GetRequiredService<ModManager>())
-                .AddAsyncInitializer<ModManager>();
+                .AddAsyncInitializer<ModManager>()
+                .AddSingleton<DotNetSdkToolchain>()
+                .AddSingleton<ModProjectBuilder>()
+                .AddSingleton<ModTestHostService>()
+                .AddSingleton<IModTestHostService>(sp => sp.GetRequiredService<ModTestHostService>());
         }
+    }
+
+    private sealed class IsolatedShortcutListener : IShortcutListener
+    {
+        public IDisposable Register(KeyboardShortcut shortcut, Action handler) => Disposable.Empty;
+
+        public IDisposable Register(MouseShortcut shortcut, Action handler) => Disposable.Empty;
+
+        public IKeyboardShortcutScope StartCaptureKeyboardShortcut() => new EmptyShortcutScope();
+
+        private sealed class EmptyShortcutScope : IKeyboardShortcutScope
+        {
+            public KeyboardShortcut PressingShortcut => default;
+
+            public bool IsDisposed { get; private set; }
+
+            public event IKeyboardShortcutScope.PressingShortcutChangedHandler? PressingShortcutChanged
+            {
+                add { }
+                remove { }
+            }
+
+            public event IKeyboardShortcutScope.ShortcutFinishedHandler? ShortcutFinished
+            {
+                add { }
+                remove { }
+            }
+
+            public void Dispose() => IsDisposed = true;
+        }
+    }
+
+    private sealed class IsolatedWatchdogManager : IWatchdogManager
+    {
+        public Task<WatchdogRegistration?> RegisterProcessAsync(int processId) => Task.FromResult<WatchdogRegistration?>(null);
+
+        public Task<WatchdogRegistration?> RegisterProcessAsync(System.Diagnostics.Process process) =>
+            Task.FromResult<WatchdogRegistration?>(null);
     }
 }

@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Formats.Tar;
 using System.IO.Compression;
-using System.Runtime.InteropServices;
 using System.Text.Json;
+using Everywhere.Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Everywhere.Modding.Toolchain;
 
@@ -76,38 +79,23 @@ public sealed record DotNetSdkProbeOptions(
 );
 
 /// <summary>
-/// Discovers existing .NET SDK installations or provisions an isolated portable .NET SDK on demand.
+/// Discovers existing .NET SDK installations or provisions an isolated portable .NET SDK on demand via <see cref="IFileDownloadService"/>.
 /// </summary>
-public sealed class DotNetSdkToolchain
+public sealed class DotNetSdkToolchain(
+    IFileDownloadService fileDownloadService,
+    IHttpClientFactory httpClientFactory,
+    ILogger<DotNetSdkToolchain>? logger = null
+)
 {
     private const string DefaultReleaseMetadataBase = "https://builds.dotnet.microsoft.com/dotnet/release-metadata/";
     private static readonly SemaphoreSlim ProcessGate = new(1, 1);
 
-    private readonly ISdkArchiveDownloader _downloader;
-    private readonly Func<HttpClient>? _httpClientFactory;
-
-    /// <summary>
-    /// Initializes a new <see cref="DotNetSdkToolchain"/> instance.
-    /// </summary>
-    public DotNetSdkToolchain(ISdkArchiveDownloader? downloader = null, Func<HttpClient>? httpClientFactory = null)
-    {
-        _httpClientFactory = httpClientFactory;
-        _downloader = downloader ?? new HttpSdkArchiveDownloader(httpClientFactory);
-    }
+    private readonly ILogger<DotNetSdkToolchain> _logger = logger ?? NullLogger<DotNetSdkToolchain>.Instance;
 
     /// <summary>
     /// Gets the platform-default cache folder for Everywhere-managed portable .NET SDK installations.
     /// </summary>
-    public static string GetDefaultManagedCacheDirectory()
-    {
-        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        if (string.IsNullOrWhiteSpace(baseDir))
-        {
-            baseDir = Path.GetTempPath();
-        }
-
-        return Path.Combine(baseDir, "Everywhere", "cache", "dotnet-sdk");
-    }
+    public static string GetDefaultManagedCacheDirectory() => RuntimeConstants.EnsureCacheFolderPath("dotnet-sdk");
 
     /// <summary>
     /// Returns the runtime identifier used when downloading portable .NET SDK archives (for example <c>win-x64</c>).
@@ -228,11 +216,11 @@ public sealed class DotNetSdkToolchain
                 new Progress<double>(fraction =>
                     progress.Report(new DotNetSdkInstallProgress(DotNetSdkInstallStage.DownloadingArchive, fraction, archiveSpec.FileName)));
 
-            await _downloader.DownloadAsync(
-                    archivePath,
-                    [new SdkDownloadMirror(archiveSpec.Url, "Official dotnet builds", Priority: 0)],
-                    expectedSize: null,
-                    sha512Hex: archiveSpec.Sha512,
+            await fileDownloadService.DownloadAsync(
+                    new FileDownloadRequest(
+                        archivePath,
+                        [new FileDownloadSource(archiveSpec.Url, "Official dotnet builds", Priority: 0)],
+                        Sha512Digest: archiveSpec.Sha512),
                     downloadProgress,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -274,6 +262,7 @@ public sealed class DotNetSdkToolchain
                     $"Extracted .NET SDK archive '{archiveSpec.Version}' at '{installDir}' does not provide a runnable matching SDK.");
             }
 
+            _logger.LogInformation("Provisioned portable .NET SDK {SdkVersion} at {InstallDir}.", installed.SdkVersion, installDir);
             progress?.Report(new DotNetSdkInstallProgress(DotNetSdkInstallStage.Completed, 1d, installed.SdkVersion));
             return installed;
         }
@@ -291,54 +280,43 @@ public sealed class DotNetSdkToolchain
     )
     {
         var metadataUri = new Uri(releaseMetadataBaseUri, $"{requirement.Channel}/releases.json");
-        var ownsClient = _httpClientFactory is null;
-        var httpClient = _httpClientFactory?.Invoke() ?? new HttpClient();
+        using var httpClient = httpClientFactory.CreateClient(Options.DefaultName);
 
-        try
+        await using var stream = await httpClient.GetStreamAsync(metadataUri, cancellationToken).ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (!document.RootElement.TryGetProperty("releases", out var releasesElement) ||
+            releasesElement.ValueKind != JsonValueKind.Array)
         {
-            await using var stream = await httpClient.GetStreamAsync(metadataUri, cancellationToken).ConfigureAwait(false);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException($"Release metadata at '{metadataUri}' does not contain a 'releases' array.");
+        }
 
-            if (!document.RootElement.TryGetProperty("releases", out var releasesElement) ||
-                releasesElement.ValueKind != JsonValueKind.Array)
+        var candidates = new List<SdkArchiveSpec>();
+        var expectedExtension = OperatingSystem.IsWindows() ? ".zip" : ".tar.gz";
+
+        foreach (var release in releasesElement.EnumerateArray())
+        {
+            if (release.TryGetProperty("sdks", out var sdksElement) && sdksElement.ValueKind == JsonValueKind.Array)
             {
-                throw new InvalidOperationException($"Release metadata at '{metadataUri}' does not contain a 'releases' array.");
-            }
-
-            var candidates = new List<SdkArchiveSpec>();
-            var expectedExtension = OperatingSystem.IsWindows() ? ".zip" : ".tar.gz";
-
-            foreach (var release in releasesElement.EnumerateArray())
-            {
-                if (release.TryGetProperty("sdks", out var sdksElement) && sdksElement.ValueKind == JsonValueKind.Array)
+                foreach (var sdkElement in sdksElement.EnumerateArray())
                 {
-                    foreach (var sdkElement in sdksElement.EnumerateArray())
-                    {
-                        CollectArchiveCandidate(sdkElement, requirement, rid, expectedExtension, candidates);
-                    }
-                }
-                else if (release.TryGetProperty("sdk", out var singleSdkElement) && singleSdkElement.ValueKind == JsonValueKind.Object)
-                {
-                    CollectArchiveCandidate(singleSdkElement, requirement, rid, expectedExtension, candidates);
+                    CollectArchiveCandidate(sdkElement, requirement, rid, expectedExtension, candidates);
                 }
             }
-
-            var bestVersion = requirement.SelectBestVersion(candidates.Select(static c => c.Version));
-            if (bestVersion is null)
+            else if (release.TryGetProperty("sdk", out var singleSdkElement) && singleSdkElement.ValueKind == JsonValueKind.Object)
             {
-                throw new InvalidOperationException(
-                    $"No .NET SDK archive matching '{requirement.Version}' (rollForward: {requirement.RollForward}) for '{rid}' was found in '{metadataUri}'.");
+                CollectArchiveCandidate(singleSdkElement, requirement, rid, expectedExtension, candidates);
             }
-
-            return candidates.First(c => string.Equals(c.Version, bestVersion, StringComparison.OrdinalIgnoreCase));
         }
-        finally
+
+        var bestVersion = requirement.SelectBestVersion(candidates.Select(static c => c.Version));
+        if (bestVersion is null)
         {
-            if (ownsClient)
-            {
-                httpClient.Dispose();
-            }
+            throw new InvalidOperationException(
+                $"No .NET SDK archive matching '{requirement.Version}' (rollForward: {requirement.RollForward}) for '{rid}' was found in '{metadataUri}'.");
         }
+
+        return candidates.First(c => string.Equals(c.Version, bestVersion, StringComparison.OrdinalIgnoreCase));
     }
 
     private static void CollectArchiveCandidate(
@@ -410,7 +388,7 @@ public sealed class DotNetSdkToolchain
                     Directory.CreateDirectory(parentDir);
                 }
 
-                await using var entryStream = await entry.OpenAsync(cancellationToken);
+                await using var entryStream = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
                 await using var outputStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None);
                 await entryStream.CopyToAsync(outputStream, cancellationToken).ConfigureAwait(false);
             }
