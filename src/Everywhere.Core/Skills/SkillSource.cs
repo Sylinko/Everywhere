@@ -56,6 +56,15 @@ public sealed class SkillSource : IDisposable
 
     public static IEnumerable<SkillRoot> GetRoots()
     {
+        var builtInDirectory = RuntimeConstants.GetBundledAssetPath("Skills");
+        if (Directory.Exists(builtInDirectory))
+        {
+            yield return new SkillRoot(
+                SkillSourceRoot.BuiltIn,
+                "Built-in",
+                builtInDirectory);
+        }
+
         yield return new SkillRoot(
             SkillSourceRoot.Everywhere,
             "Everywhere",
@@ -91,7 +100,8 @@ public sealed class SkillSource : IDisposable
                 throw new InvalidOperationException("Watchers have already been initialized.");
             }
 
-            foreach (var root in _rootProvider().AsValueEnumerable().Where(r => IsDefaultEnabled(r.Root)))
+            // Bundled built-in skills live in the read-only application directory and do not need file watching.
+            foreach (var root in _rootProvider().AsValueEnumerable().Where(r => r.Root != SkillSourceRoot.BuiltIn && IsDefaultEnabled(r.Root)))
             {
                 var normalizedRoot = NormalizePath(root.DirectoryPath);
                 if (!_rootsByPath.TryAdd(normalizedRoot, root) || !Directory.Exists(normalizedRoot)) continue;

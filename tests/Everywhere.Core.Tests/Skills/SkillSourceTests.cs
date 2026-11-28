@@ -80,6 +80,25 @@ public class SkillSourceTests
     }
 
     [Test]
+    public async Task RootWatcher_DoesNotWatchBuiltInRoot()
+    {
+        using var temp = new TempDirectory();
+        var rootPath = Path.Combine(temp.Path, "skills");
+        Directory.CreateDirectory(rootPath);
+
+        using var source = new SkillSource(
+            Substitute.For<ILogger<SkillSource>>(),
+            () => [new SkillRoot(SkillSourceRoot.BuiltIn, "Built-in", rootPath)]);
+        var collector = new ChangeCollector(source);
+
+        var skillFilePath = Path.Combine(rootPath, "everywhere", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(skillFilePath)!);
+        await File.WriteAllTextAsync(skillFilePath, "# Everywhere");
+
+        Assert.That(await collector.WaitForQuietAsync(), Is.True);
+    }
+
+    [Test]
     public async Task Dispose_StopsRootWatcher()
     {
         using var temp = new TempDirectory();

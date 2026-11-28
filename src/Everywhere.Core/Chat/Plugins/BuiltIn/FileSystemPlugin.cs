@@ -280,7 +280,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     [ChatFunction("read_file")]
     [Description(
         """
-        Read a local path, file:// URI, or a skill:// resource in bounded chunks.
+        Read a local path or file:// URI in bounded chunks.
         Text files use 1-based logical line offsets; PDFs use text extraction and global logical line offsets with page metadata; binary files use 1-based byte offsets and return hexadecimal data.
         docx, xlsx, pptx are not supported. Use `officecli` instead.
         To see an image, use `view_image` when available.
@@ -292,8 +292,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         [Description(
             """
             Path or URI of the file.
-            A relative local path resolves against the current working directory; absolute paths and file:// URIs are supported. 
-            A Skill resource must use a complete source-qualified ID in the form skill://{source}.{skill}/{relative-path}, for example skill://builtin.officecli/SKILL.md. Short IDs such as skill://officecli are invalid.
+            A relative local path resolves against the current working directory; absolute paths and file:// URIs are supported.
             Other URI schemes are unsupported.
             """)]
         string path,

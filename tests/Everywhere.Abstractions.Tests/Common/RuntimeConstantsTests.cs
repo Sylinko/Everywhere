@@ -33,4 +33,17 @@ public sealed class RuntimeConstantsTests
             () => RuntimeConstants.EnsureSessionFolderPath(invalidSegment, "session-123"),
             Throws.InstanceOf<ArgumentException>());
     }
+
+    [Test]
+    public void GetBundledAssetPath_ResolvesUnderBaseDirectoryAssetsInNonBundleEnvironment()
+    {
+        var expectedAssetsFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "Assets"));
+        var skillsPath = RuntimeConstants.GetBundledAssetPath("Skills");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(RuntimeConstants.BundledAssetsFolderPath, Is.EqualTo(expectedAssetsFolder));
+            Assert.That(skillsPath, Is.EqualTo(Path.Combine(expectedAssetsFolder, "Skills")));
+        }
+    }
 }

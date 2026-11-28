@@ -39,6 +39,14 @@ public static partial class RuntimeConstants
     /// </summary>
     public static string UserFolderPath { get; }
 
+    /// <summary>
+    /// Gets the read-only folder containing assets bundled with the application.
+    /// Inside a macOS <c>.app</c> bundle this resolves to <c>Contents/Resources</c>;
+    /// on Windows, Linux, and non-bundle environments (such as unit tests) it resolves to
+    /// <c>Assets</c> under <see cref="AppContext.BaseDirectory"/>.
+    /// </summary>
+    public static string BundledAssetsFolderPath { get; }
+
     static RuntimeConstants()
     {
         DeviceId = EnsureDeviceId();
@@ -56,6 +64,7 @@ public static partial class RuntimeConstants
         UserFolderPath = EnsureDirectory(
             GetOverriddenPath("EVERYWHERE_USER_DIR") ??
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".everywhere"));
+        BundledAssetsFolderPath = ResolveBundledAssetsFolderPath();
     }
 
     private static string? GetOverriddenPath(string variableName)
@@ -93,6 +102,35 @@ public static partial class RuntimeConstants
     public static string GetUserFolderPath(params ReadOnlySpan<string> relativePaths)
     {
         return Path.GetFullPath(Path.Combine([UserFolderPath, ..relativePaths]));
+    }
+
+    /// <summary>
+    /// Gets the full path for the specified relative segments within <see cref="BundledAssetsFolderPath"/>.
+    /// </summary>
+    /// <param name="relativePaths">Relative path segments beneath <see cref="BundledAssetsFolderPath"/>.</param>
+    /// <returns>The resolved full path.</returns>
+    public static string GetBundledAssetPath(params ReadOnlySpan<string> relativePaths)
+    {
+        return Path.GetFullPath(Path.Combine([BundledAssetsFolderPath, ..relativePaths]));
+    }
+
+    private static string ResolveBundledAssetsFolderPath()
+    {
+        var defaultAssetsFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "Assets"));
+        if (!OperatingSystem.IsMacOS()) return defaultAssetsFolder;
+
+        var baseDirectory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        var contentsDirectory = Directory.GetParent(baseDirectory);
+        if (contentsDirectory is null ||
+            !string.Equals(contentsDirectory.Name, "Contents", StringComparison.Ordinal))
+        {
+            return defaultAssetsFolder;
+        }
+
+        var resourcesDirectory = Path.Combine(contentsDirectory.FullName, "Resources");
+        return Directory.Exists(resourcesDirectory)
+            ? Path.GetFullPath(resourcesDirectory)
+            : defaultAssetsFolder;
     }
 
     /// <summary>
