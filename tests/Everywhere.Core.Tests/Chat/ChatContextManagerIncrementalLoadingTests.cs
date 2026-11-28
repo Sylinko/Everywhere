@@ -481,6 +481,7 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         new(
             new Settings(new ServiceCollection().BuildServiceProvider()),
             storage,
+            new PersistentState(new InMemoryKeyValueStorage()),
             NullLogger<ChatContextManager>.Instance);
 
     private static ChatMetadata[] Flatten(ChatContextManager manager) =>

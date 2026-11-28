@@ -193,6 +193,7 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             VerbatimCommandLine = true,
             Environment = environment,
         };
+        Directory.CreateDirectory(options.Cwd);
 
         var terminalRuns = new List<TerminalRun>();
         var strategyName = "none";

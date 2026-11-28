@@ -1674,7 +1674,11 @@ public sealed class QueueAndSteerTests
                 Substitute.For<IRuntimeManager>(),
                 NullLogger<ChatPluginManager>.Instance);
 
-            ContextManager = new ChatContextManager(Settings, storage, NullLogger<ChatContextManager>.Instance);
+            ContextManager = new ChatContextManager(
+                Settings,
+                storage,
+                new PersistentState(new InMemoryKeyValueStorage()),
+                NullLogger<ChatContextManager>.Instance);
 
             var promptService = Substitute.For<IPromptService>();
             promptService.DefaultPrompt.Returns(new PromptDefinition(Guid.Empty, null, "Test system prompt.", IsBuiltIn: true));

@@ -115,6 +115,16 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
     }
 
     /// <summary>
+    /// Gets or sets the last UTC date bucket (inclusive, midnight UTC) whose historical chat
+    /// workspace cleanup scan has completed.
+    /// </summary>
+    public DateTime? LastWorkspaceCleanupDateUtc
+    {
+        get => Get<DateTime?>();
+        set => Set(value);
+    }
+
+    /// <summary>
     /// Gets or sets whether the user dismissed the support (Star / Sponsor) card on the home page.
     /// </summary>
     public bool IsHomeSupportCardDismissed
