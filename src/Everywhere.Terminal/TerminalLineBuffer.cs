@@ -38,6 +38,12 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
 
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// Raised immediately before old lines are evicted from the scrollback buffer so callers can stream
+    /// unbounded terminal output without increasing <see cref="MaxLines"/>.
+    /// </summary>
+    public event Action<string>? LineScrolledOff;
+
     public int MaxLines { get; }
 
     public long Version
@@ -708,7 +714,16 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
     {
         if (_lines.Count <= MaxLines) return;
         _hasScrolledOff = true;
-        RemoveRange(0, _lines.Count - MaxLines);
+        var count = _lines.Count - MaxLines;
+        if (LineScrolledOff is { } scrolledOffHandler)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                scrolledOffHandler(_lines[i].Text);
+            }
+        }
+
+        RemoveRange(0, count);
     }
 
     private void RemoveRange(int index, int count)

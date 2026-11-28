@@ -9,7 +9,6 @@ using Everywhere.Common;
 using Everywhere.Extensions;
 using Everywhere.Interop;
 using Everywhere.ProcessIsolation.Watchdog;
-using Everywhere.Prompting;
 using Everywhere.Utilities;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
@@ -149,28 +148,14 @@ public sealed partial class EverythingPlugin : BuiltInChatPlugin
                         return (everything.Count, "No results found.");
                     }
 
-                    // Iterative OmitTo: consume remaining budget per record, stop when exhausted.
-                    // File records are similarly-sized so proportional QoS allocation is unnecessary.
                     var sb = new StringBuilder();
                     sb.Append("Count: ").Append(everything.Count).AppendLine();
                     sb.AppendLine(FileRecord.Header).AppendLine("----");
 
-                    const int totalBudget = 40000;
-                    var remaining = totalBudget - TokenHelper.EstimateTokenCount(sb.ToString());
-                    var included = 0;
-
                     foreach (var record in records)
                     {
-                        remaining -= TokenHelper.OmitTo(record.ToString(), sb, remaining, position: TokenHelper.OmitPosition.End) + 1;
-                        sb.AppendLine();
-
-                        included++;
-
-                        if (remaining <= 0) break;
+                        sb.AppendLine(record.ToString());
                     }
-
-                    var omitted = records.Length - included;
-                    if (omitted > 0) sb.Append("... ").Append(omitted).AppendLine(" more result(s) (omitted due to token budget)");
 
                     return (everything.Count, sb.ToString());
                 },

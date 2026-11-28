@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Everywhere.Chat.Permissions;
-using Everywhere.Prompting.Documents;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Everywhere.Harness;
@@ -44,7 +43,7 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
         Please use the `read_file` tool to read `skill://builtin.officecli/SKILL.md` to get detailed calling instructions.
         """)]
     [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_OfficeCLI_Header, LocaleKey.Empty)]
-    private async Task<PromptNode> ExecuteAsync(
+    private async Task<string> ExecuteAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         string commandLine,
         CancellationToken cancellationToken)
@@ -120,19 +119,19 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
 
         if (!hasOutput || !hasError)
         {
-            return new PromptTextChunk(hasOutput ? output : error).BreakOnWhitespace().LimitTokens(40000);
+            return hasOutput ? output : error;
         }
 
-        var result = new PromptElement(
-            "result",
-            new PromptElement("stdout", new PromptTextChunk(output).BreakOnWhitespace()),
-            new PromptElement("stderr", new PromptTextChunk(error).BreakOnWhitespace()));
+        var builder = new StringBuilder();
+        builder.AppendLine(process.ExitCode != 0 ? $"<result exit_code=\"{process.ExitCode}\">" : "<result>");
+        builder.AppendLine("<stdout>");
+        builder.AppendLine(output.TrimEnd());
+        builder.AppendLine("</stdout>");
+        builder.AppendLine("<stderr>");
+        builder.AppendLine(error.TrimEnd());
+        builder.AppendLine("</stderr>");
+        builder.Append("</result>");
 
-        if (process.ExitCode != 0)
-        {
-            result.Attribute("exit_code", process.ExitCode);
-        }
-
-        return result.LimitTokens(40000);
+        return builder.ToString();
     }
 }

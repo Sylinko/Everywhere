@@ -4,7 +4,6 @@ using System.Text;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
 using Everywhere.Configuration;
-using Everywhere.Prompting;
 using Everywhere.Prompting.Documents;
 using Everywhere.Web;
 using Tabler.Avalonia;
@@ -19,7 +18,7 @@ public sealed class WebPlugin : BuiltInChatPlugin
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Web_Description);
     public override TablerIconKind? Icon => TablerIconKind.World;
     public override bool IsDefaultEnabled => true;
-    public override IReadOnlyList<SettingsItem> SettingsItems => [.._webSearchEngineSettings.SettingsItems, .._webBrowserSettings.SettingsItems];
+    public override IReadOnlyList<SettingsItem> SettingsItems => [.. _webSearchEngineSettings.SettingsItems, .. _webBrowserSettings.SettingsItems];
 
     private readonly WebSearchEngineSettings _webSearchEngineSettings;
     private readonly WebBrowserSettings _webBrowserSettings;
@@ -53,7 +52,8 @@ public sealed class WebPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     ExtractAsync,
                     ChatFunctionPermissions.NetworkAccess,
-                    icon: TablerIconKind.WorldDownload));
+                    icon: TablerIconKind.WorldDownload,
+                    outputSpillOptions: ToolOutputSpillOptions.Markdown));
         });
     }
 
@@ -92,7 +92,8 @@ public sealed class WebPlugin : BuiltInChatPlugin
         [FromChatServices] IChatPluginDisplaySink displaySink,
         [Description("Search query")] string query,
         [Description("Number of results. Default is 10.")] int count = 10,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         _logger.LogDebug("Performing web search with query: {Query}, count: {Count}", query, count);
         using var connector = CreateConnector();
@@ -110,15 +111,17 @@ public sealed class WebPlugin : BuiltInChatPlugin
                 .Select(r => new ChatPluginUrl(r.Link, new DirectLocaleKey((r.Name ?? r.Value).SafeSubstring(0, 64))))
                 .ToArray());
 
-        return new PromptTokenLimit(
-            40960,
-            results
-                .AsValueEnumerable()
-                .Select(r => new PromptElement("result")
+        var document = new PromptDocument();
+        foreach (var r in results)
+        {
+            document.Add(
+                new PromptElement("result")
                     .AttributeNotNullOrEmpty("name", r.Name)
                     .AttributeNotNullOrEmpty("url", r.Link)
-                    .ChildNotNullOrEmpty(r.Value))
-                .ToArray());
+                    .ChildNotNullOrEmpty(r.Value));
+        }
+
+        return document;
     }
 
     [ChatFunction("web_extract")]
@@ -127,7 +130,8 @@ public sealed class WebPlugin : BuiltInChatPlugin
     private async Task<string> ExtractAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         [Description("An array of URLs to fetch content from. Maximum 10.")] IReadOnlyList<string> urls,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var displaySink = userInterface.DisplaySink;
 
@@ -200,19 +204,9 @@ public sealed class WebPlugin : BuiltInChatPlugin
                 }
             }));
 
-        // TODO: implement with PromptNode
-        // Dynamic proportional token budget allocation per URL
-        const int totalBudget = 40000;
-        const int minPerUrl = 500;
-        var desiredTokens = extractions.AsValueEnumerable().Select(e => TokenHelper.EstimateTokenCount(e.extraction.Markdown)).ToArray();
-        var allocations = TokenBudget.Allocate(desiredTokens.AsSpan(), totalBudget, minTokensPerItem: minPerUrl);
-
-        // Build output with trimmed content
         var resultBuilder = new StringBuilder();
-        for (var i = 0; i < extractions.Length; i++)
+        foreach (var (url, extraction, error) in extractions)
         {
-            var (url, extraction, error) = extractions[i];
-
             resultBuilder.Append("# Content from ").AppendLine(url).AppendLine();
 
             if (error != null)
@@ -251,15 +245,7 @@ public sealed class WebPlugin : BuiltInChatPlugin
                 }
 
                 resultBuilder.AppendLine();
-
-                if (allocations[i] < desiredTokens[i])
-                {
-                    TokenHelper.OmitTo(markdown, resultBuilder, allocations[i]);
-                }
-                else
-                {
-                    resultBuilder.Append(markdown);
-                }
+                resultBuilder.Append(markdown);
             }
 
             resultBuilder.AppendLine().AppendLine("------").AppendLine();

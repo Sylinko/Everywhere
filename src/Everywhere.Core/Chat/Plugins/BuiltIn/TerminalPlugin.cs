@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Text;
 using System.Text.RegularExpressions;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
@@ -196,6 +195,7 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         Directory.CreateDirectory(options.Cwd);
 
         var terminalRuns = new List<TerminalRun>();
+        var isOutputIncomplete = false;
         var strategyName = "none";
         var outcomeName = "unknown";
         var errorType = "none";
@@ -203,6 +203,12 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         IPtyConnection? pty = null;
         TerminalSession? session = null;
         IAsyncDisposable? watchdogRegistration = null;
+
+        await using var outputWriter = executionContext.CreateOutputWriter(
+            $"Terminal output for: {description}",
+            "terminal.log",
+            ToolOutputSpillOptions.Tail);
+
         try
         {
             pty = await PtyProvider.SpawnAsync(options, cancellationToken);
@@ -241,16 +247,28 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 var displayBlock = new ChatPluginTerminalDisplayBlock(shellType, run, session);
                 await userInterface.DisplaySink.AppendBlockAsync(displayBlock);
 
+                // ReSharper disable once AccessToDisposedClosure
+                void OnLineScrolledOff(string line) => outputWriter.WriteLine(line);
+
+                run.Output.LineScrolledOff += OnLineScrolledOff;
                 try
                 {
                     await run.WaitAsync(cancellationToken);
                 }
                 finally
                 {
+                    run.Output.LineScrolledOff -= OnLineScrolledOff;
                     await chatContext.DispatchAsync(() => displayBlock.Complete(
                         run.ExitCode,
                         run.Termination,
                         cancellationToken.IsCancellationRequested));
+                }
+
+                isOutputIncomplete |= run.IsOutputIncomplete;
+                var trimmedRunText = run.Output.GetText().TrimEnd();
+                if (trimmedRunText.Length > 0)
+                {
+                    outputWriter.WriteLine(trimmedRunText);
                 }
             }
 
@@ -292,11 +310,9 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             var isBackgrounded = executionContext.IsBackgrounded;
             if (outcomeName == "unknown")
             {
-                outcomeName = terminalRuns.AsValueEnumerable().Any(static r => r.Termination is { Kind: PtyTerminationKind.Signaled })
-                    ? "signaled"
-                    : terminalRuns.AsValueEnumerable().Any(static r => r.ExitCode is not null and not 0)
-                        ? "nonzero_exit"
-                        : "success";
+                outcomeName = terminalRuns.AsValueEnumerable().Any(static r => r.Termination is { Kind: PtyTerminationKind.Signaled }) ? "signaled"
+                    : terminalRuns.AsValueEnumerable().Any(static r => r.ExitCode is not null and not 0) ? "nonzero_exit"
+                    : "success";
             }
 
             var duration = Stopwatch.GetElapsedTime(startTimestamp);
@@ -326,39 +342,6 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 });
         }
 
-        var bodyBuilder = new StringBuilder();
-        var hasEarlierOmission = false;
-        var isOutputIncomplete = false;
-        foreach (var run in terminalRuns)
-        {
-            isOutputIncomplete |= run.IsOutputIncomplete;
-            var (runText, isRunOmitted) = run.Output.GetPreviewParts();
-            if (isRunOmitted)
-            {
-                hasEarlierOmission = true;
-            }
-
-            var trimmedRunText = runText.TrimEnd();
-            if (trimmedRunText.Length == 0) continue;
-
-            if (bodyBuilder.Length > 0)
-            {
-                bodyBuilder.Append('\n');
-            }
-
-            bodyBuilder.Append(trimmedRunText);
-        }
-
-        var resultBuilder = new StringBuilder();
-        var boundedBody = TerminalLineBuffer.TruncateTail(
-            bodyBuilder.ToString(),
-            TerminalLineBuffer.DefaultPreviewLength,
-            hasEarlierOmission);
-        if (boundedBody.Length > 0)
-        {
-            resultBuilder.AppendLine(boundedBody);
-        }
-
         var signaledTermination = terminalRuns.AsValueEnumerable()
             .Where(static r => r.Termination is { Kind: PtyTerminationKind.Signaled })
             .Select(static r => r.Termination)
@@ -366,23 +349,19 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         var finalExitCode = terminalRuns.AsValueEnumerable()
             .Select(static r => r.ExitCode)
             .LastOrDefault(static code => code is not null);
-        var statusLine = signaledTermination is { Kind: PtyTerminationKind.Signaled } signaled
-            ? $"Terminated by signal: {signaled.Value}"
-            : finalExitCode is { } exitCode
-                ? $"Exit code: {exitCode}"
-                : "Exit code: N/A";
-        resultBuilder.AppendLine(statusLine);
+        var statusLine = signaledTermination is { Kind: PtyTerminationKind.Signaled } signaled ? $"Terminated by signal: {signaled.Value}"
+            : finalExitCode is { } exitCode ? $"Exit code: {exitCode}"
+            : "Exit code: N/A";
+
+        outputWriter.Write(statusLine);
         if (isOutputIncomplete)
         {
-            resultBuilder.AppendLine("[output may be incomplete: child process still holds PTY open]");
+            outputWriter.Write("\n[output may be incomplete: child process still holds PTY open]");
         }
 
-        return new ToolContentResult
-        {
-            Blocks = [new ToolContentBlock.Text(resultBuilder.TrimEnd().ToString())],
-            IsError = terminalRuns.AsValueEnumerable().Any(static r =>
-                r.Termination is { Kind: PtyTerminationKind.Signaled } || r.ExitCode is not null and not 0)
-        };
+        var isError = terminalRuns.AsValueEnumerable()
+            .Any(static r => r.Termination is { Kind: PtyTerminationKind.Signaled } || r.ExitCode is not null and not 0);
+        return await outputWriter.CompleteResultAsync(isError: isError, cancellationToken: cancellationToken);
     }
 
     /// <summary>

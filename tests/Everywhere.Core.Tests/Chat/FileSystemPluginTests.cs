@@ -7,8 +7,8 @@ using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Harness;
 using Everywhere.I18N;
-using Everywhere.Prompting.Documents;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -772,6 +772,7 @@ public class FileSystemPluginTests
         ChatContext? chatContext = null)
     {
         await using var runtime = chatContext is null ? new RootChatContext(new ChatData(), null) : null;
+        var effectiveContext = chatContext ?? runtime ?? throw new AssertionException("Missing runtime.");
         var method = typeof(FileSystemPlugin).GetMethod(
             "ApplyPatchAsync",
             BindingFlags.Instance | BindingFlags.NonPublic);
@@ -781,14 +782,13 @@ public class FileSystemPluginTests
             [
                 userInterface,
                 Substitute.For<IStorageProvider>(),
-                chatContext ?? runtime ?? throw new AssertionException("Missing runtime."),
+                effectiveContext,
                 patch,
                 CancellationToken.None
             ]);
-        if (invocation is not Task<PromptNode> task)
-            throw new AssertionException("ApplyPatchAsync did not return Task<PromptNode>.");
-
-        return (await task).ToString();
+        return invocation is Task<string> task
+            ? await task
+            : throw new AssertionException("ApplyPatchAsync did not return Task<string>.");
     }
 
     private static async Task InvokeDeletePathsAsync(
