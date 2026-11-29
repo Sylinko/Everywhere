@@ -52,12 +52,32 @@
                   Content="{TemplateBinding Content}"/>
               </ScrollViewer>
 
-              <DockPanel
+              <Border
+                Padding="10,8"
+                Background="{DynamicResource WarningColor20}"
+                BorderBrush="{DynamicResource WarningColor60}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource XlCornerRadius}"
+                IsVisible="{Binding ReviewFeedbackKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel HorizontalSpacing="8">
+                  <TablerIcon
+                    DockPanel.Dock="Left" Margin="0,1,0,0"
+                    VerticalAlignment="Top"
+                    Foreground="{DynamicResource WarningColor}"
+                    Kind="AlertTriangle"
+                    Size="{DynamicResource FontSizeL}"/>
+                  <TextBlock
+                    Classes="Caption"
+                    Text="{Binding ReviewFeedbackKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
+                    TextWrapping="Wrap"/>
+                </DockPanel>
+              </Border>
+
+              <StackPanel
                 Margin="-4,0" HorizontalAlignment="Right"
-                HorizontalSpacing="4"
-                IsVisible="{TemplateBinding IsReasonInputVisible, Converter={x:Static BoolConverters.Not}}">
+                IsVisible="{TemplateBinding IsReasonInputVisible, Converter={x:Static BoolConverters.Not}}"
+                Orientation="Horizontal" Spacing="4">
                 <shadui:ControlGroup
-                  DockPanel.Dock="Left"
                   CornerRadius="{DynamicResource XlCornerRadius}"
                   Orientation="Horizontal">
                   <Button
@@ -67,6 +87,7 @@
                     Content="{I18N {x:Static LocaleKey.ConsentDecision_AllowOnce}}"/>
                   <Button
                     Classes="Primary Compact"
+                    IsEnabled="{Binding IsReviewing, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static BoolConverters.Not}}"
                     IsVisible="{Binding HasMoreCommands, RelativeSource={RelativeSource TemplatedParent}, Mode=OneTime}">
                     <Button.Flyout>
                       <MenuFlyout>
@@ -113,6 +134,39 @@
 
                 <shadui:ControlGroup
                   CornerRadius="{DynamicResource XlCornerRadius}"
+                  IsVisible="{Binding ReviewHandler, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  Orientation="Horizontal">
+                  <Button
+                    Classes="Secondary Compact"
+                    shadui:ButtonAssist.Icon="{TablerIconContent ShieldCheck}"
+                    shadui:ButtonAssist.ShowProgress="{TemplateBinding IsReviewing}"
+                    Command="{Binding ReviewOnceCommand, RelativeSource={RelativeSource TemplatedParent}, Mode=OneTime}"
+                    Content="{I18N {x:Static LocaleKey.ToolApproval_Auto}}"/>
+                  <Button
+                    Classes="Secondary Compact"
+                    IsEnabled="{Binding IsReviewing, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static BoolConverters.Not}}">
+                    <Button.Flyout>
+                      <MenuFlyout>
+                        <MenuItem
+                          Command="{Binding EnableAutoApprovalCommand, RelativeSource={RelativeSource TemplatedParent}, Mode=OneTime}"
+                          Header="{I18N {x:Static LocaleKey.ToolApproval_AlwaysAuto}}">
+                          <MenuItem.Icon>
+                            <TablerIcon
+                              Kind="ShieldCheck"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </MenuItem.Icon>
+                        </MenuItem>
+                      </MenuFlyout>
+                    </Button.Flyout>
+
+                    <TablerIcon
+                      Kind="ChevronDown"
+                      Size="{DynamicResource FontSizeM}"/>
+                  </Button>
+                </shadui:ControlGroup>
+
+                <shadui:ControlGroup
+                  CornerRadius="{DynamicResource XlCornerRadius}"
                   Orientation="Horizontal">
                   <Button
                     Classes="Secondary Compact"
@@ -121,6 +175,7 @@
                     Content="{I18N {x:Static LocaleKey.ConsentDecision_Deny}}"/>
                   <Button
                     Classes="Secondary Compact"
+                    IsEnabled="{Binding IsReviewing, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static BoolConverters.Not}}"
                     IsVisible="{TemplateBinding CanDenyWithReason}">
                     <Button.Flyout>
                       <MenuFlyout>
@@ -136,7 +191,7 @@
                       Size="{DynamicResource FontSizeM}"/>
                   </Button>
                 </shadui:ControlGroup>
-              </DockPanel>
+              </StackPanel>
 
               <DockPanel
                 Margin="-4,0" HorizontalAlignment="Stretch"

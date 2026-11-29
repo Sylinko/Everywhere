@@ -4618,6 +4618,9 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>La barra degli strumenti appare accanto al testo selezionato.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Approva sempre per me</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Richiedi approvazione</value>
     </data>
@@ -4664,7 +4667,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>Chiudi avviso</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Approvazione automatica fallita: {0}</value>
+        <value>Revisione dell&apos;approvazione non riuscita: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Accesso completo</value>
@@ -4703,7 +4706,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>Vuoi attivare l'accesso completo?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>L'accesso completo è abilitato in questo o nel prossimo turno, gli strumenti possono eseguire operazioni senza approvazione.</value>
+        <value>L’accesso completo è attivo, quindi gli strumenti possono eseguire azioni senza approvazione.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>In questo turno si utilizza ancora '{0}', si passerà a '{1}' nel prossimo turno di conversazione.</value>

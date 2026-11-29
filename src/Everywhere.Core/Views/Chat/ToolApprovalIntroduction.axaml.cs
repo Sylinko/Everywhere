@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Everywhere.Chat.Permissions;
+using ShadUI;
 using Tabler.Avalonia;
 
 namespace Everywhere.Views;
@@ -53,6 +54,23 @@ public sealed partial class ToolApprovalIntroduction : UserControl
             ];
         InitializeComponent();
         DataContext = this;
+    }
+
+    /// <summary>
+    /// Displays the first-use confirmation dialog for the specified approval mode and returns whether the user confirmed.
+    /// </summary>
+    public static async Task<bool> ConfirmEnableAsync(DialogHost dialogHost, ToolApprovalMode mode, CancellationToken cancellationToken = default)
+    {
+        var isFullAccess = mode == ToolApprovalMode.FullAccess;
+        var result = await dialogHost.CreateDialog(
+                new ToolApprovalIntroduction(mode),
+                (isFullAccess ? LocaleKey.ToolApproval_FullAccessDialog_Title : LocaleKey.ToolApproval_AutoDialog_Title).I18N())
+            .WithPrimaryButton(
+                (isFullAccess ? LocaleKey.ToolApproval_FullAccessDialog_Enable : LocaleKey.ToolApproval_AutoDialog_Enable).I18N(),
+                buttonStyle: isFullAccess ? ButtonStyle.Destructive : ButtonStyle.Primary)
+            .WithCancelButton(LocaleKey.Common_Cancel.I18N())
+            .ShowAsync(cancellationToken);
+        return result == DialogResult.Primary;
     }
 
     private static ToolApprovalIntroductionCard Card(TablerIconKind icon, string title, string body) =>

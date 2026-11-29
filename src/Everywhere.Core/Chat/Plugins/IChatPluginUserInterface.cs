@@ -194,6 +194,7 @@ public interface IChatPluginUserInterfaceBroker
     /// <param name="content"></param>
     /// <param name="rememberMasks"></param>
     /// <param name="customOptions"></param>
+    /// <param name="reviewHandler"></param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     Task<ConsentDecision> HandleConsentRequestAsync(
@@ -201,7 +202,8 @@ public interface IChatPluginUserInterfaceBroker
         ChatPluginDisplayBlock? content,
         RequestConsentRememberMasks rememberMasks,
         IReadOnlyList<RequestConsentCustomOption>? customOptions,
-        CancellationToken cancellationToken
+        IConsentApprovalReviewHandler? reviewHandler = null,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>

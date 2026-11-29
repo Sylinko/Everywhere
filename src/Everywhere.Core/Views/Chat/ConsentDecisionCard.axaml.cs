@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using Avalonia.Controls;
+using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using ShadUI;
@@ -97,13 +98,82 @@ public sealed partial class ConsentDecisionCard : Card
         set => SetValue(CommandProperty, value);
     }
 
+    /// <summary>
+    /// Defines the <see cref="ReviewHandler"/> property.
+    /// </summary>
+    public static readonly StyledProperty<IConsentApprovalReviewHandler?> ReviewHandlerProperty =
+        AvaloniaProperty.Register<ConsentDecisionCard, IConsentApprovalReviewHandler?>(nameof(ReviewHandler));
+
+    /// <summary>
+    /// Gets or sets the handler that performs on-demand AI approval review from this card.
+    /// </summary>
+    public IConsentApprovalReviewHandler? ReviewHandler
+    {
+        get => GetValue(ReviewHandlerProperty);
+        set => SetValue(ReviewHandlerProperty, value);
+    }
+
+    /// <summary>
+    /// Defines the <see cref="IsReviewing"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsReviewingProperty =
+        AvaloniaProperty.Register<ConsentDecisionCard, bool>(nameof(IsReviewing));
+
+    /// <summary>
+    /// Gets or sets whether an on-demand AI approval review is currently in progress.
+    /// </summary>
+    public bool IsReviewing
+    {
+        get => GetValue(IsReviewingProperty);
+        set => SetValue(IsReviewingProperty, value);
+    }
+
+    /// <summary>
+    /// Defines the <see cref="ReviewFeedbackKey"/> property.
+    /// </summary>
+    public static readonly StyledProperty<IDynamicLocaleKey?> ReviewFeedbackKeyProperty =
+        AvaloniaProperty.Register<ConsentDecisionCard, IDynamicLocaleKey?>(nameof(ReviewFeedbackKey));
+
+    /// <summary>
+    /// Gets or sets the localized risk or failure message returned by the latest AI approval review.
+    /// </summary>
+    public IDynamicLocaleKey? ReviewFeedbackKey
+    {
+        get => GetValue(ReviewFeedbackKeyProperty);
+        set => SetValue(ReviewFeedbackKeyProperty, value);
+    }
+
     public bool CanAllowSession => RememberMasks.HasFlag(RequestConsentRememberMasks.AllowSession);
 
     public bool CanAlwaysAllow => RememberMasks.HasFlag(RequestConsentRememberMasks.AlwaysAllow);
 
     public bool HasMoreCommands => CanAllowSession | CanAlwaysAllow | CustomOptions is { Count: > 0 };
 
-    [RelayCommand]
+    private bool CanAct => !IsReviewing;
+
+    private bool CanReview => !IsReviewing && ReviewHandler is not null;
+
+    private CancellationTokenSource? _reviewCts;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property != IsReviewingProperty && change.Property != ReviewHandlerProperty) return;
+
+        SubmitCommand.NotifyCanExecuteChanged();
+        SetIsReasonInputVisibleCommand.NotifyCanExecuteChanged();
+        ReviewOnceCommand.NotifyCanExecuteChanged();
+        EnableAutoApprovalCommand.NotifyCanExecuteChanged();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _reviewCts?.Cancel();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAct))]
     private void Submit(object parameter)
     {
         if (Command is not { } command) return;
@@ -117,9 +187,70 @@ public sealed partial class ConsentDecisionCard : Card
         if (command.CanExecute(result)) command.Execute(result);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAct))]
     private void SetIsReasonInputVisible(bool isVisible)
     {
         IsReasonInputVisible = isVisible && CanDenyWithReason;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private Task ReviewOnceAsync() => ReviewHandler is { } handler ? ExecuteReviewAsync(handler.ReviewOnceAsync) : Task.CompletedTask;
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task EnableAutoApprovalAsync()
+    {
+        if (ReviewHandler is not { } handler || IsReviewing) return;
+
+        if (handler.NeedsAutoApprovalConfirmation)
+        {
+            if (DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost) return;
+            if (!await ToolApprovalIntroduction.ConfirmEnableAsync(dialogHost, ToolApprovalMode.Auto)) return;
+            handler.AcknowledgeAutoApproval();
+        }
+
+        await ExecuteReviewAsync(handler.EnableAutoApprovalAndReviewAsync);
+    }
+
+    private async Task ExecuteReviewAsync(Func<CancellationToken, Task<ToolApprovalResult>> reviewOperation)
+    {
+        var cts = new CancellationTokenSource();
+        var previousCts = Interlocked.Exchange(ref _reviewCts, cts);
+        if (previousCts is not null)
+        {
+            previousCts.Cancel();
+            previousCts.Dispose();
+        }
+
+        IsReviewing = true;
+        ReviewFeedbackKey = null;
+        try
+        {
+            var result = await reviewOperation(cts.Token);
+            if (result.IsAllowed)
+            {
+                IsReviewing = false;
+                Submit(ConsentDecisionKind.AllowOnce);
+                return;
+            }
+
+            ReviewFeedbackKey = new DirectLocaleKey(result.FormatReason());
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            ReviewFeedbackKey = ex.GetFriendlyMessage();
+        }
+        finally
+        {
+            if (ReferenceEquals(_reviewCts, cts))
+            {
+                _reviewCts = null;
+            }
+
+            cts.Dispose();
+            IsReviewing = false;
+        }
     }
 }

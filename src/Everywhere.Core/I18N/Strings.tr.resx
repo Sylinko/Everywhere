@@ -4615,6 +4615,9 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>Araç çubuğu seçtiğiniz metnin yanında görünür.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Her zaman benim yerime onayla</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Onay İste</value>
     </data>
@@ -4661,7 +4664,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Bildirimi Kapat</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Otomatik onay başarısız: {0}</value>
+        <value>Onay incelemesi başarısız oldu: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Tam Erişim</value>
@@ -4700,7 +4703,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Tam erişim izni vermek istiyor musunuz?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>Bu turda veya bir sonraki turda tam erişim yetkisi etkinleştirildi, araçlar onay olmadan işlem yapabilir.</value>
+        <value>Tam erişim etkin, bu nedenle araçlar onay almadan işlem yapabilir.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>Bu turda ‘{0}’ kullanılmaya devam edilecek, bir sonraki diyalog turunda ‘{1}’ olarak değiştirilecektir.</value>

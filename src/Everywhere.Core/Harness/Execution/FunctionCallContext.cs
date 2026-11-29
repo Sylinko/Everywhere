@@ -1,7 +1,9 @@
 ﻿using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
+using Everywhere.Configuration;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Everywhere.Harness;
 
@@ -41,7 +43,7 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     public string InvocationId { get; }
 
     /// <inheritdoc />
-    public ToolApprovalMode ApprovalMode { get; }
+    public ToolApprovalMode ApprovalMode { get; private set; }
 
     /// <summary>
     /// Gets whether a required consent was denied during this invocation.
@@ -288,6 +290,7 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
             content,
             rememberMasks,
             customOptions,
+            CreateConsentReviewHandler(approvalScope, effectiveToken),
             effectiveToken));
 
         switch (consentDecision.Kind)
@@ -331,9 +334,21 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     #endregion
 
     /// <summary>
+    /// Creates a review handler bound to this invocation for consent-card-initiated AI reviews.
+    /// </summary>
+    internal IConsentApprovalReviewHandler CreateConsentReviewHandler(ToolApprovalScope? scope, CancellationToken cancellationToken) =>
+        new ConsentApprovalReviewHandler(this, scope, cancellationToken);
+
+    /// <summary>
     /// Reviews this invocation's required consent without entering human-input wait state.
     /// </summary>
-    public async Task<ToolApprovalResult> ReviewApprovalAsync(ToolApprovalScope? scope, CancellationToken cancellationToken)
+    public Task<ToolApprovalResult> ReviewApprovalAsync(ToolApprovalScope? scope, CancellationToken cancellationToken) =>
+        ExecuteApprovalReviewAsync(scope, recordDenial: true, cancellationToken);
+
+    private async Task<ToolApprovalResult> ExecuteApprovalReviewAsync(
+        ToolApprovalScope? scope,
+        bool recordDenial,
+        CancellationToken cancellationToken)
     {
         var shouldUpdatePreview = !IsBackgrounded;
         ChatPluginActivityPreview? previousPreview = null;
@@ -349,10 +364,10 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         try
         {
             var result = await _approvalReviewer.ReviewApprovalAsync(this, scope, cancellationToken);
-            HasApprovalDenied |= !result.IsAllowed;
-            ApprovalFailure ??= result.Failure;
-            if (!result.IsAllowed)
+            if (recordDenial && !result.IsAllowed)
             {
+                HasApprovalDenied = true;
+                ApprovalFailure ??= result.Failure;
                 await ChatContext.DispatchAsync(() => FunctionCallChatMessage.ErrorMessageKey = result.Failure is null ?
                     new DynamicLocaleKey(LocaleKey.ConsentDecision_Deny) :
                     new FormattedDynamicLocaleKey(LocaleKey.ToolApproval_Failed, new DirectLocaleKey(result.FormatReason())));
@@ -434,5 +449,44 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     public Task AppendBlocksAsync(IEnumerable<ChatPluginDisplayBlock> blocks)
     {
         return ChatContext.DispatchAsync(() => FunctionCallChatMessage.DisplaySink.AppendBlocks(blocks));
+    }
+
+    /// <summary>
+    /// Bridges on-demand review and automatic-mode enablement actions from a consent card to this invocation.
+    /// </summary>
+    private sealed class ConsentApprovalReviewHandler(
+        FunctionCallContext context,
+        ToolApprovalScope? scope,
+        CancellationToken requestCancellationToken
+    ) : IConsentApprovalReviewHandler
+    {
+        public bool NeedsAutoApprovalConfirmation =>
+            context.Services.GetService<PersistentState>() is { HasAcknowledgedAutoApproval: false };
+
+        public void AcknowledgeAutoApproval()
+        {
+            if (context.Services.GetService<PersistentState>() is { } persistentState)
+            {
+                persistentState.HasAcknowledgedAutoApproval = true;
+            }
+        }
+
+        public async Task<ToolApprovalResult> ReviewOnceAsync(CancellationToken cancellationToken)
+        {
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(requestCancellationToken, cancellationToken);
+            return await context.ExecuteApprovalReviewAsync(scope, recordDenial: false, linkedCts.Token);
+        }
+
+        public Task<ToolApprovalResult> EnableAutoApprovalAndReviewAsync(CancellationToken cancellationToken)
+        {
+            context.ApprovalMode = ToolApprovalMode.Auto;
+            context.GenerationContext.ApprovalState.Mode = ToolApprovalMode.Auto;
+            if (context.Services.GetService<Settings>() is { } settings)
+            {
+                settings.Plugin.ApprovalMode = ToolApprovalMode.Auto;
+            }
+
+            return ReviewOnceAsync(cancellationToken);
+        }
     }
 }

@@ -2030,6 +2030,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 displayBlock,
                 request.RememberMasks,
                 request.CustomOptions,
+                context.CreateConsentReviewHandler(new ToolApprovalScope("Tool invocation"), cancellationToken),
                 cancellationToken));
         }
 

@@ -20,10 +20,14 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 /// </summary>
 public sealed class EssentialPlugin : BuiltInChatPlugin
 {
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_Header);
+
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_Description);
+
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.Tools;
-    public override bool IsDefaultEnabled => true;
 
     private readonly SystemAssistantSettings _systemAssistantSettings;
     private readonly AssistantSpecializationResolver _assistantSpecializationResolver;

@@ -24,10 +24,16 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 {
     private static TimeSpan RegexTimeout => TimeSpan.FromSeconds(3);
 
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_FileSystem_Header);
+
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_FileSystem_Description);
+
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.Folders;
-    public override bool IsDefaultEnabled => true;
+
+    /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> SettingsItems => _fileSystemSettings.SettingsItems;
 
     private readonly FileSystemSettings _fileSystemSettings;

@@ -1,13 +1,11 @@
 using System.Reactive.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
 using Everywhere.Harness;
 using Everywhere.Views;
 using Tabler.Avalonia;
-using ShadUI;
 
 namespace Everywhere.ViewModels;
 
@@ -101,16 +99,8 @@ partial class ChatWindowViewModel
             mode == ToolApprovalMode.FullAccess && !PersistentState.HasAcknowledgedFullAccess;
         if (needsConfirmation)
         {
-            var isFullAccess = mode == ToolApprovalMode.FullAccess;
-            var result = await DialogHost.CreateDialog(
-                    new ToolApprovalIntroduction(mode),
-                    (isFullAccess ? LocaleKey.ToolApproval_FullAccessDialog_Title : LocaleKey.ToolApproval_AutoDialog_Title).I18N())
-                .WithPrimaryButton(
-                    (isFullAccess ? LocaleKey.ToolApproval_FullAccessDialog_Enable : LocaleKey.ToolApproval_AutoDialog_Enable).I18N(),
-                    buttonStyle: isFullAccess ? ButtonStyle.Destructive : ButtonStyle.Primary)
-                .WithCancelButton(LocaleKey.Common_Cancel.I18N()).ShowAsync();
-            if (result != DialogResult.Primary) return;
-            if (isFullAccess) PersistentState.HasAcknowledgedFullAccess = true;
+            if (!await ToolApprovalIntroduction.ConfirmEnableAsync(DialogHost, mode)) return;
+            if (mode == ToolApprovalMode.FullAccess) PersistentState.HasAcknowledgedFullAccess = true;
             else PersistentState.HasAcknowledgedAutoApproval = true;
         }
         Settings.Plugin.ApprovalMode = mode;

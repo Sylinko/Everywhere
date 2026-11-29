@@ -34,6 +34,7 @@ public sealed class ChatPluginUserInterfaceConsentRequestItem(
     ChatPluginDisplayBlock? displayBlock,
     RequestConsentRememberMasks rememberMasks,
     IReadOnlyList<RequestConsentCustomOption>? customOptions,
+    IConsentApprovalReviewHandler? reviewHandler,
     CancellationToken cancellationToken
 ) : ChatPluginUserInterfaceItem<ConsentDecision>(cancellationToken)
 {
@@ -44,6 +45,8 @@ public sealed class ChatPluginUserInterfaceConsentRequestItem(
     public RequestConsentRememberMasks RememberMasks { get; } = rememberMasks;
 
     public IReadOnlyList<RequestConsentCustomOption>? CustomOptions { get; } = customOptions;
+
+    public IConsentApprovalReviewHandler? ReviewHandler { get; } = reviewHandler;
 }
 
 /// <summary>

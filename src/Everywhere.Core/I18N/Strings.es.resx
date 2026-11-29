@@ -4615,6 +4615,9 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>La barra de herramientas aparece junto al texto seleccionado.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Aprobar siempre por mí</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Solicitar Aprobación</value>
     </data>
@@ -4661,7 +4664,7 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
         <value>Cerrar Notificación</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Fallo en la aprobación automática: {0}</value>
+        <value>Error al revisar la aprobación: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Acceso Completo</value>
@@ -4700,7 +4703,7 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
         <value>¿Deseas activar el acceso completo?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>Se ha habilitado acceso completo en esta o la próxima ronda, las herramientas pueden ejecutar operaciones sin aprobación.</value>
+        <value>El acceso completo está habilitado, por lo que las herramientas pueden realizar acciones sin aprobación.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>Esta ronda seguirá usando '{0}', cambiará a '{1}' en la próxima ronda de conversación.</value>

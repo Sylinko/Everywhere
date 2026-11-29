@@ -48,9 +48,16 @@ public sealed class ChatPluginUserInterfaceBroker : IChatPluginUserInterfaceBrok
         ChatPluginDisplayBlock? content,
         RequestConsentRememberMasks rememberMasks,
         IReadOnlyList<RequestConsentCustomOption>? customOptions,
-        CancellationToken cancellationToken)
+        IConsentApprovalReviewHandler? reviewHandler = null,
+        CancellationToken cancellationToken = default)
     {
-        var item = new ChatPluginUserInterfaceConsentRequestItem(headerKey, content, rememberMasks, customOptions, cancellationToken);
+        var item = new ChatPluginUserInterfaceConsentRequestItem(
+            headerKey,
+            content,
+            rememberMasks,
+            customOptions,
+            reviewHandler,
+            cancellationToken);
         _chatPluginUserInterfaceItemsSourceList.Add(item);
         WeakReferenceMessenger.Default.Send(new FlashChatWindowMessage(item.HeaderKey.ToString()));
 
