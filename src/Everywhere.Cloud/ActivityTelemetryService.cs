@@ -76,6 +76,13 @@ public sealed partial class ActivityTelemetryService(
     /// <inheritdoc />
     public Task InitializeAsync(CancellationToken cancellationToken)
     {
+#if DEBUG
+        return Task.CompletedTask;
+
+        // ReSharper disable HeuristicUnreachableCode
+#pragma warning disable CS0162
+#endif
+
         cancellationToken.ThrowIfCancellationRequested();
 
         lock (_gate)
@@ -116,6 +123,10 @@ public sealed partial class ActivityTelemetryService(
         }
 
         return Task.CompletedTask;
+
+#if DEBUG
+#pragma warning restore CS0162
+#endif
 
         static bool IsDisabledByEnvironment()
         {
