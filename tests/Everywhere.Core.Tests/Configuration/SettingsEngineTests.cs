@@ -57,14 +57,17 @@ public sealed class SettingsEngineTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(titleGeneration["Configuration"]!["Specializations"]!.GetValue<string>(), Is.EqualTo("TitleGeneration"));
+            Assert.That(titleGeneration["$type"]!.GetValue<string>(), Is.EqualTo("manual"));
+            Assert.That(titleGeneration["Assistant"]!["Configuration"]!["Specializations"]!.GetValue<string>(), Is.EqualTo("TitleGeneration"));
             Assert.That(plugins, Has.Count.EqualTo(2));
             Assert.That(plugins["11111111-1111-1111-1111-111111111111"]!["$type"]!.GetValue<string>(), Is.EqualTo("stdio"));
             Assert.That(plugins["11111111-1111-1111-1111-111111111111"]!["Name"]!.GetValue<string>(), Is.EqualTo("overridden"));
             Assert.That(plugins["22222222-2222-2222-2222-222222222222"]!["$type"]!.GetValue<string>(), Is.EqualTo("sse"));
             Assert.That(plugins.ContainsKey("33333333-3333-3333-3333-333333333333"), Is.False);
             Assert.That(officialSettings["Depth"]!.GetValue<string>(), Is.EqualTo("UltraFast"));
-            Assert.That(engine.Settings.SystemAssistant.TitleGeneration.Configuration.Specializations,
+            Assert.That(engine.Settings.SystemAssistant.TitleGeneration, Is.TypeOf<ManualHybridAssistant>());
+            Assert.That(
+                ((ManualHybridAssistant)engine.Settings.SystemAssistant.TitleGeneration).Assistant.Configuration.Specializations,
                 Is.EqualTo(ModelSpecializations.TitleGeneration));
             Assert.That(engine.Settings.Plugin.McpChatPlugins, Has.Count.EqualTo(2));
             Assert.That(engine.Settings.Plugin.McpChatPlugins[Guid.Parse("11111111-1111-1111-1111-111111111111")],

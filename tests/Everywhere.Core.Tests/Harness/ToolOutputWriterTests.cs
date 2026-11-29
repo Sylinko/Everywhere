@@ -349,7 +349,8 @@ public sealed class ToolOutputWriterTests
             new AssistantSpecializationResolver(
                 new AssistantCatalog(
                     Substitute.For<IPresetModelProvider>(),
-                    Substitute.For<IOfficialModelProvider>())),
+                    Substitute.For<IOfficialModelProvider>()),
+                settings),
             Substitute.For<IBlobStorage>());
         using var office = new OfficeCLIPlugin(NullLogger<OfficeCLIPlugin>.Instance);
 

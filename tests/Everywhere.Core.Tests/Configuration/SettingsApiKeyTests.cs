@@ -36,7 +36,13 @@ public sealed class SettingsApiKeyTests
         var assistant = new CustomAssistant { Name = "Research" };
         assistant.Configuration.ApiKey = key.Id;
         settings.Model.CustomAssistants.Add(assistant);
-        settings.SystemAssistant.TitleGeneration.Configuration.ApiKey = key.Id;
+        settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
+        {
+            Assistant = new Assistant
+            {
+                Configuration = { ApiKey = key.Id }
+            }
+        };
         var search = settings.Plugin.WebSearchEngine;
         search.SelectedProviderId = WebSearchEngineProviderId.Official;
         ((ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.Brave]).ApiKey = key.Id;
@@ -82,7 +88,13 @@ public sealed class SettingsApiKeyTests
         var assistant = new CustomAssistant { Name = "Research" };
         assistant.Configuration.ApiKey = key.Id;
         settings.Model.CustomAssistants.Add(assistant);
-        settings.SystemAssistant.TitleGeneration.Configuration.ApiKey = key.Id;
+        settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
+        {
+            Assistant = new Assistant
+            {
+                Configuration = { ApiKey = key.Id }
+            }
+        };
         var search = settings.Plugin.WebSearchEngine;
         var brave = (ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.Brave];
         var anySearch = (OptionalApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.AnySearch];
@@ -96,7 +108,7 @@ public sealed class SettingsApiKeyTests
         {
             Assert.That(settings.Model.ApiKeys, Is.Empty);
             Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(Guid.Empty));
-            Assert.That(settings.SystemAssistant.TitleGeneration.Configuration.ApiKey, Is.EqualTo(Guid.Empty));
+            Assert.That(((ManualHybridAssistant)settings.SystemAssistant.TitleGeneration).Assistant.Configuration.ApiKey, Is.EqualTo(Guid.Empty));
             Assert.That(brave.ApiKey, Is.EqualTo(Guid.Empty));
             Assert.That(anySearch.ApiKey, Is.EqualTo(Guid.Empty));
             Assert.That(settings.FindApiKeyUses(key.Id), Is.Empty);
@@ -138,7 +150,13 @@ public sealed class SettingsApiKeyTests
         var assistant = new CustomAssistant { Name = "Research", Icon = assistantIcon };
         assistant.Configuration.ApiKey = modelKey.Id;
         settings.Model.CustomAssistants.Add(assistant);
-        settings.SystemAssistant.TitleGeneration.Configuration.ApiKey = modelKey.Id;
+        settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
+        {
+            Assistant = new Assistant
+            {
+                Configuration = { ApiKey = modelKey.Id }
+            }
+        };
         var brave = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderId.Brave];
         brave.ApiKey = modelKey.Id;
 

@@ -1,10 +1,10 @@
-﻿using Avalonia.Controls;
-using Avalonia.Input;
-#if MACOS
+﻿#if MACOS
 using Avalonia.Native;
-#endif
-using Avalonia.Interactivity;
 using Avalonia.Platform;
+#endif
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
@@ -227,7 +227,7 @@ public partial class TextSelectionToolbarWindow : Window
 
         // Start each selection from the main assistant, but keep later toolbar choices local.
         // A two-way binding here would unexpectedly change the main chat's assistant.
-        ToolbarRoot.SelectedCustomAssistant = Settings.Model.SelectedCustomAssistant;
+        ToolbarRoot.SelectedCustomAssistant = ResolveInitialFreeformAssistant();
 
         var transitions = ToolbarRoot.Transitions;
         ToolbarRoot.SetCurrentValue(TransitionsProperty, null);
@@ -513,5 +513,17 @@ public partial class TextSelectionToolbarWindow : Window
 
         Position = new PixelPoint(x, y);
         return new PixelRect(Position, size);
+    }
+
+    private CustomAssistant? ResolveInitialFreeformAssistant()
+    {
+        if (Settings.TextSelection.Assistant is not CustomHybridAssistant { AssistantId: var customAssistantId } ||
+            customAssistantId == Guid.Empty)
+        {
+            return Settings.Model.SelectedCustomAssistant;
+        }
+
+        return Settings.Model.CustomAssistants.FirstOrDefault(assistant => assistant.Id == customAssistantId)
+            ?? Settings.Model.SelectedCustomAssistant;
     }
 }

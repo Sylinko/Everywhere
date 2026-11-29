@@ -2021,6 +2021,11 @@
         <value>Are you sure you want to delete the current assistant?
 “{0}” will disappear permanently! (A really long time!)</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>Are you sure you want to delete the current assistant?
+“{0}” is used by system assistant(s): {1}.
+Deleting it will permanently remove “{0}” and revert those system assistants to Auto.</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>Test connection</value>
     </data>
@@ -2793,6 +2798,51 @@ If you continue, the other copy will shut down service mode.</value>
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>Yesterday</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>Custom...</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>Configure custom assistant</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - Custom Configuration</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>Not configured</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>Missing assistant</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>The selected assistant could not be found. Falling back automatically until a valid assistant is selected.</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>Auto Select</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>Current assistant</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>Existing</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>Custom</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>Selected model does not support image input.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>Custom configuration is incomplete or invalid.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>The selected assistant could not be found. Falling back to Auto.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>No model has been configured yet.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>Selected model does not support tool calling.</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>Background</value>
@@ -4212,17 +4262,17 @@ Release date: {2}</value>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>Allow approval assistant to read files</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>When the assistant in the chat uses “Delegate to subagent” for a routine task, this subagent handles it in a separate context and returns the result. “Auto Select” uses the assistant selected in the chat.</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Default subagent</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>When the main assistant needs an image analyzed, it uses “Delegate to subagent” to send it to this subagent. Choose a model that supports image recognition.</value>
+        <value>A visual expert called upon by the main assistant as needed. When the main assistant lacks vision support or uses the &apos;View images&apos; tool, it delegates image analysis to this assistant. Ensure the selected model has vision capabilities.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Image analysis subagent</value>
+        <value>Image Understanding</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>When the assistant selected in chat delegates tasks through the &quot;Assign New Assistant&quot; tool, this assistant handles them in an independent context and returns the results.</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>Subagent</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Configure the assistant for automatically naming conversation titles.</value>
@@ -4231,13 +4281,10 @@ Release date: {2}</value>
         <value>Title Generation</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Choose the assistant that reviews tool requests in “Let AI review” mode. It must support tool calls. “Auto Select” uses the assistant selected in the chat.</value>
+        <value>Choose the assistant that reviews tool requests in “Let AI review” mode. It must support tool calls.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Tool approval</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>Auto Select</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>Always</value>
@@ -4392,6 +4439,12 @@ Copy the command below and run it in your terminal to update.</value>
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>Could not identify the application. Try selecting its application file, or add its identity manually.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>Choose the assistant used when triggering selection toolbar actions. In custom mode, free-form input still defaults to the current chat assistant.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>Selection assistant</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>Selected text in these applications will not be captured automatically.</value>

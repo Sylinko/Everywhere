@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Common;
@@ -31,13 +32,28 @@ partial class ChatService
         var session = isGenerationDisposed ? null : generationContext.Session;
         try
         {
-            if (!_settings.SystemAssistant.ToolApproval.AutoSelect)
+            var toolApprovalAssistant = _settings.SystemAssistant.ToolApprovalAssistant;
+            var currentAssistant = generationContext.Assistant;
+            var resolvedAssistant = toolApprovalAssistant.HybridAssistant switch
             {
-                session = selectedSession = _modelSessionFactory.Create(_settings.SystemAssistant.ToolApproval);
+                ManualHybridAssistant manual => manual.Assistant,
+                CustomHybridAssistant when currentAssistant is not null =>
+                    _assistantSpecializationResolver.Resolve(toolApprovalAssistant, currentAssistant),
+                CustomHybridAssistant { AssistantId: var customId } when customId != Guid.Empty =>
+                    _settings.Model.CustomAssistants.FirstOrDefault(a => a.Id == customId),
+                _ => null
+            };
+
+            if (resolvedAssistant is not null)
+            {
+                if (session is null || !ReferenceEquals(resolvedAssistant, currentAssistant))
+                {
+                    session = selectedSession = _modelSessionFactory.Create(resolvedAssistant);
+                }
             }
             else if (session is null)
             {
-                var fallbackAssistant = generationContext.Assistant ??
+                var fallbackAssistant = currentAssistant ??
                     throw new InvalidOperationException(
                         "Cannot create an approval session after generation disposal without an assistant configuration.");
                 session = selectedSession = _modelSessionFactory.Create(fallbackAssistant);
@@ -71,14 +87,14 @@ partial class ChatService
             var failure = handled
                 is HandledChatException.InvalidResponse
                 or HandledChatException.GenerationLimitExceeded
-                or HandledChatException.ContentBlocked ?
-                ToolApprovalFailure.InvalidResponse :
-                ToolApprovalFailure.ProviderError;
+                or HandledChatException.ContentBlocked
+                ? ToolApprovalFailure.InvalidResponse
+                : ToolApprovalFailure.ProviderError;
             return ToolApprovalResult.Fail(
                 failure,
-                handled is null ?
-                    $"The approval request failed ({ex.GetType().Name})." :
-                    $"The approval request failed: {handled.FriendlyMessageKey}");
+                handled is null
+                    ? $"The approval request failed ({ex.GetType().Name})."
+                    : $"The approval request failed: {handled.FriendlyMessageKey}");
         }
         finally
         {
@@ -108,9 +124,9 @@ partial class ChatService
             {
                 case UserChatMessage user:
                 {
-                    var content = user is UserStrategyChatMessage { Strategy.Body: { Length: > 0 } body } strategy ?
-                        generation.PromptRenderer.RenderStrategyUserPrompt(body, user.Content, strategy.PreprocessorResult) :
-                        user.Content;
+                    var content = user is UserStrategyChatMessage { Strategy.Body: { Length: > 0 } body } strategy
+                        ? generation.PromptRenderer.RenderStrategyUserPrompt(body, user.Content, strategy.PreprocessorResult)
+                        : user.Content;
                     history.Add(
                         new ToolApprovalHistoryEntry
                         {

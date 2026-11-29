@@ -2021,6 +2021,11 @@
         <value>Geçerli asistanı silmek istediğinizden emin misiniz?
 “{0}” kalıcı olarak kaybolacak! (Gerçekten çok uzun süre!)</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>Geçerli asistanı silmek istediğinizden emin misiniz?
+“{0}” şu sistem asistanları tarafından kullanılıyor: {1}.
+Silindiğinde “{0}” kalıcı olarak kaldırılacak ve bu sistem asistanları Otomatik moduna dönecektir.</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>Bağlantıyı test et</value>
     </data>
@@ -2793,6 +2798,51 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>Dün</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>Özel…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>Özel asistanı yapılandır</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - Özel Yapılandırma</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>Yapılandırılmadı</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>Eksik asistan</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>Seçili asistan bulunamadı. Geçerli bir asistan seçilene kadar otomatik olarak geri dönülüyor.</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>Otomatik Seçim</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>Geçerli asistan</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>Mevcut</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>Özel</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>Seçilen model görsel girişini desteklemiyor.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>Özel yapılandırma eksik veya geçersiz.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>Seçilen asistan bulunamadı. Otomatik seçime geri dönülüyor.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>Henüz bir model yapılandırılmadı.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>Seçilen model araç çağrısını desteklemiyor.</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>Arka Plan</value>
@@ -4209,17 +4259,17 @@ Yayın tarihi: {2}</value>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>Onay Asistanının Dosya Okumasına İzin Ver</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Sohbetteki asistan, rutin bir görevi “Alt ajana devret” aracıyla devrettiğinde bu alt ajan görevi ayrı bir bağlamda yürütür ve sonucu iletir. “Otomatik Seçim” seçeneği sohbette seçili asistanı kullanır.</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Varsayılan alt ajan</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Ana asistan, bir görselin incelenmesi gerektiğinde onu “Alt ajana devret” aracıyla bu alt ajana gönderir. Görsel tanımayı destekleyen bir model seçin.</value>
+        <value>Ana asistanın ihtiyaç duyduğunda çağırdığı görsel uzman. Ana asistan görselleri desteklemediğinde veya &apos;Görseli Görüntüle&apos; aracını kullandığında görüntü analizini bu asistana devreder. Seçilen modelin görsel algılama yeteneğine sahip olduğundan emin olun.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Görsel analiz alt ajanı</value>
+        <value>Görüntüleri anlama</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>Sohbette seçilen asistan, &quot;Yeni Asistan Ata&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>Alt Asistan</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Diyalog başlıklarını otomatik adlandırmak için asistanı yapılandırın.</value>
@@ -4228,13 +4278,10 @@ Yayın tarihi: {2}</value>
         <value>Başlık Oluşturma</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>“Kararı yapay zekâya bırak” modunda araç isteklerini inceleyecek asistanı seçin. Bu asistan araç çağrılarını desteklemelidir. “Otomatik Seçim” seçeneği sohbette seçili asistanı kullanır.</value>
+        <value>“Kararı yapay zekâya bırak” modunda araç isteklerini inceleyecek asistanı seçin. Bu asistan araç çağrılarını desteklemelidir.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Araç Onayı</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>Otomatik Seçim</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>Her Zaman</value>
@@ -4389,6 +4436,12 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>Uygulama tanımlanamadı. Uygulamanın yürütülebilir dosyasını seçin veya kimliğini elle ekleyin.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>Metin seçimi araç çubuğu eylemlerinde kullanılacak asistanı seçin. Özel modda serbest giriş varsayılan olarak geçerli sohbet asistanını kullanmaya devam eder.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>Seçim asistanı</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>Bu uygulamalarda seçilen metin otomatik olarak yakalanmaz.</value>

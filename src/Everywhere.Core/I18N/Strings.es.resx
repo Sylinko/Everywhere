@@ -2021,6 +2021,11 @@
         <value>¿Está seguro de que desea eliminar el asistente actual?
 ¡“{0}” desaparecerá permanentemente! (¡Muchísimo tiempo!)</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>¿Seguro que quieres eliminar el asistente actual?
+«{0}» está siendo usado por los siguientes asistentes del sistema: {1}.
+Al eliminarlo, «{0}» desaparecerá permanentemente y esos asistentes volverán a Automático.</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>Probar conexión</value>
     </data>
@@ -2793,6 +2798,51 @@ Si continúa, la otra copia desactivará el modo de servicio.</value>
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>Ayer</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>Personalizado…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>Configurar asistente personalizado</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - Configuración personalizada</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>Sin configurar</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>Asistente no encontrado</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>No se encontró el asistente seleccionado. Se aplicará un respaldo automático hasta que selecciones uno válido.</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>Selección automática</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>Asistente actual</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>Existente</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>Manual</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>El modelo seleccionado no admite entrada de imágenes.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>La configuración personalizada está incompleta o no es válida.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>No se encontró el asistente seleccionado. Se usará la selección automática.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>Aún no se ha configurado ningún modelo.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>El modelo seleccionado no admite llamadas a herramientas.</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>Fondo</value>
@@ -4209,17 +4259,17 @@ Fecha de lanzamiento: {2}</value>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>Permitir que el asistente de aprobación lea archivos</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Cuando el asistente del chat usa «Delegar en un subagente» para delegar una tarea habitual, este subagente la realiza en un contexto independiente y devuelve el resultado. «Selección Automática» usa el asistente seleccionado en el chat.</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Subagente predeterminado</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Cuando el asistente principal necesita analizar una imagen, usa «Delegar en un subagente» para enviársela a este subagente. Elige un modelo que admita el reconocimiento de imágenes.</value>
+        <value>Experto visual al que recurre el asistente principal cuando es necesario. Si el asistente principal no admite imágenes o utiliza la herramienta «Ver imagen», delega el análisis a este asistente. Asegúrate de que el modelo elegido tenga capacidad visual.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Subagente de análisis de imágenes</value>
+        <value>Comprensión de imágenes</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Asignar nuevo asistente&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>Subasistente</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Configura el asistente para nombrar automáticamente los títulos de las conversaciones.</value>
@@ -4228,13 +4278,10 @@ Fecha de lanzamiento: {2}</value>
         <value>Generación de Títulos</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Elige el asistente que revisará las solicitudes en el modo «Delegar en la IA». Debe admitir llamadas a herramientas. «Selección Automática» usa el asistente seleccionado en el chat.</value>
+        <value>Elige el asistente que revisará las solicitudes en el modo «Delegar en la IA». Debe admitir llamadas a herramientas.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Aprobación de Herramientas</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>Selección Automática</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>Siempre</value>
@@ -4389,6 +4436,12 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>No se pudo identificar la aplicación. Selecciona su archivo ejecutable o añade su identificador manualmente.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>Elige el asistente usado al activar las acciones de la barra de selección. En modo personalizado, la entrada libre sigue usando por defecto el asistente del chat actual.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>Asistente de selección</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>El texto seleccionado en estas aplicaciones no se capturará automáticamente.</value>

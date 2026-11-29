@@ -98,7 +98,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     }
 
     /// <inheritdoc />
-    public Task<bool> SendMessageAsync(ChatContext chatContext, UserChatMessage message, CustomAssistant? customAssistant)
+    public Task<bool> SendMessageAsync(ChatContext chatContext, UserChatMessage message, Assistant? assistant)
     {
         EnsureDrainHook(chatContext);
         var chatData = chatContext.Data;
@@ -130,7 +130,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                         userNode,
                         titleInput,
                         summary,
-                        customAssistant,
+                        assistant,
                         StatisticsTurnKind.Send,
                         cancellationToken);
                 }
@@ -954,17 +954,17 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         ChatMessageNode userNode,
         string? titleInput,
         string? summary,
-        CustomAssistant? customAssistant,
+        Assistant? assistant,
         StatisticsTurnKind turnKind,
         CancellationToken cancellationToken
     )
     {
         var chatData = chatContext.Data;
-        if (titleInput is { Length: > 0 } && customAssistant is not null && _settings.ChatWindow.AutomaticallyGenerateTitle)
+        if (titleInput is { Length: > 0 } && assistant is not null && _settings.ChatWindow.AutomaticallyGenerateTitle)
         {
             chatContext
                 .RunBackgroundAsync(
-                    token => GenerateTopicAsync(customAssistant, titleInput, chatContext, summary, token),
+                    token => GenerateTopicAsync(assistant, titleInput, chatContext, summary, token),
                     CancellationToken.None)
                 .Detach(_logger.ToExceptionHandler());
         }
@@ -977,13 +977,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             cancellationToken);
         using var turnScope = BeginStatisticsTurn(turnEventId);
 
-        if (customAssistant is null)
+        if (assistant is null)
         {
             await chatContext.DispatchAsync(() => chatData.Append(userNode, CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
             return;
         }
 
-        var appendTailNode = await ProcessUserChatMessageAsync(chatContext, customAssistant, userNode, cancellationToken);
+        var appendTailNode = await ProcessUserChatMessageAsync(chatContext, assistant, userNode, cancellationToken);
 
         var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
         var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(appendTailNode, assistantChatMessage));
@@ -991,7 +991,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var systemPromptOverride = message.As<UserStrategyChatMessage>()?.Strategy.SystemPrompt;
         await GenerateAsync(
             chatContext,
-            customAssistant,
+            assistant,
             assistantNode,
             CompressionBoundary.Before(userNode),
             systemPromptOverride: systemPromptOverride,
@@ -1152,7 +1152,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
     private async Task<ChatMessageNode> ProcessUserChatMessageAsync(
         ChatContext chatContext,
-        CustomAssistant customAssistant,
+        Assistant assistant,
         ChatMessageNode userNode,
         CancellationToken cancellationToken
     )
@@ -1182,7 +1182,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         {
             appendTailNode = await chatContext.DispatchAsync(() => chatData.Append(userNode, analyzingContextMessage));
 
-            var approximateTokenLimit = customAssistant.VisualContextLengthLimit.ToTokenLimit();
+            var approximateTokenLimit = ((assistant as CustomAssistant)?.VisualContextLengthLimit ?? VisualContextLengthLimit.Balanced).ToTokenLimit();
             var validAttachments = new List<VisualElementAttachment>(visualElementAttachments.Length);
             var anchors = new List<RemoteVisualAnchor>(visualElementAttachments.Length);
             foreach (var attachment in visualElementAttachments)
@@ -2077,7 +2077,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         Activity? activity = null;
         try
         {
-            var titleAssistant = _assistantSpecializationResolver.Resolve(_settings.SystemAssistant.TitleGeneration, assistant);
+            var titleAssistant = _assistantSpecializationResolver.Resolve(_settings.SystemAssistant.TitleGenerationAssistant, assistant);
             session = _modelSessionFactory.Create(titleAssistant);
             _chatTopicsCounter.Add(1, GetModelTag(session.Configuration.ModelId));
             activity = _activitySource.StartChatActivity("generate_topic", session.Configuration);

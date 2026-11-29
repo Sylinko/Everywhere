@@ -8,7 +8,8 @@ using Everywhere.Views;
 
 namespace Everywhere.AI;
 
-public abstract partial class Assistant : ObservableValidator
+[GeneratedSettingsItems]
+public partial class Assistant : ObservableValidator
 {
     [SettingsItemIgnore]
     public AssistantConfiguration Configuration
@@ -132,7 +133,7 @@ public abstract partial class Assistant : ObservableValidator
 
     private AssistantConfiguration _configuration = new OfficialAssistantConfiguration();
 
-    protected Assistant()
+    public Assistant()
     {
         _configuration.PropertyChanged += HandleConfigurationPropertyChanged;
     }

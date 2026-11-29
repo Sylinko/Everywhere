@@ -1262,7 +1262,7 @@ public sealed partial class ChatWindowViewModel :
     /// On rejection, the caller retains ownership.
     /// This method must be called on the UI thread.
     /// </summary>
-    public async Task<bool> SendTextSelectionMessageAsync(UserChatMessage message, CustomAssistant? assistant)
+    public async Task<bool> SendTextSelectionMessageAsync(UserChatMessage message, Assistant? assistant)
     {
         var source = ChatContextManager.Current;
         var sourceDraft = source.Input.ActiveDraft;

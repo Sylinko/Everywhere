@@ -63,7 +63,8 @@ public sealed class ImageViewRecoveryTests
         var settings = new Settings(serviceProvider);
         settings.Plugin.ApprovalMode = ToolApprovalMode.FullAccess;
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()));
+            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            settings);
         using var essential = new EssentialPlugin(settings, specializations, blobStorage);
         await using var pluginManager = new ChatPluginManager(
             serviceProvider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
@@ -243,7 +244,9 @@ public sealed class ImageViewRecoveryTests
         var settings = new Settings(provider);
         using var essential = new EssentialPlugin(
             settings,
-            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             Substitute.For<IBlobStorage>());
         await using var manager = new ChatPluginManager(
             provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
@@ -307,7 +310,9 @@ public sealed class ImageViewRecoveryTests
         var settings = new Settings(provider);
         using var essential = new EssentialPlugin(
             settings,
-            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             Substitute.For<IBlobStorage>());
         await using var manager = new ChatPluginManager(
             provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
@@ -377,16 +382,23 @@ public sealed class ImageViewRecoveryTests
         var blobStorage = Substitute.For<IBlobStorage>();
         var provider = Substitute.For<IServiceProvider>();
         var settings = new Settings(provider);
-        settings.SystemAssistant.ImageUnderstanding.AutoSelect = false;
-        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        settings.SystemAssistant.ImageUnderstanding = new ManualHybridAssistant
         {
-            ModelId = "vision-helper",
-            InputModalities = Modalities.Text | Modalities.Image
+            Assistant = new Assistant
+            {
+                Configuration = new AdvancedAssistantConfiguration
+                {
+                    ModelId = "vision-helper",
+                    InputModalities = Modalities.Text | Modalities.Image
+                }
+            }
         };
 
         using var essential = new EssentialPlugin(
             settings,
-            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             blobStorage);
         await using var manager = new ChatPluginManager(
             provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
@@ -454,7 +466,9 @@ public sealed class ImageViewRecoveryTests
         var settings = new Settings(provider);
         using var essential = new EssentialPlugin(
             settings,
-            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             blobStorage);
         await using var manager = new ChatPluginManager(
             provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
@@ -491,17 +505,22 @@ public sealed class ImageViewRecoveryTests
                 CancellationToken.None)
             .AsTask();
 
-        // Case 1: AutoSelect finds no vision model.
-        settings.SystemAssistant.ImageUnderstanding.AutoSelect = true;
+        // Case 1: Auto finds no vision model.
+        settings.SystemAssistant.ImageUnderstanding = new AutoHybridAssistant();
         var autoEx = await Assert.ThrowsAsync<HandledException>(InvokeAsync);
         Assert.That(autoEx!.FriendlyMessageKey, Is.EqualTo(new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant)));
 
         // Case 2: Manual ImageUnderstanding assistant does not have Image input enabled.
-        settings.SystemAssistant.ImageUnderstanding.AutoSelect = false;
-        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        settings.SystemAssistant.ImageUnderstanding = new ManualHybridAssistant
         {
-            ModelId = "manual-no-image",
-            InputModalities = Modalities.Text
+            Assistant = new Assistant
+            {
+                Configuration = new AdvancedAssistantConfiguration
+                {
+                    ModelId = "manual-no-image",
+                    InputModalities = Modalities.Text
+                }
+            }
         };
         var disabledEx = await Assert.ThrowsAsync<HandledException>(InvokeAsync);
         Assert.That(
@@ -509,10 +528,16 @@ public sealed class ImageViewRecoveryTests
             Is.EqualTo(new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled)));
 
         // Case 3: Image input enabled, but model actually rejects images at runtime.
-        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        settings.SystemAssistant.ImageUnderstanding = new ManualHybridAssistant
         {
-            ModelId = "fake-vision",
-            InputModalities = Modalities.Text | Modalities.Image
+            Assistant = new Assistant
+            {
+                Configuration = new AdvancedAssistantConfiguration
+                {
+                    ModelId = "fake-vision",
+                    InputModalities = Modalities.Text | Modalities.Image
+                }
+            }
         };
         chatService.AnalyzeImagesAsync(
                 root,

@@ -2021,6 +2021,11 @@
         <value>Вы уверены, что хотите удалить текущего ассистента?
 “{0}” исчезнет навсегда! (Очень надолго!)</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>Вы уверены, что хотите удалить текущего помощника?
+«{0}» используется системными помощниками: {1}.
+После удаления «{0}» исчезнет навсегда, а эти системные помощники вернутся в режим «Авто».</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>Проверить подключение</value>
     </data>
@@ -2793,6 +2798,51 @@
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>Вчера</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>Настроить отдельно…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>Настроить отдельного ассистента</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} — Отдельная настройка</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>Не настроено</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>Ассистент отсутствует</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>Выбранный помощник не найден. Выполняется автоматический откат, пока не будет выбран действительный помощник.</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>Автовыбор</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>Текущий ассистент</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>Существующий</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>Вручную</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>Выбранная модель не поддерживает ввод изображений.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>Отдельная настройка неполная или некорректная.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>Выбранный ассистент не найден. Выполняется откат к автоматическому выбору.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>Модель ещё не настроена.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>Выбранная модель не поддерживает вызов инструментов.</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>Фон</value>
@@ -4209,17 +4259,17 @@
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>Разрешить ассистенту по утверждению чтение файлов</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Когда ассистент в чате использует инструмент «Поручить субагенту» для обычной задачи, этот субагент выполняет её в отдельном контексте и возвращает результат. В режиме «Автовыбор» используется ассистент, выбранный в чате.</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Субагент по умолчанию</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Когда основному ассистенту нужно проанализировать изображение, он передаёт его этому субагенту с помощью инструмента «Поручить субагенту». Выберите модель с поддержкой распознавания изображений.</value>
+        <value>Визуальный эксперт, вызываемый основным ассистентом по мере необходимости. Если основной ассистент не поддерживает изображения или использует инструмент «Просмотр изображения», он делегирует анализ этому ассистенту. Убедитесь, что выбранная модель распознаёт изображения.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Субагент для анализа изображений</value>
+        <value>Понимание изображений</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>Когда выбранный в чате ассистент делегирует задачи с помощью инструмента &quot;Назначить нового ассистента&quot;, этот ассистент обрабатывает их в независимом контексте и возвращает результаты.</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>Подассистент</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Настройте ассистента для автоматического именования заголовков диалогов.</value>
@@ -4228,13 +4278,10 @@
         <value>Генерация Заголовков</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Выберите ассистента, который проверяет запросы в режиме «Доверить проверку ИИ». Он должен поддерживать вызов инструментов. В режиме «Автовыбор» используется ассистент, выбранный в чате.</value>
+        <value>Выберите ассистента, который проверяет запросы в режиме «Доверить проверку ИИ». Он должен поддерживать вызов инструментов.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Одобрение Инструментов</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>Автовыбор</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>Всегда</value>
@@ -4389,6 +4436,12 @@
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>Не удалось определить приложение. Выберите его исполняемый файл или добавьте идентификатор вручную.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>Выберите ассистента для действий панели выделения. В режиме отдельной настройки свободный ввод по-прежнему по умолчанию использует текущего ассистента чата.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>Ассистент выделения</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>Выделенный текст в этих приложениях не будет захватываться автоматически.</value>

@@ -46,7 +46,7 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         await using var manager = CreateManager(storage);
         using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
         var service = Substitute.For<IChatService>();
-        service.SendMessageAsync(Arg.Any<ChatContext>(), Arg.Any<UserChatMessage>(), Arg.Any<CustomAssistant?>())
+        service.SendMessageAsync(Arg.Any<ChatContext>(), Arg.Any<UserChatMessage>(), Arg.Any<Assistant?>())
             .Returns(call =>
             {
                 var context = call.ArgAt<ChatContext>(0);
@@ -324,7 +324,8 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             Substitute.For<IChatPluginManager>(),
             Substitute.For<IModelSessionFactory>(),
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             Substitute.For<IBlobStorage>(),
             settings,
             Substitute.For<IPromptService>(),
@@ -458,7 +459,9 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         strategies.Registry.Returns(new StrategyRegistry([]));
         var actions = new TextSelectionToolbarActionsManager(settings, strategies);
         lifetime.Add(actions);
-        var toolbar = new TextSelectionToolbarService(services, settings, Substitute.For<IOverlayInputWatcher>(),
+        var catalog = new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>());
+        var resolver = new AssistantSpecializationResolver(catalog, settings);
+        var toolbar = new TextSelectionToolbarService(services, settings, resolver, Substitute.For<IOverlayInputWatcher>(),
             Substitute.For<IWindowHelper>(), actions, NullLogger<TextSelectionToolbarService>.Instance);
         lifetime.Add(toolbar);
         var visual = new ChatVisualService(new UnusedHostConnectionSource());

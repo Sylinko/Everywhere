@@ -471,7 +471,8 @@ public sealed class ContextPrefixStateTests
         http.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(wire, false));
         var factory = new ModelSessionFactory(http, NullLoggerFactory.Instance);
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()));
+            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            settings);
         using var visual = new ChatVisualService(new ImageViewRecoveryTests.UnusedHostConnectionSource());
         var chat = new ChatService(
             manager,

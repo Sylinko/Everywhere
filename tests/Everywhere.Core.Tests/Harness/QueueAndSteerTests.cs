@@ -602,7 +602,7 @@ public sealed class QueueAndSteerTests
 
         // Part B: AI Auto approval succeeds even after the originating foreground GenerationContext is disposed.
         using var autoHarness = new TestChatHarness(approvalMode: ToolApprovalMode.Auto);
-        autoHarness.Settings.SystemAssistant.ToolApproval.AutoSelect = true;
+        autoHarness.Settings.SystemAssistant.ToolApproval = new AutoHybridAssistant();
         autoHarness.ConfigureHandler((_, _, _) => Task.FromResult(CreateApprovalDecisionSseResponse("allow")));
 
         var userNode = autoHarness.Root.Data.StartTurn(new UserChatMessage("Need approval", []));
@@ -707,7 +707,8 @@ public sealed class QueueAndSteerTests
         var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                settings),
             Substitute.For<IBlobStorage>());
         var terminal = new TerminalPlugin(
             settings,
@@ -1688,7 +1689,8 @@ public sealed class QueueAndSteerTests
 
             var modelFactory = new ModelSessionFactory(httpFactory, NullLoggerFactory.Instance);
             var specializations = new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()));
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                Settings);
             var visual = new ChatVisualService(new InMemoryHostConnectionSource(_clientConnection));
             _disposables.Add(visual);
 

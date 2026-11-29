@@ -13,8 +13,8 @@ public interface IChatService
     /// </summary>
     /// <param name="chatContext">The destination captured when the draft was submitted.</param>
     /// <param name="message"></param>
-    /// <param name="customAssistant">The assistant captured for this submission; null produces a missing-assistant response.</param>
-    Task<bool> SendMessageAsync(ChatContext chatContext, UserChatMessage message, CustomAssistant? customAssistant);
+    /// <param name="assistant">The assistant captured for this submission; null produces a missing-assistant response.</param>
+    Task<bool> SendMessageAsync(ChatContext chatContext, UserChatMessage message, Assistant? assistant);
 
     /// <summary>
     /// Submits a user message directly or, when <paramref name="chatContext"/> is busy, enqueues it into
