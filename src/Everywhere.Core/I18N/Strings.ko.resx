@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>프록시 서버가 연결 수립을 거부했습니다. 프록시 설정과 인증 정보를 확인하세요.</value>
     </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>Everywhere 종료</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>새로 고침</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>모두 선택</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>설정…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>메인 윈도우 보기</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>채팅 시작</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>동기화 시작</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>출력 토큰: {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>채팅 시작</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>당신의 AI 비서가 데스크탑 곳곳에서 작업할 준비가 되어 있으며, 각 애플리케이션의 맥락을 연결합니다.</value>
     </data>
@@ -2977,20 +2986,14 @@
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>채팅 창 단축키</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>종료</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>채팅 창 열기</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>디버그 창 열기</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>창 열기</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>채팅 단축키 사용</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>Everywhere가 최신 버전으로 업데이트되었습니다 🎉</value>

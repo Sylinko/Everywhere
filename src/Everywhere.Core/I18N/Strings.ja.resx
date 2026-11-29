@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>プロキシサーバーが接続の確立を拒否しました。プロキシ設定と認証情報を確認してください。</value>
     </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>Everywhereを終了</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>更新</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>すべて選択</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>設定…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>メインウインドウを表示</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>チャットを開始</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>同期を開始</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>出力トークン: {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>チャットを開始</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>あなたのAIアシスタントがデスクトップのどこでも作業する準備ができました。各アプリのコンテキストに接続します。</value>
     </data>
@@ -2977,20 +2986,14 @@
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>チャットウィンドウショートカット</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>終了</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>チャットウィンドウを開く</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>デバッグウィンドウを開く</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>ウィンドウを開く</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>チャットのショートカットを使う</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>Everywhereが最新バージョンに更新されました 🎉</value>

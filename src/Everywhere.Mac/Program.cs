@@ -172,9 +172,11 @@ public static class Program
         NSApplication.Init();
         PermissionHelper.EnsureAccessibilityTrusted();
         CGDisplayTopology.Initialize();
-        NSApplication.SharedApplication.Delegate = new AppDelegate();
+        var appDelegate = new AppDelegate();
+        NSApplication.SharedApplication.Delegate = appDelegate;
 
         var serviceProvider = ServiceLocator.Build(x => x
+                .AddSingleton<IDesktopIntegration>(appDelegate)
 
                 #region Basic
 
@@ -229,7 +231,8 @@ public static class Program
                 {
                     // These settings are important for showing chat window over other fullscreen apps
                     ShowInDock = false,
-                    DisableAvaloniaAppDelegate = true
+                    DisableAvaloniaAppDelegate = true,
+                    DisableDefaultApplicationMenuItems = true
                 })
             .RunClassicDesktop(args);
     }

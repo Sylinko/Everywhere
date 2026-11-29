@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
@@ -21,6 +22,61 @@ public class AppLifetimeTests
 {
     private static readonly string[] ExpectedCallbackCalls = ["first"];
     private static readonly string[] ExpectedRestartArguments = ["--ui", "--first"];
+
+    // Desktop commands must not race the async initializers, and a rejected macOS quit must
+    // leave both those commands and application work alive until an actual Exit event.
+    [AvaloniaTest]
+    public async Task DesktopCommands_AfterStartup_RemainAvailableWhenExternalShutdownIsCancelled()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var applicationToken = CancellationToken.None;
+        var probe = new StartupProbe
+        {
+            InitializeFirst = async token =>
+            {
+                applicationToken = token;
+                entered.SetResult();
+                await release.Task.WaitAsync(token);
+            }
+        };
+        var integration = Substitute.For<IDesktopIntegration>();
+        integration.When(value => value.EnableCommands()).Do(_ => Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True));
+        var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        await using var services = CreateServices()
+            .AddSingleton<IKeyValueStorage>(new InMemoryKeyValueStorage())
+            .AddSingleton<Settings>()
+            .AddSingleton<PersistentState>()
+            .AddSingleton(integration)
+            .AddSingleton(probe)
+            .AddAsyncInitializer<FirstInitializer>()
+            .BuildServiceProvider();
+        services.GetRequiredService<PersistentState>().PreviousLaunchVersion = RuntimeConstants.Version.ToString();
+        using var app = new App(services);
+        app.ApplicationLifetime = lifetime;
+
+        app.OnFrameworkInitializationCompleted();
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        integration.DidNotReceive().EnableCommands();
+        release.SetResult();
+        await GetStartupTask(app).WaitAsync(TimeSpan.FromSeconds(10));
+        integration.Received(1).EnableCommands();
+
+        lifetime.ShutdownRequested += (_, args) => args.Cancel = true;
+        var shutdownArgs = new ShutdownRequestedEventArgs();
+        lifetime.ShutdownRequested += Raise.Event<EventHandler<ShutdownRequestedEventArgs>>(lifetime, shutdownArgs);
+        Assert.That(shutdownArgs.Cancel, Is.True);
+        Assert.That(applicationToken.IsCancellationRequested, Is.False);
+        Assert.That(app.IsShuttingDown, Is.False);
+        Assert.That(TrayIcon.GetIcons(app), Is.Not.Null);
+
+        lifetime.Exit += Raise.Event<EventHandler<ControlledApplicationLifetimeExitEventArgs>>(
+            lifetime, new ControlledApplicationLifetimeExitEventArgs(0));
+        Assert.That(applicationToken.IsCancellationRequested, Is.True);
+        Assert.That(app.IsShuttingDown, Is.True);
+        Assert.That(TrayIcon.GetIcons(app), Is.Null);
+        await CompleteDesktopShutdownAsync(null, app);
+    }
 
     [AvaloniaTest]
     public async Task Initializers_AfterPreviousGroupCompletes_ResolveNextGroupAndPreserveSingletonOwnership()
@@ -171,8 +227,10 @@ public class AppLifetimeTests
                 }
             }
         };
+        var integration = Substitute.For<IDesktopIntegration>();
         var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
         var services = CreateServices()
+            .AddSingleton(integration)
             .AddSingleton(probe)
             .AddAsyncInitializer<FirstInitializer>()
             .BuildServiceProvider();
@@ -191,6 +249,7 @@ public class AppLifetimeTests
             Dispatcher.UIThread.RunJobs();
             Assert.That(startupDrained, Is.True);
             lifetime.Received(1).Shutdown();
+            integration.DidNotReceive().EnableCommands();
         }
     }
 
@@ -315,6 +374,9 @@ public class AppLifetimeTests
 
     [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "CompleteDesktopShutdownAsync")]
     private static extern Task CompleteDesktopShutdownAsync(App? _, App? app);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_startupTask")]
+    private static extern ref Task GetStartupTask(App app);
 
     private static ServiceCollection CreateServices()
     {

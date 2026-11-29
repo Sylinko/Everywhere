@@ -45,13 +45,13 @@ public sealed partial class MainTrayIcon : TrayIcon
         [
             new NativeMenuItem
             {
-                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.MainTrayIcon_Menu_OpenChatWindow).ToBinding(),
+                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.Common_StartChat).ToBinding(),
                 Command = ShowChatWindowCommand
             },
 
             new NativeMenuItem
             {
-                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.MainTrayIcon_Menu_OpenMainWindow).ToBinding(),
+                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.Common_ShowMainWindow).ToBinding(),
                 Command = ShowMainWindowCommand
             },
         ];
@@ -69,7 +69,7 @@ public sealed partial class MainTrayIcon : TrayIcon
         Menu.Items.Add(
             new NativeMenuItem
             {
-                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.MainTrayIcon_Menu_EnableChatWindowShortcut).ToBinding(),
+                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.MainTrayIcon_UseChatShortcut).ToBinding(),
                 [!NativeMenuItem.IsCheckedProperty] = CompiledBinding.Create(
                     (CompositeKeyboardShortcut shortcut) => shortcut.IsEnabled,
                     source: _shortcutSettings.ChatWindow,
@@ -78,11 +78,22 @@ public sealed partial class MainTrayIcon : TrayIcon
                 ToggleType = MenuItemToggleType.CheckBox,
             });
 
+#if MACOS
+        Menu.Items.Add(
+            new NativeMenuItem
+            {
+                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.Common_SettingsMenu).ToBinding(),
+                Command = new RelayCommand(_app.ShowSettings)
+            });
+        const string quitKey = LocaleKey.Common_QuitEverywhere;
+#else
+        const string quitKey = LocaleKey.MainTrayIcon_Menu_Exit;
+#endif
         Menu.Items.Add(new NativeMenuItemSeparator());
         Menu.Items.Add(
             new NativeMenuItem
             {
-                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.MainTrayIcon_Menu_Exit).ToBinding(),
+                [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(quitKey).ToBinding(),
                 Command = ExitCommand
             });
     }

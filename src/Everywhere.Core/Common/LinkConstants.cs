@@ -11,6 +11,12 @@ public static class LinkConstants
     // GitHub & sponsorship
     private const string GitHubRepoUrl = "https://github.com/Sylinko/Everywhere";
     public static Uri GitHubRepoUri => new(GitHubRepoUrl, UriKind.Absolute);
+
+    /// <summary>
+    /// Published releases and their release notes.
+    /// </summary>
+    public static Uri GitHubReleasesUri => new($"{GitHubRepoUrl}/releases", UriKind.Absolute);
+
     public static Uri GitHubOpenSourceLicensesUri => new($"{GitHubRepoUrl}/blob/main/ThirdPartyNotices.txt", UriKind.Absolute);
     public static Uri GitHubSponsorsUri => new("https://github.com/sponsors/Sylinko", UriKind.Absolute);
     public static Uri AfdianUri => new("https://afdian.com/a/DearVa", UriKind.Absolute);

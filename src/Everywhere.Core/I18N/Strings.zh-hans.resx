@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
     <value>代理服务器拒绝建立连接，请检查代理设置和认证信息。</value>
   </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>退出 Everywhere</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>刷新</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>全选</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>设置…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>显示主窗口</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>开始聊天</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>开始同步</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>输出 Token: {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>开始聊天</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>你的 AI 助手已准备好在桌面各处工作，连接每个应用的上下文。</value>
     </data>
@@ -2977,20 +2986,14 @@
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>聊天窗口快捷键</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>退出</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>打开聊天窗口</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>打开调试窗口</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>打开主窗口</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>使用聊天快捷键</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>Everywhere 已更新到最新版本 🎉</value>

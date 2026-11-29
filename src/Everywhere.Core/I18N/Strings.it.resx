@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>Il server proxy ha rifiutato di stabilire la connessione. Controlla le impostazioni del proxy e i dati di autenticazione.</value>
     </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>Esci da Everywhere</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>Aggiorna</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>Seleziona tutto</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>Impostazioni…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>Mostra la finestra principale</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>Inizia chat</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>Avvia la sincronizzazione</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>Token in uscita: {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>Inizia Chat</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>Il tuo assistente AI è pronto a lavorare ovunque sul desktop, collegando il contesto di ogni applicazione.</value>
     </data>
@@ -2977,20 +2986,14 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>Scorciatoia finestra di chat</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>Esci</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>Apri finestra chat</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>Apri Finestra Debug</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>Apri Finestra</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>Usa la scorciatoia per la chat</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>Everywhere è stato aggiornato all'ultima versione 🎉</value>

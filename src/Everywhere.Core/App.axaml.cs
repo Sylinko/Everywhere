@@ -13,6 +13,7 @@ using Everywhere.Messages;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.Views;
+using Everywhere.Views.Pages;
 using LiveMarkdown.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
@@ -74,6 +75,8 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
         this.AttachDevTools();
 #endif
+
+        _desktopIntegration?.Initialize(this);
 
         // After this, ThemeChanged event from the system can be received
         _themeManager = new ThemeManager(this);
@@ -294,11 +297,31 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
         }
     }
 
+    /// <summary>
+    /// Shows or restores the main window.
+    /// </summary>
     public void ShowMainWindow() => ShowWindow<MainView>();
+
+    private void ShowMainWindow(object? route)
+    {
+        ShowMainWindow();
+        if (_oobeCoordinator?.IsActive != true && route is not null)
+        {
+            WeakReferenceMessenger.Default.Send(new MainViewNavigateMessage(route));
+        }
+    }
+
+    /// <summary>
+    /// Opens the application's settings from desktop menus.
+    /// </summary>
+    public void ShowSettings() => ShowMainWindow(typeof(SettingsPage));
 
     public void ShowDebugWindow() => ShowWindow<VisualTreeDebugger>();
 
-    bool IOobeHost.IsShuttingDown => _lifetime.IsCancellationRequested;
+    /// <summary>
+    /// Gets whether application shutdown has been requested.
+    /// </summary>
+    public bool IsShuttingDown => _lifetime.IsCancellationRequested;
 
     bool IOobeHost.TryHideMainWindow()
     {
@@ -345,11 +368,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                 {
                     if (_lifetime.IsCancellationRequested) return;
 
-                    ShowWindow<MainView>();
-                    if (_oobeCoordinator?.IsActive != true && showWindowMessage.Route is not null)
-                    {
-                        WeakReferenceMessenger.Default.Send(new MainViewNavigateMessage(showWindowMessage.Route));
-                    }
+                    ShowMainWindow(showWindowMessage.Route);
                 });
                 break;
             }

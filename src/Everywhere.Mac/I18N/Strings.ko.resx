@@ -13,6 +13,21 @@
     <resheader name="writer">
         <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
     </resheader>
+    <data name="MacOS_AppMenu_About" xml:space="preserve">
+        <value>Everywhere에 관하여</value>
+    </data>
+    <data name="MacOS_AppMenu_Hide" xml:space="preserve">
+        <value>Everywhere 가리기</value>
+    </data>
+    <data name="MacOS_AppMenu_HideOthers" xml:space="preserve">
+        <value>기타 가리기</value>
+    </data>
+    <data name="MacOS_AppMenu_Services" xml:space="preserve">
+        <value>서비스</value>
+    </data>
+    <data name="MacOS_AppMenu_ShowAll" xml:space="preserve">
+        <value>모두 보기</value>
+    </data>
     <data name="MacOS_BuiltInChatPlugin_System_Action" xml:space="preserve">
         <value>작업: {0}</value>
     </data>

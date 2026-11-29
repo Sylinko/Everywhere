@@ -16,6 +16,8 @@ namespace Everywhere;
 
 public partial class App : IDisposable
 {
+    private readonly IDesktopIntegration? _desktopIntegration = serviceProvider.GetService<IDesktopIntegration>();
+
     /// <summary>
     /// Shared by startup and application-lived work; released after the host container.
     /// </summary>
@@ -244,22 +246,18 @@ public partial class App : IDisposable
 
         desktop.ShutdownRequested += (_, args) =>
         {
-            if (!_startupTask.IsCompleted)
-            {
-                // Unfinished startup needs the dispatcher to drain before exit.
-                args.Cancel = true;
-                Shutdown();
-                return;
-            }
+            // A later handler or a window can still cancel this request. Commit shutdown in Exit.
+            if (_startupTask.IsCompleted) return;
 
-            // External shutdown requests only signal cancellation; the platform owns final cleanup.
-            _isShutdownRequested = true;
-            _lifetime.Cancel();
+            // Unfinished startup needs the dispatcher to drain before exit.
+            args.Cancel = true;
+            Shutdown();
         };
         desktop.Exit += (_, _) =>
         {
             _isShutdownRequested = true;
             _lifetime.Cancel();
+            TrayIcon.SetIcons(this, null);
         };
 
         var startupTask = Task.Run(RunStartupAsync);
@@ -309,6 +307,7 @@ public partial class App : IDisposable
                     cancellationToken.ThrowIfCancellationRequested();
                     RecordAppLaunchMetric();
                     TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
+                    _desktopIntegration?.EnableCommands();
                     ShowMainWindowOnNeeded();
                 },
                 DispatcherPriority.Normal,

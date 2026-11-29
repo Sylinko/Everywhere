@@ -245,7 +245,7 @@
             HorizontalAlignment="Right" VerticalAlignment="Bottom"
             shadui:ButtonAssist.Icon="{TablerIconContent MessageCircle, IsFilled=True}"
             Command="{Binding StartChatCommand}"
-            Content="{I18N {x:Static LocaleKey.HomePage_StartChat}}"
+            Content="{I18N {x:Static LocaleKey.Common_StartChat}}"
             CornerRadius="{DynamicResource FullCornerRadius}"/>
         </Grid>
 

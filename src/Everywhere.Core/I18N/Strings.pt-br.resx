@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>O servidor proxy recusou estabelecer a conexão. Verifique as configurações do proxy e os dados de autenticação.</value>
     </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>Encerrar Everywhere</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>Atualizar</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>Selecionar tudo</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>Ajustes…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>Mostrar janela principal</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>Iniciar conversa</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>Iniciar sincronização</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>Tokens de saída: {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>Iniciar Conversa</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>Seu assistente de IA está pronto para atuar em toda a área de trabalho, conectando o contexto de cada aplicativo.</value>
     </data>
@@ -2977,20 +2986,14 @@ Se continuar, a outra cópia encerrará o modo de serviço.</value>
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>Ativar Atalho da Janela de Chat</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>Sair</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>Abrir Janela de Conversa</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>Abrir Janela de Depuração</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>Abrir Janela Principal</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>Usar atalho de teclado da conversa</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>O Everywhere foi atualizado para a versão mais recente 🎉</value>

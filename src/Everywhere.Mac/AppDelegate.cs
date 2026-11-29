@@ -153,13 +153,6 @@ public partial class AppDelegate : NSApplicationDelegate
             isVisible ? NSApplicationActivationPolicy.Regular : NSApplicationActivationPolicy.Accessory;
     }
 
-    public override bool ApplicationShouldHandleReopen(NSApplication sender, bool hasVisibleWindows)
-    {
-        // We handled the reopen by showing the chat window.
-        WeakReferenceMessenger.Default.Send<ApplicationMessage>(new ShowWindowMessage(ShowWindowMessage.ChatWindow));
-        return true;
-    }
-
     [Export("handleGetURLEvent:withReplyEvent:")]
     private void HandleGetURLEvent(NSAppleEventDescriptor evt, NSAppleEventDescriptor replyEvt)
     {

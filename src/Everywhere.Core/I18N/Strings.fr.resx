@@ -1981,6 +1981,9 @@
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>Le serveur proxy a refusé d’établir la connexion. Vérifiez les paramètres du proxy et les informations d’authentification.</value>
     </data>
+    <data name="Common_QuitEverywhere" xml:space="preserve">
+        <value>Quitter Everywhere</value>
+    </data>
     <data name="Common_Refresh" xml:space="preserve">
         <value>Rafraîchir</value>
     </data>
@@ -1992,6 +1995,15 @@
     </data>
     <data name="Common_SelectAll" xml:space="preserve">
         <value>Tout sélectionner</value>
+    </data>
+    <data name="Common_SettingsMenu" xml:space="preserve">
+        <value>Réglages…</value>
+    </data>
+    <data name="Common_ShowMainWindow" xml:space="preserve">
+        <value>Afficher la fenêtre principale</value>
+    </data>
+    <data name="Common_StartChat" xml:space="preserve">
+        <value>Commencer la discussion</value>
     </data>
     <data name="Common_StartChatSync" xml:space="preserve">
         <value>Lancer la synchronisation</value>
@@ -2704,9 +2716,6 @@
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
         <value>Tokens de sortie : {0}</value>
     </data>
-    <data name="HomePage_StartChat" xml:space="preserve">
-        <value>Commencer la discussion</value>
-    </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>Votre assistant IA est prêt à travailler partout sur le bureau, connectant le contexte de chaque application.</value>
     </data>
@@ -2977,20 +2986,14 @@ Si vous continuez, l'autre copie désactivera le mode service.</value>
     <data name="LocaleName_ZhHantHk" xml:space="preserve">
         <value>中文 (繁體 香港特別行政區)</value>
     </data>
-    <data name="MainTrayIcon_Menu_EnableChatWindowShortcut" xml:space="preserve">
-        <value>Raccourci de la fenêtre de chat</value>
-    </data>
     <data name="MainTrayIcon_Menu_Exit" xml:space="preserve">
         <value>Quitter</value>
-    </data>
-    <data name="MainTrayIcon_Menu_OpenChatWindow" xml:space="preserve">
-        <value>Ouvrir la fenêtre de chat</value>
     </data>
     <data name="MainTrayIcon_Menu_OpenDebugWindow" xml:space="preserve">
         <value>Ouvrir la fenêtre de débogage</value>
     </data>
-    <data name="MainTrayIcon_Menu_OpenMainWindow" xml:space="preserve">
-        <value>Ouvrir la fenêtre</value>
+    <data name="MainTrayIcon_UseChatShortcut" xml:space="preserve">
+        <value>Utiliser le raccourci de discussion</value>
     </data>
     <data name="MainViewModel_UpgradeSuccessfulToast_Title" xml:space="preserve">
         <value>Everywhere a été mis à jour vers la dernière version 🎉</value>
