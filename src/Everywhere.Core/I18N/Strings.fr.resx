@@ -4618,6 +4618,9 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>La barre d’outils apparaît à côté du texte sélectionné.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Toujours approuver pour moi</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Demander l'approbation</value>
     </data>
@@ -4664,7 +4667,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Fermer l'Alerte</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Échec de l'approbation automatique : {0}</value>
+        <value>Échec de la vérification d’approbation : {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Accès Complet</value>
@@ -4703,7 +4706,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Voulez-vous activer l'accès complet ?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>L'accès complet est activé pour cette ou la prochaine ronde, les outils peuvent exécuter des opérations sans approbation.</value>
+        <value>L’accès complet est activé, les outils peuvent donc effectuer des actions sans approbation.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>Cette ronde utilise toujours '{0}', et passera à '{1}' lors de la prochaine ronde de conversation.</value>

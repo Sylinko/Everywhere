@@ -4618,6 +4618,9 @@ Copy the command below and run it in your terminal to update.</value>
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>The toolbar appears next to your selection.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Always approve for me</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Request approval</value>
     </data>
@@ -4664,7 +4667,7 @@ Copy the command below and run it in your terminal to update.</value>
         <value>Dismiss</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Automatic approval failed: {0}</value>
+        <value>Approval review failed: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Full access</value>
@@ -4703,7 +4706,7 @@ Copy the command below and run it in your terminal to update.</value>
         <value>Enable full access?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>Full access is enabled for this or the next turn. Tools can act without approval.</value>
+        <value>Full access is enabled, so tools can perform actions without approval.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>This turn still uses {0}. The next turn will use {1}.</value>

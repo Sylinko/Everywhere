@@ -19,10 +19,14 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 
 public sealed class VisualContextPlugin : BuiltInChatPlugin
 {
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_VisualContext_Header);
+
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_VisualContext_Description);
+
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.ScanEye;
-    public override bool IsDefaultEnabled => true;
 
     private readonly IBlobStorage _blobStorage;
     private readonly ChatVisualService _visualService;

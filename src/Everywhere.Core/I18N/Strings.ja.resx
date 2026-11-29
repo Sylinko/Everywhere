@@ -4618,6 +4618,9 @@
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>選択したテキストのそばにツールバーが表示されます。</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>常に代わりに承認</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>承認をリクエスト</value>
     </data>
@@ -4664,7 +4667,7 @@
         <value>通知を閉じる</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>自動承認に失敗しました：{0}</value>
+        <value>承認レビューに失敗しました：{0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>完全アクセス権</value>
@@ -4703,7 +4706,7 @@
         <value>完全アクセス権を有効にしますか？</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>今のラウンドまたは次のラウンドで完全アクセス権が有効になっているため、ツールは承認なしで操作を実行できます。</value>
+        <value>フルアクセスが有効になっているため、ツールは承認なしで操作を実行できます。</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>今のラウンドでは「{0}」を使用し、次の対話ラウンドで「{1}」に切り替わります。</value>

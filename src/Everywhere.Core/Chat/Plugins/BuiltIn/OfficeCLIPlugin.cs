@@ -10,10 +10,14 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 
 public sealed class OfficeCLIPlugin : BuiltInChatPlugin
 {
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_OfficeCLI_Header);
+
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_OfficeCLI_Description);
+
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.BrandOffice;
-    public override bool IsDefaultEnabled => true;
 
     private readonly ILogger<OfficeCLIPlugin> _logger;
     private readonly string _executablePath;

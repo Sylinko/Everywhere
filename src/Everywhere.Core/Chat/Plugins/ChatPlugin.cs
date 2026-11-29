@@ -196,6 +196,8 @@ public abstract class BuiltInChatPlugin(string name) : NativeChatPlugin(name)
 {
     public override sealed string Key => $"builtin.{Name}";
 
+    public override bool IsDefaultEnabled => true;
+
     /// <inheritdoc />
     public sealed override BuiltInChatPluginSnapshot CreateSnapshot(
         NumberedDeduplicator pluginNameDeduplicator,

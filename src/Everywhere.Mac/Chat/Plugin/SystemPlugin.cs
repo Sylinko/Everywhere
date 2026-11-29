@@ -14,10 +14,13 @@ namespace Everywhere.Mac.Chat.Plugin;
 
 public sealed class SystemPlugin : BuiltInChatPlugin
 {
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.MacOS_BuiltInChatPlugin_System_Header);
 
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.MacOS_BuiltInChatPlugin_System_Description);
 
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.BrandApple;
 
     private readonly ILogger<SystemPlugin> _logger;

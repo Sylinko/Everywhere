@@ -4615,6 +4615,9 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>Die Symbolleiste erscheint neben dem markierten Text.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Immer für mich genehmigen</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Genehmigung anfordern</value>
     </data>
@@ -4661,7 +4664,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Hinweis schließen</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Automatische Genehmigung fehlgeschlagen: {0}</value>
+        <value>Genehmigungsprüfung fehlgeschlagen: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Vollzugriff</value>
@@ -4700,7 +4703,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Möchtest du den vollständigen Zugriff aktivieren?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>In dieser oder der nächsten Runde wurde der Vollzugriff aktiviert, Werkzeuge können Operationen ohne Genehmigung ausführen.</value>
+        <value>Der Vollzugriff ist aktiviert, sodass Tools Aktionen ohne Genehmigung ausführen können.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>In dieser Runde wird weiterhin '{0}' verwendet, in der nächsten Gesprächsrunde wird auf '{1}' umgeschaltet.</value>

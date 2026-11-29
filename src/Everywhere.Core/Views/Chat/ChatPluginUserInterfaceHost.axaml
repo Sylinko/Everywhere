@@ -13,7 +13,8 @@
             Content="{Binding DisplayBlock, Mode=OneTime}"
             CustomOptions="{Binding CustomOptions, Mode=OneTime}"
             Header="{Binding HeaderKey^, Mode=OneTime}"
-            RememberMasks="{Binding RememberMasks, Mode=OneTime}"/>
+            RememberMasks="{Binding RememberMasks, Mode=OneTime}"
+            ReviewHandler="{Binding ReviewHandler, Mode=OneTime}"/>
         </DataTemplate>
         <DataTemplate x:DataType="plugins:ChatPluginUserInterfaceAskQuestionItem">
           <v:AskQuestionCard

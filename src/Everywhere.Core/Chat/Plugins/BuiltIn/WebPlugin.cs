@@ -14,10 +14,16 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 
 public sealed class WebPlugin : BuiltInChatPlugin
 {
+    /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Web_Header);
+
+    /// <inheritdoc />
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Web_Description);
+
+    /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.World;
-    public override bool IsDefaultEnabled => true;
+
+    /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> SettingsItems => [.. _webSearchEngineSettings.SettingsItems, .. _webBrowserSettings.SettingsItems];
 
     private readonly WebSearchEngineSettings _webSearchEngineSettings;

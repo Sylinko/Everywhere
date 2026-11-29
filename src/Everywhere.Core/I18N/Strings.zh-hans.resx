@@ -4316,7 +4316,7 @@
         <value>标题生成</value>
     </data>
   <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>选择负责“帮我批准”的助手，此助手必须要支持工具调用。“自动选择”使用聊天所选的助手。</value>
+        <value>选择负责“帮我审批”的助手，此助手必须要支持工具调用。“自动选择”使用聊天所选的助手。</value>
     </data>
   <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>工具审批</value>
@@ -4616,6 +4616,9 @@
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>选中文字，工具栏就会在旁边出现。</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>以后都帮我审批</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>请求批准</value>
     </data>
@@ -4623,7 +4626,7 @@
         <value>工具操作需要批准时，向你请求批准。</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>帮我批准</value>
+        <value>帮我审批</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>由助手决定是否批准；拒绝或审批失败时停止该操作。</value>
@@ -4641,7 +4644,7 @@
         <value>拒绝高风险操作</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>开启帮我批准</value>
+        <value>开启帮我审批</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>需要批准工具操作时，由审批助手根据你的任务和操作风险决定是否放行。</value>
@@ -4656,13 +4659,13 @@
         <value>选择谁来审批</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>要开启“帮我批准”吗？</value>
+        <value>要开启“帮我审批”吗？</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>关闭提示</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>自动审批失败：{0}</value>
+        <value>帮我审批失败：{0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>完全访问权限</value>
@@ -4701,7 +4704,7 @@
         <value>要开启完全访问权限吗？</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>本轮或下轮已启用完全访问权限，工具可无需批准执行操作。</value>
+        <value>已启用完全访问权限，工具可无需批准执行操作。</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>本轮仍使用“{0}”，将在下个聊天轮次切换到“{1}”。</value>

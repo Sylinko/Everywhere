@@ -37,7 +37,7 @@
           <Button.Flyout>
             <Flyout Placement="Top">
               <ItemsControl
-                Width="300" Margin="6"
+                MinWidth="148" Margin="4"
                 ItemsSource="{Binding $parent[v:ToolApprovalSelector].ItemsSource}">
                 <ItemsControl.Styles>
                   <Style Selector="Button.Selected">
@@ -48,7 +48,7 @@
                 </ItemsControl.Styles>
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <StackPanel Spacing="4"/>
+                    <StackPanel Spacing="2"/>
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -59,7 +59,9 @@
                       Command="{Binding $parent[v:ToolApprovalSelector].SelectItemCommand}"
                       CommandParameter="{Binding}"
                       CornerRadius="{DynamicResource XlCornerRadius}"
-                      Focusable="False">
+                      Focusable="False"
+                      ToolTip.Placement="Right"
+                      ToolTip.Tip="{Binding DescriptionKey^}">
                       <Classes.Selected>
                         <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
                           <Binding Path="."/>
@@ -75,14 +77,10 @@
                         <TablerIcon
                           DockPanel.Dock="Left" VerticalAlignment="Center"
                           Kind="{Binding Icon}"
-                          Size="{DynamicResource FontSizeXl}"/>
-                        <StackPanel Spacing="2">
-                          <TextBlock Text="{Binding NameKey^}"/>
-                          <TextBlock
-                            Classes="Caption" Opacity="0.75"
-                            Text="{Binding DescriptionKey^}"
-                            TextWrapping="Wrap"/>
-                        </StackPanel>
+                          Size="{DynamicResource FontSizeL}"/>
+                        <TextBlock
+                          VerticalAlignment="Center"
+                          Text="{Binding NameKey^}"/>
                       </DockPanel>
                     </Button>
                   </DataTemplate>

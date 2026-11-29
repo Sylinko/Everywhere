@@ -4615,6 +4615,9 @@
     <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
         <value>Рядом с выделенным текстом появляется панель инструментов.</value>
     </data>
+    <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
+        <value>Всегда одобрять за меня</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Запросить одобрение</value>
     </data>
@@ -4661,7 +4664,7 @@
         <value>Закрыть уведомление</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Автоматическое утверждение не удалось: {0}</value>
+        <value>Не удалось проверить одобрение: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Полный доступ</value>
@@ -4700,7 +4703,7 @@
         <value>Хотите включить полный доступ?</value>
     </data>
     <data name="ToolApproval_FullAccessWarning" xml:space="preserve">
-        <value>В этом или следующем раунде включен полный доступ, инструменты могут выполнять операции без одобрения.</value>
+        <value>Полный доступ включен, поэтому инструменты могут выполнять действия без одобрения.</value>
     </data>
     <data name="ToolApproval_PendingChange" xml:space="preserve">
         <value>В этом раунде используется «{0}», в следующем раунде переключится на «{1}».</value>

@@ -8,7 +8,6 @@ using Everywhere.Automation;
 using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
-using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
@@ -151,9 +150,79 @@ public sealed class ChatToolConsentTests
         }
     }
 
+    /// <summary>
+    /// On-demand review from a pending consent card must report risks back to the user without prematurely failing the call or changing the mode.
+    /// </summary>
+    [AvaloniaTest]
+    public async Task ConsentReviewHandler_ReviewOnceDenied_DoesNotDirtyDenialStateOrChangeMode()
+    {
+        using var harness = new ConsentHarness(
+            isMcp: false,
+            ToolApprovalMode.Ask,
+            consentHook: null,
+            reviewResultFactory: () => ToolApprovalResult.Deny("Potentially destructive command"));
+
+        var invocation = harness.InvokeAsync();
+        var request = await harness.GetRequestAsync();
+        Assert.That(request.ReviewHandler, Is.Not.Null);
+
+        var review = await request.ReviewHandler!.ReviewOnceAsync(CancellationToken.None);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(review.IsAllowed, Is.False);
+            Assert.That(review.Reason, Is.EqualTo("Potentially destructive command"));
+            Assert.That(harness.Context.HasApprovalDenied, Is.False);
+            Assert.That(harness.Context.ApprovalFailure, Is.Null);
+            Assert.That(harness.Context.FunctionCallChatMessage.ErrorMessageKey, Is.Null);
+            Assert.That(harness.Context.ApprovalMode, Is.EqualTo(ToolApprovalMode.Ask));
+            Assert.That(harness.Settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.Ask));
+        }
+
+        request.Command.Execute(ConsentDecision.AllowOnce);
+        await invocation;
+        Assert.That(harness.ExecutionCount, Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// Choosing "Always approve for me" from a consent card updates persisted settings, active generation state, and invocation mode.
+    /// </summary>
+    [AvaloniaTest]
+    public async Task ConsentReviewHandler_EnableAutoApprovalAndReview_UpdatesPersistedGenerationAndInvocationMode()
+    {
+        using var harness = new ConsentHarness(isMcp: false, ToolApprovalMode.Ask, consentHook: null);
+        Assert.That(harness.PersistentState.HasAcknowledgedAutoApproval, Is.False);
+
+        var invocation = harness.InvokeAsync();
+        var request = await harness.GetRequestAsync();
+        Assert.That(request.ReviewHandler, Is.Not.Null);
+        Assert.That(request.ReviewHandler!.NeedsAutoApprovalConfirmation, Is.True);
+
+        request.ReviewHandler.AcknowledgeAutoApproval();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(harness.PersistentState.HasAcknowledgedAutoApproval, Is.True);
+            Assert.That(request.ReviewHandler.NeedsAutoApprovalConfirmation, Is.False);
+        }
+
+        var review = await request.ReviewHandler.EnableAutoApprovalAndReviewAsync(CancellationToken.None);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(review.IsAllowed, Is.True);
+            Assert.That(harness.Settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.Auto));
+            Assert.That(harness.Context.GenerationContext.ApprovalState.Mode, Is.EqualTo(ToolApprovalMode.Auto));
+            Assert.That(harness.Context.ApprovalMode, Is.EqualTo(ToolApprovalMode.Auto));
+            Assert.That(harness.ReviewCount, Is.EqualTo(1));
+        }
+
+        request.Command.Execute(ConsentDecision.AllowOnce);
+        await invocation;
+        Assert.That(harness.ExecutionCount, Is.EqualTo(1));
+    }
+
     private sealed class ConsentHarness : IDisposable
     {
         public Settings Settings { get; } = new(Substitute.For<IServiceProvider>());
+        public PersistentState PersistentState { get; } = new(new InMemoryKeyValueStorage());
         public FunctionCallContext Context { get; }
         public int ExecutionCount { get; private set; }
         public int ReviewCount { get; private set; }
@@ -170,7 +239,8 @@ public sealed class ChatToolConsentTests
             bool isMcp,
             ToolApprovalMode mode,
             PermissionConsentHook? consentHook,
-            BeforeCallHook? beforeCallHook = null)
+            BeforeCallHook? beforeCallHook = null,
+            Func<ToolApprovalResult>? reviewResultFactory = null)
         {
             _plugin = isMcp ?
                 new McpChatPlugin(new StdioMcpTransportConfiguration { Name = "Remote", Command = "npx" }) :
@@ -199,8 +269,13 @@ public sealed class ChatToolConsentTests
             _session.Dialect.Returns("openai");
             _session.ChatClient.Returns(Substitute.For<IChatClient>());
 
+            var services = new ServiceCollection()
+                .AddSingleton(Settings)
+                .AddSingleton(PersistentState)
+                .BuildServiceProvider();
+
             _generation = new GenerationContext(
-                new ServiceCollection().BuildServiceProvider(),
+                services,
                 _session,
                 null,
                 Substitute.For<IPromptRenderer>(),
@@ -221,7 +296,7 @@ public sealed class ChatToolConsentTests
                 .Returns(_ =>
                 {
                     ReviewCount++;
-                    return Task.FromResult(ToolApprovalResult.Allow("Reviewed"));
+                    return Task.FromResult(reviewResultFactory?.Invoke() ?? ToolApprovalResult.Allow("Reviewed"));
                 });
             Context = new FunctionCallContext(
                 _generation.Services,
@@ -273,10 +348,20 @@ public sealed class ChatToolConsentTests
 
         public async Task<ChatPluginUserInterfaceConsentRequestItem> GetRequestAsync()
         {
-            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            return Context.ChatContext.UserInterfaceBroker.ChatPluginUserInterfaceItems
-                .OfType<ChatPluginUserInterfaceConsentRequestItem>()
-                .Single();
+            var deadline = Environment.TickCount64 + 2000;
+            while (true)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var items = Context.ChatContext.UserInterfaceBroker.ChatPluginUserInterfaceItems
+                    .OfType<ChatPluginUserInterfaceConsentRequestItem>()
+                    .ToArray();
+                if (items.Length > 0 || Environment.TickCount64 >= deadline)
+                {
+                    return items.Single();
+                }
+
+                await Task.Delay(10);
+            }
         }
 
         public void Dispose()
