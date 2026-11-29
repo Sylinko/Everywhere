@@ -136,3 +136,8 @@ public sealed record ChatImage(
     /// </summary>
     public sealed class ImageLimitException(string message) : IOException(message);
 }
+
+/// <summary>
+/// Associates a prepared <see cref="ChatImage"/> with its resolved local source path.
+/// </summary>
+public sealed record ChatImageInput(string SourcePath, ChatImage Image);

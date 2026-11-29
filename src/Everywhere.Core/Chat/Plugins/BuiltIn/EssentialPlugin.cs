@@ -32,6 +32,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
     private readonly SystemAssistantSettings _systemAssistantSettings;
     private readonly AssistantSpecializationResolver _assistantSpecializationResolver;
     private readonly IBlobStorage _blobStorage;
+    private readonly NativeChatFunction _directViewImageFunction;
+    private readonly NativeChatFunction _delegatedViewImageFunction;
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     private enum TodoAction
@@ -60,6 +62,15 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         _assistantSpecializationResolver = assistantSpecializationResolver;
         _blobStorage = blobStorage;
 
+        _directViewImageFunction = new NativeChatFunction(
+            (Func<ChatContext, string[], CancellationToken, Task<ViewImageFunctionResult>>)ViewImageAsync,
+            ChatFunctionPermissions.FileRead,
+            TablerIconKind.Photo);
+        _delegatedViewImageFunction = new NativeChatFunction(
+            (Func<IChatService, Assistant, IChatPluginUserInterface, ChatContext, string[], string, CancellationToken, Task<string>>)ViewImageAsync,
+            ChatFunctionPermissions.FileRead,
+            TablerIconKind.Photo);
+
         _functionsSource.Edit(list =>
         {
             list.Add(
@@ -84,22 +95,47 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     AskUserQuestionAsync,
                     ChatFunctionPermissions.None));
-            list.Add(
-                new NativeChatFunction(
-                    ViewImageAsync,
-                    ChatFunctionPermissions.FileRead,
-                    TablerIconKind.Photo,
-                    requiredModalities: Modalities.Image));
+            list.Add(_directViewImageFunction);
         });
+    }
+
+    /// <inheritdoc />
+    public override ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(
+        AssistantConfiguration configuration,
+        CancellationToken cancellationToken
+    )
+    {
+        if (configuration.InputModalities.HasFlag(Modalities.Image))
+        {
+            return ValueTask.FromResult<IReadOnlyList<ChatFunction>>(_functionsSource.Items);
+        }
+
+        IReadOnlyList<ChatFunction> adapted = [];
+        _functionsSource.Edit(list =>
+        {
+            var copy = new ChatFunction[list.Count];
+            for (var i = 0; i < list.Count; i++)
+            {
+                copy[i] = list[i];
+            }
+
+            if (copy.Length > 0 && ReferenceEquals(copy[^1], _directViewImageFunction))
+            {
+                copy[^1] = _delegatedViewImageFunction;
+            }
+
+            adapted = copy;
+        });
+
+        return ValueTask.FromResult(adapted);
     }
 
     [ChatFunction("run_subagent")]
     [Description(
         """
-        Launch a new agent to handle complex tasks autonomously, which is good for complex tasks that require decision-making and planning.
-        The agent can access tools as you can, except it CANNOT call run_subagent to avoid infinite recursion.
-        After started, you will wait for the subagent to complete and return the final result as string.
-        Each agent invocation is stateless and isolated, so make sure to provide all necessary context and instructions for the subagent.
+        Launch an isolated subagent to handle self-contained complex tasks autonomously, such as multi-file research, investigation, or parallelizable subtasks that would otherwise clutter the main context.
+        The subagent has access to the same tools except it CANNOT call run_subagent.
+        Each invocation is stateless and cannot see the parent conversation, so include all necessary context, constraints, file paths, and expected output format in the prompt.
         """)]
     [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Header, LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Description)]
     private async Task<string> RunSubagentAsync(
@@ -107,11 +143,9 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         [FromChatServices] Assistant assistant,
         [FromChatServices] IChatPluginUserInterface userInterface,
         [FromChatServices] ChatContext chatContext,
-        [Description("A detailed description of the task for the agent to perform, inject into system prompt")]
+        [Description("Self-contained task instructions for the subagent, including objective, relevant context, constraints, and expected output format.")]
         string prompt,
         [Description("A concise title for the agent's task")] string title,
-        [Description("Optional, specifies the agent's area of expertise. Allowed values: default, image-understanding.")]
-        string? specialization = null, // TODO: move image understanding to a separate function, and remove specialization parameter
         CancellationToken cancellationToken = default
     )
     {
@@ -129,26 +163,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         await userInterface.SetActivityPreviewAsync(new ChatPluginSubagentActivityPreview(forkedChatContext));
         await userInterface.DisplaySink.AppendSubagentAsync(forkedChatContext);
 
-        var specializations = specialization?.ToLowerInvariant() switch
-        {
-            // ReSharper disable StringLiteralTypo
-            "image-understanding" or "image_understanding" or "imageunderstanding" => ModelSpecializations.ImageUnderstanding,
-            _ => ModelSpecializations.Default
-        };
-        var specializedAssistant = specializations switch
-        {
-            ModelSpecializations.ImageUnderstanding => _assistantSpecializationResolver.Resolve(
-                _systemAssistantSettings.ImageUnderstanding,
-                assistant),
-            _ => _assistantSpecializationResolver.Resolve(
-                _systemAssistantSettings.DefaultSubagent,
-                assistant)
-        };
-        var systemPrompt = specializations switch
-        {
-            ModelSpecializations.ImageUnderstanding => DefaultPrompts.ImageUnderstandingSystemPrompt,
-            _ => DefaultPrompts.DefaultSystemPrompt
-        };
+        var specializedAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.DefaultSubagent, assistant);
 
         // The subagent has its own ChatData and FunctionCallContext. Do not let the parent
         // tool's ambient invocation context leak into nested kernel-service resolution while the
@@ -167,7 +182,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                         specializedAssistant,
                         assistantNode,
                         CompressionBoundary.Before(userNode),
-                        systemPromptOverride: systemPrompt,
+                        systemPromptOverride: DefaultPrompts.SubagentSystemPrompt,
                         enableNotifications: false,
                         purpose: StatisticsModelInvocationPurpose.SubagentResponse,
                         cancellationToken: childToken);
@@ -452,12 +467,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         CancellationToken cancellationToken
     )
     {
-        if (paths is null || paths.Length is < 1 or > 8)
-        {
-            throw new HandledException(
-                new ArgumentException("Provide between 1 and 8 image paths.", nameof(paths)),
-                LocaleKey.BuiltInChatPlugin_Essential_ViewImage_PathCount);
-        }
+        ValidateImagePaths(paths);
 
         var items = new List<ViewImageItem>(paths.Length);
         string? workingDirectory = null;
@@ -492,6 +502,136 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         }
 
         return new ViewImageFunctionResult(items);
+    }
+
+    [ChatFunction("view_image")]
+    [Description(
+        """
+        Inspect still images from local files, including image attachments, using the Image Understanding vision assistant.
+        Pass up to 8 paths in the order you want to inspect or compare them, along with a prompt describing what to look for.
+        Large images are resized automatically. If small details are unreadable, crop the relevant region into a separate file and view that file.
+        """)]
+    [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_Header, LocaleKey.BuiltInChatPlugin_Essential_ViewImage_Description)]
+    private async Task<string> ViewImageAsync(
+        [FromChatServices] IChatService chatService,
+        [FromChatServices] Assistant assistant,
+        [FromChatServices] IChatPluginUserInterface userInterface,
+        [FromChatServices] ChatContext chatContext,
+        [Description("Local paths or file:// URIs. Relative paths resolve against the working directory.")]
+        string[] paths,
+        [Description("Specific question, focus area, or instructions describing what the vision assistant should inspect or extract from the image(s).")]
+        string prompt,
+        CancellationToken cancellationToken
+    )
+    {
+        var visionAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.ImageUnderstanding, assistant);
+        if (!visionAssistant.Configuration.InputModalities.HasFlag(Modalities.Image))
+        {
+            if (!_systemAssistantSettings.ImageUnderstanding.AutoSelect)
+            {
+                throw new HandledException(
+                    new InvalidOperationException(
+                        $"The configured Image Understanding assistant ('{visionAssistant.Configuration.ModelId}') does not have Image input enabled. " +
+                        "If this model supports image input, enable Image input in Settings -> System Assistant -> Image Understanding, or select a vision-capable model."),
+                    LocaleKey.BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled);
+            }
+
+            throw new HandledException(
+                new InvalidOperationException(
+                    "Neither the current assistant nor an auto-selected Image Understanding assistant supports image input. " +
+                    "Switch to a multimodal assistant or configure a vision-capable model in Settings -> System Assistant -> Image Understanding."),
+                LocaleKey.BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant);
+        }
+
+        ValidateImagePaths(paths);
+        var batch = LoadImagesForAnalysis(chatContext, paths, cancellationToken);
+        if (batch.Images.Count == 0)
+        {
+            return string.Join(Environment.NewLine, batch.Failures);
+        }
+
+        var references = batch.Images.Select(static item => new ChatPluginFileReference(item.SourcePath)).ToArray();
+        await userInterface.SetActivityPreviewAsync(new ChatPluginFileReferencesActivityPreview(references));
+        await userInterface.DisplaySink.AppendFileReferencesAsync(references);
+
+        string analysis;
+        try
+        {
+            analysis = await chatService.AnalyzeImagesAsync(chatContext, visionAssistant, batch.Images, prompt, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new HandledException(
+                new InvalidOperationException(
+                    $"The Image Understanding assistant ('{visionAssistant.Configuration.ModelId}') failed to analyze the image(s): {ex.Message}. " +
+                    "If this model does not actually support image input, verify or change it in Settings -> System Assistant -> Image Understanding.",
+                    ex),
+                ex is HandledException handled
+                    ? handled.FriendlyMessageKey
+                    : new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_AnalysisFailed));
+        }
+
+        if (!string.IsNullOrWhiteSpace(analysis))
+        {
+            var block = new ChatPluginMarkdownDisplayBlock();
+            block.MarkdownBuilder.Append(analysis);
+            await userInterface.DisplaySink.AppendBlockAsync(block);
+        }
+
+        if (batch.Failures.Count == 0)
+        {
+            return analysis;
+        }
+
+        var failureSummary = string.Join(Environment.NewLine, batch.Failures);
+        return string.IsNullOrWhiteSpace(analysis)
+            ? failureSummary
+            : $"{failureSummary}{Environment.NewLine}{Environment.NewLine}{analysis}";
+    }
+
+    private static void ValidateImagePaths(string[] paths)
+    {
+        if (paths is null || paths.Length is < 1 or > 8)
+        {
+            throw new HandledException(
+                new ArgumentException("Provide between 1 and 8 image paths.", nameof(paths)),
+                LocaleKey.BuiltInChatPlugin_Essential_ViewImage_PathCount);
+        }
+    }
+
+    private static LoadedImageBatch LoadImagesForAnalysis(
+        ChatContext chatContext,
+        string[] paths,
+        CancellationToken cancellationToken
+    )
+    {
+        var images = new List<ChatImageInput>(paths.Length);
+        var failures = new List<string>();
+        string? workingDirectory = null;
+        for (var index = 0; index < paths.Length; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var path = paths[index];
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                failures.Add($"{index + 1}. {path}: Could not view image: The image path is empty.");
+                continue;
+            }
+
+            var localPath = path;
+            try
+            {
+                workingDirectory ??= chatContext.WorkingDirectory;
+                localPath = LocalFileHandler.ExpandLocalPath(localPath, workingDirectory);
+                images.Add(new ChatImageInput(localPath, ChatImage.Read(localPath)));
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or HandledException)
+            {
+                failures.Add($"{index + 1}. {localPath}: Could not view image: {error.Message}");
+            }
+        }
+
+        return new LoadedImageBatch(images, failures);
     }
 
     [ChatFunction("manage_background_jobs")]
@@ -604,4 +744,6 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
             }
         }
     }
+
+    private sealed record LoadedImageBatch(IReadOnlyList<ChatImageInput> Images, IReadOnlyList<string> Failures);
 }

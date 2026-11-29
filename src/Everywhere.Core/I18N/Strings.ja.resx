@@ -364,6 +364,9 @@
     <data name="BuiltInChatPlugin_Essential_RunSubagent_TokenCount" xml:space="preserve">
         <value>{0} 入力 · {1} 出力 · {2} 合計</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_AnalysisFailed" xml:space="preserve">
+        <value>画像理解アシスタントによる画像の分析に失敗しました。</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_Description" xml:space="preserve">
         <value>画像入力に対応したモデルでローカル画像を確認します。</value>
     </data>
@@ -376,8 +379,14 @@
     <data name="BuiltInChatPlugin_Essential_ViewImage_ImageTooLarge" xml:space="preserve">
         <value>画像が大きすぎます。画像を縮小するか、必要な範囲を切り抜いてください。</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled" xml:space="preserve">
+        <value>設定された「画像理解」アシスタントで画像入力が有効になっていません。</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_InvalidImage" xml:space="preserve">
         <value>画像が無効か、対応していない形式です。</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant" xml:space="preserve">
+        <value>画像を表示できる画像入力対応のアシスタントが利用できません。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_PathCount" xml:space="preserve">
         <value>画像パスを1～8件指定してください。</value>
@@ -406,12 +415,6 @@
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Consent_RequestedPath" xml:space="preserve">
         <value>要求されたパス：{0}</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_CreateFileReview_Header" xml:space="preserve">
-        <value>{0} を新規作成しますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_DeleteFileReview_Header" xml:space="preserve">
-        <value>{0} を削除しますか？</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Description" xml:space="preserve">
         <value>テキストファイルを追加、変更、削除、または移動します。</value>
     </data>
@@ -423,12 +426,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Header" xml:space="preserve">
         <value>ファイルを変更</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_MoveFileReview_Header" xml:space="preserve">
-        <value>{0} を {1} に移動しますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_UpdateFileReview_Header" xml:space="preserve">
-        <value>{0} を更新しますか？</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ConsentDenied_ErrorMessage" xml:space="preserve">
         <value>ファイル操作が許可されていません。</value>
@@ -442,62 +439,14 @@
     <data name="BuiltInChatPlugin_FileSystem_Consent_AllowParentDirectories" xml:space="preserve">
         <value>常に {0} を許可</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_CreateConsent_Header" xml:space="preserve">
-        <value>フォルダー「{0}」の作成を許可しますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Description" xml:space="preserve">
-        <value>指定されたパスに新しいディレクトリを作成します。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Header" xml:space="preserve">
-        <value>ディレクトリを作成</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_DeletionConsent_Header" xml:space="preserve">
-        <value>選択した {0} 個のファイルまたはフォルダーを削除しますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Description" xml:space="preserve">
-        <value>ファイルまたはフォルダーを削除します。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Header" xml:space="preserve">
-        <value>パスの削除</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_NonEmptyDirectory_ErrorMessage" xml:space="preserve">
-        <value>フォルダーが空ではありません。内容を削除するには、recursive=true を設定してください。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_RootDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>ルートディレクトリを削除できません。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_DeletionConsent_Header" xml:space="preserve">
-        <value>システムファイルまたはフォルダーを削除しようとしています</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_Deletion_ErrorMessage" xml:space="preserve">
-        <value>システムファイルまたはフォルダーを削除できません。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_WorkingDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>チャット作業ディレクトリを削除できません。</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_Description" xml:space="preserve">
         <value>ファイルを操作する機能を提供します。一覧表示、作成、変更、削除、名前変更などが可能です。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathIsFile_ErrorMessage" xml:space="preserve">
-        <value>指定されたパスはファイルであり、ディレクトリではありません。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>指定されたパスは有効なファイルまたはディレクトリではありません。</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathIsDirectory_ErrorMessage" xml:space="preserve">
         <value>指定されたパスはディレクトリであり、ファイルではありません。</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathNotExist_ErrorMessage" xml:space="preserve">
         <value>指定されたファイルまたはディレクトリが見つかりませんでした。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureFileSystemInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>指定されたパスは存在しません。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Description" xml:space="preserve">
-        <value>指定されたパスにあるファイルまたはディレクトリの情報を取得します。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Header" xml:space="preserve">
-        <value>ファイル情報を取得</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_Header" xml:space="preserve">
         <value>ファイル操作</value>
@@ -510,18 +459,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_LocalPathOnly_ErrorMessage" xml:space="preserve">
         <value>この操作は、デバイス上のファイルにのみ適用されます。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_CreateDirectory_ErrorMessage" xml:space="preserve">
-        <value>ディレクトリの作成に失敗しました。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Description" xml:space="preserve">
-        <value>ファイルまたはディレクトリを移動または名前変更します。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Header" xml:space="preserve">
-        <value>ファイルを移動または名前変更</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_MoveConsent_Header" xml:space="preserve">
-        <value>Allow file move?</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_PdfDamaged_ErrorMessage" xml:space="preserve">
         <value>このPDFを開くことができません。破損しているか、サポートされていない形式である可能性があります。</value>
@@ -555,30 +492,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_SearchFiles_Header" xml:space="preserve">
         <value>ファイルを検索</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_SearchFiles_OperationStarted_Message" xml:space="preserve">
-        <value>📂 {0}</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Consent_From" xml:space="preserve">
-        <value>から</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyConsent_Header" xml:space="preserve">
-        <value>{0} を {1} にコピーしますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyTo" xml:space="preserve">
-        <value>コピー先</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Description" xml:space="preserve">
-        <value>ファイルまたはフォルダーをコピーまたは移動しますが、その内容は変更しません。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Header" xml:space="preserve">
-        <value>パスのコピーまたは移動</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveConsent_Header" xml:space="preserve">
-        <value>{0} を {1} に移動しますか？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveTo" xml:space="preserve">
-        <value>移動先</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_UnsupportedOperation_ErrorMessage" xml:space="preserve">
         <value>このファイルでは、要求された操作はサポートされていません。</value>

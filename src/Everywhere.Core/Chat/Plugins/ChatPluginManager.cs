@@ -357,11 +357,11 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
 
         foreach (var builtInPlugin in enabledBuiltIns)
         {
-            var actualFunctions = FilterFunctions(builtInPlugin, configuration, toolRulesets);
+            var availableFunctions = await builtInPlugin.GetAvailableFunctionsAsync(configuration, cancellationToken);
+            var actualFunctions = FilterFunctions(builtInPlugin, availableFunctions, toolRulesets);
             if (actualFunctions.Length > 0)
             {
-                resultPlugins.Add(
-                    builtInPlugin.CreateSnapshot(pluginNameDeduplicator, functionNameDeduplicator, actualFunctions));
+                resultPlugins.Add(builtInPlugin.CreateSnapshot(pluginNameDeduplicator, functionNameDeduplicator, actualFunctions));
             }
         }
 
@@ -378,7 +378,8 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
                 continue;
             }
 
-            var actualFunctions = FilterFunctions(mcpPlugin, configuration, toolRulesets);
+            var availableFunctions = await mcpPlugin.GetAvailableFunctionsAsync(configuration, cancellationToken);
+            var actualFunctions = FilterFunctions(mcpPlugin, availableFunctions, toolRulesets);
             resultPlugins.Add(mcpPlugin.CreateSnapshot(pluginNameDeduplicator, functionNameDeduplicator, actualFunctions));
         }
 
@@ -388,13 +389,12 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
 
     private ChatFunction[] FilterFunctions(
         ChatPlugin plugin,
-        AssistantConfiguration configuration,
+        IReadOnlyList<ChatFunction> availableFunctions,
         IToolRulesets? toolRulesets
     )
     {
-        return plugin.GetChatFunctions()
+        return availableFunctions
             .AsValueEnumerable()
-            .Where(function => configuration.InputModalities.HasFlag(function.RequiredModalities))
             .Where(function => toolRulesets?.GetFunctionRule(plugin, function) ??
                 _settings.Plugin.ToolEnablementRulesets.GetFunctionRule(plugin, function) ??
                 function.IsDefaultEnabled)

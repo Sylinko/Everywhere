@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
 using Everywhere.Configuration;
@@ -41,6 +42,9 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
     private readonly TerminalPluginSettings _pluginSettings;
     private readonly IWatchdogManager _watchdogManager;
     private readonly ILogger<TerminalPlugin> _logger;
+    private CachedRuntimeFunction? _cachedRuntimeFunction;
+
+    private sealed record CachedRuntimeFunction(string? ShellPath, ShellType ShellType, NativeChatFunction Function);
 
     public TerminalPlugin(Settings settings, IWatchdogManager watchdogManager, ILogger<TerminalPlugin> logger) : base("terminal")
     {
@@ -57,13 +61,25 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 permissionConsentHook: BypassPermissionConsentHook));
     }
 
-    public override ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public override ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(
+        AssistantConfiguration configuration,
+        CancellationToken cancellationToken
+    )
     {
         var configuredFunction = _functionsSource.Items[0];
         var (shellPath, shellType) = DetectShell();
         if (shellType == ShellType.Unknown)
         {
-            return new ValueTask<IReadOnlyList<ChatFunction>>([]);
+            return ValueTask.FromResult<IReadOnlyList<ChatFunction>>([]);
+        }
+
+        var cached = _cachedRuntimeFunction;
+        if (cached is not null &&
+            string.Equals(cached.ShellPath, shellPath, StringComparison.Ordinal) &&
+            cached.ShellType == shellType)
+        {
+            return ValueTask.FromResult<IReadOnlyList<ChatFunction>>([cached.Function]);
         }
 
         var shellKind = ShellIntegrationScript.GetShellKind(shellType, shellPath);
@@ -97,13 +113,17 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             canBypassApproval: configuredFunction.CanBypassApproval,
             isExperimental: configuredFunction.IsExperimental,
             isVisible: configuredFunction.IsVisible,
+            supportsParallelInvoke: configuredFunction.SupportsParallelInvoke,
             supportsBackgrounding: configuredFunction.SupportsBackgrounding,
+            outputSpillOptions: configuredFunction.OutputSpillOptions,
+            beforeCallHook: configuredFunction.BeforeCallHook,
             permissionConsentHook: configuredFunction.PermissionConsentHook,
             functionName: "execute_in_terminal",
             description: description,
             headerKey: configuredFunction.HeaderKey,
             descriptionKey: configuredFunction.DescriptionKey);
 
+        _cachedRuntimeFunction = new CachedRuntimeFunction(shellPath, shellType, runtimeFunction);
         return ValueTask.FromResult<IReadOnlyList<ChatFunction>>([runtimeFunction]);
     }
 

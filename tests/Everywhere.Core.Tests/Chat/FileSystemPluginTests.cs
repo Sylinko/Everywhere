@@ -7,9 +7,7 @@ using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Common;
 using Everywhere.Configuration;
-using Everywhere.Harness;
 using Everywhere.I18N;
-using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using DescriptionAttribute = System.ComponentModel.DescriptionAttribute;
@@ -18,72 +16,6 @@ namespace Everywhere.Core.Tests.Chat;
 
 public class FileSystemPluginTests
 {
-    [TestCase("Copy", true)]
-    [TestCase("Move", false)]
-    public async Task TransferPathAsync_ForFile_PerformsRequestedOperation(string operation, bool sourceShouldRemain)
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source.txt");
-        var destination = Path.Combine(root, "nested", "destination.txt");
-        Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(source, "content");
-
-        try
-        {
-            var plugin = CreatePlugin();
-            var userInterface = CreateUserInterface(consent: true);
-
-            await InvokeTransferPathAsync(plugin, userInterface, source, destination, operation);
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(File.Exists(source), Is.EqualTo(sourceShouldRemain));
-                Assert.That(File.ReadAllText(destination), Is.EqualTo("content"));
-            });
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-        }
-    }
-
-    [Test]
-    public async Task TransferPathAsync_CopyDirectory_CopiesNestedContentAndKeepsSource()
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var source = Path.Combine(root, "source");
-        var destination = Path.Combine(root, "destination");
-        var sourceFile = Path.Combine(source, "nested", "content.txt");
-        Directory.CreateDirectory(Path.GetDirectoryName(sourceFile)!);
-        await File.WriteAllTextAsync(sourceFile, "content");
-
-        try
-        {
-            var plugin = CreatePlugin();
-            var userInterface = CreateUserInterface(consent: true);
-
-            await InvokeTransferPathAsync(plugin, userInterface, source, destination, "Copy");
-
-            var preview = userInterface.ReceivedCalls()
-                .Select(call => call.GetArguments().FirstOrDefault())
-                .OfType<ChatPluginFileTransferActivityPreview>()
-                .Single();
-            Assert.Multiple(() =>
-            {
-                Assert.That(Directory.Exists(source), Is.True);
-                Assert.That(
-                    File.ReadAllText(Path.Combine(destination, "nested", "content.txt")),
-                    Is.EqualTo("content"));
-                Assert.That(preview.Source.Icon, Is.EqualTo(TablerIconKind.Folder));
-                Assert.That(preview.Destination.Icon, Is.EqualTo(TablerIconKind.Folder));
-            });
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-        }
-    }
-
     [Test]
     public async Task ApplyPatchAsync_UpdateReviewsAndCommitsFile()
     {
@@ -603,42 +535,20 @@ public class FileSystemPluginTests
         }
     }
 
-    [Test]
-    public async Task DeletePathsAsync_NonEmptyDirectoryRequiresRecursive()
-    {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(Path.Combine(root, "content.txt"), "content");
-
-        try
-        {
-            var plugin = CreatePlugin();
-            var exception = await Assert.ThrowsAsync<HandledException>(async () =>
-                await InvokeDeletePathsAsync(plugin, CreateUserInterface(consent: true), [root], recursive: false));
-
-            Assert.That(exception!.Message, Does.Contain("not empty"));
-            await InvokeDeletePathsAsync(plugin, CreateUserInterface(consent: true), [root], recursive: true);
-            Assert.That(Directory.Exists(root), Is.False);
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-        }
-    }
+    private static readonly string[] MinimalFileSystemToolNames =
+    [
+        "search_files",
+        "search_file_content",
+        "read_file",
+        "apply_patch"
+    ];
 
     [Test]
-    public void Constructor_RegistersPatchAndPathTools_WithoutLegacyTextTools()
+    public void Constructor_RegistersMinimalFileSystemTools()
     {
         var names = CreatePlugin().GetChatFunctions().Select(static function => function.Function.Name).ToArray();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(names, Does.Contain("apply_patch"));
-            Assert.That(names, Does.Contain("transfer_path"));
-            Assert.That(names, Does.Contain("delete_paths"));
-            Assert.That(names, Does.Not.Contain("write_to_file"));
-            Assert.That(names, Does.Not.Contain("replace_file_content"));
-        });
+        Assert.That(names, Is.EqualTo(MinimalFileSystemToolNames));
     }
 
     [Test]
@@ -733,38 +643,6 @@ public class FileSystemPluginTests
         return userInterface;
     }
 
-    private static async Task InvokeTransferPathAsync(
-        FileSystemPlugin plugin,
-        IChatPluginUserInterface userInterface,
-        string source,
-        string destination,
-        string operation)
-    {
-        await using var runtime = new RootChatContext(new ChatData(), null);
-        var method = typeof(FileSystemPlugin).GetMethod(
-            "TransferPathAsync",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.That(method, Is.Not.Null);
-
-        var operationType = method!
-            .GetParameters()
-            .Single(static parameter => parameter.Name is "operation")
-            .ParameterType;
-        var operationValue = Enum.Parse(operationType, operation);
-        var task = (Task)method.Invoke(
-            plugin,
-            [
-                userInterface,
-                Substitute.For<IStorageProvider>(),
-                runtime,
-                source,
-                destination,
-                operationValue,
-                CancellationToken.None
-            ])!;
-        await task;
-    }
-
     private static async Task<string> InvokeApplyPatchAsync(
         FileSystemPlugin plugin,
         IChatPluginUserInterface userInterface,
@@ -790,30 +668,4 @@ public class FileSystemPluginTests
             ? await task
             : throw new AssertionException("ApplyPatchAsync did not return Task<string>.");
     }
-
-    private static async Task InvokeDeletePathsAsync(
-        FileSystemPlugin plugin,
-        IChatPluginUserInterface userInterface,
-        IReadOnlyList<string> paths,
-        bool recursive)
-    {
-        await using var runtime = new RootChatContext(new ChatData(), null);
-        var method = typeof(FileSystemPlugin).GetMethod(
-            "DeletePathsAsync",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.That(method, Is.Not.Null);
-
-        var task = (Task<string>)method!.Invoke(
-            plugin,
-            [
-                userInterface,
-                Substitute.For<IStorageProvider>(),
-                runtime,
-                paths,
-                recursive,
-                CancellationToken.None
-            ])!;
-        await task;
-    }
-
 }
