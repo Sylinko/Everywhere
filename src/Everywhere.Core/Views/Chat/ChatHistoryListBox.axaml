@@ -117,7 +117,7 @@
       <MenuItem
         Command="{Binding #Self.ViewModel?.DeleteChatPermanentlyCommand}"
         CommandParameter="{Binding}"
-        Foreground="{DynamicResource ErrorColor}"
+        Foreground="{DynamicResource ErrorColor60}"
         Header="{I18N {x:Static LocaleKey.ChatHistory_Delete_Header}}"
         Icon="{TablerIconContent Trash}"/>
     </MenuFlyout>
@@ -216,8 +216,7 @@
           Grid.Column="1" VerticalAlignment="Center"
           HorizontalSpacing="4">
           <TablerIcon
-            DockPanel.Dock="Left"
-            IsFilled="True"
+            DockPanel.Dock="Left" IsFilled="True"
             IsVisible="{Binding IsTemporary}"
             Kind="Ghost"
             Size="{DynamicResource FontSizeS}"

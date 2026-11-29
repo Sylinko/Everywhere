@@ -70,7 +70,7 @@
                 </TextBlock>
                 <TablerIcon
                   Margin="2,0,0,0" VerticalAlignment="Center"
-                  Foreground="{DynamicResource ErrorColor}"
+                  Foreground="{DynamicResource ErrorColor60}"
                   IsHitTestVisible="False" Kind="X"
                   Size="{DynamicResource FontSizeM}">
                   <TablerIcon.IsVisible>

@@ -118,7 +118,7 @@
     </Style>
 
     <Style Selector="^:error /template/ Border#UnderlineBorder">
-      <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}"/>
     </Style>
   </ControlTheme>
 

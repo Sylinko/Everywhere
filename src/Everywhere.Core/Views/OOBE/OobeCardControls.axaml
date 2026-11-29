@@ -385,7 +385,7 @@
     </Style>
 
     <Style Selector="^:error /template/ Border#BackgroundBorder">
-      <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}"/>
     </Style>
   </ControlTheme>
 

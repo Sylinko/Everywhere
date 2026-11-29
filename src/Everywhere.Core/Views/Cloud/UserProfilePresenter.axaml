@@ -78,7 +78,7 @@
             Width="16" Height="16"
             Margin="0,-4,-4,0" Padding="0"
             HorizontalAlignment="Right" VerticalAlignment="Top"
-            Background="{DynamicResource ErrorColor}"
+            Background="{DynamicResource ErrorColor60}"
             Content="!" CornerRadius="8"
             FontSize="10"
             ToolTip.Tip="{Binding CloudClient?.LastLoginErrorKey^, FallbackValue={x:Null}, TargetNullValue={x:Null}, RelativeSource={RelativeSource TemplatedParent}}">
@@ -105,7 +105,7 @@
             Width="16" Height="16"
             Margin="0,-4,-4,0" Padding="0"
             HorizontalAlignment="Right" VerticalAlignment="Top"
-            Background="{DynamicResource ErrorColor}"
+            Background="{DynamicResource ErrorColor60}"
             Content="!" CornerRadius="8"
             FontSize="10">
             <shadui:Badge.IsVisible>

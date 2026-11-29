@@ -492,14 +492,14 @@
             IsVisible="{Binding ErrorKey, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TablerIcon
               Grid.Column="0" VerticalAlignment="Center"
-              Foreground="{DynamicResource ErrorColor}"
+              Foreground="{DynamicResource ErrorColor60}"
               IsFilled="True" Kind="AlertCircle"
               Size="15"/>
             <TextBlock
               Classes="Caption" Grid.Column="1"
               VerticalAlignment="Center"
-              Foreground="{DynamicResource ErrorColor}"
-              Text="{Binding ErrorKey^, FallbackValue=''}"
+              Foreground="{DynamicResource ErrorColor60}"
+              Text="{Binding ErrorKey^, FallbackValue={x:Null}}"
               TextWrapping="Wrap"/>
           </Grid>
 

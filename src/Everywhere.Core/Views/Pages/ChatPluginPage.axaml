@@ -9,9 +9,9 @@
   <UserControl.Resources>
     <vc:LogLevelToBrushConverter
       x:Key="LogLevelToBrushConverter"
-      CriticalBrush="{DynamicResource ErrorColor}"
+      CriticalBrush="{DynamicResource ErrorColor60}"
       DefaultBrush="{DynamicResource ForegroundColor}"
-      ErrorBrush="{DynamicResource ErrorColor}"
+      ErrorBrush="{DynamicResource ErrorColor60}"
       WarningBrush="{DynamicResource WarningColor}"/>
   </UserControl.Resources>
 

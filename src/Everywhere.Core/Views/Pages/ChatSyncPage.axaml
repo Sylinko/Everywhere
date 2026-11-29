@@ -19,7 +19,7 @@
       <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
     </Style>
     <Style Selector="TablerIcon.Error">
-      <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ErrorColor60}"/>
       <Setter Property="IsFilled" Value="True"/>
     </Style>
     <Style Selector="TablerIcon.Warning">

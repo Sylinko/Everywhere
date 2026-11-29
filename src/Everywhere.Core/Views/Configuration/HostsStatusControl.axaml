@@ -40,12 +40,12 @@
         Orientation="Horizontal" Spacing="8">
         <TablerIcon
           VerticalAlignment="Center"
-          Foreground="{DynamicResource ErrorColor}"
+          Foreground="{DynamicResource ErrorColor60}"
           IsFilled="True" Kind="CircleX"
           Size="{DynamicResource FontSizeL}"/>
         <TextBlock
           VerticalAlignment="Center"
-          Foreground="{DynamicResource ErrorColor}"
+          Foreground="{DynamicResource ErrorColor60}"
           Text="{Binding StatusText^}"/>
       </StackPanel>
     </DataTemplate>

@@ -130,7 +130,7 @@
                   Background="{DynamicResource ErrorColor20}"
                   CornerRadius="6">
                   <TextBlock
-                    Foreground="{DynamicResource ErrorColor}"
+                    Foreground="{DynamicResource ErrorColor60}"
                     Text="{I18N {x:Static LocaleKey.TextDifferenceEditor_LoadErrorTextBlock_Text}}"
                     TextWrapping="Wrap"/>
                 </Border>
