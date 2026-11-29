@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Collections;
 using Everywhere.Common;
@@ -21,8 +22,6 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     public string Name { get; }
 
     public abstract string Key { get; }
-
-    public abstract int FunctionCount { get; }
 
     [JsonIgnore]
     public abstract IDynamicLocaleKey HeaderKey { get; }
@@ -73,8 +72,13 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     /// </summary>
     public abstract IReadOnlyList<ChatFunction> GetChatFunctions();
 
-    public virtual ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(GetChatFunctions());
+    /// <summary>
+    /// Resolves the runtime functions exposed by this plugin for the target assistant configuration.
+    /// </summary>
+    public virtual ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(
+        AssistantConfiguration configuration,
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult(GetChatFunctions());
 
     /// <summary>
     /// Creates an immutable, host-owned generation snapshot for the specified enabled functions.
@@ -116,16 +120,6 @@ public sealed record ChatPluginWarning(string Key, IDynamicLocaleKey MessageKey,
 public abstract class ChatPlugin<TChatFunction> : ChatPlugin where TChatFunction : ChatFunction
 {
     public override IReadOnlyBindableList<ChatFunction> Functions { get; }
-
-    public override int FunctionCount
-    {
-        get
-        {
-            var count = 0;
-            _functionsSource.Edit(list => count = list.Count);
-            return count;
-        }
-    }
 
     protected readonly SourceList<TChatFunction> _functionsSource = new();
     private readonly IDisposable _functionsConnection;

@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Reflection;
-using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
@@ -56,11 +55,6 @@ public abstract class ChatFunction
     /// Opts into detaching an active foreground invocation into session-scoped background execution.
     /// </summary>
     public bool SupportsBackgrounding { get; protected init; }
-
-    /// <summary>
-    /// Gets the input modalities a model must support for this function to be available.
-    /// </summary>
-    public Modalities RequiredModalities { get; protected init; } = Modalities.None;
 
     /// <summary>
     /// Gets the automatic spill options applied during result capture when the invocation did not manage output
@@ -161,7 +155,6 @@ public sealed class NativeChatFunction : ChatFunction
         bool isVisible = true,
         bool supportsParallelInvoke = false,
         bool supportsBackgrounding = false,
-        Modalities requiredModalities = Modalities.None,
         ToolOutputSpillOptions? outputSpillOptions = null,
         BeforeCallHook? beforeCallHook = null,
         PermissionConsentHook? permissionConsentHook = null,
@@ -209,7 +202,6 @@ public sealed class NativeChatFunction : ChatFunction
         IsVisible = isVisible;
         SupportsParallelInvoke = supportsParallelInvoke;
         SupportsBackgrounding = supportsBackgrounding;
-        RequiredModalities = requiredModalities;
         OutputSpillOptions = outputSpillOptions ?? ToolOutputSpillOptions.Default;
         BeforeCallHook = beforeCallHook;
         PermissionConsentHook = permissionConsentHook;

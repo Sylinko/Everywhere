@@ -364,6 +364,9 @@
     <data name="BuiltInChatPlugin_Essential_RunSubagent_TokenCount" xml:space="preserve">
         <value>{0} input · {1} output · {2} total</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_AnalysisFailed" xml:space="preserve">
+        <value>Failed to analyze the image(s) with the Image Understanding assistant.</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_Description" xml:space="preserve">
         <value>View local images when the model accepts image input.</value>
     </data>
@@ -376,8 +379,14 @@
     <data name="BuiltInChatPlugin_Essential_ViewImage_ImageTooLarge" xml:space="preserve">
         <value>Image too large. Resize it or crop the part you need.</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled" xml:space="preserve">
+        <value>The configured Image Understanding assistant does not have Image input enabled.</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_InvalidImage" xml:space="preserve">
         <value>The image is invalid or uses an unsupported format.</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant" xml:space="preserve">
+        <value>No assistant with Image input capability is available to view images.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_PathCount" xml:space="preserve">
         <value>Provide 1 to 8 image paths.</value>
@@ -406,12 +415,6 @@
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Consent_RequestedPath" xml:space="preserve">
         <value>Requested: {0}</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_CreateFileReview_Header" xml:space="preserve">
-        <value>Create {0}?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_DeleteFileReview_Header" xml:space="preserve">
-        <value>Delete {0}?</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Description" xml:space="preserve">
         <value>Add, modify, delete, or move text files.</value>
     </data>
@@ -423,12 +426,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Header" xml:space="preserve">
         <value>Modify File</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_MoveFileReview_Header" xml:space="preserve">
-        <value>Move {0} to {1}?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_UpdateFileReview_Header" xml:space="preserve">
-        <value>Update {0}?</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ConsentDenied_ErrorMessage" xml:space="preserve">
         <value>The file operation was not allowed.</value>
@@ -442,62 +439,14 @@
     <data name="BuiltInChatPlugin_FileSystem_Consent_AllowParentDirectories" xml:space="preserve">
         <value>Always allow {0}</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_CreateConsent_Header" xml:space="preserve">
-        <value>Allow creating the folder “{0}”?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Description" xml:space="preserve">
-        <value>Create a new directory at the specified path.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Header" xml:space="preserve">
-        <value>Create Directory</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_DeletionConsent_Header" xml:space="preserve">
-        <value>Delete {0} explicitly selected file(s) or folder(s)?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Description" xml:space="preserve">
-        <value>Delete files or folders.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Header" xml:space="preserve">
-        <value>Delete Paths</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_NonEmptyDirectory_ErrorMessage" xml:space="preserve">
-        <value>The directory is not empty. Set recursive=true to delete its contents.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_RootDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>Cannot delete the root directory.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_DeletionConsent_Header" xml:space="preserve">
-        <value>System file or directory will be deleted</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_Deletion_ErrorMessage" xml:space="preserve">
-        <value>Cannot delete system files or directories.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_WorkingDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>Cannot delete the chat working directory.</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_Description" xml:space="preserve">
         <value>Provides the ability to work with files, such as listing, creating, modifying, deleting, and renaming files.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathIsFile_ErrorMessage" xml:space="preserve">
-        <value>Specified path is a file, not a directory.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>Specified path is not a valid file or directory.</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathIsDirectory_ErrorMessage" xml:space="preserve">
         <value>Specified path is a directory, not a file.</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathNotExist_ErrorMessage" xml:space="preserve">
         <value>Specified file or directory was not found.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureFileSystemInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>Specified path does not exist.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Description" xml:space="preserve">
-        <value>Get information about a file or directory at the specified path.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Header" xml:space="preserve">
-        <value>Get File Info</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_Header" xml:space="preserve">
         <value>File Operations</value>
@@ -510,18 +459,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_LocalPathOnly_ErrorMessage" xml:space="preserve">
         <value>This operation is available only for files on this device.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_CreateDirectory_ErrorMessage" xml:space="preserve">
-        <value>Failed to create the directory.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Description" xml:space="preserve">
-        <value>Move or rename a file or directory.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Header" xml:space="preserve">
-        <value>Move or Rename File</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_MoveConsent_Header" xml:space="preserve">
-        <value>Allow file move?</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_PdfDamaged_ErrorMessage" xml:space="preserve">
         <value>This PDF could not be opened. It may be damaged or use an unsupported format.</value>
@@ -555,30 +492,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_SearchFiles_Header" xml:space="preserve">
         <value>Search Files</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_SearchFiles_OperationStarted_Message" xml:space="preserve">
-        <value>📂 {0}</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Consent_From" xml:space="preserve">
-        <value>From</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyConsent_Header" xml:space="preserve">
-        <value>Copy {0} to {1}?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyTo" xml:space="preserve">
-        <value>Copy to</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Description" xml:space="preserve">
-        <value>Copy or move a file or directory without changing its contents.</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Header" xml:space="preserve">
-        <value>Copy or Move Path</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveConsent_Header" xml:space="preserve">
-        <value>Move {0} to {1}?</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveTo" xml:space="preserve">
-        <value>Move to</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_UnsupportedOperation_ErrorMessage" xml:space="preserve">
         <value>This type of file does not support the requested operation.</value>

@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -55,11 +54,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
-                    GetFileInformationAsync,
-                    ChatFunctionPermissions.FileRead,
-                    beforeCallHook: CreateFilePreview));
-            list.Add(
-                new NativeChatFunction(
                     SearchFileContentAsync,
                     ChatFunctionPermissions.FileRead,
                     beforeCallHook: CreateFilePreview));
@@ -69,23 +63,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                     ChatFunctionPermissions.FileRead,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited,
                     beforeCallHook: CreateFilePreview));
-            list.Add(
-                new NativeChatFunction(
-                    TransferPathAsync,
-                    ChatFunctionPermissions.FileAccess,
-                    beforeCallHook: CreateFileTransferPreview,
-                    permissionConsentHook: BypassPermissionConsentHook));
-            list.Add(
-                new NativeChatFunction(
-                    DeletePathsAsync,
-                    ChatFunctionPermissions.FileAccess,
-                    permissionConsentHook: BypassPermissionConsentHook));
-            list.Add(
-                new NativeChatFunction(
-                    CreateDirectoryAsync,
-                    ChatFunctionPermissions.FileAccess,
-                    beforeCallHook: CreateFilePreview,
-                    permissionConsentHook: BypassPermissionConsentHook));
             list.Add(
                 new NativeChatFunction(
                     ApplyPatchAsync,
@@ -167,27 +144,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         }
 
         return output.TrimEnd().ToString();
-    }
-
-    [ChatFunction("get_file_info")]
-    [Description("Get information about a file or directory at the specified path.")]
-    [DynamicLocaleKey(
-        LocaleKey.BuiltInChatPlugin_FileSystem_GetFileInformation_Header,
-        LocaleKey.BuiltInChatPlugin_FileSystem_GetFileInformation_Description)]
-    private async Task<PromptNode> GetFileInformationAsync(
-        [FromChatServices] IChatPluginUserInterface userInterface,
-        [FromChatServices] ChatContext chatContext,
-        string path,
-        CancellationToken cancellationToken = default
-    )
-    {
-        LogGettingFileInformationForPath(path);
-
-        var context = await _contextFactory.CreateAsync(path, chatContext.WorkingDirectory, cancellationToken);
-        await PublishFileReferenceAsync(userInterface, new ChatPluginFileReference(context.Path) { IsDirectory = context.IsDirectory });
-
-        var record = await context.Handler.GetFileInformationAsync(context, cancellationToken);
-        return $"{FileRecord.Header}{Environment.NewLine}{record}";
     }
 
     [ChatFunction("search_file_content")]
@@ -332,321 +288,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     {
         var result = await context.Handler.ReadAsync(context, offset, limit, cancellationToken);
         return BuildReadOutput(context.Path, result);
-    }
-
-    [ChatFunction("transfer_path")]
-    [Description(
-        "Copies or moves a local file or directory to a new path. Moving to a new name renames it. " +
-        "The destination must not already exist.")]
-    [DynamicLocaleKey(
-        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_Header,
-        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_Description)]
-    private async Task TransferPathAsync(
-        [FromChatServices] IChatPluginUserInterface userInterface,
-        [FromChatServices] IStorageProvider storageProvider,
-        [FromChatServices] ChatContext chatContext,
-        [Description("The existing local file or directory to copy or move.")] string source,
-        [Description("The destination path, including the final file or directory name.")] string destination,
-        [Description("The operation to perform: copy or move.")] FileTransferOperation operation,
-        CancellationToken cancellationToken = default
-    )
-    {
-        LogOperationFileFromSourceToDestination(operation, source, destination);
-
-        var workingDirectory = chatContext.WorkingDirectory;
-        source = LocalFileHandler.ExpandLocalPath(source, workingDirectory);
-        destination = LocalFileHandler.ExpandLocalPath(destination, workingDirectory);
-        if (operation is not FileTransferOperation.Copy and not FileTransferOperation.Move)
-        {
-            throw new HandledException(
-                new ArgumentOutOfRangeException(
-                    nameof(operation),
-                    operation,
-                    "The transfer_path operation must be either Copy or Move."),
-                LocaleKey.HandledSystemException_ArgumentOutOfRange);
-        }
-
-        var sourceEntryPath = ResolveFileOperationPath(source, PathResolutionMode.PreserveFinalComponent);
-        source = operation is FileTransferOperation.Move ?
-            sourceEntryPath :
-            ResolveFileOperationPath(source, PathResolutionMode.FollowFinalComponent);
-        destination = ResolveFileOperationPath(destination, PathResolutionMode.PreserveFinalComponent);
-
-        var isFile = File.Exists(source);
-        var isDirectory = !isFile && Directory.Exists(source);
-        var sourceReference = new ChatPluginFileReference(source) { IsDirectory = isDirectory };
-        var destinationReference = new ChatPluginFileReference(destination) { IsDirectory = isDirectory };
-        await userInterface.SetActivityPreviewAsync(
-            new ChatPluginFileTransferActivityPreview(
-                sourceReference,
-                new DynamicLocaleKey(
-                    operation is FileTransferOperation.Copy ?
-                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_CopyTo :
-                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_MoveTo),
-                destinationReference));
-        await userInterface.DisplaySink.AppendBlockAsync(CreateFileTransferContent(sourceReference, destinationReference, operation));
-
-        var operationName = operation is FileTransferOperation.Copy ? "copy" : "move";
-        if (!isFile && !isDirectory)
-        {
-            throw new HandledException(
-                new FileNotFoundException($"The source path does not exist, so cannot {operationName}: '{source}'.", source),
-                LocaleKey.HandledSystemException_FileNotFound);
-        }
-
-        if (string.Equals(
-                Path.TrimEndingDirectorySeparator(source),
-                Path.TrimEndingDirectorySeparator(destination),
-                PathUtilities.SystemPathComparison))
-        {
-            throw new HandledException(
-                new IOException($"The source and destination resolve to the same path, so the {operationName} operation cannot be performed."),
-                LocaleKey.HandledSystemException_IOException);
-        }
-
-        if (File.Exists(destination) || Directory.Exists(destination))
-        {
-            throw new HandledException(
-                new IOException($"The destination path already exists, so the {operationName} operation was not performed: '{destination}'."),
-                LocaleKey.HandledSystemException_IOException);
-        }
-
-        if (!isFile && PathUtilities.IsInsideDirectory(destination, source))
-        {
-            throw new HandledException(
-                new IOException($"The destination directory is inside the source directory, so the {operationName} operation cannot be performed."),
-                LocaleKey.HandledSystemException_IOException);
-        }
-
-        var destinationDirectory = Path.GetDirectoryName(destination) ??
-            throw new HandledException(
-                new DirectoryNotFoundException($"The destination path does not contain a valid parent directory: '{destination}'."),
-                LocaleKey.BuiltInChatPlugin_FileSystem_InvalidPath_ErrorMessage);
-
-        if (operation is FileTransferOperation.Copy && File.GetAttributes(sourceEntryPath).HasFlag(FileAttributes.ReparsePoint))
-        {
-            throw new HandledException(
-                new NotSupportedException(
-                    $"The copy was not performed because '{sourceEntryPath}' is a symbolic link or directory junction. Copying linked paths is not supported."),
-                LocaleKey.HandledSystemException_NotSupported);
-        }
-
-        if (operation is FileTransferOperation.Copy && !isFile)
-        {
-            EnsureDirectoryCanBeCopied(new DirectoryInfo(source), cancellationToken);
-        }
-
-        await RequestFileOperationConsentAsync(
-            userInterface,
-            storageProvider,
-            chatContext,
-            new FormattedDynamicLocaleKey(
-                operation is FileTransferOperation.Copy ?
-                    LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_CopyConsent_Header :
-                    LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_MoveConsent_Header,
-                new DirectLocaleKey(Path.GetFileName(Path.TrimEndingDirectorySeparator(source))),
-                new DirectLocaleKey(Path.GetFileName(Path.TrimEndingDirectorySeparator(destination)))),
-            [source, destination],
-            () => CreateFileTransferContent(sourceReference, destinationReference, operation),
-            cancellationToken);
-
-        Directory.CreateDirectory(destinationDirectory);
-        switch (operation)
-        {
-            case FileTransferOperation.Copy when isFile:
-                File.Copy(source, destination, overwrite: false);
-                break;
-            case FileTransferOperation.Copy:
-                CopyDirectory(new DirectoryInfo(source), destination, cancellationToken);
-                break;
-            case FileTransferOperation.Move when isFile:
-                File.Move(source, destination, overwrite: false);
-                break;
-            case FileTransferOperation.Move:
-                Directory.Move(source, destination);
-                break;
-        }
-    }
-
-    [ChatFunction("delete_paths")]
-    [Description("Delete explicitly listed local files or directories. Non-empty directories require recursive=true.")]
-    [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_Header, LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_Description)]
-    private async Task<string> DeletePathsAsync(
-        [FromChatServices] IChatPluginUserInterface userInterface,
-        [FromChatServices] IStorageProvider storageProvider,
-        [FromChatServices] ChatContext chatContext,
-        [Description("Explicit local file or directory paths to delete.")] IReadOnlyList<string> paths,
-        [Description("Whether non-empty directories may be deleted recursively.")] bool recursive = false,
-        CancellationToken cancellationToken = default
-    )
-    {
-        LogDeletingPaths(paths, recursive);
-        if (paths.Count == 0)
-        {
-            throw new HandledException(
-                new ArgumentException("At least one path must be provided.", nameof(paths)),
-                LocaleKey.BuiltInChatPlugin_FileSystem_InvalidPath_ErrorMessage);
-        }
-
-        var workingDirectory = chatContext.WorkingDirectory;
-        var targets = paths
-            .AsValueEnumerable()
-            .Select(path => LocalFileHandler.ExpandLocalPath(path, workingDirectory))
-            .Select(path => ResolveFileOperationPath(path, PathResolutionMode.PreserveFinalComponent))
-            .Distinct(PathUtilities.SystemPathComparer)
-            .Select(path => PrepareDeleteTarget(path, workingDirectory, recursive, cancellationToken))
-            .ToArray();
-        if (targets.Length == 0) return "No files or directories to delete.";
-
-        var references = targets
-            .AsValueEnumerable()
-            .OrderBy(static info => info.FullName, StringComparer.OrdinalIgnoreCase)
-            .Select(static info => new ChatPluginFileReference(info.FullName) { IsDirectory = info is DirectoryInfo })
-            .ToArray();
-        await userInterface.SetActivityPreviewAsync(new ChatPluginFileReferencesActivityPreview(references));
-        await userInterface.DisplaySink.AppendFileReferencesAsync(references);
-        var requiresExplicitApproval = recursive && targets.AsValueEnumerable().Any(static target => target is DirectoryInfo);
-        await RequestFileOperationConsentAsync(
-            userInterface,
-            storageProvider,
-            chatContext,
-            new FormattedDynamicLocaleKey(
-                LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_DeletionConsent_Header,
-                targets.Length),
-            references.AsValueEnumerable().Select(static reference => reference.FullPath).ToArray(),
-            () => new ChatPluginFileReferencesDisplayBlock(references),
-            cancellationToken,
-            forceConsent: requiresExplicitApproval);
-
-        var success = 0;
-        var errors = 0;
-        foreach (var target in targets.OrderByDescending(static info => info.FullName.Length))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                target.Refresh();
-                if (target.Exists)
-                {
-                    if (target is DirectoryInfo directory) directory.Delete(recursive);
-                    else target.Delete();
-                }
-
-                success++;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to delete {Path}", target.FullName);
-                errors++;
-            }
-        }
-
-        return errors == 0 ?
-            $"{success} files/directories were deleted successfully." :
-            $"{success} files/directories were deleted successfully, {errors} errors occurred.";
-    }
-
-    private static FileSystemInfo PrepareDeleteTarget(
-        string path,
-        string workingDirectory,
-        bool recursive,
-        CancellationToken cancellationToken
-    )
-    {
-        var normalizedPath = Path.TrimEndingDirectorySeparator(path);
-        var root = Path.TrimEndingDirectorySeparator(Path.GetPathRoot(path) ?? string.Empty);
-        if (string.Equals(normalizedPath, root, PathUtilities.SystemPathComparison))
-        {
-            throw new HandledException(
-                new UnauthorizedAccessException(
-                    "The requested path is a filesystem root, and root directories cannot be deleted."),
-                LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_RootDirectory_Deletion_ErrorMessage);
-        }
-
-        var normalizedWorkingDirectory = Path.TrimEndingDirectorySeparator(
-            PathUtilities.ResolvePath(workingDirectory, PathResolutionMode.FollowFinalComponent).ResolvedPath ??
-            Path.GetFullPath(workingDirectory));
-        if (string.Equals(normalizedPath, normalizedWorkingDirectory, PathUtilities.SystemPathComparison))
-        {
-            throw new HandledException(
-                new UnauthorizedAccessException(
-                    "The chat working directory cannot be deleted by this tool."),
-                LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_WorkingDirectory_Deletion_ErrorMessage);
-        }
-
-        var target = EnsureFileSystemInfo(path);
-        if (target.Attributes.HasFlag(FileAttributes.System))
-        {
-            throw new HandledException(
-                new UnauthorizedAccessException(
-                    "The requested path is marked as a system file or directory and cannot be deleted."),
-                LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_Deletion_ErrorMessage);
-        }
-
-        if (target.Attributes.HasFlag(FileAttributes.ReparsePoint))
-        {
-            throw new HandledException(
-                new NotSupportedException(
-                    $"The requested path is a symbolic link, junction, or other reparse point and cannot be deleted: '{path}'."),
-                LocaleKey.HandledSystemException_NotSupported);
-        }
-
-        if (target is DirectoryInfo directory)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!recursive && directory.EnumerateFileSystemInfos().Any())
-            {
-                throw new HandledException(
-                    new IOException(
-                        $"The directory '{path}' is not empty. Set recursive=true to delete its contents."),
-                    LocaleKey.BuiltInChatPlugin_FileSystem_DeletePaths_NonEmptyDirectory_ErrorMessage);
-            }
-        }
-
-        return target;
-    }
-
-    [ChatFunction("create_directory")]
-    [Description("Creates a new local directory.")]
-    [DynamicLocaleKey(
-        LocaleKey.BuiltInChatPlugin_FileSystem_CreateDirectory_Header,
-        LocaleKey.BuiltInChatPlugin_FileSystem_CreateDirectory_Description)]
-    private async Task CreateDirectoryAsync(
-        [FromChatServices] IChatPluginUserInterface userInterface,
-        [FromChatServices] IStorageProvider storageProvider,
-        [FromChatServices] ChatContext chatContext,
-        string path,
-        CancellationToken cancellationToken = default
-    )
-    {
-        LogCreatingDirectoryAtPath(path);
-
-        path = LocalFileHandler.ExpandLocalPath(path, chatContext.WorkingDirectory);
-        path = ResolveFileOperationPath(path, PathResolutionMode.PreserveFinalComponent);
-        var isDirectory = Directory.Exists(path);
-        var isFile = !isDirectory && File.Exists(path);
-        var reference = new ChatPluginFileReference(path) { IsDirectory = !isFile };
-        await PublishFileReferenceAsync(userInterface, reference);
-        if (isDirectory) return;
-        if (isFile)
-        {
-            throw new HandledException(
-                new IOException(
-                    $"The directory cannot be created because a file already exists at the requested path: '{path}'."),
-                LocaleKey.HandledSystemException_IOException);
-        }
-
-        await RequestFileOperationConsentAsync(
-            userInterface,
-            storageProvider,
-            chatContext,
-            new FormattedDynamicLocaleKey(
-                LocaleKey.BuiltInChatPlugin_FileSystem_CreateDirectory_CreateConsent_Header,
-                new DirectLocaleKey(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)))),
-            [path],
-            () => new ChatPluginFileReferencesDisplayBlock(reference),
-            cancellationToken);
-        Directory.CreateDirectory(path);
     }
 
     [ChatFunction("apply_patch")]
@@ -1296,91 +937,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         }
     }
 
-    private static string ResolveFileOperationPath(string path, PathResolutionMode mode)
-    {
-        var result = PathUtilities.ResolvePath(path, mode);
-        if (result.ResolvedPath is { } resolvedPath) return resolvedPath;
-
-        var failure = result.Failure;
-        throw new HandledException(
-            new IOException(
-                failure is null ?
-                    $"The file-operation path '{path}' could not be resolved." :
-                    $"The file-operation path '{path}' could not be resolved at '{failure.Path}' ({failure.Kind}): {failure.Message}"),
-            LocaleKey.BuiltInChatPlugin_FileSystem_InvalidPath_ErrorMessage,
-            showDetails: true);
-    }
-
-    private static ChatPluginContainerDisplayBlock CreateFileTransferContent(
-        ChatPluginFileReference source,
-        ChatPluginFileReference destination,
-        FileTransferOperation operation
-    )
-    {
-        return new ChatPluginContainerDisplayBlock
-        {
-            new ChatPluginDynamicLocaleKeyDisplayBlock(
-                new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_Consent_From),
-                "Muted"),
-            new ChatPluginFileReferencesDisplayBlock(source),
-            new ChatPluginDynamicLocaleKeyDisplayBlock(
-                new DynamicLocaleKey(
-                    operation is FileTransferOperation.Copy ?
-                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_CopyTo :
-                        LocaleKey.BuiltInChatPlugin_FileSystem_TransferPath_MoveTo),
-                "Muted"),
-            new ChatPluginFileReferencesDisplayBlock(destination)
-        };
-    }
-
-    private static void EnsureDirectoryCanBeCopied(DirectoryInfo directory, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint))
-        {
-            throw new HandledException(
-                new NotSupportedException(
-                    $"The directory copy was not performed because '{directory.FullName}' is a symbolic link or directory junction. Copying linked directory trees is not supported."),
-                LocaleKey.HandledSystemException_NotSupported);
-        }
-
-        foreach (var entry in directory.EnumerateFileSystemInfos())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            {
-                throw new HandledException(
-                    new NotSupportedException(
-                        $"The directory copy was not performed because it contains a symbolic link or directory junction: '{entry.FullName}'. Copying linked directory trees is not supported."),
-                    LocaleKey.HandledSystemException_NotSupported);
-            }
-
-            if (entry is DirectoryInfo childDirectory)
-            {
-                EnsureDirectoryCanBeCopied(childDirectory, cancellationToken);
-            }
-        }
-    }
-
-    private static void CopyDirectory(DirectoryInfo source, string destination, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        Directory.CreateDirectory(destination);
-        foreach (var entry in source.EnumerateFileSystemInfos())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var target = Path.Combine(destination, entry.Name);
-            if (entry is DirectoryInfo directory)
-            {
-                CopyDirectory(directory, target, cancellationToken);
-            }
-            else
-            {
-                ((FileInfo)entry).CopyTo(target, overwrite: false);
-            }
-        }
-    }
-
     /// <summary>
     /// Publishes the same resolved reference to the compact preview and detailed output.
     /// </summary>
@@ -1392,35 +948,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     {
         await userInterface.SetActivityPreviewAsync(new ChatPluginFileReferencesActivityPreview([reference], prefixKey));
         await userInterface.DisplaySink.AppendFileReferencesAsync(reference);
-    }
-
-    private async Task RequestFileOperationConsentAsync(
-        IChatPluginUserInterface userInterface,
-        IStorageProvider storageProvider,
-        ChatContext chatContext,
-        IDynamicLocaleKey headerKey,
-        string[] paths,
-        Func<ChatPluginDisplayBlock>? contentFactory,
-        CancellationToken cancellationToken,
-        bool forceConsent = false
-    )
-    {
-        var consent = await RequestFileOperationConsentResultAsync(
-            userInterface,
-            storageProvider,
-            chatContext,
-            headerKey,
-            paths,
-            contentFactory,
-            cancellationToken,
-            forceConsent);
-        if (consent) return;
-
-        throw new HandledException(
-            new UnauthorizedAccessException(
-                consent.FormatReason(
-                    "Approval denied the file-operation approval request, so the operation was not performed.")),
-            LocaleKey.BuiltInChatPlugin_FileSystem_ConsentDenied_ErrorMessage);
     }
 
     /// <summary>
@@ -1435,8 +962,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         IDynamicLocaleKey headerKey,
         string[] paths,
         Func<ChatPluginDisplayBlock>? contentFactory,
-        CancellationToken cancellationToken,
-        bool forceConsent = false
+        CancellationToken cancellationToken
     )
     {
         if ((chatContext.GenerationContext?.FunctionCallContext.Value ?? FunctionCallContext.Current)?.BypassesApproval is true)
@@ -1446,7 +972,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 
         var workingDirectory = chatContext.WorkingDirectory;
         var resolvedWorkingDirectory = PathUtilities.ResolvePath(workingDirectory, PathResolutionMode.FollowFinalComponent).ResolvedPath;
-        if (!forceConsent && paths.Length > 0 &&
+        if (paths.Length > 0 &&
             paths.AsValueEnumerable()
                 .All(path => Path.IsPathFullyQualified(path) &&
                     resolvedWorkingDirectory is not null &&
@@ -1455,7 +981,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             return RequestConsentResult.Accept;
         }
 
-        if (!forceConsent && _fileSystemSettings.ArePathsApproved(paths))
+        if (_fileSystemSettings.ArePathsApproved(paths))
         {
             return RequestConsentResult.Accept;
         }
@@ -1502,7 +1028,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             customOptions,
             approvalScope: ToolApprovalScope.Create(
                 "File operation",
-                new ToolApprovalFileScope(paths, forceConsent),
+                new ToolApprovalFileScope(paths, false),
                 ToolApprovalInputJsonSerializerContext.ForPrompt.ToolApprovalFileScope),
             cancellationToken: cancellationToken);
 
@@ -1641,15 +1167,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
         CustomDirectory
     }
 
-    private static FileSystemInfo EnsureFileSystemInfo(string path)
-    {
-        if (File.Exists(path)) return new FileInfo(path);
-        if (Directory.Exists(path)) return new DirectoryInfo(path);
-        throw new HandledException(
-            new FileNotFoundException($"The requested path does not exist: '{path}'.", path),
-            LocaleKey.BuiltInChatPlugin_FileSystem_EnsureFileSystemInfo_PathNotExist_ErrorMessage);
-    }
-
     /// <summary>
     /// Holds matching logical lines and their output allocation for one file.
     /// </summary>
@@ -1670,13 +1187,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 
     private readonly record struct SearchLineAllocation(SearchFileGroup File, int Added, double Remainder);
 
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    private enum FileTransferOperation
-    {
-        Copy,
-        Move
-    }
-
     /// <summary>
     /// Renders the path argument as a friendly file reference in the chat UI.
     /// </summary>
@@ -1687,28 +1197,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             null;
     }
 
-    /// <summary>
-    /// Renders both endpoints and the requested direction of a file transfer.
-    /// </summary>
-    private static ChatPluginDisplayBlock? CreateFileTransferPreview(FunctionCallContent content)
-    {
-        if (content.Arguments is not { } arguments ||
-            !arguments.TryGetString("source", out var source) ||
-            !arguments.TryGetString("destination", out var destination) ||
-            !arguments.TryGetValue("operation", out var operationValue) ||
-            !Enum.TryParse<FileTransferOperation>(operationValue?.ToString(), ignoreCase: true, out var operation))
-        {
-            return null;
-        }
-
-        return CreateFileTransferContent(new ChatPluginFileReference(source), new ChatPluginFileReference(destination), operation);
-    }
-
     [LoggerMessage(LogLevel.Debug, "Searching files in path: {Path} with pattern: {SearchPattern}, skip: {Skip}, maxCount: {MaxCount}")]
     partial void LogSearchingFilesInPath(string path, string searchPattern, int skip, int maxCount);
-
-    [LoggerMessage(LogLevel.Debug, "Getting file information for path: {Path}")]
-    partial void LogGettingFileInformationForPath(string path);
 
     [LoggerMessage(
         LogLevel.Debug,
@@ -1717,15 +1207,6 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 
     [LoggerMessage(LogLevel.Debug, "Reading file at path: {Path}, offset: {Offset}, limit: {Limit}")]
     partial void LogReadingFileAtPath(string path, int offset, int limit);
-
-    [LoggerMessage(LogLevel.Debug, "{Operation} file from {Source} to {Destination}")]
-    partial void LogOperationFileFromSourceToDestination(FileTransferOperation operation, string source, string destination);
-
-    [LoggerMessage(LogLevel.Debug, "Deleting paths: {Paths}, recursive: {Recursive}")]
-    partial void LogDeletingPaths(IReadOnlyList<string> paths, bool recursive);
-
-    [LoggerMessage(LogLevel.Debug, "Creating directory at {Path}")]
-    partial void LogCreatingDirectoryAtPath(string path);
 
     [LoggerMessage(LogLevel.Debug, "Applying a file patch with {CharacterCount} characters")]
     partial void LogApplyingAFilePatch(int characterCount);

@@ -41,22 +41,6 @@ public sealed class ChatPluginFileReferencesActivityPreview(
 }
 
 /// <summary>
-/// Displays a directional file request, such as a move or rename operation.
-/// </summary>
-public sealed class ChatPluginFileTransferActivityPreview(
-    ChatPluginFileReference source,
-    IDynamicLocaleKey actionKey,
-    ChatPluginFileReference destination
-) : ChatPluginActivityPreview
-{
-    public ChatPluginFileReference Source { get; } = source;
-
-    public IDynamicLocaleKey ActionKey { get; } = actionKey;
-
-    public ChatPluginFileReference Destination { get; } = destination;
-}
-
-/// <summary>
 /// Displays compact URL capsules. The View derives host names and
 /// favicon locations from the already validated URIs so plugins never need to fetch presentation
 /// metadata or duplicate the image loader's cache.

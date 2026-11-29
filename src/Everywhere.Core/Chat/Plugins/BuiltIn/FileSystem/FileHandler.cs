@@ -35,15 +35,6 @@ public abstract class FileHandler
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Gets metadata for the resource represented by <paramref name="context"/>.
-    /// </summary>
-    /// <remarks>The default implementation reports that the operation is unsupported.</remarks>
-    public virtual ValueTask<FileRecord> GetFileInformationAsync(
-        FileHandlerContext context,
-        CancellationToken cancellationToken) =>
-        ValueTask.FromException<FileRecord>(UnsupportedOperation(context, "get file information"));
-
-    /// <summary>
     /// Enumerates matching entries beneath a resource.
     /// </summary>
     /// <remarks>The default implementation reports that the operation is unsupported.</remarks>

@@ -364,6 +364,9 @@
     <data name="BuiltInChatPlugin_Essential_RunSubagent_TokenCount" xml:space="preserve">
         <value>{0} 輸入 · {1} 輸出 · {2} 總計</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_AnalysisFailed" xml:space="preserve">
+        <value>圖像理解助手分析圖像失敗。</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_Description" xml:space="preserve">
         <value>使用支援圖片輸入的模型檢視本機圖片。</value>
     </data>
@@ -376,8 +379,14 @@
     <data name="BuiltInChatPlugin_Essential_ViewImage_ImageTooLarge" xml:space="preserve">
         <value>圖片過大，請縮小圖片或裁切所需區域。</value>
     </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled" xml:space="preserve">
+        <value>已設定的「圖像理解」助手未啟用圖像輸入能力。</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_InvalidImage" xml:space="preserve">
         <value>圖片無效，或使用了不支援的格式。</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant" xml:space="preserve">
+        <value>目前沒有支援圖像輸入能力的助手可用於查看圖像。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ViewImage_PathCount" xml:space="preserve">
         <value>請提供 1 到 8 個圖片路徑。</value>
@@ -406,12 +415,6 @@
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Consent_RequestedPath" xml:space="preserve">
         <value>請求路徑：{0}</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_CreateFileReview_Header" xml:space="preserve">
-        <value>要新建 {0} 嗎？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_DeleteFileReview_Header" xml:space="preserve">
-        <value>要刪除 {0} 嗎？</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Description" xml:space="preserve">
         <value>新增、改寫、刪除或移動文字檔案。</value>
     </data>
@@ -423,12 +426,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_Header" xml:space="preserve">
         <value>修改檔案</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_MoveFileReview_Header" xml:space="preserve">
-        <value>要將 {0} 移動到 {1} 嗎？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_ApplyPatch_UpdateFileReview_Header" xml:space="preserve">
-        <value>要更新 {0} 嗎？</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_ConsentDenied_ErrorMessage" xml:space="preserve">
         <value>文件操作未獲允許。</value>
@@ -442,62 +439,14 @@
     <data name="BuiltInChatPlugin_FileSystem_Consent_AllowParentDirectories" xml:space="preserve">
         <value>總是允許 {0}</value>
     </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_CreateConsent_Header" xml:space="preserve">
-        <value>允許新建資料夾「{0}」嗎？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Description" xml:space="preserve">
-        <value>在指定路徑中創建新目錄。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_CreateDirectory_Header" xml:space="preserve">
-        <value>建立目錄</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_DeletionConsent_Header" xml:space="preserve">
-        <value>刪除明確選擇的 {0} 個文件或文件夾？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Description" xml:space="preserve">
-        <value>刪除文件或文件夾。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_Header" xml:space="preserve">
-        <value>刪除路徑</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_NonEmptyDirectory_ErrorMessage" xml:space="preserve">
-        <value>資料夾不為空。請設置 recursive=true 以刪除其中的內容。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_RootDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>無法刪除根目錄。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_DeletionConsent_Header" xml:space="preserve">
-        <value>即將刪除系統文件或文件夾</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_SystemFile_Deletion_ErrorMessage" xml:space="preserve">
-        <value>無法刪除系統文件或文件夾。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_DeletePaths_WorkingDirectory_Deletion_ErrorMessage" xml:space="preserve">
-        <value>無法刪除聊天工作目錄。</value>
-    </data>
     <data name="BuiltInChatPlugin_FileSystem_Description" xml:space="preserve">
         <value>提供操作檔案的能力，如列出、建立、修改、刪除、重新命名檔案等。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathIsFile_ErrorMessage" xml:space="preserve">
-        <value>指定的路徑是檔案，而不是目錄。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureDirectoryInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>指定的路徑不是有效的檔案或目錄。</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathIsDirectory_ErrorMessage" xml:space="preserve">
         <value>指定的路徑是目錄，而不是檔案。</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathNotExist_ErrorMessage" xml:space="preserve">
         <value>指定的檔案或目錄未找到。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_EnsureFileSystemInfo_PathNotExist_ErrorMessage" xml:space="preserve">
-        <value>指定的路徑不存在。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Description" xml:space="preserve">
-        <value>獲取指定路徑中檔案或目錄的資訊。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_GetFileInformation_Header" xml:space="preserve">
-        <value>取得檔案資訊</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_Header" xml:space="preserve">
         <value>檔案操作</value>
@@ -510,18 +459,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_LocalPathOnly_ErrorMessage" xml:space="preserve">
         <value>此操作僅適用於本設備上的文件。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_CreateDirectory_ErrorMessage" xml:space="preserve">
-        <value>創建目錄失敗。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Description" xml:space="preserve">
-        <value>移動或重新命名檔案或目錄。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_Header" xml:space="preserve">
-        <value>移動或重新命名檔案</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_MoveFile_MoveConsent_Header" xml:space="preserve">
-        <value>允許移動檔案？</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_PdfDamaged_ErrorMessage" xml:space="preserve">
         <value>無法打開此 PDF，它可能已損壞或使用了不受支持的格式。</value>
@@ -555,30 +492,6 @@
     </data>
     <data name="BuiltInChatPlugin_FileSystem_SearchFiles_Header" xml:space="preserve">
         <value>搜尋檔案</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_SearchFiles_OperationStarted_Message" xml:space="preserve">
-        <value>📂 {0}</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Consent_From" xml:space="preserve">
-        <value>從</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyConsent_Header" xml:space="preserve">
-        <value>要將 {0} 複製到 {1} 嗎？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyTo" xml:space="preserve">
-        <value>複製到</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Description" xml:space="preserve">
-        <value>複製或移動文件或文件夾，但不修改其內容。</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_Header" xml:space="preserve">
-        <value>複製或移動路徑</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveConsent_Header" xml:space="preserve">
-        <value>要將 {0} 移動到 {1} 嗎？</value>
-    </data>
-    <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveTo" xml:space="preserve">
-        <value>移動到</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_UnsupportedOperation_ErrorMessage" xml:space="preserve">
         <value>這種文件不支持所請求的操作。</value>

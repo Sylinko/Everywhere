@@ -63,30 +63,6 @@ public abstract class LocalFileHandler : FileHandler
         }
     }
 
-    public override ValueTask<FileRecord> GetFileInformationAsync(FileHandlerContext context, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var info = context.FileSystemInfo ??
-            throw new HandledException(
-                new InvalidOperationException(
-                    $"The local file context for '{context.Path}' has no file-system metadata, so the operation cannot continue."),
-                LocaleKey.BuiltInChatPlugin_FileSystem_InvalidPath_ErrorMessage);
-        if (!info.Exists)
-        {
-            throw new HandledException(
-                new FileNotFoundException($"The requested local path does not exist: '{context.Path}'.", context.Path),
-                LocaleKey.HandledSystemException_FileNotFound);
-        }
-
-        return ValueTask.FromResult(
-            new FileRecord(
-                info.FullName,
-                info is FileInfo file ? file.Length : -1,
-                info.CreationTime,
-                info.LastWriteTime,
-                info.Attributes));
-    }
-
     // ReSharper disable once AsyncMethodWithoutAwait
     public override async IAsyncEnumerable<(string Path, bool IsDirectory)> EnumerateAsync(
         FileHandlerContext context,

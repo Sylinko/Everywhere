@@ -25,7 +25,8 @@ public interface IChatService
         ChatContext chatContext,
         UserChatMessage message,
         CustomAssistant? customAssistant,
-        ChatInputDeliveryMode deliveryMode);
+        ChatInputDeliveryMode deliveryMode
+    );
 
     /// <summary>
     /// Starts processing any queued user messages or pending background job wake notifications on <paramref name="chatContext"/> when idle.
@@ -101,5 +102,17 @@ public interface IChatService
         string? systemPromptOverride = null,
         bool enableNotifications = true,
         StatisticsModelInvocationPurpose purpose = StatisticsModelInvocationPurpose.ChatResponse,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Analyzes prepared local images in a single-turn vision request using the specified assistant.
+    /// </summary>
+    Task<string> AnalyzeImagesAsync(
+        ChatContext chatContext,
+        Assistant visionAssistant,
+        IReadOnlyList<ChatImageInput> images,
+        string? prompt,
+        CancellationToken cancellationToken = default
+    );
 }

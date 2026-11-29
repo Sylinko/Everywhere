@@ -1,5 +1,4 @@
 using System.Net;
-using System.Reactive.Disposables;
 using System.Runtime.CompilerServices;
 using Avalonia.Headless.NUnit;
 using Everywhere.AI;
@@ -21,11 +20,13 @@ using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
+using Everywhere.ProcessIsolation.Watchdog;
 using Everywhere.Skills;
 using Everywhere.Statistics;
 using Everywhere.Storage;
 using Tabler.Avalonia;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SkiaSharp;
@@ -236,7 +237,7 @@ public sealed class ImageViewRecoveryTests
     }
 
     [AvaloniaTest]
-    public async Task CreateScope_WhenModelCannotSeeImages_OmitsViewImage()
+    public async Task CreateScope_SelectsViewImageOverloadByInputModality_AndRespectsDisableRule()
     {
         var provider = Substitute.For<IServiceProvider>();
         var settings = new Settings(provider);
@@ -247,13 +248,285 @@ public sealed class ImageViewRecoveryTests
         await using var manager = new ChatPluginManager(
             provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
         await using var root = new RootChatContext(new ChatData(), null);
-        var scope = await manager.CreateScopeAsync(
-            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text }, root, root.Data.RootNode, null, CancellationToken.None);
-        var functions = scope.Plugins.Single().Functions.Select(function => function.Function.Name).ToArray();
+
+        var visionScope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text | Modalities.Image },
+            root,
+            root.Data.RootNode,
+            null,
+            CancellationToken.None);
+        var visionViewImage = visionScope.Plugins.Single().Functions.Single(f => f.Name == "view_image");
+
+        var textScope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text },
+            root,
+            root.Data.RootNode,
+            null,
+            CancellationToken.None);
+        var textViewImage = textScope.Plugins.Single().Functions.Single(f => f.Name == "view_image");
+
+        var disabledRulesets = new ToolRulesetsPipeline(
+        [
+            new ObservableToolRulesets
+            {
+                [ToolSettingsKey.ForFunction(essential, essential.GetChatFunctions().Single(f => f.Name == "view_image"))] = false
+            }
+        ]);
+        var disabledVisionScope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text | Modalities.Image },
+            root,
+            root.Data.RootNode,
+            disabledRulesets,
+            CancellationToken.None);
+        var disabledTextScope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text },
+            root,
+            root.Data.RootNode,
+            disabledRulesets,
+            CancellationToken.None);
+
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(functions, Does.Contain("manage_todo"));
-            Assert.That(functions, Does.Not.Contain("view_image"));
+            Assert.That(HasPromptProperty(visionViewImage), Is.False);
+            Assert.That(HasPromptProperty(textViewImage), Is.True);
+            Assert.That(visionScope.Declarations.Single(d => d.Name == "view_image").JsonSchema.GetRawText(), Does.Not.Contain("\"prompt\""));
+            Assert.That(textScope.Declarations.Single(d => d.Name == "view_image").JsonSchema.GetRawText(), Does.Contain("\"prompt\""));
+            Assert.That(disabledVisionScope.Plugins.Single().Functions.Any(f => f.Name == "view_image"), Is.False);
+            Assert.That(disabledTextScope.Plugins.Single().Functions.Any(f => f.Name == "view_image"), Is.False);
+        }
+
+        static bool HasPromptProperty(ChatFunction function) =>
+            function.Function.JsonSchema.TryGetProperty("properties", out var properties) &&
+            properties.TryGetProperty("prompt", out _);
+    }
+
+    [AvaloniaTest]
+    public async Task ContextPrefixState_WithEssentialScope_KeepsSteadyPrefixAndResetsWhenImageModalityChanges()
+    {
+        var provider = Substitute.For<IServiceProvider>();
+        var settings = new Settings(provider);
+        using var essential = new EssentialPlugin(
+            settings,
+            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            Substitute.For<IBlobStorage>());
+        await using var manager = new ChatPluginManager(
+            provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
+        await using var root = new RootChatContext(new ChatData(), null);
+
+        var textScope1 = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text }, root, root.Data.RootNode, null, CancellationToken.None);
+        var textScope2 = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text }, root, root.Data.RootNode, null, CancellationToken.None);
+        var visionScope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text | Modalities.Image }, root, root.Data.RootNode, null, CancellationToken.None);
+
+        var prefixState = new ContextPrefixState();
+        var identity = new ContextPrefixIdentity("openai", "gpt-test", true, null, null);
+        var t0 = DateTimeOffset.UtcNow;
+        var history = new List<MEAI.ChatMessage>
+        {
+            new(MEAI.ChatRole.System, "System"),
+            new(MEAI.ChatRole.User, "Hi")
+        };
+
+        var res1 = prefixState.Apply(history, textScope1, identity, t0);
+        var res2 = prefixState.Apply(history, textScope2, identity, t0.AddSeconds(1));
+        var res3 = prefixState.Apply(history, visionScope, identity, t0.AddSeconds(2));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(res1.HasResetEpoch, Is.True);
+            Assert.That(res2.HasResetEpoch, Is.False);
+            Assert.That(res3.HasResetEpoch, Is.True);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task CreateScope_WithTerminalPlugin_ResolvesDynamicShellDescriptionAndCachesRuntimeFunction()
+    {
+        var provider = Substitute.For<IServiceProvider>();
+        var settings = new Settings(provider);
+        using var terminal = new TerminalPlugin(settings, Substitute.For<IWatchdogManager>(), NullLogger<TerminalPlugin>.Instance);
+        await using var manager = new ChatPluginManager(
+            provider, [terminal], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
+        await using var root = new RootChatContext(new ChatData(), null);
+        var configuration = new AdvancedAssistantConfiguration { InputModalities = Modalities.Text };
+
+        var scope1 = await manager.CreateScopeAsync(configuration, root, root.Data.RootNode, null, CancellationToken.None);
+        var scope2 = await manager.CreateScopeAsync(configuration, root, root.Data.RootNode, null, CancellationToken.None);
+
+        var function1 = scope1.Plugins.SingleOrDefault()?.Functions.SingleOrDefault(f => f.Name == "execute_in_terminal");
+        var function2 = scope2.Plugins.SingleOrDefault()?.Functions.SingleOrDefault(f => f.Name == "execute_in_terminal");
+        if (function1 is null)
+        {
+            Assert.Ignore("No supported shell detected in this environment.");
+            return;
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(function1.Function.Description, Does.Contain("Executes command in"));
+            Assert.That(function2, Is.SameAs(function1));
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task DelegatedViewImage_WhenMainModelLacksImages_ReturnsAnalysisAndPublishesDisplayBlocks()
+    {
+        using var images = new TestImages();
+        var blobStorage = Substitute.For<IBlobStorage>();
+        var provider = Substitute.For<IServiceProvider>();
+        var settings = new Settings(provider);
+        settings.SystemAssistant.ImageUnderstanding.AutoSelect = false;
+        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        {
+            ModelId = "vision-helper",
+            InputModalities = Modalities.Text | Modalities.Image
+        };
+
+        using var essential = new EssentialPlugin(
+            settings,
+            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            blobStorage);
+        await using var manager = new ChatPluginManager(
+            provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
+        await using var root = new RootChatContext(new ChatData(), null);
+
+        var scope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text }, root, root.Data.RootNode, null, CancellationToken.None);
+        var viewImageFunction = scope.Plugins.Single().Functions.Single(f => f.Name == "view_image");
+
+        var expectedPath = images.Jpeg.Path;
+        var chatService = Substitute.For<IChatService>();
+        chatService.AnalyzeImagesAsync(
+                root,
+                Arg.Any<Assistant>(),
+                Arg.Is<IReadOnlyList<ChatImageInput>>(list => list.Count == 1 && list[0].SourcePath == expectedPath),
+                "Find the save button",
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult("Button labeled Save in top right"));
+
+        var displaySink = new ChatPluginDisplaySink();
+        var userInterface = Substitute.For<IChatPluginUserInterface>();
+        userInterface.DisplaySink.Returns(new RecordingDisplaySink(displaySink));
+
+        var mainAssistant = new CustomAssistant
+        {
+            Configuration = new AdvancedAssistantConfiguration { ModelId = "text-only", InputModalities = Modalities.Text }
+        };
+        var services = new ServiceCollection()
+            .AddSingleton(chatService)
+            .AddSingleton(userInterface)
+            .AddSingleton<Assistant>(mainAssistant)
+            .AddSingleton<ChatContext>(root)
+            .BuildServiceProvider();
+
+        var result = await viewImageFunction.Function.InvokeAsync(
+            new MEAI.AIFunctionArguments(new Dictionary<string, object?>
+            {
+                ["paths"] = new[] { expectedPath },
+                ["prompt"] = "Find the save button"
+            })
+            {
+                Services = services
+            },
+            CancellationToken.None) as string;
+
+        await blobStorage.DidNotReceiveWithAnyArgs().StorageBlobAsync(null!, cancellationToken: CancellationToken.None);
+
+        var fileReferencesBlock = displaySink.OfType<ChatPluginFileReferencesDisplayBlock>().Single();
+        var markdownBlock = displaySink.OfType<ChatPluginMarkdownDisplayBlock>().Single();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo("Button labeled Save in top right"));
+            Assert.That(fileReferencesBlock.References.Select(r => r.FullPath).Single(), Is.EqualTo(expectedPath));
+            Assert.That(markdownBlock.MarkdownBuilder.ToString(), Is.EqualTo("Button labeled Save in top right"));
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task DelegatedViewImage_WhenVisionCapabilityMissingOrFails_ThrowsActionableHandledException()
+    {
+        using var images = new TestImages();
+        var blobStorage = Substitute.For<IBlobStorage>();
+        var provider = Substitute.For<IServiceProvider>();
+        var settings = new Settings(provider);
+        using var essential = new EssentialPlugin(
+            settings,
+            new AssistantSpecializationResolver(new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>())),
+            blobStorage);
+        await using var manager = new ChatPluginManager(
+            provider, [essential], settings, Substitute.For<IRuntimeManager>(), NullLogger<ChatPluginManager>.Instance);
+        await using var root = new RootChatContext(new ChatData(), null);
+
+        var scope = await manager.CreateScopeAsync(
+            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text }, root, root.Data.RootNode, null, CancellationToken.None);
+        var viewImageFunction = scope.Plugins.Single().Functions.Single(f => f.Name == "view_image");
+
+        var chatService = Substitute.For<IChatService>();
+        var userInterface = Substitute.For<IChatPluginUserInterface>();
+        userInterface.DisplaySink.Returns(Substitute.For<IChatPluginDisplaySink>());
+
+        var mainAssistant = new CustomAssistant
+        {
+            Configuration = new AdvancedAssistantConfiguration { ModelId = "text-only", InputModalities = Modalities.Text }
+        };
+        var services = new ServiceCollection()
+            .AddSingleton(chatService)
+            .AddSingleton(userInterface)
+            .AddSingleton<Assistant>(mainAssistant)
+            .AddSingleton<ChatContext>(root)
+            .BuildServiceProvider();
+
+        Task<object?> InvokeAsync() => viewImageFunction.Function.InvokeAsync(
+                new MEAI.AIFunctionArguments(new Dictionary<string, object?>
+                {
+                    ["paths"] = new[] { images.Jpeg.Path },
+                    ["prompt"] = "Describe"
+                })
+                {
+                    Services = services
+                },
+                CancellationToken.None)
+            .AsTask();
+
+        // Case 1: AutoSelect finds no vision model.
+        settings.SystemAssistant.ImageUnderstanding.AutoSelect = true;
+        var autoEx = await Assert.ThrowsAsync<HandledException>(InvokeAsync);
+        Assert.That(autoEx!.FriendlyMessageKey, Is.EqualTo(new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_NoVisionAssistant)));
+
+        // Case 2: Manual ImageUnderstanding assistant does not have Image input enabled.
+        settings.SystemAssistant.ImageUnderstanding.AutoSelect = false;
+        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        {
+            ModelId = "manual-no-image",
+            InputModalities = Modalities.Text
+        };
+        var disabledEx = await Assert.ThrowsAsync<HandledException>(InvokeAsync);
+        Assert.That(
+            disabledEx!.FriendlyMessageKey,
+            Is.EqualTo(new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_ImageUnderstandingModalityDisabled)));
+
+        // Case 3: Image input enabled, but model actually rejects images at runtime.
+        settings.SystemAssistant.ImageUnderstanding.Configuration = new AdvancedAssistantConfiguration
+        {
+            ModelId = "fake-vision",
+            InputModalities = Modalities.Text | Modalities.Image
+        };
+        chatService.AnalyzeImagesAsync(
+                root,
+                Arg.Any<Assistant>(),
+                Arg.Any<IReadOnlyList<ChatImageInput>>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns<Task<string>>(_ => throw new HttpRequestException("Images are not supported by this model."));
+        var failedEx = await Assert.ThrowsAsync<HandledException>(InvokeAsync);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(failedEx!.FriendlyMessageKey, Is.EqualTo(new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_AnalysisFailed)));
+            Assert.That(failedEx.Message, Does.Contain("Settings -> System Assistant -> Image Understanding"));
+            Assert.That(failedEx.Message, Does.Contain("fake-vision"));
         }
     }
 
@@ -318,6 +591,21 @@ public sealed class ImageViewRecoveryTests
     {
         public override MEAI.IChatClient ChatClient => client;
         public override string Dialect => "openai";
+    }
+
+    private sealed class RecordingDisplaySink(ChatPluginDisplaySink inner) : IChatPluginDisplaySink
+    {
+        public Task AppendBlockAsync(ChatPluginDisplayBlock block)
+        {
+            inner.AppendBlock(block);
+            return Task.CompletedTask;
+        }
+
+        public Task AppendBlocksAsync(IEnumerable<ChatPluginDisplayBlock> blocks)
+        {
+            inner.AppendBlocks(blocks);
+            return Task.CompletedTask;
+        }
     }
 
     internal sealed class UnusedHostConnectionSource : IHostConnectionSource
