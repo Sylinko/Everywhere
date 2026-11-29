@@ -1,5 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace Everywhere.Views;
 
@@ -7,20 +9,12 @@ public sealed class AppearanceManager : ResourceDictionary
 {
     public static AppearanceManager Shared => _shared ?? throw new InvalidOperationException("AppearanceManager is not initialized.");
 
-    private static AppearanceManager? _shared;
-
     public string? FontFamily
     {
         set
         {
-            if (value.IsNullOrEmpty())
-            {
-                this["CommonFontFamily"] = Avalonia.Media.FontFamily.Default;
-            }
-            else
-            {
-                this["CommonFontFamily"] = new FontFamily(value);
-            }
+            _explicitFontFamily = value.IsNullOrEmpty() ? null : new FontFamily(value);
+            ApplyEffectiveFontFamily();
         }
     }
 
@@ -59,10 +53,46 @@ public sealed class AppearanceManager : ResourceDictionary
         }
     }
 
+    private static AppearanceManager? _shared;
+
+    private FontFamily? _explicitFontFamily;
+    private Func<LocaleName, FontFamily>? _defaultFontFamilyResolver;
+
     public AppearanceManager()
     {
         if (_shared is not null) throw new InvalidOperationException("AppearanceManager is already initialized.");
 
         _shared = this;
+        this["CommonFontFamily"] = ResolveEffectiveFontFamily();
+
+        WeakReferenceMessenger.Default.Register<AppearanceManager, LocaleChangedMessage>(
+            this,
+            static (recipient, _) => recipient.HandleLocaleChanged());
     }
+
+    /// <summary>
+    /// Registers a platform-specific resolver for the default UI font family used when no explicit font is selected.
+    /// </summary>
+    public void SetDefaultFontFamilyResolver(Func<LocaleName, FontFamily>? resolver)
+    {
+        _defaultFontFamilyResolver = resolver;
+        Dispatcher.UIThread.PostOnDemand(ApplyEffectiveFontFamily);
+    }
+
+    private void HandleLocaleChanged()
+    {
+        if (!ReferenceEquals(_shared, this) || _explicitFontFamily is not null || _defaultFontFamilyResolver is null) return;
+
+        Dispatcher.UIThread.PostOnDemand(ApplyEffectiveFontFamily);
+    }
+
+    private void ApplyEffectiveFontFamily()
+    {
+        this["CommonFontFamily"] = ResolveEffectiveFontFamily();
+    }
+
+    private FontFamily ResolveEffectiveFontFamily() =>
+        _explicitFontFamily ??
+        _defaultFontFamilyResolver?.Invoke(LocaleManager.CurrentLocale) ??
+        Avalonia.Media.FontFamily.Default;
 }

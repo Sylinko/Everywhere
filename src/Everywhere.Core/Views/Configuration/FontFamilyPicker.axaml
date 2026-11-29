@@ -34,14 +34,29 @@
             </DataTemplate>
           </AutoCompleteBox.ItemTemplate>
           <AutoCompleteBox.InnerRightContent>
-            <Button
-              Classes="Ghost" Padding="6"
-              Command="{Binding $parent[v:FontFamilyPicker].ExpandCommand}">
-              <PathIcon
-                Width="12" Height="12"
-                Data="{x:Static shadui:Icons.ChevronUpDown}"
-                IsHitTestVisible="False"/>
-            </Button>
+            <StackPanel
+              VerticalAlignment="Center" Orientation="Horizontal">
+              <Button
+                x:Name="PART_ClearButton" Classes="Ghost"
+                Padding="6"
+                Command="{Binding $parent[v:FontFamilyPicker].ResetCommand}"
+                Focusable="False"
+                IsVisible="{Binding $parent[v:FontFamilyPicker].HasSelectedFontFamily}"
+                ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Reset}}">
+                <TablerIcon
+                  Foreground="{DynamicResource MutedColor}"
+                  Kind="X"
+                  Size="{DynamicResource FontSizeM}"/>
+              </Button>
+              <Button
+                Classes="Ghost" Padding="6"
+                Command="{Binding $parent[v:FontFamilyPicker].ExpandCommand}">
+                <PathIcon
+                  Width="12" Height="12"
+                  Data="{x:Static shadui:Icons.ChevronUpDown}"
+                  IsHitTestVisible="False"/>
+              </Button>
+            </StackPanel>
           </AutoCompleteBox.InnerRightContent>
         </AutoCompleteBox>
       </ControlTemplate>

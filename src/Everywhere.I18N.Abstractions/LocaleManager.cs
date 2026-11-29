@@ -12,6 +12,11 @@ namespace Everywhere.I18N;
 public static class LocaleManager
 {
     /// <summary>
+    /// Gets the locale inferred from the process startup UI culture.
+    /// </summary>
+    public static LocaleName SystemLocale { get; } = GetCurrentCultureLocale();
+
+    /// <summary>
     /// Gets or changes the language used for subsequent lookups. Only language changes send notifications.
     /// Recipients that update UI objects must marshal notifications to their UI thread.
     /// </summary>
@@ -27,7 +32,7 @@ public static class LocaleManager
 
     private static readonly Lock SyncRoot = new();
     private static ProviderRegistration[] _registrations = [];
-    private static int _currentLocale = (int)GetCurrentCultureLocale();
+    private static int _currentLocale = (int)SystemLocale;
 
     /// <summary>
     /// Registers a lazily constructed provider. Later registrations take precedence for matching keys.

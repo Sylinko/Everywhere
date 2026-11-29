@@ -82,7 +82,17 @@ public sealed class StatisticsHeatmap : UserControl
 
     static StatisticsHeatmap()
     {
-        AffectsRender<StatisticsHeatmap>(DaysProperty, MonthsProperty, HighBrushProperty, LowBrushProperty);
+        AffectsRender<StatisticsHeatmap>(
+            DaysProperty,
+            MonthsProperty,
+            HighBrushProperty,
+            LowBrushProperty,
+            FontFamilyProperty,
+            FontSizeProperty,
+            FontStyleProperty,
+            FontWeightProperty,
+            FontStretchProperty,
+            ForegroundProperty);
     }
 
     public StatisticsHeatmap()
@@ -261,7 +271,7 @@ public sealed class StatisticsHeatmap : UserControl
     private static double GetLevelOpacity(int level) => Math.Clamp(level, 0, 5) / 5d;
 
     private FormattedText CreateText(string text) =>
-        new(text, CultureInfo.CurrentUICulture, FlowDirection, new Typeface(FontFamily.Default), FontSize, Foreground);
+        new(text, CultureInfo.CurrentUICulture, FlowDirection, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), FontSize, Foreground);
 
     private sealed record HeatmapRange(DateOnly Start, DateOnly AlignedStart, DateOnly Today)
     {

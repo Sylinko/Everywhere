@@ -270,10 +270,11 @@
               <StackPanel
                 Orientation="Horizontal" Spacing="8">
                 <TablerIcon
+                  VerticalAlignment="Center"
                   Foreground="{DynamicResource MutedColor}"
                   Kind="Messages" Size="16"/>
                 <TextBlock
-                  Classes="Muted Caption"
+                  Classes="Muted Caption" VerticalAlignment="Center"
                   Text="{I18N {x:Static LocaleKey.HomePage_Topics}}"/>
               </StackPanel>
               <TextBlock
@@ -297,10 +298,11 @@
               <StackPanel
                 Orientation="Horizontal" Spacing="8">
                 <TablerIcon
+                  VerticalAlignment="Center"
                   Foreground="{DynamicResource MutedColor}"
                   Kind="GitBranch" Size="16"/>
                 <TextBlock
-                  Classes="Muted Caption"
+                  Classes="Muted Caption" VerticalAlignment="Center"
                   Text="{I18N {x:Static LocaleKey.HomePage_Turns}}"/>
               </StackPanel>
               <TextBlock
@@ -317,10 +319,11 @@
               <StackPanel
                 Orientation="Horizontal" Spacing="8">
                 <TablerIcon
+                  VerticalAlignment="Center"
                   Foreground="{DynamicResource MutedColor}"
                   Kind="Coins" Size="16"/>
                 <TextBlock
-                  Classes="Muted Caption"
+                  Classes="Muted Caption" VerticalAlignment="Center"
                   Text="{I18N {x:Static LocaleKey.HomePage_Tokens}}"/>
               </StackPanel>
               <TextBlock
@@ -408,10 +411,11 @@
               <StackPanel
                 Orientation="Horizontal" Spacing="8">
                 <TablerIcon
+                  VerticalAlignment="Center"
                   Foreground="{DynamicResource MutedColor}"
                   Kind="ZoomScan" Size="16"/>
                 <TextBlock
-                  Classes="Muted Caption"
+                  Classes="Muted Caption" VerticalAlignment="Center"
                   Text="{I18N {x:Static LocaleKey.HomePage_VisualContext}}"/>
               </StackPanel>
               <TextBlock
@@ -476,7 +480,7 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:HomePageViewModel+HeatmapMetricTabItem">
                   <TextBlock
-                    Margin="6,2"
+                    Margin="6,2" VerticalAlignment="Center"
                     Text="{Binding Name^}"/>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -485,7 +489,7 @@
                   BasedOn="{StaticResource TabListBoxItemTheme}"
                   TargetType="ListBoxItem">
                   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                  <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                  <Setter Property="VerticalContentAlignment" Value="Center"/>
                   <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
                   <Setter Property="Padding" Value="4,2"/>
                 </ControlTheme>

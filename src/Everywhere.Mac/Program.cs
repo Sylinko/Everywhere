@@ -221,6 +221,7 @@ public static class Program
 
         return App.CreateBuilder(serviceProvider)
             .UsePlatformDetect()
+            .WithMacSystemFonts()
             .With(
                 new AvaloniaNativePlatformOptions
                 {

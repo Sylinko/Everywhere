@@ -430,6 +430,10 @@ ul, ol { padding-left: 2em; }
     </Setter>
   </Style>
 
+  <Style Selector=":is(Window)">
+    <Setter Property="FontFamily" Value="{DynamicResource CommonFontFamily}"/>
+  </Style>
+
   <Style Selector="ContentPresenter">
     <Setter Property="FontFamily" Value="{DynamicResource CommonFontFamily}"/>
   </Style>

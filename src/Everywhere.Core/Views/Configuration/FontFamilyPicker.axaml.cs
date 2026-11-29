@@ -40,6 +40,23 @@ public sealed partial class FontFamilyPicker : TemplatedControl
         set => SetValue(SelectedFontFamilyNameProperty, value);
     }
 
+    /// <summary>
+    /// Defines the <see cref="HasSelectedFontFamily"/> property.
+    /// </summary>
+    public static readonly DirectProperty<FontFamilyPicker, bool> HasSelectedFontFamilyProperty =
+        AvaloniaProperty.RegisterDirect<FontFamilyPicker, bool>(
+            nameof(HasSelectedFontFamily),
+            o => o.HasSelectedFontFamily);
+
+    /// <summary>
+    /// Gets a value indicating whether an explicit font family is currently selected.
+    /// </summary>
+    public bool HasSelectedFontFamily
+    {
+        get;
+        private set => SetAndRaise(HasSelectedFontFamilyProperty, ref field, value);
+    }
+
     private readonly FontFamilyCatalog _catalog;
     private readonly ObservableCollection<FontFamilyCatalog.Item> _items;
     private AutoCompleteBox? _autoCompleteBox;
@@ -128,6 +145,27 @@ public sealed partial class FontFamilyPicker : TemplatedControl
         _autoCompleteBox.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, true);
     }
 
+    [RelayCommand]
+    private void Reset()
+    {
+        RemoveMissingItem();
+        _committedItem = null;
+        _cancelPendingSelection = false;
+        _autoCompleteBox?.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, false);
+
+        _isSynchronizing = true;
+        try
+        {
+            SetCurrentValue(SelectedFontFamilyNameProperty, null);
+            UpdateHasSelectedFontFamily(null);
+            SynchronizeEditorCore();
+        }
+        finally
+        {
+            _isSynchronizing = false;
+        }
+    }
+
     private void HandleSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_isSynchronizing || _autoCompleteBox?.SelectedItem is not FontFamilyCatalog.Item item) return;
@@ -175,6 +213,7 @@ public sealed partial class FontFamilyPicker : TemplatedControl
         if (string.IsNullOrWhiteSpace(value))
         {
             _committedItem = null;
+            UpdateHasSelectedFontFamily(value);
             SynchronizeEditor();
             return;
         }
@@ -190,6 +229,7 @@ public sealed partial class FontFamilyPicker : TemplatedControl
         }
 
         _committedItem = item;
+        UpdateHasSelectedFontFamily(fontFamilyName);
         SynchronizeEditor();
     }
 
@@ -218,6 +258,7 @@ public sealed partial class FontFamilyPicker : TemplatedControl
         try
         {
             SetCurrentValue(SelectedFontFamilyNameProperty, item.FontFamilyName);
+            UpdateHasSelectedFontFamily(item.FontFamilyName);
             SynchronizeEditorCore();
         }
         finally
@@ -225,6 +266,8 @@ public sealed partial class FontFamilyPicker : TemplatedControl
             _isSynchronizing = false;
         }
     }
+
+    private void UpdateHasSelectedFontFamily(string? value) => HasSelectedFontFamily = !string.IsNullOrWhiteSpace(value);
 
     private void RestoreCommittedSelection() => SynchronizeEditor();
 

@@ -99,6 +99,19 @@ public class ChatTextEditor : TemplatedControl
     private bool _isTextChanging;
     private string? _text;
 
+    static ChatTextEditor()
+    {
+        AffectsMeasure<ChatTextEditor>(
+            PlaceholderTextProperty,
+            TextProperty,
+            LeadingContentProperty,
+            FontFamilyProperty,
+            FontSizeProperty,
+            FontStyleProperty,
+            FontWeightProperty,
+            FontStretchProperty);
+    }
+
     public ChatTextEditor()
     {
         AddHandler(PreeditChangedEventRegistry.PreeditChangedEvent, HandlePreeditChanged, RoutingStrategies.Bubble);
@@ -128,6 +141,17 @@ public class ChatTextEditor : TemplatedControl
             KeyDownEvent,
             HandleTextEditorKeyDownClipboard,
             RoutingStrategies.Tunnel);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var size = base.MeasureOverride(availableSize);
+        if (_textEditor is not { } editor || PlaceholderTextRenderer.GetLayout(editor, PlaceholderText) is not { } layout) return size;
+
+        // AvaloniaEdit measures the empty document before drawing its background. Fallback glyphs in the
+        // placeholder can extend below that line, especially when an inline object shifts the text origin.
+        var editorHeight = Math.Min(editor.MaxHeight, layout.Origin.Y + layout.Text.Height);
+        return new Size(size.Width, Math.Max(size.Height, Padding.Top + editorHeight + Padding.Bottom));
     }
 
     private void HandleTextEditorTextChanged(object? sender, EventArgs e)
@@ -363,6 +387,7 @@ public class ChatTextEditor : TemplatedControl
     }
 
     #endregion
+
 }
 
 file class LeadingContentElementGenerator(ChatTextEditor chatTextEditor, TextEditor textEditor) : VisualLineElementGenerator
@@ -428,36 +453,29 @@ file class PlaceholderTextRenderer(ChatTextEditor chatTextEditor, TextEditor tex
 
     public void Draw(TextView textView, DrawingContext drawingContext)
     {
-        var placeholderText = chatTextEditor.PlaceholderText;
-        if (string.IsNullOrEmpty(placeholderText)) return;
+        if (GetLayout(textEditor, chatTextEditor.PlaceholderText) is not { } layout) return;
 
-        var document = textEditor.Document;
-        if (document == null) return;
-        if (document.TextLength == 1 && document.GetCharAt(0) == ChatTextEditor.ObjectReplacementCharacter || document.TextLength == 0)
-        {
-            var typeface = new Typeface(textEditor.FontFamily, textEditor.FontStyle, textEditor.FontWeight, textEditor.FontStretch);
-            var formattedText = new FormattedText(
-                placeholderText,
-                CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight,
-                typeface,
-                textEditor.FontSize,
-                textEditor.Foreground
-            );
+        using var _ = drawingContext.PushOpacity(0.5);
+        drawingContext.DrawText(layout.Text, layout.Origin);
+    }
 
-            double x = 4;
-            double y = 0;
+    public static (FormattedText Text, Point Origin)? GetLayout(TextEditor textEditor, string? placeholderText)
+    {
+        var view = textEditor.TextArea.TextView;
+        var document = view.Document;
+        if (string.IsNullOrEmpty(placeholderText) || document is null) return null;
+        if (document.TextLength > 1 || document.TextLength == 1 && document.GetCharAt(0) != ChatTextEditor.ObjectReplacementCharacter) return null;
 
-            if (textView.VisualLinesValid && textView.VisualLines.Count > 0)
-            {
-                var line = textView.VisualLines[0];
-                var displayPos = line.GetVisualPosition(document.TextLength, VisualYPosition.TextTop);
-                x = displayPos.X;
-                y = displayPos.Y;
-            }
-
-            using var _ = drawingContext.PushOpacity(0.5);
-            drawingContext.DrawText(formattedText, new Point(x, y));
-        }
+        var typeface = new Typeface(textEditor.FontFamily, textEditor.FontStyle, textEditor.FontWeight, textEditor.FontStretch);
+        var text = new FormattedText(
+            placeholderText,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            typeface,
+            textEditor.FontSize,
+            textEditor.Foreground);
+        var line = view.GetOrConstructVisualLine(document.GetLineByNumber(1));
+        var origin = line.GetVisualPosition(document.TextLength, VisualYPosition.TextTop);
+        return (text, origin);
     }
 }
