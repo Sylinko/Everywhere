@@ -12,8 +12,8 @@ namespace Everywhere.Common;
 public static partial class Telemetry
 {
     /// <summary>
-    /// Suppresses traces, new breadcrumbs, and cloud logs below Warning without disabling error reporting or metrics.
-    /// The current value is checked when spans end and new SDK logs or breadcrumbs are captured.
+    /// Suppresses traces, metrics, new breadcrumbs, and cloud logs below Warning without disabling error reporting.
+    /// The current value is checked when spans end and new metrics, SDK logs, or breadcrumbs are captured.
     /// </summary>
     public static bool SendOnlyNecessaryData { get; set; }
 
@@ -47,7 +47,7 @@ public static partial class Telemetry
         var traceProvider = CreateTraceProviderBuilder().AddSentryOtlpExporter(SentryDsn).Build();
 
         // Start listening to System.Diagnostics.Metrics and forwarding to Sentry.
-        // Metrics remain enabled in both diagnostic modes, with the existing device ID tag.
+        // Measurements are suppressed when SendOnlyNecessaryData is true.
         _sentryMeterListener = new SentryMeterListener();
 
         AppDomain.CurrentDomain.ProcessExit += delegate
@@ -163,6 +163,8 @@ public static partial class Telemetry
             ReadOnlySpan<KeyValuePair<string, object?>> tags,
             object? state) where T : struct
         {
+            if (SendOnlyNecessaryData) return;
+
             var maxPossibleLength = tags.Length + 1;
             var buffer = ArrayPool<KeyValuePair<string, object>>.Shared.Rent(maxPossibleLength);
 

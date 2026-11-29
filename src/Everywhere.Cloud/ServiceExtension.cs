@@ -16,14 +16,35 @@ public static class ServiceExtension
             services.AddSingleton<CloudNotificationSource>();
             services.AddAsyncInitializer<CloudNotificationSource>();
             // Guests use a public transport; authenticated requests reuse the normal token pipeline below.
-            services.AddHttpClient(CloudNotificationSource.AnonymousHttpClientName, client =>
-                {
-                    if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
+            services.AddHttpClient(
+                    CloudNotificationSource.AnonymousHttpClientName,
+                    client =>
                     {
-                        client.BaseAddress = address;
-                    }
-                    client.Timeout = TimeSpan.FromSeconds(15);
+                        if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
+                        {
+                            client.BaseAddress = address;
+                        }
+                        client.Timeout = TimeSpan.FromSeconds(15);
+                    })
+                .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
+                {
+                    Proxy = provider.GetRequiredService<IWebProxy>(),
+                    UseProxy = true
                 })
+                .AddHttpMessageHandler(_ => new UserAgentHandler());
+
+            services.AddSingleton<ActivityTelemetryService>();
+            services.AddAsyncInitializer<ActivityTelemetryService>();
+            services.AddHttpClient(
+                    ActivityTelemetryService.HttpClientName,
+                    client =>
+                    {
+                        if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
+                        {
+                            client.BaseAddress = address;
+                        }
+                        client.Timeout = TimeSpan.FromSeconds(10);
+                    })
                 .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
                 {
                     Proxy = provider.GetRequiredService<IWebProxy>(),

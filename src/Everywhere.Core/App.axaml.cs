@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Diagnostics.Metrics;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
@@ -178,30 +177,6 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
         MarkdownRenderer.ConfigurePipeline += x => x.UseMermaid().UseExtendedMathematics();
         MarkdownNode.Register<MermaidBlockNode>();
-    }
-
-    private static void RecordAppLaunchMetric()
-    {
-        const string OsType =
-#if WINDOWS
-            "Windows";
-#elif LINUX
-                "Linux";
-#elif MACOS
-                "macOS";
-#else
-                "Unknown";
-#endif
-
-        using var meter = new Meter(typeof(App).FullName.NotNull(), Version);
-        meter.CreateCounter<int>("app.launches").Add(
-            1,
-            new TagList
-            {
-                { "os.type", OsType },
-                { "os.description", RuntimeInformation.OSDescription },
-                { "app.version", Version }
-            });
     }
 
     /// <summary>

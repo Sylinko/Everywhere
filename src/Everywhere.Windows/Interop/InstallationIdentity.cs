@@ -19,6 +19,41 @@ public static class InstallationIdentity
         return IsCurrentInstallation(legacyUserKey, executablePath);
     }
 
+    public static string GetDistributionChannel(string executablePath)
+    {
+        using var machineKey = Registry.LocalMachine.OpenSubKey(RegistryInstallKey);
+        if (IsCurrentInstallation(machineKey, executablePath))
+        {
+            return NormalizeDistributionChannel(machineKey?.GetValue("Distribution")?.ToString());
+        }
+
+        using var legacyUserKey = Registry.CurrentUser.OpenSubKey(RegistryInstallKey);
+        if (IsCurrentInstallation(legacyUserKey, executablePath))
+        {
+            return NormalizeDistributionChannel(legacyUserKey?.GetValue("Distribution")?.ToString());
+        }
+
+        return "portable";
+    }
+
+    public static string NormalizeDistributionChannel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "direct";
+
+        var normalized = value.Trim().ToLowerInvariant();
+        if (normalized.Length is 0 or > 32) return "direct";
+
+        foreach (var ch in normalized)
+        {
+            if (ch is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
+            {
+                return "direct";
+            }
+        }
+
+        return normalized;
+    }
+
     private static bool IsCurrentInstallation(RegistryKey? key, string executablePath)
     {
         var installLocation = key?.GetValue("InstallLocation")?.ToString();

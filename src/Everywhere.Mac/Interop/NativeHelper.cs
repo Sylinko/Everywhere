@@ -26,6 +26,13 @@ public sealed class NativeHelper : INativeHelper
     /// </summary>
     public bool IsInstalled => MainBundle.BundlePath.StartsWith("/Applications", StringComparison.OrdinalIgnoreCase);
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// macOS is currently distributed only through the direct <c>.pkg</c> installer, so moving the bundle
+    /// outside <c>/Applications</c> should not misclassify it as <c>portable</c>.
+    /// </remarks>
+    public string DistributionChannel => "direct";
+
     public bool IsAdministrator => throw new PlatformNotSupportedException();
 
     /// <summary>

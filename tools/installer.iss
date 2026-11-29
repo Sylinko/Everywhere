@@ -196,6 +196,8 @@ var
   HasCapturedPreviousDesktopShortcuts: Boolean;
   PreviousCommonDesktopTarget: String;
   PreviousUserDesktopTarget: String;
+  PreviousDistribution: String;
+  ResolvedDistribution: String;
   LaunchCheckBox: TNewCheckBox;
 
 function WindowsGetTickCount64(): Int64;
@@ -310,6 +312,44 @@ begin
     end;
 end;
 
+function GetCommandLineParameterValue(Prefix: String): String;
+var
+  Index: Integer;
+  Argument: String;
+  PrefixLength: Integer;
+begin
+  Result := '';
+  PrefixLength := Length(Prefix);
+  for Index := 1 to ParamCount do
+  begin
+    Argument := ParamStr(Index);
+    if CompareText(Copy(Argument, 1, PrefixLength), Prefix) = 0 then
+    begin
+      Result := Copy(Argument, PrefixLength + 1, MaxInt);
+      exit;
+    end;
+  end;
+end;
+
+function NormalizeDistribution(Value: String): String;
+var
+  Trimmed: String;
+  Index: Integer;
+  Ch: Char;
+begin
+  Result := '';
+  Trimmed := Lowercase(Trim(Value));
+  if (Trimmed = '') or (Length(Trimmed) > 32) then
+    exit;
+  for Index := 1 to Length(Trimmed) do
+  begin
+    Ch := Trimmed[Index];
+    if not (((Ch >= 'a') and (Ch <= 'z')) or ((Ch >= '0') and (Ch <= '9')) or (Ch = '-')) then
+      exit;
+  end;
+  Result := Trimmed;
+end;
+
 procedure CaptureDesktopUser();
 var
   ProcessId: Cardinal;
@@ -380,6 +420,7 @@ procedure AddPreviousInstallation(RootKey: HKEY; Prefix: String; Key: String; Is
 var
   Installation: TPreviousInstallation;
   Identifier: String;
+  CandidateDistribution: String;
   Index: Integer;
 begin
   if Key = LegacyRegistryKey then
@@ -393,6 +434,9 @@ begin
   Installation.IsDesktopUser := IsDesktopUser;
   RegQueryDWordValue(RootKey, Installation.Key, 'InstallLayoutVersion', Installation.LayoutVersion);
   RegQueryDWordValue(RootKey, Installation.Key, 'ShutdownProtocolVersion', Installation.ShutdownProtocolVersion);
+  if PreviousDistribution = '' then
+    if RegQueryStringValue(RootKey, Installation.Key, 'Distribution', CandidateDistribution) then
+      PreviousDistribution := NormalizeDistribution(CandidateDistribution);
   Index := GetArrayLength(PreviousInstallations);
   SetArrayLength(PreviousInstallations, Index + 1);
   PreviousInstallations[Index] := Installation;
@@ -415,6 +459,11 @@ begin
   AddPreviousInstallation(HKEY_LOCAL_MACHINE, '', InstallRegistryKey, False);
   AddPreviousInstallation(DesktopUserRoot, DesktopUserHive, InstallRegistryKey, True);
   AddPreviousInstallation(DesktopUserRoot, DesktopUserHive, LegacyRegistryKey, True);
+  ResolvedDistribution := NormalizeDistribution(GetCommandLineParameterValue('/DIST='));
+  if ResolvedDistribution = '' then
+    ResolvedDistribution := PreviousDistribution;
+  if ResolvedDistribution = '' then
+    ResolvedDistribution := 'direct';
   Result := True;
 end;
 
@@ -1612,6 +1661,8 @@ begin
       Log('Could not register installation layout.');
       exit;
     end;
+    if not RegWriteStringValue(HKEY_LOCAL_MACHINE, InstallRegistryKey, 'Distribution', ResolvedDistribution) then
+      Log('Could not register installation distribution.');
     if not ShouldInstallServiceMode() then
       exit;
     if not RunController(ExpandConstant('{app}\{#AppExeName}'), '--hosts-control install', False, 10000, ResultCode) then

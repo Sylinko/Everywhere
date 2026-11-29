@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Reflection;
 using System.Text;
 using Everywhere.Common;
@@ -122,6 +123,45 @@ public sealed class TelemetryTests
             Assert.That(payload, Does.Contain("allowed-info").And.Contain("resumed-info"));
             Assert.That(payload, Does.Contain("allowed-warning").And.Contain("allowed-error-log"));
             Assert.That(payload, Does.Not.Contain("blocked-info-log").And.Not.Contain("blocked-debug-log"));
+        }
+    }
+
+    [Test]
+    public async Task Metrics_WhenNecessaryModeChanges_SuppressesAndResumesMeasurements()
+    {
+        var listenerType = typeof(Telemetry).GetNestedType("SentryMeterListener", BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing SentryMeterListener type.");
+        var transport = new RecordingSentryTransport();
+        var options = new SentryOptions
+        {
+            Dsn = "https://public@example.invalid/42",
+            Transport = transport,
+            AutoSessionTracking = false,
+            Debug = false
+        };
+        using var sdk = SentrySdk.Init(options);
+        using var listener = (IDisposable)(Activator.CreateInstance(listenerType)
+            ?? throw new AssertionException("Could not create SentryMeterListener."));
+        using var meter = new Meter("Everywhere.Tests.Metrics");
+        var counter = meter.CreateCounter<int>("test.events");
+
+        Telemetry.SendOnlyNecessaryData = false;
+        counter.Add(1, new KeyValuePair<string, object?>("phase", "before"));
+
+        Telemetry.SendOnlyNecessaryData = true;
+        counter.Add(1, new KeyValuePair<string, object?>("phase", "suppressed"));
+
+        Telemetry.SendOnlyNecessaryData = false;
+        counter.Add(1, new KeyValuePair<string, object?>("phase", "resumed"));
+
+        await SentrySdk.FlushAsync(TimeSpan.FromSeconds(5));
+
+        var payload = string.Join('\n', transport.Envelopes);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(payload, Does.Contain("before"));
+            Assert.That(payload, Does.Not.Contain("suppressed"));
+            Assert.That(payload, Does.Contain("resumed"));
         }
     }
 

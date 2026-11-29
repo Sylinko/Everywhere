@@ -123,6 +123,42 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
         set => Set(value);
     }
 
+    /// <summary>
+    /// Gets or sets the UTC date (<c>yyyy-MM-dd</c>) when anonymous activity telemetry first observed this installation.
+    /// </summary>
+    public string? TelemetryFirstSeenDate
+    {
+        get => Get<string?>();
+        set => Set(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the UTC date and version stamp (<c>yyyy-MM-dd|version</c>) of the last successful <c>alive</c> telemetry ping.
+    /// </summary>
+    public string? TelemetryLastAliveDate
+    {
+        get => Get<string?>();
+        set => Set(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the UTC date and version stamp (<c>yyyy-MM-dd|version</c>) of the last successful <c>active</c> telemetry ping.
+    /// </summary>
+    public string? TelemetryLastActiveDate
+    {
+        get => Get<string?>();
+        set => Set(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the UTC date and version stamp (<c>yyyy-MM-dd|version</c>) of the last successful <c>engaged</c> telemetry ping.
+    /// </summary>
+    public string? TelemetryLastEngagedDate
+    {
+        get => Get<string?>();
+        set => Set(value);
+    }
+
     private T? Get<T>(T? defaultValue = default, [CallerMemberName] string key = "")
     {
         return storage.Get(key, defaultValue);

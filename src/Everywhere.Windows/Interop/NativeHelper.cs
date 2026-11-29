@@ -29,6 +29,8 @@ public class NativeHelper : INativeHelper
 
     public bool IsInstalled => InstallationIdentity.IsCurrentRegisteredInstallation(ProcessFullPath);
 
+    public string DistributionChannel => InstallationIdentity.GetDistributionChannel(ProcessFullPath);
+
     public bool IsAdministrator
     {
         get

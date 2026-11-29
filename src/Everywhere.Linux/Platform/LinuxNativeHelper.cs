@@ -19,6 +19,9 @@ public sealed class LinuxNativeHelper : INativeHelper
     public bool IsInstalled => File.Exists("/usr/bin/Everywhere");
 
     /// <inheritdoc />
+    public string DistributionChannel => IsInstalled ? "direct" : "portable";
+
+    /// <inheritdoc />
     public bool IsAdministrator => Environment.UserName == "root";
 
     /// <inheritdoc />

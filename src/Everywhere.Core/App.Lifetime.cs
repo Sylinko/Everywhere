@@ -305,7 +305,6 @@ public partial class App : IDisposable
                 () =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    RecordAppLaunchMetric();
                     TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
                     _desktopIntegration?.EnableCommands();
                     ShowMainWindowOnNeeded();
