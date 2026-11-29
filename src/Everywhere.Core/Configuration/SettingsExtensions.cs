@@ -11,7 +11,8 @@ namespace Everywhere.Configuration;
 public sealed record ApiKeyReference(
     IDynamicLocaleKey NameKey,
     ColoredIcon? Icon = null,
-    string? IconUrl = null);
+    string? IconUrl = null
+);
 
 /// <summary>
 /// Provides extension methods for Settings.
@@ -74,6 +75,36 @@ public static class SettingsExtensions
         }
 
         /// <summary>
+        /// Lists system and selection assistant header keys whose <see cref="CustomHybridAssistant"/>
+        /// slot currently references <paramref name="customAssistantId"/>.
+        /// </summary>
+        public IReadOnlyList<IDynamicLocaleKey> FindCustomAssistantSystemReferences(Guid customAssistantId)
+        {
+            if (customAssistantId == Guid.Empty)
+            {
+                return [];
+            }
+
+            var uses = new List<IDynamicLocaleKey>();
+            VisitCustomAssistantSystemReferences(settings, customAssistantId, uses, shouldClear: false);
+            return uses;
+        }
+
+        /// <summary>
+        /// Resets any system or selection assistant slot referencing <paramref name="customAssistantId"/>
+        /// back to <see cref="AutoHybridAssistant"/>.
+        /// </summary>
+        public void ClearCustomAssistantSystemReferences(Guid customAssistantId)
+        {
+            if (customAssistantId == Guid.Empty)
+            {
+                return;
+            }
+
+            VisitCustomAssistantSystemReferences(settings, customAssistantId, uses: null, shouldClear: true);
+        }
+
+        /// <summary>
         /// Removes an explicitly selected API key. When <paramref name="clearReferences"/> is <see langword="true"/>,
         /// configurations referencing the last owner have their key reset to <see cref="Guid.Empty"/> once native
         /// deletion succeeds so a failed deletion keeps both the row and its references intact for retry.
@@ -129,7 +160,8 @@ public static class SettingsExtensions
         Guid id,
         ICollection<ApiKeyReference>? references,
         ICollection<IDynamicLocaleKey>? uses,
-        bool shouldClear)
+        bool shouldClear
+    )
     {
         if (id == Guid.Empty)
         {
@@ -148,8 +180,9 @@ public static class SettingsExtensions
 
         VisitSystemAssistant(settings.SystemAssistant.TitleGeneration, LocaleKey.SystemAssistantSettings_TitleGeneration_Header);
         VisitSystemAssistant(settings.SystemAssistant.ToolApproval, LocaleKey.SystemAssistantSettings_ToolApproval_Header);
-        VisitSystemAssistant(settings.SystemAssistant.DefaultSubagent, LocaleKey.SystemAssistantSettings_DefaultSubagent_Header);
+        VisitSystemAssistant(settings.SystemAssistant.Subagent, LocaleKey.SystemAssistantSettings_Subagent_Header);
         VisitSystemAssistant(settings.SystemAssistant.ImageUnderstanding, LocaleKey.SystemAssistantSettings_ImageUnderstanding_Header);
+        VisitSystemAssistant(settings.TextSelection.Assistant, LocaleKey.TextSelectionSettings_Assistant_Header);
 
         foreach (var provider in settings.Plugin.WebSearchEngine.Providers.Values)
         {
@@ -166,14 +199,14 @@ public static class SettingsExtensions
             }
         }
 
-        void VisitSystemAssistant(SystemAssistant assistant, string titleKey)
+        void VisitSystemAssistant(HybridAssistant assistant, string titleKey)
         {
-            if (assistant.Configuration.ApiKey != id) return;
+            if (assistant is not ManualHybridAssistant manual || manual.Assistant.Configuration.ApiKey != id) return;
 
             var nameKey = new DynamicLocaleKey(titleKey);
             uses?.Add(nameKey);
             references?.Add(new ApiKeyReference(nameKey, Icon: CreateDefaultTablerIcon(TablerIconKind.Sparkles)));
-            if (shouldClear) assistant.Configuration.ApiKey = Guid.Empty;
+            if (shouldClear) manual.Assistant.Configuration.ApiKey = Guid.Empty;
         }
 
         void AddSearchProviderReference(IWebSearchEngineProvider provider)
@@ -183,5 +216,48 @@ public static class SettingsExtensions
         }
 
         static ColoredIcon CreateDefaultTablerIcon(TablerIconKind kind) => new(ColoredIconType.Tabler) { Kind = kind };
+    }
+
+    private static void VisitCustomAssistantSystemReferences(
+        Settings settings,
+        Guid customAssistantId,
+        ICollection<IDynamicLocaleKey>? uses,
+        bool shouldClear
+    )
+    {
+        VisitSlot(
+            settings.SystemAssistant.TitleGeneration,
+            static s => s.SystemAssistant.TitleGeneration = new AutoHybridAssistant(),
+            LocaleKey.SystemAssistantSettings_TitleGeneration_Header);
+        VisitSlot(
+            settings.SystemAssistant.ToolApproval,
+            static s => s.SystemAssistant.ToolApproval = new AutoHybridAssistant(),
+            LocaleKey.SystemAssistantSettings_ToolApproval_Header);
+        VisitSlot(
+            settings.SystemAssistant.Subagent,
+            static s => s.SystemAssistant.Subagent = new AutoHybridAssistant(),
+            LocaleKey.SystemAssistantSettings_Subagent_Header);
+        VisitSlot(
+            settings.SystemAssistant.ImageUnderstanding,
+            static s => s.SystemAssistant.ImageUnderstanding = new AutoHybridAssistant(),
+            LocaleKey.SystemAssistantSettings_ImageUnderstanding_Header);
+        VisitSlot(
+            settings.TextSelection.Assistant,
+            static s => s.TextSelection.Assistant = new AutoHybridAssistant(),
+            LocaleKey.TextSelectionSettings_Assistant_Header);
+
+        void VisitSlot(HybridAssistant assistant, Action<Settings> resetSlot, string titleKey)
+        {
+            if (assistant is not CustomHybridAssistant custom || custom.AssistantId != customAssistantId)
+            {
+                return;
+            }
+
+            uses?.Add(new DynamicLocaleKey(titleKey));
+            if (shouldClear)
+            {
+                resetSlot(settings);
+            }
+        }
     }
 }

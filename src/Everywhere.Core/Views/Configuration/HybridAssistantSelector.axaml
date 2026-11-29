@@ -1,0 +1,305 @@
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ai="using:Everywhere.AI" xmlns:i18N="clr-namespace:Everywhere.I18N;assembly=Everywhere.I18N.Abstractions"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters">
+  <ControlTheme
+    x:Key="{x:Type v:HybridAssistantSelector}"
+    TargetType="v:HybridAssistantSelector">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DataValidationErrors
+          MaxWidth="320" HorizontalAlignment="Right">
+          <DataValidationErrors.DataTemplates>
+            <DataTemplate DataType="i18N:IDynamicLocaleKey">
+              <TextBlock>
+                <TextBlock.Text>
+                  <I18N Key="{Binding}"/>
+                </TextBlock.Text>
+              </TextBlock>
+            </DataTemplate>
+          </DataValidationErrors.DataTemplates>
+
+          <StackPanel
+            HorizontalAlignment="Right" VerticalAlignment="Center"
+            Orientation="Horizontal" Spacing="6">
+            <Button
+              x:Name="PART_TriggerButton" Classes="Outline"
+              Height="34" MinWidth="220"
+              MaxWidth="280" Padding="10,0"
+              HorizontalContentAlignment="Stretch"
+              ToolTip.Tip="{Binding TriggerToolTipKey^, FallbackValue={x:Null}, RelativeSource={RelativeSource TemplatedParent}}">
+              <DockPanel
+                HorizontalSpacing="6" IsHitTestVisible="False">
+                <TablerIcon
+                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                  Foreground="{DynamicResource MutedColor}"
+                  Kind="ChevronDown"
+                  Size="{DynamicResource FontSizeS}"/>
+
+                <Panel
+                  DockPanel.Dock="Left"
+                  Width="{DynamicResource FontSizeL}"
+                  Height="{DynamicResource FontSizeL}"
+                  VerticalAlignment="Center">
+                  <TablerIcon
+                    Foreground="{DynamicResource WarningColor}"
+                    IsVisible="{Binding IsMissingCustomAssistant, RelativeSource={RelativeSource TemplatedParent}}"
+                    Kind="AlertTriangle"
+                    Size="{DynamicResource FontSizeM}"/>
+
+                  <v:IconPresenter
+                    FontSize="{DynamicResource FontSizeS}"
+                    Icon="{Binding SelectedCustomAssistant?.Icon, RelativeSource={RelativeSource TemplatedParent}}"
+                    IconSize="{DynamicResource FontSizeM}"
+                    LineHeight="{DynamicResource FontSizeL}"
+                    Size="{DynamicResource FontSizeL}">
+                    <v:IconPresenter.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding
+                          Path="IsCustomAssistantSelected"
+                          RelativeSource="{RelativeSource TemplatedParent}"/>
+                        <Binding
+                          Converter="{x:Static ObjectConverters.IsNotNull}"
+                          Path="SelectedCustomAssistant?.Icon"
+                          RelativeSource="{RelativeSource TemplatedParent}"/>
+                      </MultiBinding>
+                    </v:IconPresenter.IsVisible>
+                  </v:IconPresenter>
+
+                  <TablerIcon
+                    Kind="Robot"
+                    Size="{DynamicResource FontSizeM}">
+                    <TablerIcon.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding
+                          Path="IsCustomAssistantSelected"
+                          RelativeSource="{RelativeSource TemplatedParent}"/>
+                        <Binding
+                          Converter="{x:Static ObjectConverters.IsNull}"
+                          Path="SelectedCustomAssistant?.Icon"
+                          RelativeSource="{RelativeSource TemplatedParent}"/>
+                      </MultiBinding>
+                    </TablerIcon.IsVisible>
+                  </TablerIcon>
+
+                  <TablerIcon
+                    IsVisible="{Binding IsManualMode, RelativeSource={RelativeSource TemplatedParent}}"
+                    Kind="Settings"
+                    Size="{DynamicResource FontSizeM}"/>
+
+                  <TablerIcon
+                    Foreground="{DynamicResource PrimaryColor}"
+                    IsVisible="{Binding IsAutoMode, RelativeSource={RelativeSource TemplatedParent}}"
+                    Kind="{Binding AutoModeIcon, RelativeSource={RelativeSource TemplatedParent}}"
+                    Size="{DynamicResource FontSizeM}"/>
+                </Panel>
+
+                <DockPanel
+                  VerticalAlignment="Center" HorizontalSpacing="6">
+                  <TextBlock
+                    DockPanel.Dock="Left" VerticalAlignment="Center"
+                    Text="{Binding TriggerPrimaryKey^, RelativeSource={RelativeSource TemplatedParent}}"
+                    TextTrimming="CharacterEllipsis"/>
+
+                  <TextBlock
+                    Classes="Muted Caption" VerticalAlignment="Center"
+                    IsVisible="{Binding TriggerSecondaryKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Text="{Binding TriggerSecondaryKey^, FallbackValue={x:Null}, RelativeSource={RelativeSource TemplatedParent}}"
+                    TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+              </DockPanel>
+
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <DockPanel
+                    Width="296" Margin="6"
+                    x:DataType="v:HybridAssistantSelector"
+                    DataContext="{Binding #PART_TriggerButton.TemplatedParent}"
+                    VerticalSpacing="4">
+                    <DockPanel.Styles>
+                      <Style Selector="Button.Selected">
+                        <Setter Property="Background" Value="{DynamicResource PrimaryColor25}"/>
+                        <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource PrimaryColor50}"/>
+                        <Setter Property="shadui:ButtonAssist.PressedBackground" Value="{DynamicResource PrimaryColor10}"/>
+                      </Style>
+                    </DockPanel.Styles>
+
+                    <Button
+                      Classes="Ghost" DockPanel.Dock="Top"
+                      HorizontalContentAlignment="Stretch"
+                      Classes.Selected="{Binding IsAutoMode}"
+                      Command="{Binding SelectAutoCommand}"
+                      CornerRadius="{DynamicResource XlCornerRadius}">
+                      <DockPanel HorizontalSpacing="8">
+                        <TablerIcon
+                          DockPanel.Dock="Left" VerticalAlignment="Center"
+                          Foreground="{DynamicResource PrimaryColor}"
+                          Kind="{Binding AutoModeIcon}"
+                          Size="{DynamicResource FontSizeL}"/>
+
+                        <TablerIcon
+                          DockPanel.Dock="Right" VerticalAlignment="Center"
+                          Foreground="{DynamicResource PrimaryColor}"
+                          IsVisible="{Binding IsAutoMode}"
+                          Kind="Check"
+                          Size="{DynamicResource FontSizeM}"/>
+
+                        <TextBlock
+                          Classes="Muted Caption" DockPanel.Dock="Right"
+                          MaxWidth="110" VerticalAlignment="Center"
+                          IsVisible="{Binding AutoPreviewKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Text="{Binding AutoPreviewKey^, FallbackValue={x:Null}}"
+                          TextTrimming="CharacterEllipsis"/>
+
+                        <TextBlock
+                          VerticalAlignment="Center"
+                          Text="{Binding AutoModeLabelKey^}"
+                          TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </Button>
+
+                    <Border
+                      DockPanel.Dock="Top" Height="0.5"
+                      Margin="6,0"
+                      Background="{DynamicResource BorderColor}"
+                      IsVisible="{Binding HasCustomAssistants}"/>
+
+                    <Button
+                      Classes="Ghost" DockPanel.Dock="Bottom"
+                      HorizontalContentAlignment="Stretch"
+                      Classes.Selected="{Binding IsManualMode}"
+                      Command="{Binding SelectManualAndConfigureCommand}"
+                      CornerRadius="{DynamicResource XlCornerRadius}">
+                      <DockPanel HorizontalSpacing="8">
+                        <TablerIcon
+                          DockPanel.Dock="Left" VerticalAlignment="Center"
+                          Kind="Settings"
+                          Size="{DynamicResource FontSizeL}"/>
+
+                        <TablerIcon
+                          DockPanel.Dock="Right" VerticalAlignment="Center"
+                          Foreground="{DynamicResource PrimaryColor}"
+                          IsVisible="{Binding IsManualMode}"
+                          Kind="Check"
+                          Size="{DynamicResource FontSizeM}"/>
+
+                        <TextBlock
+                          Classes="Muted Caption" DockPanel.Dock="Right"
+                          MaxWidth="120" VerticalAlignment="Center"
+                          Text="{Binding ManualPreviewKey^}"
+                          TextTrimming="CharacterEllipsis"/>
+
+                        <TextBlock
+                          VerticalAlignment="Center"
+                          Text="{I18N {x:Static LocaleKey.HybridAssistant_ConfigureManual_MenuItem}}"
+                          TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </Button>
+
+                    <Border
+                      DockPanel.Dock="Bottom" Height="0.5"
+                      Margin="6,0"
+                      Background="{DynamicResource BorderColor}"/>
+
+                    <ScrollViewer
+                      MaxHeight="240" Margin="0,0,-12,0"
+                      HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding HasCustomAssistants}"
+                      VerticalScrollBarVisibility="Auto">
+                      <ItemsControl
+                        Margin="0,0,12,0"
+                        ItemsSource="{Binding CustomAssistants}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="ai:CustomAssistant">
+                            <Button
+                              Classes="Ghost" HorizontalContentAlignment="Stretch"
+                              Command="{Binding $parent[v:HybridAssistantSelector].SelectCustomAssistantCommand}"
+                              CommandParameter="{Binding}"
+                              CornerRadius="{DynamicResource XlCornerRadius}">
+                              <Classes.Selected>
+                                <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
+                                  <Binding/>
+                                  <Binding Path="$parent[v:HybridAssistantSelector].SelectedCustomAssistant"/>
+                                </MultiBinding>
+                              </Classes.Selected>
+
+                              <DockPanel HorizontalSpacing="8">
+                                <Panel
+                                  DockPanel.Dock="Left"
+                                  Width="{DynamicResource FontSizeL}"
+                                  Height="{DynamicResource FontSizeL}"
+                                  VerticalAlignment="Center">
+                                  <v:IconPresenter
+                                    FontSize="{DynamicResource FontSizeS}"
+                                    Icon="{Binding Icon}"
+                                    IconSize="{DynamicResource FontSizeM}"
+                                    IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    LineHeight="{DynamicResource FontSizeL}"
+                                    Size="{DynamicResource FontSizeL}"/>
+                                  <TablerIcon
+                                    IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}"
+                                    Kind="Robot"
+                                    Size="{DynamicResource FontSizeM}"/>
+                                </Panel>
+
+                                <TablerIcon
+                                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                                  Foreground="{DynamicResource PrimaryColor}"
+                                  Kind="Check"
+                                  Size="{DynamicResource FontSizeM}">
+                                  <TablerIcon.IsVisible>
+                                    <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
+                                      <Binding/>
+                                      <Binding Path="$parent[v:HybridAssistantSelector].SelectedCustomAssistant"/>
+                                    </MultiBinding>
+                                  </TablerIcon.IsVisible>
+                                </TablerIcon>
+
+                                <TextBlock
+                                  Classes="Muted Caption" DockPanel.Dock="Right"
+                                  MaxWidth="110" VerticalAlignment="Center"
+                                  TextTrimming="CharacterEllipsis">
+                                  <TextBlock.Text>
+                                    <MultiBinding Converter="{x:Static vc:CommonConverters.FirstNotNullAndEmpty}">
+                                      <Binding Path="Configuration.Name"/>
+                                      <Binding Path="Configuration.ModelId"/>
+                                    </MultiBinding>
+                                  </TextBlock.Text>
+                                </TextBlock>
+
+                                <TextBlock
+                                  VerticalAlignment="Center"
+                                  Text="{Binding Name}"
+                                  TextTrimming="CharacterEllipsis"/>
+                              </DockPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </DockPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+
+            <Button
+              Classes="Outline" Width="34"
+              Height="34" Padding="0"
+              Command="{Binding ConfigureManualCommand, RelativeSource={RelativeSource TemplatedParent}}"
+              IsVisible="{Binding IsManualMode, RelativeSource={RelativeSource TemplatedParent}}"
+              ToolTip.Tip="{I18N {x:Static LocaleKey.HybridAssistant_ConfigureManual_ToolTip}}">
+              <TablerIcon
+                Kind="Settings"
+                Size="{DynamicResource FontSizeM}"/>
+            </Button>
+          </StackPanel>
+        </DataValidationErrors>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:error /template/ Button#PART_TriggerButton">
+      <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}"/>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

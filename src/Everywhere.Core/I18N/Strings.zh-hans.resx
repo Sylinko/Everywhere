@@ -2021,6 +2021,11 @@
         <value>你确定要删除当前助手吗？
 “{0}”将会永久消失！（真的很久！）</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>你确定要删除当前助手吗？
+“{0}”正被以下系统助手引用：{1}。
+删除后，“{0}”将会永久消失，这些系统助手将自动恢复为“自动”。</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>测试连通性</value>
     </data>
@@ -2793,6 +2798,51 @@
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>昨天</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>独立配置…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>配置独立助手</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - 独立配置</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>未配置</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>助手已丢失</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>未找到所选助手，当前将自动回退，请重新选择一个有效助手。</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>自动选择</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>当前助手</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>已有助手</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>独立配置</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>所选模型不支持图像输入。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>独立配置不完整或无效。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>所选助手已丢失，当前将自动回退。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>尚未配置模型。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>所选模型不支持工具调用。</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>背景色</value>
@@ -4210,17 +4260,17 @@
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>允许审批助手读取文件</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>聊天中的助手通过“委派给子助手”委派常规任务时，此子助手会在独立上下文中处理并返回结果。“自动选择”使用当前聊天所选的助手。</value>
-    </data>
-  <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>默认子助手</value>
-    </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>主助手需要分析图片时，会通过“委派给子助手”将图片交给此子助手。请选择支持图像识别的模型。</value>
+        <value>供主助手按需调用的视觉专家。当主助手不具备视觉能力或调用“查看图像”工具时，会交由它分析图片。请确保所选模型具备视觉识别能力。</value>
     </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>图像理解子助手</value>
+        <value>图像理解</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>当聊天所选的助手通过“指派新助手”工具委派任务时，由它在独立上下文中处理并返回结果。</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>子助手</value>
     </data>
   <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>配置用于聊天标题自动命名的助手。</value>
@@ -4229,13 +4279,10 @@
         <value>标题生成</value>
     </data>
   <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>选择负责“帮我审批”的助手，此助手必须要支持工具调用。“自动选择”使用聊天所选的助手。</value>
+        <value>选择负责“帮我审批”的助手，此助手必须要支持工具调用。</value>
     </data>
   <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>工具审批</value>
-    </data>
-  <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>自动选择</value>
     </data>
   <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>总是</value>
@@ -4390,6 +4437,12 @@
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>无法识别该程序。请尝试选择程序文件，或手动添加匹配标识。</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>选择触发划词工具栏快捷动作时使用的助手；使用“独立配置”时，自由问答仍默认使用当前聊天助手。</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>划词助手</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>不会自动获取这些应用中选中的文字。</value>

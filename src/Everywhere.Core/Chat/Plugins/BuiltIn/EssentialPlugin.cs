@@ -163,7 +163,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         await userInterface.SetActivityPreviewAsync(new ChatPluginSubagentActivityPreview(forkedChatContext));
         await userInterface.DisplaySink.AppendSubagentAsync(forkedChatContext);
 
-        var specializedAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.DefaultSubagent, assistant);
+        var specializedAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.SubagentAssistant, assistant);
 
         // The subagent has its own ChatData and FunctionCallContext. Do not let the parent
         // tool's ambient invocation context leak into nested kernel-service resolution while the
@@ -524,10 +524,11 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         CancellationToken cancellationToken
     )
     {
-        var visionAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.ImageUnderstanding, assistant);
+        var (visionAssistant, isExplicitlyConfigured, _) =
+            _assistantSpecializationResolver.ResolveDetailed(_systemAssistantSettings.ImageUnderstandingAssistant, assistant);
         if (!visionAssistant.Configuration.InputModalities.HasFlag(Modalities.Image))
         {
-            if (!_systemAssistantSettings.ImageUnderstanding.AutoSelect)
+            if (isExplicitlyConfigured)
             {
                 throw new HandledException(
                     new InvalidOperationException(

@@ -22,6 +22,7 @@ public sealed class TextSelectionToolbarService : IDisposable
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly Settings _settings;
+    private readonly AssistantSpecializationResolver _assistantSpecializationResolver;
     private readonly IOverlayInputWatcher _inputWatcher;
     private readonly IWindowHelper _windowHelper;
     private readonly TextSelectionToolbarActionsManager _actionsManager;
@@ -35,13 +36,16 @@ public sealed class TextSelectionToolbarService : IDisposable
     public TextSelectionToolbarService(
         IServiceProvider serviceProvider,
         Settings settings,
+        AssistantSpecializationResolver assistantSpecializationResolver,
         IOverlayInputWatcher inputWatcher,
         IWindowHelper windowHelper,
         TextSelectionToolbarActionsManager actionsManager,
-        ILogger<TextSelectionToolbarService> logger)
+        ILogger<TextSelectionToolbarService> logger
+    )
     {
         _serviceProvider = serviceProvider;
         _settings = settings;
+        _assistantSpecializationResolver = assistantSpecializationResolver;
         _inputWatcher = inputWatcher;
         _windowHelper = windowHelper;
         _actionsManager = actionsManager;
@@ -113,7 +117,11 @@ public sealed class TextSelectionToolbarService : IDisposable
         }
 
         var message = new UserStrategyChatMessage(string.Empty, [selection], strategy);
-        SubmitChatMessageAsync(message, _settings.Model.SelectedCustomAssistant).Detach(_logger.ToExceptionHandler());
+        var assistant = _assistantSpecializationResolver.TryResolveDetailed(
+                _settings.TextSelection.Assistant,
+                _settings.Model.SelectedCustomAssistant)
+            ?.Assistant;
+        SubmitChatMessageAsync(message, assistant).Detach(_logger.ToExceptionHandler());
     }
 
     private Task<bool> SubmitFreeformChatAsync(string text, CustomAssistant assistant)
@@ -127,7 +135,7 @@ public sealed class TextSelectionToolbarService : IDisposable
         return SubmitChatMessageAsync(new UserChatMessage(text, [selection]), assistant);
     }
 
-    private async Task<bool> SubmitChatMessageAsync(UserChatMessage message, CustomAssistant? assistant)
+    private async Task<bool> SubmitChatMessageAsync(UserChatMessage message, Assistant? assistant)
     {
         var observation = _observation;
         var selection = _selection;

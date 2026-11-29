@@ -2021,6 +2021,11 @@
         <value>現在のアシスタントを削除してもよろしいですか？
 「{0}」は永久に消えます！（本当に長い間！）</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>現在のアシスタントを削除してもよろしいですか？
+「{0}」は次のシステムアシスタントで使用されています：{1}。
+削除すると「{0}」は完全に削除され、これらのシステムアシスタントは「自動」に戻ります。</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>接続を確認</value>
     </data>
@@ -2793,6 +2798,51 @@
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>昨日</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>個別設定…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>個別アシスタントを設定</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - 個別設定</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>未設定</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>アシスタントが見つかりません</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>選択したアシスタントが見つかりません。有効なアシスタントを選択するまで自動的にフォールバックします。</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>自動選択</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>現在のアシスタント</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>既存</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>個別設定</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>選択したモデルは画像入力に対応していません。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>個別設定が不完全または無効です。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>選択したアシスタントが見つからないため、自動にフォールバックします。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>モデルがまだ設定されていません。</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>選択したモデルはツール呼び出しに対応していません。</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>背景</value>
@@ -4212,17 +4262,17 @@
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>承認アシスタントによるファイル読み取りを許可</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>チャットのアシスタントが「サブエージェントに任せる」で通常のタスクを任せると、このサブエージェントが独立したコンテキストで処理し、結果を返します。「自動選択」ではチャットで選択したアシスタントを使用します。</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>既定のサブエージェント</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>画像の解析が必要なとき、メインのアシスタントは「サブエージェントに任せる」を使ってこのサブエージェントに画像を渡します。画像認識に対応したモデルを選んでください。</value>
+        <value>メインアシスタントが必要に応じて呼び出す視覚の専門家です。メインアシスタントが画像に対応していない場合や「画像を見る」ツールを使用すると、このアシスタントに画像分析を委任します。視覚認識に対応したモデルを選択してください。</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>画像解析用サブエージェント</value>
+        <value>画像理解</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>チャットで選択されたアシスタントが「新しいアシスタントを割り当てる」ツールでタスクを委任すると、このアシスタントが独立したコンテキストで処理し、結果を返します。</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>サブアシスタント</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>対話のタイトルを自動的に命名するためのアシスタントを設定します。</value>
@@ -4231,13 +4281,10 @@
         <value>タイトル生成</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>「AI に判断を任せる」でツールの使用可否を判断するアシスタントを選びます。ツール呼び出しに対応したアシスタントが必要です。「自動選択」では、チャットで選択したアシスタントを使用します。</value>
+        <value>「代わりに承認」を担当するアシスタントを選択します。このアシスタントはツール呼び出しをサポートする必要があります。</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>ツール承認</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>自動選択</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>常に</value>
@@ -4392,6 +4439,12 @@
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>アプリを識別できませんでした。アプリの実行ファイルを選択するか、識別子を手動で追加してください。</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>選択ツールバーのアクション実行時に使用するアシスタントを選択します。「個別設定」でも、自由入力の既定は現在のチャットアシスタントのままになります。</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>選択テキスト用アシスタント</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>これらのアプリで選択したテキストは自動取得されません。</value>

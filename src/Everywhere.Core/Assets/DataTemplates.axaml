@@ -93,19 +93,6 @@
     </Button>
   </DataTemplate>
 
-  <DataTemplate x:Key="{x:Type ai:SystemAssistant}">
-    <DataTemplate.DataType>
-      <x:Type
-        x:TypeArguments="ai:SystemAssistant" TypeName="ac:SettingsTemplatedItem"/>
-    </DataTemplate.DataType>
-
-    <ToggleSwitch
-      Margin="6"
-      IsChecked="{Binding ((ai:SystemAssistant)Value).AutoSelect, FallbackValue={x:True}, Mode=TwoWay}"
-      OffContent="{I18N {x:Static LocaleKey.SystemAssistant_AutoSelectToggle_Content}}"
-      OnContent="{I18N {x:Static LocaleKey.SystemAssistant_AutoSelectToggle_Content}}"/>
-  </DataTemplate>
-
   <DataTemplate
     x:Key="{x:Type c:IWebSearchEngineProvider}"
     x:DataType="c:IWebSearchEngineProvider">

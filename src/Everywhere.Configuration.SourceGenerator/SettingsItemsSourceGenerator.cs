@@ -390,7 +390,15 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
     /// </summary>
     private static string? GetTemplateExpression(AttributeData attribute)
     {
-        return attribute.GetNamedArgument("DataTemplateKey") switch
+        var templateKey = attribute.GetNamedArgument("DataTemplateKey");
+        if (templateKey is null &&
+            IsAttributeType(attribute, KnownAttributes.SettingsTemplatedItem) &&
+            attribute.ConstructorArguments.Length > 0)
+        {
+            templateKey = attribute.ConstructorArguments[0];
+        }
+
+        return templateKey switch
         {
             { Kind: TypedConstantKind.Type, Value: INamedTypeSymbol type } =>
                 $"typeof({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})",

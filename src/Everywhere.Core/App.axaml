@@ -64,6 +64,7 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HostsStatusControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HostsServiceModeControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ReasoningEffortSlider.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HybridAssistantSelector.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/SettingsGroupPanel.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/SettingsItemControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/SettingsItemsControl.axaml"/>

@@ -2021,6 +2021,11 @@
         <value>Möchten Sie den aktuellen Assistenten wirklich löschen?
 „{0}“ wird für immer verschwinden! (Wirklich sehr lange!)</value>
     </data>
+    <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
+        <value>Möchten Sie den aktuellen Assistenten wirklich löschen?
+„{0}“ wird von folgenden Systemassistenten verwendet: {1}.
+Beim Löschen wird „{0}“ dauerhaft entfernt und diese Systemassistenten werden auf „Automatisch“ zurückgesetzt.</value>
+    </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
         <value>Verbindung prüfen</value>
     </data>
@@ -2793,6 +2798,51 @@ Wenn Sie fortfahren, wird die andere Kopie den Dienstmodus beenden.</value>
     </data>
     <data name="HumanizedDate_Yesterday" xml:space="preserve">
         <value>Gestern</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_MenuItem" xml:space="preserve">
+        <value>Benutzerdefiniert…</value>
+    </data>
+    <data name="HybridAssistant_ConfigureManual_ToolTip" xml:space="preserve">
+        <value>Benutzerdefinierten Assistenten konfigurieren</value>
+    </data>
+    <data name="HybridAssistant_ManualDialog_TitleFormat" xml:space="preserve">
+        <value>{0} - Benutzerdefinierte Konfiguration</value>
+    </data>
+    <data name="HybridAssistant_Manual_NotConfigured" xml:space="preserve">
+        <value>Nicht konfiguriert</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_Label" xml:space="preserve">
+        <value>Assistent fehlt</value>
+    </data>
+    <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
+        <value>Der ausgewählte Assistent wurde nicht gefunden. Es wird vorübergehend automatisch zurückgegriffen, bis ein gültiger Assistent ausgewählt wird.</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
+        <value>Automatische Auswahl</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CurrentAssistant" xml:space="preserve">
+        <value>Aktueller Assistent</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_CustomAssistant" xml:space="preserve">
+        <value>Vorhanden</value>
+    </data>
+    <data name="HybridAssistant_SelectionMode_Manual" xml:space="preserve">
+        <value>Benutzerdefiniert</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
+        <value>Das ausgewählte Modell unterstützt keine Bildeingabe.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
+        <value>Die benutzerdefinierte Konfiguration ist unvollständig oder ungültig.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
+        <value>Der ausgewählte Assistent wurde nicht gefunden. Fallback auf Automatisch.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
+        <value>Es wurde noch kein Modell konfiguriert.</value>
+    </data>
+    <data name="HybridAssistant_ValidationError_ToolCallNotSupported" xml:space="preserve">
+        <value>Das ausgewählte Modell unterstützt keine Tool-Aufrufe.</value>
     </data>
     <data name="IconEditor_BackgroundTabItem_Header" xml:space="preserve">
         <value>Hintergrund</value>
@@ -4209,17 +4259,17 @@ Veröffentlichungsdatum: {2}</value>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
         <value>Genehmigungsassistent darf Dateien lesen</value>
     </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Wenn der Assistent im Chat mit „An Subagenten delegieren“ eine Routineaufgabe delegiert, bearbeitet dieser Subagent sie in einem eigenen Kontext und gibt das Ergebnis zurück. „Automatische Auswahl“ verwendet den im Chat gewählten Assistenten.</value>
-    </data>
-    <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Standard-Subagent</value>
-    </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Wenn der Hauptassistent ein Bild analysieren lassen möchte, übergibt er es mit „An Subagenten delegieren“ an diesen Subagenten. Wählen Sie ein Modell mit Bilderkennung.</value>
+        <value>Ein visueller Experte, der bei Bedarf vom Hauptassistenten aufgerufen wird. Wenn der Hauptassistent keine Bilder unterstützt oder das Tool „Bild anzeigen“ verwendet, delegiert er die Bildanalyse an diesen Assistenten. Stellen Sie sicher, dass das gewählte Modell Bilderkennung unterstützt.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Subagent für Bildanalyse</value>
+        <value>Bildverständnis</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
+        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug &quot;Neuen Assistenten zuweisen&quot; Aufgaben delegiert, bearbeitet dieser Assistent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück.</value>
+    </data>
+    <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
+        <value>Subassistent</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Konfigurieren Sie den Assistenten zur automatischen Benennung von Gesprächstiteln.</value>
@@ -4228,13 +4278,10 @@ Veröffentlichungsdatum: {2}</value>
         <value>Titelgenerierung</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Wählen Sie den Assistenten für den Modus „KI prüfen lassen“. Er muss Tool-Aufrufe unterstützen. „Automatische Auswahl“ verwendet den im Chat ausgewählten Assistenten.</value>
+        <value>Wählen Sie den Assistenten für den Modus „KI prüfen lassen“. Er muss Tool-Aufrufe unterstützen.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Werkzeuggenehmigung</value>
-    </data>
-    <data name="SystemAssistant_AutoSelectToggle_Content" xml:space="preserve">
-        <value>Automatische Auswahl</value>
     </data>
     <data name="TemporaryChatMode_Always" xml:space="preserve">
         <value>Immer</value>
@@ -4389,6 +4436,12 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
     </data>
     <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>Die Anwendung konnte nicht erkannt werden. Wählen Sie ihre Programmdatei aus oder fügen Sie die Kennung manuell hinzu.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+        <value>Wählen Sie den Assistenten für Aktionen der Auswahl-Symbolleiste. Im benutzerdefinierten Modus verwendet die freie Eingabe weiterhin den aktuellen Chat-Assistenten.</value>
+    </data>
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+        <value>Auswahlassistent</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
         <value>Ausgewählter Text in diesen Anwendungen wird nicht automatisch erfasst.</value>

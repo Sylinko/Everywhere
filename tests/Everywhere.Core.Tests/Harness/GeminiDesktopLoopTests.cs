@@ -173,7 +173,8 @@ public sealed class GeminiDesktopLoopTests
         services.GetService(typeof(Settings)).Returns(settings);
         settings.Plugin.ApprovalMode = ToolApprovalMode.FullAccess;
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()));
+            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            settings);
         using var essential = new EssentialPlugin(settings, specializations, blobs);
         await using var plugins = new ChatPluginManager(
             services,

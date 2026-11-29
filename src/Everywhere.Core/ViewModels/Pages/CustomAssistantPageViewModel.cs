@@ -153,11 +153,12 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
         catch (Exception ex)
         {
             ex = ChatExceptionNormalizer.Handle(ex, session);
-            Log.Logger.ForContext<CustomAssistantPageViewModel>().Error(
-                ex,
-                "Failed to check connectivity key for endpoint {ProviderId} and model {ModelId}",
-                customAssistant.Configuration.Endpoint,
-                customAssistant.Configuration.ModelId);
+            Log.Logger.ForContext<CustomAssistantPageViewModel>()
+                .Error(
+                    ex,
+                    "Failed to check connectivity key for endpoint {ProviderId} and model {ModelId}",
+                    customAssistant.Configuration.Endpoint,
+                    customAssistant.Configuration.ModelId);
             ToastHost
                 .CreateToast(LocaleKey.CustomAssistantPageViewModel_CheckConnectivity_FailedToast_Title.I18N())
                 .WithContent(ex.GetFriendlyMessage().ToTextBlock())
@@ -174,14 +175,20 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
     private async Task DeleteCustomAssistantAsync()
     {
         if (SelectedCustomAssistant is not { } customAssistant) return;
+        var systemReferences = _settings.FindCustomAssistantSystemReferences(customAssistant.Id);
+        var message = systemReferences.Count > 0
+            ? LocaleKey.CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message.I18N()
+                .Format(customAssistant.Name, string.Join(", ", systemReferences.Select(static reference => reference.ToString())))
+            : LocaleKey.CustomAssistantPageViewModel_DeleteCustomAssistant_Dialog_Message.I18N().Format(customAssistant.Name);
         var result = await DialogHost.CreateDialog(
-                LocaleKey.CustomAssistantPageViewModel_DeleteCustomAssistant_Dialog_Message.I18N().Format(customAssistant.Name),
+                message,
                 LocaleKey.Common_Warning.I18N())
             .WithPrimaryButton(LocaleKey.Common_Yes.I18N())
             .WithCancelButton(LocaleKey.Common_No.I18N())
             .ShowAsync();
         if (result != DialogResult.Primary) return;
 
+        _settings.ClearCustomAssistantSystemReferences(customAssistant.Id);
         _settings.Model.CustomAssistants.Remove(customAssistant);
         _settings.Model.SelectedCustomAssistant = _settings.Model.CustomAssistants.FirstOrDefault();
     }

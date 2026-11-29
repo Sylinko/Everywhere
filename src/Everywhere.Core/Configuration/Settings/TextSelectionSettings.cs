@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Everywhere.AI;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.TextSelection;
 using Everywhere.Views;
@@ -122,6 +123,36 @@ public sealed partial class TextSelectionSettings(IServiceProvider serviceProvid
         IsTextBoxVisible = false,
         Group = LocaleKey.TextSelectionSettings_Group_Toolbar)]
     public partial int VisibleActionCount { get; set; } = 5;
+
+    /// <summary>
+    /// Gets or sets the assistant selection strategy used for selection toolbar actions.
+    /// </summary>
+    [SettingsItemIgnore]
+    public HybridAssistant Assistant
+    {
+        get;
+        // Guard against deserializing null from malformed settings JSON.
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        set => SetProperty(ref field, value ?? new AutoHybridAssistant());
+    } = new AutoHybridAssistant();
+
+    [JsonIgnore]
+    [DynamicLocaleKey(
+        LocaleKey.TextSelectionSettings_Assistant_Header,
+        LocaleKey.TextSelectionSettings_Assistant_Description)]
+    [SettingsItem(
+        IsVisibleBindingPath = nameof(IsToolbarEnabled),
+        Group = LocaleKey.TextSelectionSettings_Group_Toolbar)]
+    public SettingsControl<HybridAssistantSelector> AssistantControl =>
+        field ??= new SettingsControl<HybridAssistantSelector>(_ => new HybridAssistantSelector
+        {
+            AutoModeIcon = TablerIconKind.Link,
+            AutoModeLabelKey = new DynamicLocaleKey(LocaleKey.HybridAssistant_SelectionMode_CurrentAssistant),
+            [!HybridAssistantSelector.HybridAssistantProperty] = CompiledBinding.Create(
+                (TextSelectionSettings x) => x.Assistant,
+                source: this,
+                mode: BindingMode.TwoWay),
+        });
 
     [SettingsItemIgnore]
     public ObservableCollection<TextSelectionToolbarAction> ToolbarActions { get; } = [];
