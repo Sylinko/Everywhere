@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>Bağlantıyı aç</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>Gizlilik Politikası</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>Proxy sunucusu bağlantı kurmayı reddetti. Proxy ayarlarını ve kimlik doğrulama bilgilerini kontrol edin.</value>
     </data>

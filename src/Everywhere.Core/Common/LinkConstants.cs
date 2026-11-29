@@ -6,6 +6,7 @@ public static class LinkConstants
     private const string OfficialWebsiteUrl = "https://everywhere.sylinko.com";
     public static Uri OfficialWebsiteUri => new(OfficialWebsiteUrl, UriKind.Absolute);
     public static Uri OfficialWebsitePricingUri => new($"{OfficialWebsiteUrl}/pricing", UriKind.Absolute);
+    public static Uri OfficialWebsitePrivacyPolicyUri => new($"{OfficialWebsiteUrl}/policies/privacy", UriKind.Absolute);
     public static Uri OfficialWebsiteDocsModelProviderUri => new($"{OfficialWebsiteUrl}/docs/model-provider", UriKind.Absolute);
 
     // GitHub & sponsorship

@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>링크 열기</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>개인정보 처리방침</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>프록시 서버가 연결 수립을 거부했습니다. 프록시 설정과 인증 정보를 확인하세요.</value>
     </data>

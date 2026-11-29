@@ -106,6 +106,18 @@
             </StackPanel>
           </HyperlinkButton.Content>
         </HyperlinkButton>
+        <HyperlinkButton
+          Classes="Footer"
+          NavigateUri="{x:Static common:LinkConstants.OfficialWebsitePrivacyPolicyUri}">
+          <HyperlinkButton.Content>
+            <StackPanel
+              Orientation="Horizontal" Spacing="6">
+              <TablerIcon
+                Kind="ShieldCheck" Size="15"/>
+              <TextBlock Text="{I18N {x:Static LocaleKey.Common_PrivacyPolicy}}"/>
+            </StackPanel>
+          </HyperlinkButton.Content>
+        </HyperlinkButton>
       </WrapPanel>
 
       <Border

@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>Открыть ссылку</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>Политика конфиденциальности</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>Прокси-сервер отказался устанавливать соединение. Проверьте настройки прокси и данные аутентификации.</value>
     </data>

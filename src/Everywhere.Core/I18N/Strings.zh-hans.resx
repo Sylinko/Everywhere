@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>打开链接</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>隐私政策</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
     <value>代理服务器拒绝建立连接，请检查代理设置和认证信息。</value>
   </data>

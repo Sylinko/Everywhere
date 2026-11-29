@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>リンクを開く</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>プライバシーポリシー</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>プロキシサーバーが接続の確立を拒否しました。プロキシ設定と認証情報を確認してください。</value>
     </data>

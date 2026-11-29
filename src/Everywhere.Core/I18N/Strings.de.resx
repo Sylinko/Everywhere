@@ -1978,6 +1978,9 @@
     <data name="Common_OpenLink" xml:space="preserve">
         <value>Link öffnen</value>
     </data>
+    <data name="Common_PrivacyPolicy" xml:space="preserve">
+        <value>Datenschutzerklärung</value>
+    </data>
     <data name="Common_ProxyTunnelRejected" xml:space="preserve">
         <value>Der Proxyserver hat den Verbindungsaufbau abgelehnt. Prüfen Sie die Proxyeinstellungen und die Anmeldedaten.</value>
     </data>
