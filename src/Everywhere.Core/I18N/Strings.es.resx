@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Leer pantalla</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>Ejecutar script de shell</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Acceso completo</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Archivar</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>Gestiona las herramientas integradas del asistente. Haz clic en cualquier tarjeta para ver los detalles y configurar sus ajustes.</value>
+        <value>Consulta y configura las herramientas integradas de Everywhere. Todas las herramientas integradas están activadas de forma predeterminada; para restringir herramientas en un asistente concreto, configúralas en los ajustes del asistente.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>Gestiona servidores MCP, consulta su estado y registros, y configura las herramientas expuestas.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>Eliminar</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>Arrastrar para reordenar</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>Error</value>
@@ -4607,9 +4610,6 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>¿Eliminar esta herramienta personalizada?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>Arrastrar para reordenar</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>Editar herramienta</value>

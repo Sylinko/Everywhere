@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using DynamicData;
+using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Tabler.Avalonia;
@@ -17,7 +18,6 @@ public sealed class FdFindPlugin : BuiltInChatPlugin
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.Linux_BuiltInChatPlugin_FdFind_Header);
     public override IDynamicLocaleKey DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.Linux_BuiltInChatPlugin_FdFind_Description);
     public override TablerIconKind? Icon => TablerIconKind.FolderSearch;
-    public override bool IsDefaultEnabled => false;
 
     private string? _detectedFdCommand;
 
@@ -29,28 +29,49 @@ public sealed class FdFindPlugin : BuiltInChatPlugin
                 ChatFunctionPermissions.FileRead));
     }
 
-    /// <summary>
-    /// Ensure that fd command is installed and return the command name.
-    /// </summary>
-    private async ValueTask<string> EnsureFdInstalledAsync()
+    /// <inheritdoc />
+    public override async ValueTask<IReadOnlyList<ChatFunction>> GetAvailableFunctionsAsync(
+        AssistantConfiguration configuration,
+        CancellationToken cancellationToken
+    )
     {
-        if (_detectedFdCommand != null) return _detectedFdCommand;
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return [];
+        }
+
+        return await TryDetectFdCommandAsync(cancellationToken) is null ? [] : GetChatFunctions();
+    }
+
+    /// <summary>
+    /// Detects whether <c>fd</c> or <c>fdfind</c> is available on <c>PATH</c> and caches the resolved command name.
+    /// </summary>
+    private async ValueTask<string?> TryDetectFdCommandAsync(CancellationToken cancellationToken)
+    {
+        if (_detectedFdCommand is not null) return _detectedFdCommand;
 
         // fd command differs by distribution: "fd" or "fdfind"
         foreach (var cmd in new[] { "fd", "fdfind" })
         {
-            if (await CheckCommandExists(cmd))
+            if (await CheckCommandExistsAsync(cmd, cancellationToken))
             {
                 _detectedFdCommand = cmd;
                 return cmd;
             }
         }
 
-        throw new InvalidOperationException(
-            "The 'fd' or 'fdfind' tool is not installed. Please install it using your package manager (e.g., 'sudo apt install fd-find').");
+        return null;
     }
 
-    private static async Task<bool> CheckCommandExists(string command)
+    /// <summary>
+    /// Ensures that the <c>fd</c> command is installed and returns the command name.
+    /// </summary>
+    private async ValueTask<string> EnsureFdInstalledAsync(CancellationToken cancellationToken) =>
+        await TryDetectFdCommandAsync(cancellationToken) ??
+        throw new InvalidOperationException(
+            "The 'fd' or 'fdfind' tool is not installed. Please install it using your package manager (e.g., 'sudo apt install fd-find').");
+
+    private static async Task<bool> CheckCommandExistsAsync(string command, CancellationToken cancellationToken)
     {
         try
         {
@@ -64,8 +85,12 @@ public sealed class FdFindPlugin : BuiltInChatPlugin
             });
             if (process is null) return false;
 
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsync(cancellationToken);
             return process.ExitCode == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch
         {
@@ -90,7 +115,7 @@ public sealed class FdFindPlugin : BuiltInChatPlugin
         }
         maxCount = Math.Clamp(maxCount, 0, 1000);
 
-        string fdCmd = await EnsureFdInstalledAsync();
+        var fdCmd = await EnsureFdInstalledAsync(cancellationToken);
         var startInfo = new ProcessStartInfo
         {
             FileName = fdCmd,

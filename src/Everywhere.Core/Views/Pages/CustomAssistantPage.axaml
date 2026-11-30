@@ -54,7 +54,8 @@
                 x:Name="GripIcon" DockPanel.Dock="Right"
                 Foreground="{DynamicResource MutedColor}"
                 Kind="GripVertical"
-                Size="{DynamicResource FontSizeXl}"/>
+                Size="{DynamicResource FontSizeXl}"
+                ToolTip.Tip="{I18N {x:Static LocaleKey.Common_DragToReorder}}"/>
 
               <v:IconPresenter
                 DockPanel.Dock="Left"

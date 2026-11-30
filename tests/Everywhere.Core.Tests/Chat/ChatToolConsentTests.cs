@@ -253,7 +253,7 @@ public sealed class ChatToolConsentTests
                         ExecutionCount++;
                         return "approved";
                     },
-                    ChatFunctionPermissions.AllAccess,
+                    ChatFunctionPermissions.All,
                     beforeCallHook: beforeCallHook,
                     permissionConsentHook: consentHook,
                     functionName: "consent_probe");

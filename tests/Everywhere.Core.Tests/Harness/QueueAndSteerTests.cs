@@ -732,15 +732,13 @@ public sealed class QueueAndSteerTests
 
         Assert.Multiple(() =>
         {
-            // UI-filtered Functions hides manage_background_jobs while Scope still exposes it to the model.
-            Assert.That(essential.Functions.Any(f => f.Function.Name == "manage_background_jobs"), Is.False);
+            Assert.That(essential.Functions.Any(f => f.Function.Name == "manage_background_jobs"), Is.True);
             Assert.That(scope.TryGetBinding("run_subagent", out var runSubagentBinding, out _), Is.True);
             Assert.That(runSubagentBinding!.Function.SupportsBackgrounding, Is.True);
             Assert.That(scope.TryGetBinding("execute_in_terminal", out var terminalBinding, out _), Is.True);
             Assert.That(terminalBinding!.Function.SupportsBackgrounding, Is.True);
             Assert.That(scope.TryGetBinding("manage_background_jobs", out var manageBinding, out _), Is.True);
-            Assert.That(manageBinding!.Function.IsVisible, Is.False);
-            Assert.That(manageBinding.Function.SupportsParallelInvoke, Is.True);
+            Assert.That(manageBinding!.Function.SupportsParallelInvoke, Is.True);
         });
 
         // 4. Hidden manage_background_jobs (list / output / stop) works against RootChatContext.BackgroundJobs.
@@ -1548,7 +1546,6 @@ public sealed class QueueAndSteerTests
         public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey("SteerTest");
         public override IDynamicLocaleKey DescriptionKey => new DirectLocaleKey("SteerTest");
         public override TablerIconKind? Icon => TablerIconKind.Terminal;
-        public override bool IsDefaultEnabled => true;
 
         private readonly Func<CancellationToken, Task<string>>? _onBackgroundTool;
         private readonly Func<string>? _onSerialTool;

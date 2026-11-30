@@ -271,8 +271,7 @@ public sealed class ToolApprovalReviewerTests
             settings.SystemAssistant.AllowApprovalFileReads = canReadFiles;
             var plugin = new FileSystemPlugin(settings, new FileHandlerContextFactory([Handler]), Substitute.For<ILogger<FileSystemPlugin>>());
             var manager = Substitute.For<IChatPluginManager>();
-            manager.BuiltInPlugins.Returns([plugin]);
-            manager.VisibleBuiltInPlugins.Returns(new BindableList<BuiltInChatPlugin> { plugin });
+            manager.BuiltInPlugins.Returns(new BindableList<BuiltInChatPlugin> { plugin });
 
             var constructor = typeof(ChatService).GetConstructors().Single();
             _owner = (ChatService)constructor.Invoke(constructor.GetParameters().Select(parameter => parameter.ParameterType switch

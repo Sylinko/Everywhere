@@ -514,7 +514,10 @@ public sealed class ContextPrefixStateTests
             cancellationToken: token));
 
         // Turn 2: Disable zebraPlugin at plugin level (zebra_probe must NOT disappear from wire tools), update skills & apply Strategy override.
-        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(zebraPlugin)] = false;
+        assistant.ToolEnablementRulesets = new ObservableToolRulesets
+        {
+            [ToolSettingsKey.ForPlugin(zebraPlugin)] = false
+        };
         currentSkills = "skill-beta";
         var u2 = root.Data.Append(a1, new UserChatMessage("Second turn", []));
         var a2 = root.Data.Append(u2, new AssistantChatMessage { IsBusy = true });
@@ -776,7 +779,6 @@ public sealed class ContextPrefixStateTests
         public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey("Probe");
         public override IDynamicLocaleKey DescriptionKey => new DirectLocaleKey("Probe");
         public override TablerIconKind? Icon => TablerIconKind.Terminal;
-        public override bool IsDefaultEnabled => true;
 
         public ProbePlugin() : base("prefix_probe")
         {
@@ -792,7 +794,6 @@ public sealed class ContextPrefixStateTests
         public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey("Zebra Probe");
         public override IDynamicLocaleKey DescriptionKey => new DirectLocaleKey("Zebra Probe");
         public override TablerIconKind? Icon => TablerIconKind.Terminal;
-        public override bool IsDefaultEnabled => true;
 
         public int InvocationCount { get; private set; }
 

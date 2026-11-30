@@ -70,8 +70,6 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     [JsonIgnore]
     public virtual ChatPluginBeautifulIcon? BeautifulIcon => null;
 
-    public virtual bool IsDefaultEnabled => false;
-
     /// <summary>
     /// Gets the list of warnings for this plugin to be displayed in the UI.
     /// </summary>
@@ -177,7 +175,6 @@ public abstract class ChatPlugin<TChatFunction> : ChatPlugin where TChatFunction
         Functions = _functionsSource
             .Connect()
             .Cast(ChatFunction (x) => x)
-            .Filter(x => x.IsVisible)
             .ObserveOnAvaloniaDispatcher()
             .BindEx(out _functionsConnection);
     }
@@ -208,21 +205,6 @@ public abstract class ChatPlugin<TChatFunction> : ChatPlugin where TChatFunction
 /// </summary>
 public abstract class NativeChatPlugin(string name) : ChatPlugin<NativeChatFunction>(name)
 {
-    /// <summary>
-    /// Gets whether this plugin should be visible to users in the UI.
-    /// </summary>
-    public virtual bool IsVisible => true;
-
-    public bool HasVisibleFunctions
-    {
-        get
-        {
-            var result = false;
-            _functionsSource.Edit(list => result = list.AsValueEnumerable().Any(f => f.IsVisible));
-            return result;
-        }
-    }
-
     /// <inheritdoc />
     public abstract override NativeChatPluginSnapshot CreateSnapshot(
         NumberedDeduplicator pluginNameDeduplicator,
@@ -237,8 +219,6 @@ public abstract class NativeChatPlugin(string name) : ChatPlugin<NativeChatFunct
 public abstract class BuiltInChatPlugin(string name) : NativeChatPlugin(name)
 {
     public override sealed string Key => $"builtin.{Name}";
-
-    public override bool IsDefaultEnabled => true;
 
     /// <inheritdoc />
     public sealed override BuiltInChatPluginSnapshot CreateSnapshot(
@@ -286,7 +266,7 @@ public sealed partial class McpChatPlugin : ChatPlugin<McpChatFunction>, ILogger
     /// Gets or sets the default permissions applied to functions of this MCP plugin.
     /// </summary>
     [ObservableProperty]
-    public partial ChatFunctionPermissions DefaultPermissions { get; set; } = ChatFunctionPermissions.AllAccess;
+    public partial ChatFunctionPermissions DefaultPermissions { get; set; } = ChatFunctionPermissions.All;
 
     [ObservableProperty]
     public partial bool IsRunning { get; set; }

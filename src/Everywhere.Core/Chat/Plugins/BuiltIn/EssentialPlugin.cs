@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text;
 using System.Text.Json.Serialization;
+using Avalonia.Media;
 using Everywhere.AI;
 using Everywhere.AI.Prompts;
 using Everywhere.Chat.Permissions;
@@ -10,6 +11,7 @@ using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.Statistics;
 using Everywhere.Storage;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 
 namespace Everywhere.Chat.Plugins.BuiltIn;
@@ -30,7 +32,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.Tools;
 
     /// <inheritdoc />
-    public override bool IsVisible => false;
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Toolbox, Color.FromRgb(0x63, 0x66, 0xF1));
 
     private readonly SystemAssistantSettings _systemAssistantSettings;
     private readonly AssistantSpecializationResolver _assistantSpecializationResolver;
@@ -80,23 +83,25 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     RunSubagentAsync,
                     ChatFunctionPermissions.None,
+                    TablerIconKind.Robot,
                     supportsBackgrounding: true));
             list.Add(
                 new NativeChatFunction(
                     ManageTodoAsync,
-                    ChatFunctionPermissions.None));
+                    ChatFunctionPermissions.None,
+                    TablerIconKind.ListCheck));
             list.Add(
                 new NativeChatFunction(
                     ManageBackgroundJobsAsync,
                     ChatFunctionPermissions.None,
                     icon: TablerIconKind.Stack2,
-                    isVisible: false,
                     supportsParallelInvoke: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     AskUserQuestionAsync,
-                    ChatFunctionPermissions.None));
+                    ChatFunctionPermissions.None,
+                    TablerIconKind.UserQuestion));
             list.Add(_directViewImageFunction);
         });
     }

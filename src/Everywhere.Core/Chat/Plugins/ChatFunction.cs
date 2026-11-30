@@ -13,16 +13,25 @@ namespace Everywhere.Chat.Plugins;
 /// </summary>
 public abstract class ChatFunction
 {
+    /// <summary>
+    /// Gets the localized header for this function, used in approval requests and UI presentation.
+    /// </summary>
     public virtual IDynamicLocaleKey HeaderKey => new DirectLocaleKey(Function.Name);
 
+    /// <summary>
+    /// Gets the localized description for this function, used in approval requests and UI presentation.
+    /// </summary>
     public virtual IDynamicLocaleKey DescriptionKey => new DirectLocaleKey(Function.Description);
 
+    /// <summary>
+    /// Gets the optional icon for this function, used in approval requests and UI presentation.
+    /// </summary>
     public TablerIconKind? Icon { get; init; }
 
     /// <summary>
     /// Gets the permissions required by this function.
     /// </summary>
-    public virtual ChatFunctionPermissions Permissions => ChatFunctionPermissions.AllAccess;
+    public virtual ChatFunctionPermissions Permissions => ChatFunctionPermissions.All;
 
     /// <summary>
     /// Gets whether calls to this function bypass approval when no user override exists.
@@ -38,11 +47,6 @@ public abstract class ChatFunction
     /// Gets whether this function is considered experimental and shows a warning badge in the UI. Experimental functions may be removed or changed without notice.
     /// </summary>
     public bool IsExperimental { get; protected init; }
-
-    /// <summary>
-    /// Gets whether this function is visible in the UI. Hidden functions may still be invoked by name or through other tools.
-    /// </summary>
-    public bool IsVisible { get; protected init; } = true;
 
     /// <summary>
     /// Opts into running alongside adjacent opted-in invocations, including other calls to this tool.
@@ -149,7 +153,6 @@ public sealed class NativeChatFunction : ChatFunction
         bool? isDefaultBypassApproval = null,
         bool canBypassApproval = true,
         bool isExperimental = false,
-        bool isVisible = true,
         bool supportsParallelInvoke = false,
         bool supportsBackgrounding = false,
         ToolOutputSpillOptions? outputSpillOptions = null,
@@ -195,7 +198,6 @@ public sealed class NativeChatFunction : ChatFunction
         IsDefaultBypassApproval = isDefaultBypassApproval ?? permissions <= ChatFunctionPermissions.BypassApproval;
         CanBypassApproval = canBypassApproval;
         IsExperimental = isExperimental;
-        IsVisible = isVisible;
         SupportsParallelInvoke = supportsParallelInvoke;
         SupportsBackgrounding = supportsBackgrounding;
         OutputSpillOptions = outputSpillOptions ?? ToolOutputSpillOptions.Default;
@@ -272,8 +274,6 @@ public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 {
     /// <inheritdoc />
     public override ChatFunctionPermissions Permissions => ChatFunctionPermissions.MCP;
-
-    public bool IsDefaultEnabled { get; protected init; } = true;
 
     /// <inheritdoc />
     public override bool CanBypassApproval => true;

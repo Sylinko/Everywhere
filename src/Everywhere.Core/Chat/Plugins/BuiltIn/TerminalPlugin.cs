@@ -61,7 +61,8 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         _functionsSource.Add(
             new NativeChatFunction(
                 ExecuteInTerminalAsync,
-                permissions: ChatFunctionPermissions.ShellExecute,
+                permissions: ChatFunctionPermissions.FullAccess,
+                TablerIconKind.Terminal,
                 canBypassApproval: false,
                 supportsBackgrounding: true,
                 permissionConsentHook: BypassPermissionConsentHook));
@@ -117,7 +118,6 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             isDefaultBypassApproval: configuredFunction.IsDefaultBypassApproval,
             canBypassApproval: configuredFunction.CanBypassApproval,
             isExperimental: configuredFunction.IsExperimental,
-            isVisible: configuredFunction.IsVisible,
             supportsParallelInvoke: configuredFunction.SupportsParallelInvoke,
             supportsBackgrounding: configuredFunction.SupportsBackgrounding,
             outputSpillOptions: configuredFunction.OutputSpillOptions,

@@ -42,7 +42,12 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
 #error Unsupported platform
 #endif
 
-        _functionsSource.Add(new NativeChatFunction(ExecuteAsync, ChatFunctionPermissions.FileAccess, isDefaultBypassApproval: true));
+        _functionsSource.Add(
+            new NativeChatFunction(
+                ExecuteAsync,
+                ChatFunctionPermissions.FileAccess,
+                TablerIconKind.BrandOffice,
+                isDefaultBypassApproval: true));
     }
 
     [ChatFunction("officecli")]
@@ -56,7 +61,8 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
     private async Task<string> ExecuteAsync(
         [FromChatServices] IChatPluginUserInterface userInterface,
         string commandLine,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         await userInterface.SetActivityPreviewAsync(new ChatPluginCommandActivityPreview(commandLine));
         await userInterface.DisplaySink.AppendBlockAsync(new ChatPluginCodeBlockDisplayBlock(commandLine, "bash"));

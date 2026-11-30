@@ -30,7 +30,8 @@
                   <TablerIcon
                     Grid.Column="0" VerticalAlignment="Center"
                     Kind="GripVertical"
-                    Size="{DynamicResource FontSizeXl}"/>
+                    Size="{DynamicResource FontSizeL}"
+                    ToolTip.Tip="{I18N {x:Static LocaleKey.Common_DragToReorder}}"/>
                   <shadui:EditableTextBlock
                     Grid.Column="1" VerticalAlignment="Center"
                     PlaceholderText="{I18N {x:Static LocaleKey.FileSystemSettings_ApprovalPaths_Pattern_PlaceholderText}}"

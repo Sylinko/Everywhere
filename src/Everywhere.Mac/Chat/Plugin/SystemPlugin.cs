@@ -58,7 +58,7 @@ public sealed class SystemPlugin : BuiltInChatPlugin
             list.Add(
                 new NativeChatFunction(
                     ExecuteAppleScriptAsync,
-                    ChatFunctionPermissions.ShellExecute));
+                    ChatFunctionPermissions.FullAccess));
         });
     }
 
