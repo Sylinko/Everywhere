@@ -3,7 +3,8 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ai="clr-namespace:Everywhere.AI"
   xmlns:c="clr-namespace:Everywhere.Configuration;assembly=Everywhere.Abstractions" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
   xmlns:v="clr-namespace:Everywhere.Views" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:DataType="vm:CustomAssistantPageViewModel" ClipToBounds="False">
+  x:Name="Self" x:DataType="vm:CustomAssistantPageViewModel"
+  ClipToBounds="False">
   <shadui:NavigationView
     Padding="24,0,0,20" HeaderMaxWidth="1000"
     HeaderPadding="0,0,12,0"
@@ -127,7 +128,8 @@
 
           <TabControl
             Padding="0,4,0,0"
-            ItemsSource="{Binding SettingsItems}">
+            ItemsSource="{Binding SettingsItems}"
+            SelectedIndex="{Binding #Self.ViewModel.SelectedTabIndex, Mode=TwoWay}">
             <TabControl.ItemTemplate>
               <shadui:IDataTemplates>
                 <DataTemplate x:DataType="c:SettingsGroupItem">

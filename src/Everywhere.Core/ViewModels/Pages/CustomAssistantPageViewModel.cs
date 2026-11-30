@@ -8,6 +8,7 @@ using Everywhere.AI;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
+using Everywhere.Messages;
 using Tabler.Avalonia;
 using Serilog;
 using ShadUI;
@@ -23,6 +24,9 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
 
     [ObservableProperty]
     public partial CustomAssistant? SelectedCustomAssistant { get; set; }
+
+    [ObservableProperty]
+    public partial int SelectedTabIndex { get; set; }
 
     public CustomAssistantPageViewModel(IModelSessionFactory modelSessionFactory, Settings settings)
     {
@@ -63,7 +67,51 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
                         new DirectLocaleKey(assistantId)))
                 .DismissOnClick()
                 .ShowWarning();
+            return;
         }
+
+        if (remainingSegments.Count >= 2 &&
+            SelectedCustomAssistant is { } selectedAssistant &&
+            TryResolveTabIndex(selectedAssistant, remainingSegments[1], out var tabIndex))
+        {
+            SelectedTabIndex = tabIndex;
+        }
+    }
+
+    private static bool TryResolveTabIndex(CustomAssistant assistant, string tabSegment, out int tabIndex)
+    {
+        var normalized = tabSegment.Trim().ToLowerInvariant();
+        var expectedKey = normalized switch
+        {
+            MainViewNavigateMessage.CustomAssistantProviderTab => LocaleKey.Assistant_ConfiguratorSelector_Header,
+            MainViewNavigateMessage.CustomAssistantPromptTab => LocaleKey.CustomAssistant_PromptSelector_Header,
+            MainViewNavigateMessage.CustomAssistantToolsTab => LocaleKey.ChatPluginPage_Title,
+            MainViewNavigateMessage.CustomAssistantAdvancedTab => LocaleKey.Assistant_AdvancedSettings,
+            _ => null
+        };
+        if (expectedKey is null)
+        {
+            tabIndex = 0;
+            return false;
+        }
+
+        var items = assistant.SettingsItems;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            var matches = item is SettingsGroupItem groupItem
+                ? string.Equals(groupItem.GroupName, expectedKey, StringComparison.Ordinal)
+                : item.HeaderKey is DynamicLocaleKey headerKey &&
+                  string.Equals(headerKey.Key.ToString(), expectedKey, StringComparison.Ordinal);
+            if (matches)
+            {
+                tabIndex = i;
+                return true;
+            }
+        }
+
+        tabIndex = 0;
+        return false;
     }
 
     private static Color[] RandomAssistantIconBackgrounds { get; } =

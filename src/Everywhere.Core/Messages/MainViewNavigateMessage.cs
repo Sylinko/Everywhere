@@ -24,7 +24,7 @@ public sealed record MainViewNavigateMessage(object Route)
     public const string CustomAssistantPageRoute = "CustomAssistantPage";
 
     /// <summary>
-    /// Route key for the chat plugin page. Kept as the class-name key for compatibility.
+    /// Route key for the integrations &amp; permissions page. Kept as the class-name key for compatibility.
     /// </summary>
     public const string ChatPluginPageRoute = "ChatPluginPage";
 
@@ -44,10 +44,33 @@ public sealed record MainViewNavigateMessage(object Route)
     public const string SettingsPageRoute = "SettingsPage";
 
     /// <summary>
-    /// Builds a route that opens the custom assistant page and selects the assistant.
+    /// Tab route segment selecting a custom assistant's model provider settings.
     /// </summary>
-    public static string ToCustomAssistant(Guid assistantId) =>
-        $"{CustomAssistantPageRoute}/{Uri.EscapeDataString(assistantId.ToString("D"))}";
+    public const string CustomAssistantProviderTab = "provider";
+
+    /// <summary>
+    /// Tab route segment selecting a custom assistant's system prompt settings.
+    /// </summary>
+    public const string CustomAssistantPromptTab = "prompt";
+
+    /// <summary>
+    /// Tab route segment selecting a custom assistant's tool settings.
+    /// </summary>
+    public const string CustomAssistantToolsTab = "tools";
+
+    /// <summary>
+    /// Tab route segment selecting a custom assistant's advanced settings.
+    /// </summary>
+    public const string CustomAssistantAdvancedTab = "advanced";
+
+    /// <summary>
+    /// Builds a route that opens the custom assistant page and selects the assistant
+    /// and optionally one of its configuration tabs.
+    /// </summary>
+    public static string ToCustomAssistant(Guid assistantId, string? tab = null) =>
+        string.IsNullOrWhiteSpace(tab)
+            ? $"{CustomAssistantPageRoute}/{Uri.EscapeDataString(assistantId.ToString("D"))}"
+            : $"{CustomAssistantPageRoute}/{Uri.EscapeDataString(assistantId.ToString("D"))}/{Uri.EscapeDataString(tab)}";
 
     /// <summary>
     /// Builds a route that opens the future Prompt Manager page and selects the prompt.

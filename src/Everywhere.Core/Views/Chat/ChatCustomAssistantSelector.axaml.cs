@@ -1,4 +1,6 @@
-﻿using Avalonia.Controls.Primitives;
+﻿using Avalonia.Controls;
+using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -7,8 +9,11 @@ using Everywhere.Messages;
 
 namespace Everywhere.Views;
 
+[TemplatePart(Name = AssistantSelectionButtonPartName, Type = typeof(Button))]
 public sealed partial class ChatCustomAssistantSelector : TemplatedControl
 {
+    private const string AssistantSelectionButtonPartName = "PART_AssistantSelectionButton";
+
     public static readonly StyledProperty<IReadOnlyList<CustomAssistant>?> ItemsSourceProperty =
         AvaloniaProperty.Register<ChatCustomAssistantSelector, IReadOnlyList<CustomAssistant>?>(nameof(ItemsSource));
 
@@ -38,6 +43,14 @@ public sealed partial class ChatCustomAssistantSelector : TemplatedControl
         private set => SetAndRaise(SelectedSettingsItemProperty, ref field, value);
     }
 
+    private Button? _selectionButton;
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        _selectionButton = e.NameScope.Find<Button>(AssistantSelectionButtonPartName);
+    }
+
     [RelayCommand]
     private void SetSelectedItem(CustomAssistant item)
     {
@@ -58,17 +71,30 @@ public sealed partial class ChatCustomAssistantSelector : TemplatedControl
     }
 
     [RelayCommand]
-    private static void OpenAssistantsSettings()
+    private void OpenAssistantsSettings()
     {
+        _selectionButton?.Flyout?.Hide();
         WeakReferenceMessenger.Default.Send<ApplicationMessage>(
             new ShowWindowMessage(ShowWindowMessage.MainWindow, MainViewNavigateMessage.CustomAssistantPageRoute));
     }
 
     [RelayCommand]
-    private static void OpenSettings()
+    private void OpenAssistantToolSettings(CustomAssistant? assistant) =>
+        NavigateToAssistantTab(assistant, MainViewNavigateMessage.CustomAssistantToolsTab);
+
+    [RelayCommand]
+    private void OpenAssistantAdvancedSettings(CustomAssistant? assistant) =>
+        NavigateToAssistantTab(assistant, MainViewNavigateMessage.CustomAssistantAdvancedTab);
+
+    private void NavigateToAssistantTab(CustomAssistant? assistant, string tab)
     {
+        _selectionButton?.Flyout?.Hide();
+        var target = assistant ?? SelectedSettingsItem ?? SelectedItem;
+        var route = target is not null
+            ? MainViewNavigateMessage.ToCustomAssistant(target.Id, tab)
+            : MainViewNavigateMessage.CustomAssistantPageRoute;
         WeakReferenceMessenger.Default.Send<ApplicationMessage>(
-            new ShowWindowMessage(ShowWindowMessage.MainWindow, MainViewNavigateMessage.SettingsPageRoute));
+            new ShowWindowMessage(ShowWindowMessage.MainWindow, route));
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
