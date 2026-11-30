@@ -153,6 +153,7 @@ public sealed partial class ConsentDecisionCard : Card
 
     private bool CanReview => !IsReviewing && ReviewHandler is not null;
 
+    private CancellationTokenSource? _confirmCts;
     private CancellationTokenSource? _reviewCts;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -170,6 +171,7 @@ public sealed partial class ConsentDecisionCard : Card
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _confirmCts?.Cancel();
         _reviewCts?.Cancel();
     }
 
@@ -199,14 +201,38 @@ public sealed partial class ConsentDecisionCard : Card
     [RelayCommand(CanExecute = nameof(CanReview))]
     private async Task EnableAutoApprovalAsync()
     {
-        if (ReviewHandler is not { } handler || IsReviewing) return;
+        if (ReviewHandler is not { } handler || IsReviewing || handler.RequestCancellationToken.IsCancellationRequested) return;
 
         if (handler.NeedsAutoApprovalConfirmation)
         {
             if (DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost) return;
-            if (!await ToolApprovalIntroduction.ConfirmEnableAsync(dialogHost, ToolApprovalMode.Auto)) return;
+
+            using var confirmCts = CancellationTokenSource.CreateLinkedTokenSource(handler.RequestCancellationToken);
+            var previousConfirmCts = Interlocked.Exchange(ref _confirmCts, confirmCts);
+            previousConfirmCts?.Cancel();
+
+            bool isConfirmed;
+            try
+            {
+                isConfirmed = await ToolApprovalIntroduction.ConfirmEnableAsync(dialogHost, ToolApprovalMode.Auto, confirmCts.Token);
+            }
+            catch (OperationCanceledException) when (confirmCts.IsCancellationRequested)
+            {
+                return;
+            }
+            finally
+            {
+                if (ReferenceEquals(_confirmCts, confirmCts))
+                {
+                    _confirmCts = null;
+                }
+            }
+
+            if (!isConfirmed || confirmCts.IsCancellationRequested || !ReferenceEquals(ReviewHandler, handler)) return;
             handler.AcknowledgeAutoApproval();
         }
+
+        if (handler.RequestCancellationToken.IsCancellationRequested || !ReferenceEquals(ReviewHandler, handler)) return;
 
         await ExecuteReviewAsync(handler.EnableAutoApprovalAndReviewAsync);
     }

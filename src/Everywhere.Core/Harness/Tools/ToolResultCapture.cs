@@ -29,7 +29,7 @@ public static class ToolResultCapture
     )
     {
         var effectiveSpillOptions = spillOptions ?? ToolOutputSpillOptions.Default;
-        var canSpill = !string.IsNullOrWhiteSpace(workingDirectory) && !effectiveSpillOptions.IsUnlimited;
+        var spillDirectory = !effectiveSpillOptions.IsUnlimited && !string.IsNullOrWhiteSpace(workingDirectory) ? workingDirectory : null;
         var files = default(List<ToolResultFile>);
         object? value;
         switch (result.Result)
@@ -40,14 +40,14 @@ public static class ToolResultCapture
             }
             case PromptNode promptNode:
             {
-                if (!canSpill)
+                if (spillDirectory is null)
                 {
                     return result;
                 }
 
                 var spilled = await TrySpillTextAsync(
                         promptNode.ToString(),
-                        workingDirectory!,
+                        spillDirectory,
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
@@ -56,14 +56,14 @@ public static class ToolResultCapture
             }
             case string text:
             {
-                if (!canSpill)
+                if (spillDirectory is null)
                 {
                     return result;
                 }
 
                 var spilled = await TrySpillTextAsync(
                         text,
-                        workingDirectory!,
+                        spillDirectory,
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
@@ -72,14 +72,14 @@ public static class ToolResultCapture
             }
             case ToolContentResult rich:
             {
-                if (!canSpill)
+                if (spillDirectory is null)
                 {
                     return result;
                 }
 
                 var spilledResult = await ApplyFallbackSpillAsync(
                         rich,
-                        workingDirectory!,
+                        spillDirectory,
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
@@ -154,13 +154,13 @@ public static class ToolResultCapture
             }
         }
 
-        if (canSpill)
+        if (spillDirectory is not null)
         {
             value = value switch
             {
                 string capturedText => await TrySpillTextAsync(
                         capturedText,
-                        workingDirectory!,
+                        spillDirectory,
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
@@ -169,7 +169,7 @@ public static class ToolResultCapture
                     capturedText,
                 ToolContentResult capturedRich => await ApplyFallbackSpillAsync(
                         capturedRich,
-                        workingDirectory!,
+                        spillDirectory,
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
@@ -177,7 +177,7 @@ public static class ToolResultCapture
                 JsonElement capturedJson when capturedJson.ValueKind != JsonValueKind.Undefined =>
                     await TrySpillTextAsync(
                             capturedJson.GetRawText(),
-                            workingDirectory!,
+                            spillDirectory,
                             result.FunctionName,
                             effectiveSpillOptions,
                             cancellationToken)
@@ -286,16 +286,14 @@ public static class ToolResultCapture
     private static JsonElement? ToElement(JsonNode? node) =>
         node is null ? null : JsonSerializer.SerializeToElement(node);
 
-    private static string NormalizeSpillToolName(string? functionName) =>
-        string.IsNullOrWhiteSpace(functionName) ? "tool" : functionName;
-
-    private static string BuildSpillFileName(string effectiveName, ToolOutputSpillOptions spillOptions) =>
-        $"{effectiveName}{spillOptions.GetNormalizedFileExtension()}";
-
-    private static int GetSpillThresholdTokens(ToolOutputSpillOptions spillOptions)
+    private static string NormalizeSpillToolName(string? functionName)
     {
-        var maxInline = Math.Max(1, spillOptions.MaxInlineTokens);
-        return Math.Max(maxInline, spillOptions.SpillThresholdTokens ?? maxInline + maxInline / 4);
+        return string.IsNullOrWhiteSpace(functionName) ? "tool" : functionName;
+    }
+
+    private static string BuildSpillFileName(string effectiveName, ToolOutputSpillOptions spillOptions)
+    {
+        return $"{effectiveName}{spillOptions.GetNormalizedFileExtension()}";
     }
 
     private static async ValueTask<ToolContentResult> ApplyFallbackSpillAsync(
@@ -311,7 +309,7 @@ public static class ToolResultCapture
             return result;
         }
 
-        var threshold = GetSpillThresholdTokens(spillOptions);
+        var threshold = spillOptions.GetSpillThresholdTokens();
         var totalUtf8Bytes = 0;
         var hasTextBlocks = false;
         foreach (var block in result.Blocks)
@@ -344,7 +342,7 @@ public static class ToolResultCapture
         }
 
         var effectiveName = NormalizeSpillToolName(functionName);
-        var spilledIndividual = false;
+        var hasSpilledIndividually = false;
         var updatedBlocks = new List<ToolContentBlock>(result.Blocks.Length);
         foreach (var block in result.Blocks)
         {
@@ -357,7 +355,7 @@ public static class ToolResultCapture
                         cancellationToken)
                     .ConfigureAwait(false) is { } blockSpill)
             {
-                spilledIndividual = true;
+                hasSpilledIndividually = true;
                 updatedBlocks.Add(
                     blockSpill with
                     {
@@ -371,10 +369,10 @@ public static class ToolResultCapture
             }
         }
 
-        if (!spilledIndividual)
+        if (!hasSpilledIndividually)
         {
-            // Multiple moderate text blocks summed past the threshold; coalesce them into one spill block while
-            // keeping non-text blocks intact.
+            // Multiple moderate text blocks summed past the threshold; coalesce them at the first text slot
+            // while keeping non-text blocks in their original relative order.
             var combinedText = string.Join("\n", result.Blocks.OfType<ToolContentBlock.Text>().Select(static b => b.Value));
             await using var writer = new ToolOutputWriter(
                 workingDirectory,
@@ -384,12 +382,17 @@ public static class ToolResultCapture
             writer.Write(combinedText);
             var coalescedBlock = await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
             updatedBlocks.Clear();
-            updatedBlocks.Add(coalescedBlock);
+            var hasAddedCoalescedBlock = false;
             foreach (var block in result.Blocks)
             {
                 if (block is not ToolContentBlock.Text)
                 {
                     updatedBlocks.Add(block);
+                }
+                else if (!hasAddedCoalescedBlock)
+                {
+                    updatedBlocks.Add(coalescedBlock);
+                    hasAddedCoalescedBlock = true;
                 }
             }
         }
@@ -413,7 +416,7 @@ public static class ToolResultCapture
     {
         if (string.IsNullOrEmpty(text)) return null;
 
-        var threshold = GetSpillThresholdTokens(spillOptions);
+        var threshold = spillOptions.GetSpillThresholdTokens();
         if (Encoding.UTF8.GetByteCount(text) <= threshold) return null;
         if (TokenHelper.EstimateTokenCount(text) <= threshold) return null;
 

@@ -56,17 +56,31 @@ public static class StringExtensions
         }
     }
 
-    public static StringBuilder TrimEnd(this StringBuilder sb)
+    /// <summary>
+    /// Removes trailing characters from a StringBuilder.
+    /// </summary>
+    /// <param name="sb">The StringBuilder to trim.</param>
+    /// <param name="trimChars">The characters to remove from the end of the StringBuilder. When empty, trailing whitespace characters are removed.</param>
+    /// <returns>The modified StringBuilder.</returns>
+    public static StringBuilder TrimEnd(this StringBuilder sb, params ReadOnlySpan<char> trimChars)
     {
         var i = sb.Length - 1;
-        for (; i >= 0; i--)
+        if (trimChars.IsEmpty)
         {
-            if (!char.IsWhiteSpace(sb[i])) break;
+            for (; i >= 0; i--)
+            {
+                if (!char.IsWhiteSpace(sb[i])) break;
+            }
         }
-        if (i < sb.Length - 1)
+        else
         {
-            sb.Remove(i + 1, sb.Length - i - 1);
+            for (; i >= 0; i--)
+            {
+                if (!trimChars.Contains(sb[i])) break;
+            }
         }
+
+        sb.Length = i + 1;
         return sb;
     }
 

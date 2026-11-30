@@ -4350,13 +4350,13 @@ Veröffentlichungsdatum: {2}</value>
         <value>Genehmigungsassistent darf Dateien lesen</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Ein visueller Experte, der bei Bedarf vom Hauptassistenten aufgerufen wird. Wenn der Hauptassistent keine Bilder unterstützt oder das Tool „Bild anzeigen“ verwendet, delegiert er die Bildanalyse an diesen Assistenten. Stellen Sie sicher, dass das gewählte Modell Bilderkennung unterstützt.</value>
+        <value>Ein visueller Experte, der bei Bedarf vom Hauptassistenten aufgerufen wird. Wenn der Hauptassistent keine Bilder unterstützt, delegiert das Werkzeug „Bild anzeigen“ die Bildanalyse an diesen Assistenten. Stellen Sie sicher, dass das gewählte Modell Bilderkennung unterstützt.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Bildverständnis</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug &quot;Neuen Assistenten zuweisen&quot; Aufgaben delegiert, bearbeitet dieser Assistent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück.</value>
+        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug &quot;An Subagenten delegieren&quot; Aufgaben delegiert, bearbeitet dieser Assistent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistent</value>

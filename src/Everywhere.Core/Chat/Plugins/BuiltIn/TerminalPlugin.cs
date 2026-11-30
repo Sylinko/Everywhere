@@ -264,7 +264,8 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             }
 
             strategyName = strategy is RichExecuteStrategy ? "rich" : "none";
-            var execution = strategy.ExecuteAsync(session, command, shellType, timeout: null, cancellationToken);
+            var executeOptions = new TerminalExecuteOptions { OutputSink = outputWriter };
+            var execution = strategy.ExecuteAsync(session, command, shellType, executeOptions, cancellationToken);
             await foreach (var run in execution)
             {
                 terminalRuns.Add(run);
@@ -272,17 +273,12 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 var displayBlock = new ChatPluginTerminalDisplayBlock(shellType, run, session);
                 await userInterface.DisplaySink.AppendBlockAsync(displayBlock);
 
-                // ReSharper disable once AccessToDisposedClosure
-                void OnLineScrolledOff(string line) => outputWriter.WriteLine(line);
-
-                run.Output.LineScrolledOff += OnLineScrolledOff;
                 try
                 {
                     await run.WaitAsync(cancellationToken);
                 }
                 finally
                 {
-                    run.Output.LineScrolledOff -= OnLineScrolledOff;
                     await chatContext.DispatchAsync(() => displayBlock.Complete(
                         run.ExitCode,
                         run.Termination,
@@ -290,11 +286,6 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 }
 
                 isOutputIncomplete |= run.IsOutputIncomplete;
-                var trimmedRunText = run.Output.GetText().TrimEnd();
-                if (trimmedRunText.Length > 0)
-                {
-                    outputWriter.WriteLine(trimmedRunText);
-                }
             }
 
             bracketedPasteEnabled = session.Parser.IsBracketedPasteModeEnabled;

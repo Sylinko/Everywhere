@@ -6,6 +6,27 @@ using Microsoft.Extensions.Logging;
 namespace Everywhere.Terminal;
 
 /// <summary>
+/// Configures command execution timeout, scrollback capacity, and optional output streaming.
+/// </summary>
+public sealed record TerminalExecuteOptions
+{
+    /// <summary>
+    /// Gets the maximum execution duration before timing out, or <see langword="null"/> for no timeout.
+    /// </summary>
+    public TimeSpan? Timeout { get; init; }
+
+    /// <summary>
+    /// Gets the per-run in-memory scrollback line limit.
+    /// </summary>
+    public int MaxOutputLines { get; init; } = TerminalLineBuffer.DefaultMaxLines;
+
+    /// <summary>
+    /// Gets an optional output sink receiving evicted scrollback lines and remaining run lines on completion.
+    /// </summary>
+    public ITerminalOutputSink? OutputSink { get; init; }
+}
+
+/// <summary>
 /// Strategy for executing commands in a PTY and capturing their output.
 /// Implementations differ based on whether Shell Integration is available.
 /// </summary>
@@ -238,14 +259,27 @@ public abstract partial class ExecuteStrategy
     /// <param name="timeout">Optional maximum time to wait for the command to complete. Null or infinite waits until cancellation or completion.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The terminal runs discovered while the command is executing.</returns>
-    public async IAsyncEnumerable<TerminalRun> ExecuteAsync(
+    public IAsyncEnumerable<TerminalRun> ExecuteAsync(
         TerminalSession session,
         string script,
         ShellType shellType,
         TimeSpan? timeout = null,
+        CancellationToken cancellationToken = default
+    ) => ExecuteAsync(session, script, shellType, new TerminalExecuteOptions { Timeout = timeout }, cancellationToken);
+
+    /// <summary>
+    /// Execute a command script in the PTY session using the specified execution options.
+    /// </summary>
+    /// <returns>The terminal runs discovered while the command is executing.</returns>
+    public async IAsyncEnumerable<TerminalRun> ExecuteAsync(
+        TerminalSession session,
+        string script,
+        ShellType shellType,
+        TerminalExecuteOptions? options,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
+        var resolvedOptions = options ?? new TerminalExecuteOptions();
         var channel = Channel.CreateUnbounded<TerminalRun>(
             new UnboundedChannelOptions
             {
@@ -255,7 +289,7 @@ public abstract partial class ExecuteStrategy
             });
 
         var linkedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var scope = CreateExecutionScope(channel.Writer, session, script, shellType, timeout, linkedCancellationTokenSource.Token);
+        var scope = CreateExecutionScope(channel.Writer, session, script, shellType, resolvedOptions, linkedCancellationTokenSource.Token);
         var scopeTask = RunScopeAsync();
 
         try
@@ -298,7 +332,7 @@ public abstract partial class ExecuteStrategy
         TerminalSession session,
         string script,
         ShellType shellType,
-        TimeSpan? timeout,
+        TerminalExecuteOptions options,
         CancellationToken cancellationToken
     );
 

@@ -153,7 +153,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             output.AppendLine($"... {totalResults - skip - results.Count} more result(s) omitted due to maxCount");
         }
 
-        return output.TrimEnd().ToString();
+        return output.TrimEnd('\r', '\n').ToString();
     }
 
     [ChatFunction("search_file_content")]
@@ -676,7 +676,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             output.Append("Error: ").AppendLine(result.Error);
         }
 
-        return output.TrimEnd().ToString();
+        return output.TrimEnd('\r', '\n').ToString();
     }
 
     private static void AppendPatchMatchWarnings(StringBuilder output, PatchPlan plan, PatchCommitResult result)
@@ -872,7 +872,7 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             output.AppendLine(string.Join('\n', lines));
         }
 
-        return output.TrimEnd().ToString();
+        return output.TrimEnd('\r', '\n').ToString();
     }
 
     private static void AllocateSearchLines(IReadOnlyList<SearchFileGroup> files, int maxResults)

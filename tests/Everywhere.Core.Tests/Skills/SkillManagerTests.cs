@@ -30,6 +30,9 @@ public class SkillManagerTests
         var secondRefresh = manager.RefreshAsync();
         Assert.That(secondRefresh, Is.Not.SameAs(firstRefresh));
 
+        await Task.Delay(50);
+        Assert.That(followUpDiscovery.Started.Task.IsCompleted, Is.False);
+
         firstDiscovery.Continue.Set();
         await followUpDiscovery.Started.Task.WaitAsync(Timeout);
         Assert.That(manager.IsRefreshing, Is.True);
@@ -133,7 +136,10 @@ public class SkillManagerTests
             if (!_refreshControls.TryDequeue(out var control)) return [];
 
             control.Started.TrySetResult(true);
-            control.Continue.Wait(Timeout);
+            if (!control.Continue.Wait(Timeout))
+            {
+                throw new AssertionException("Timed out waiting for test skill discovery release signal.");
+            }
 
             return [];
         }

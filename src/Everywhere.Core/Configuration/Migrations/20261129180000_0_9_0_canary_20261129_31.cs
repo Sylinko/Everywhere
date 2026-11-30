@@ -54,10 +54,9 @@ public sealed class _20261129180000_0_9_1_canary_20261130_31 : SettingsMigration
                 continue;
             }
 
-            var isAutoSelect = slotObj.TryGetPropertyValue("AutoSelect", out var autoSelectNode) &&
-                autoSelectNode is JsonValue val &&
-                val.TryGetValue<bool>(out var flag) &&
-                flag;
+            // Legacy SystemAssistant.AutoSelect defaulted to true, so absent AutoSelect preserves auto mode.
+            var isAutoSelect = !slotObj.TryGetPropertyValue("AutoSelect", out var autoSelectNode) ||
+                (autoSelectNode is JsonValue val && val.TryGetValue<bool>(out var flag) && flag);
             slotObj.Remove("AutoSelect");
 
             if (isAutoSelect)
