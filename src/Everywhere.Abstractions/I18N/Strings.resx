@@ -20,10 +20,10 @@
         <value>MMM d</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>Every 1M Token {0}M Credits</value>
+        <value>{0}M credits per 1M tokens</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
-        <value>{0} USD per Million Token</value>
+        <value>{0} USD per million tokens</value>
     </data>
     <data name="ModelPricing_BetweenTiersDescription" xml:space="preserve">
         <value>When {1} &lt; Token Count ≤ {2}, {0}</value>

@@ -50,7 +50,7 @@
         <value>本地保存的登入憑證已失效，或已在其他位置被刷新。請重新登入。伺服器回傳：{0} - {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>登入服務拒絕了令牌請求。請嘗試重新登入。伺服器回傳：{0} - {1}</value>
+        <value>登入服務拒絕了權杖要求。請重新登入。伺服器回應：{0} - {1}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>有未完成的支付，請盡快處理</value>

@@ -50,7 +50,7 @@
         <value>Yerel olarak kaydedilen oturum açma kimlik bilgileri geçersiz veya başka bir yerde güncellenmiş. Lütfen tekrar oturum açın. Sunucu yanıtı: {0} - {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>Oturum açma hizmeti token isteğini reddetti. Lütfen tekrar oturum açmayı deneyin. Sunucu yanıtı: {0} - {1}</value>
+        <value>Oturum açma hizmeti belirteç isteğini reddetti. Yeniden oturum açmayı deneyin. Sunucu yanıtı: {0} - {1}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>Tamamlanmamış bir ödeme var, lütfen en kısa sürede halledin</value>

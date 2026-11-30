@@ -53,13 +53,13 @@
         <value>Бюджет токенов, используемый для ручного расширенного мышления Anthropic, должен быть меньше max_tokens.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Бюджет токенов для мышления</value>
+        <value>Бюджет рассуждений (в токенах)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
-        <value>Добавьте кэш-контроль Anthropic для повторного использования стабильных префиксов подсказок, чтобы снизить задержку и стоимость повторяющегося контекста.</value>
+        <value>Добавляет параметр cache_control Anthropic, чтобы повторно использовать неизменные префиксы промптов и снизить задержку и стоимость обработки повторяющегося контекста.</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Header" xml:space="preserve">
-        <value>Кэш подсказок</value>
+        <value>Кэширование промптов</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
         <value>Выберите отключение мышления, принудительное адаптивное мышление или использование стандартного режима восприятия модели Everywhere.</value>
@@ -134,22 +134,22 @@
         <value>Предустановленный режим</value>
     </data>
     <data name="AssistantPromptSelector_ComboBox_Label" xml:space="preserve">
-        <value>Выбор системного подсказки</value>
+        <value>Выбрать системный промпт</value>
     </data>
     <data name="AssistantPromptSelector_ManagePrompts" xml:space="preserve">
-        <value>Управление подсказками</value>
+        <value>Управление промптами</value>
     </data>
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
-        <value>Создать подсказку</value>
+        <value>Создать промпт</value>
     </data>
     <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
         <value>Следовать глобальным настройкам инструментов</value>
     </data>
     <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>Текущий помощник использует глобальные настройки инструментов. Вы можете настроить их отдельно, отключив переключатель выше.</value>
+        <value>Текущий ассистент использует глобальные настройки инструментов. Вы можете настроить их отдельно, отключив переключатель выше.</value>
     </data>
     <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>Этот помощник отключил вызов инструментов. Пожалуйста, включите его выше, чтобы настроить доступные инструменты.</value>
+        <value>Этот ассистент отключил вызов инструментов. Пожалуйста, включите его выше, чтобы настроить доступные инструменты.</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>Расширенные настройки</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Положительное значение наказывает за частоту появления новых слов в текущем тексте, снижая вероятность того, что модель будет повторять одну и ту же строку.</value>
+        <value>При положительном значении чем чаще встречался токен, тем меньше вероятность выбрать его снова. Это уменьшает дословные повторы.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>Максимальная длина вывода</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Положительное значение наказывает за появление новых слов в текущем тексте, увеличивая вероятность обсуждения новой темы моделью.</value>
+        <value>При положительном значении вероятность повторить уже встречавшийся токен снижается независимо от числа повторов. Это способствует переходу к новым темам.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>Метод, альтернативный температурному семплированию, называется «ядровое семплирование», при котором модель учитывает только токены с вероятностной массой в верхней части top_p. Таким образом, 0.1 означает, что учитываются только токены с вероятностной массой в верхних 10%.</value>
+        <value>Модель набирает токены в порядке убывания вероятности, пока их суммарная вероятность не достигнет top_p, а затем выбирает токен из этого набора. При 0,1 порог составляет 10 % суммарной вероятности, а не 10 % всех токенов.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -326,7 +326,7 @@
         <value>Задано {0} вопросов</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_Description" xml:space="preserve">
-        <value>Предоставление набора основных возможностей, которые позволяют помощнику лучше справляться со сложными задачами.</value>
+        <value>Предоставление набора основных возможностей, которые позволяют ассистенту лучше справляться со сложными задачами.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_Header" xml:space="preserve">
         <value>Основные функции</value>
@@ -335,7 +335,7 @@
         <value>Список задач очищен</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ManageTodoList_Description" xml:space="preserve">
-        <value>Позволяет помощнику вести краткий список дел, что очень полезно при работе со сложными задачами.</value>
+        <value>Позволяет ассистенту вести краткий список дел, что очень полезно при работе со сложными задачами.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ManageTodoList_Empty" xml:space="preserve">
         <value>Список дел пуст.</value>
@@ -353,10 +353,10 @@
         <value>Обновлено задач: {0}</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Позволяя помощнику назначить совершенно нового помощника для выполнения подзадач, это помогает сохранить контекст в отдельных моделях, лучше справляясь со сложными задачами.</value>
+        <value>Ассистент может поручить часть сложной задачи новому субагенту. Тот работает в отдельном контексте и возвращает результат.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Назначить нового помощника</value>
+        <value>Поручить субагенту</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -707,7 +707,7 @@
         <value>Неподдерживаемый поставщик поискового движка, пожалуйста, замените его в настройках инструментов.</value>
     </data>
     <data name="BuiltInChatPlugin_Web_WebExtract_Description" xml:space="preserve">
-        <value>Позволяет помощнику просматривать веб-страницы и получать основное содержимое.</value>
+        <value>Позволяет ассистенту просматривать веб-страницы и получать основное содержимое.</value>
     </data>
     <data name="BuiltInChatPlugin_Web_WebExtract_Header" xml:space="preserve">
         <value>Извлечение содержимого веб-страницы</value>
@@ -803,7 +803,7 @@
         <value>Используйте инструменты для расширения возможностей ассистента</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
-        <value>Идентификатор API помощника</value>
+        <value>Идентификатор API ассистента</value>
     </data>
     <data name="ChatErrorDetails_Category" xml:space="preserve">
         <value>Категория ошибки</value>
@@ -1010,10 +1010,10 @@
         <value>Использовано {0}%</value>
     </data>
     <data name="ChatInputArea_CustomAssistantSelector_ToolTip" xml:space="preserve">
-        <value>Выбрать помощника</value>
+        <value>Выбрать ассистента</value>
     </data>
     <data name="ChatInputArea_CustomAssistantsMenuItem_ToolTip" xml:space="preserve">
-        <value>Выберите помощника</value>
+        <value>Выбрать ассистента</value>
     </data>
     <data name="ChatInputArea_ImageButton_Text" xml:space="preserve">
         <value>Изображение</value>
@@ -1049,7 +1049,7 @@
         <value>Настройки</value>
     </data>
     <data name="ChatInputArea_WebSearchButton_ToolTip" xml:space="preserve">
-        <value>Используйте веб-поиск для повышения актуальности ответов помощника</value>
+        <value>Используйте веб-поиск для повышения актуальности ответов ассистента</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Управление</value>
@@ -1151,7 +1151,7 @@
         <value>Продолжить и повторить</value>
     </data>
     <data name="ChatMessageControl_ContinueButton_ToolTip" xml:space="preserve">
-        <value>Продолжить и повторить с этого места, не очищая уже существующие сообщения помощника в этом раунде</value>
+        <value>Продолжить и повторить с этого места, не очищая уже существующие сообщения ассистента в этом раунде</value>
     </data>
     <data name="ChatMessageControl_EditButton_Content" xml:space="preserve">
         <value>Редактировать</value>
@@ -1181,7 +1181,7 @@
         <value>{0} файлов или папок</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Открыть подассистента</value>
+        <value>Открыть субагента</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Ссылки</value>
@@ -1193,13 +1193,13 @@
         <value>Недействительная конфигурация MCP.</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>The MCP command &quot;{0}&quot; was not found. Install it or update the command path.</value>
+        <value>Команда MCP «{0}» не найдена. Установите её или измените путь к ней.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
-        <value>This MCP server requires {0}. Install it before starting the server.</value>
+        <value>Этому серверу MCP требуется {0}. Установите компонент перед запуском сервера.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
-        <value>This MCP server requires {0}, but Everywhere could not find it.</value>
+        <value>Серверу MCP требуется {0}, но Everywhere не удалось найти этот компонент.</value>
     </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>Добавить сервер MCP (поля с * обязательны для заполнения)</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Вы уверены, что хотите удалить “{0}”?</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Не удалось открыть инструкцию по установке Docker</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Добавить</value>
@@ -1298,10 +1301,10 @@
         <value>Настройки</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
-        <value>Плагины</value>
+        <value>Инструменты</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>Исправить</value>
     </data>
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(Мультивыбор)</value>
@@ -1340,7 +1343,7 @@
         <value>Остановлено</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
-        <value>Пожалуйста, выберите помощника в левом нижнем углу. Если его нет, настройте в параметрах.</value>
+        <value>Пожалуйста, выберите ассистента в левом нижнем углу. Если его нет, настройте в параметрах.</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>Чат «{0}» сам по себе превышает лимит облачного хранилища ({1}). Освобождение места за счёт других чатов не поможет. Вы можете оставить его только на этом устройстве.</value>
@@ -1460,7 +1463,7 @@
         <value>Облачное хранилище</value>
     </data>
     <data name="ChatSyncPage_LocalOnlyTabItem_Header" xml:space="preserve">
-        <value>Только на этом устройстве ({0})</value>
+        <value>Локальные ({0})</value>
     </data>
     <data name="ChatSyncPage_NoLocalOnlyChatsTextBlock_Text" xml:space="preserve">
         <value>Нет чатов, сохранённых только на этом устройстве.</value>
@@ -1469,7 +1472,7 @@
         <value>Пока нет чатов, участвующих в синхронизации.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Синхронизируются ({0})</value>
+        <value>Синхронизация включена ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Недавно изменённые</value>
@@ -1565,7 +1568,7 @@
         <value>Данные чатов обновлены</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>Удалите старую базу данных чатов, чтобы освободить место</value>
+        <value>Переместить прежнюю базу чатов в корзину, сохранив вложения</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Всегда закреплено</value>
@@ -1817,16 +1820,16 @@
         <value>Управление синхронизацией…</value>
     </data>
     <data name="ChatWindow_ModelWarning_Deprecated" xml:space="preserve">
-        <value>Модель текущего помощника была снята с поддержки {0}, рекомендуется как можно скорее перейти на более новую модель</value>
+        <value>Модель текущего ассистента была снята с поддержки {0}, рекомендуется как можно скорее перейти на более новую модель</value>
     </data>
     <data name="ChatWindow_ModelWarning_DeprecatingSoon" xml:space="preserve">
-        <value>Модель текущего помощника ожидается снятие с поддержки {0}</value>
+        <value>Модель текущего ассистента ожидается снятие с поддержки {0}</value>
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
-        <value>Настройки помощника</value>
+        <value>Настройки ассистента</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
-        <value>Модель текущего помощника отсутствует в последнем каталоге. Запросы могут завершиться ошибкой.</value>
+        <value>Модель текущего ассистента отсутствует в последнем каталоге. Запросы могут завершиться ошибкой.</value>
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Прокрутить вниз</value>
@@ -1835,7 +1838,7 @@
         <value>Искать все сообщения</value>
     </data>
     <data name="ChatWindow_TextSearchScope_Assistant_ToolTip" xml:space="preserve">
-        <value>Искать только сообщения помощника</value>
+        <value>Искать только сообщения ассистента</value>
     </data>
     <data name="ChatWindow_TextSearchScope_User_ToolTip" xml:space="preserve">
         <value>Искать только сообщения пользователя</value>
@@ -2063,7 +2066,7 @@
         <value>Разрешить один раз</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>Разрешить в сессии</value>
+        <value>Разрешить в этом чате</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Всегда разрешать</value>
@@ -2118,7 +2121,7 @@
         <value>Создать</value>
     </data>
     <data name="CustomAssistantPage_CreateNewCustomAssistantButton_ToolTip" xml:space="preserve">
-        <value>Создать нового помощника</value>
+        <value>Создать ассистента</value>
     </data>
     <data name="CustomAssistantPage_DeleteCustomAssistantButton_Content" xml:space="preserve">
         <value>Удалить</value>
@@ -2130,22 +2133,22 @@
         <value>Дублировать</value>
     </data>
     <data name="CustomAssistantPage_DuplicateCustomAssistantButton_ToolTip" xml:space="preserve">
-        <value>Дублировать выбранного помощника</value>
+        <value>Дублировать выбранного ассистента</value>
     </data>
     <data name="CustomAssistantPage_EmptyContent_EmptyListInstruction" xml:space="preserve">
-        <value>Список помощников пуст, создайте один и начните использовать</value>
+        <value>Здесь пока нет ассистентов. Создайте первого, чтобы начать.</value>
     </data>
     <data name="CustomAssistantPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>Выберите элемент слева для просмотра деталей</value>
     </data>
     <data name="CustomAssistantPage_InvalidRouteAssistant_Content" xml:space="preserve">
-        <value>Недействительный ID помощника в маршруте: {0}</value>
+        <value>Недопустимый ID ассистента в ссылке: {0}</value>
     </data>
     <data name="CustomAssistantPage_MissingRouteAssistant_Content" xml:space="preserve">
-        <value>Помощник не найден: {0}</value>
+        <value>Ассистент не найден: {0}</value>
     </data>
     <data name="CustomAssistantPage_Title" xml:space="preserve">
-        <value>Ассистент</value>
+        <value>Ассистенты</value>
     </data>
     <data name="CustomAssistant_ContextCompressionThreshold_Description" xml:space="preserve">
         <value>Автоматически сжимает диалоговый контекст, когда сообщенное использование контекста достигает этого процента от заявленной длины контекста модели.</value>
@@ -2169,7 +2172,7 @@
         <value>Богатство словаря (frequency_penalty)</value>
     </data>
     <data name="CustomAssistant_Icon_Description" xml:space="preserve">
-        <value>Нажмите, чтобы настроить значок помощника.</value>
+        <value>Нажмите, чтобы настроить значок ассистента.</value>
     </data>
     <data name="CustomAssistant_Icon_Header" xml:space="preserve">
         <value>Значок</value>
@@ -2220,7 +2223,7 @@
         <value>Дивергенция выражений (presence_penalty)</value>
     </data>
     <data name="CustomAssistant_PromptSelector_Header" xml:space="preserve">
-        <value>Системный запрос</value>
+        <value>Системный промпт</value>
     </data>
     <data name="CustomAssistant_ReleaseDate_Header" xml:space="preserve">
         <value>Дата Выпуска</value>
@@ -2867,13 +2870,13 @@
         <value>Ранее</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>В прошлом месяце</value>
+        <value>Последние 30 дней</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>На прошлой неделе</value>
+        <value>Последние 7 дней</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>В прошлом году</value>
+        <value>Последние 365 дней</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Сегодня</value>
@@ -3316,10 +3319,10 @@
         <value>Дополнительные требования</value>
     </data>
     <data name="PromptCreate_AdditionalRequirementsPlaceholder" xml:space="preserve">
-        <value>(необязательно) Дополнительные ограничения, ссылки или предпочтения для этого запроса.</value>
+        <value>Необязательно: укажите ограничения, справочные материалы или предпочтения для этого промпта.</value>
     </data>
     <data name="PromptCreate_AdvancedMode_Description" xml:space="preserve">
-        <value>Расширенное редактирование позволяет напрямую контролировать содержание подсказки.</value>
+        <value>В расширенном режиме можно редактировать весь текст промпта.</value>
     </data>
     <data name="PromptCreate_CreateButton_Content" xml:space="preserve">
         <value>Сохранить</value>
@@ -3328,7 +3331,7 @@
         <value>Детализация ответа</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogMessage" xml:space="preserve">
-        <value>Возврат к быстрому конфигурированию пересоздаст содержимое подсказки в соответствии с текущим выбором и отменит ручное редактирование.</value>
+        <value>При возврате к быстрой настройке текст промпта будет создан заново по текущим параметрам. Ручные изменения будут потеряны.</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogPrimary" xml:space="preserve">
         <value>Отменить редактирование</value>
@@ -3355,13 +3358,13 @@
         <value>Персонаж</value>
     </data>
     <data name="PromptCreate_PreferredUserNameLabel" xml:space="preserve">
-        <value>Как вы хотите, чтобы помощник вас называл?</value>
+        <value>Как вы хотите, чтобы ассистент вас называл?</value>
     </data>
     <data name="PromptCreate_PreferredUserNamePlaceholder" xml:space="preserve">
         <value>Необязательно</value>
     </data>
     <data name="PromptCreate_QuickMode_Description" xml:space="preserve">
-        <value>Быстрая настройка создаст доступную подсказку на основе нескольких выборов.</value>
+        <value>Быстрая настройка создаст промпт на основе выбранных параметров.</value>
     </data>
     <data name="PromptCreate_ScenarioHint" xml:space="preserve">
         <value>Выберите не более 3 сценариев.</value>
@@ -3376,19 +3379,19 @@
         <value>Вернуться к быстрой настройке</value>
     </data>
     <data name="PromptCreate_Title" xml:space="preserve">
-        <value>Создать подсказку</value>
+        <value>Создать промпт</value>
     </data>
     <data name="PromptCreate_ToneLabel" xml:space="preserve">
         <value>Стиль общения</value>
     </data>
     <data name="PromptDiagnostic_EmptyTemplate" xml:space="preserve">
-        <value>Содержимое подсказки не может быть пустым.</value>
+        <value>Текст промпта не может быть пустым.</value>
     </data>
     <data name="PromptDiagnostic_MissingDate" xml:space="preserve">
-        <value>Отсутствует {Date}, подсказка может не иметь актуального контекста.</value>
+        <value>Нет {Date}. В промпте может отсутствовать текущая дата.</value>
     </data>
     <data name="PromptDiagnostic_MissingSkillsPrompt" xml:space="preserve">
-        <value>Эта подсказка не содержит ни {DefaultSystemPrompt}, ни {SkillsPrompt}, поэтому помощник может не правильно использовать навыки.</value>
+        <value>В этом промпте нет ни {DefaultSystemPrompt}, ни {SkillsPrompt}, поэтому ассистент может некорректно использовать навыки.</value>
     </data>
     <data name="PromptDiagnostic_UnknownPlaceholder" xml:space="preserve">
         <value>Неизвестный плейсхолдер: {0}.</value>
@@ -3397,10 +3400,10 @@
         <value>Копировать плейсхолдер</value>
     </data>
     <data name="PromptEditor_CreateTitle" xml:space="preserve">
-        <value>Создать запрос</value>
+        <value>Создать промпт</value>
     </data>
     <data name="PromptEditor_EditTitle" xml:space="preserve">
-        <value>Редактировать запрос</value>
+        <value>Редактировать промпт</value>
     </data>
     <data name="PromptEditor_NameLabel" xml:space="preserve">
         <value>Название (только для различия)</value>
@@ -3409,10 +3412,10 @@
         <value>необязательно</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Content" xml:space="preserve">
-        <value>Эта подсказка не существует или недоступна для редактирования.</value>
+        <value>Промпт не существует или недоступен для редактирования.</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Title" xml:space="preserve">
-        <value>Не удалось редактировать подсказку</value>
+        <value>Не удалось отредактировать промпт</value>
     </data>
     <data name="PromptEditor_PlaceholderReferencesTitle" xml:space="preserve">
         <value>Доступные плейсхолдеры</value>
@@ -3442,13 +3445,13 @@
         <value>Сохранить</value>
     </data>
     <data name="PromptEditor_SaveFailedToast_Title" xml:space="preserve">
-        <value>Не удалось сохранить подсказку</value>
+        <value>Не удалось сохранить промпт</value>
     </data>
     <data name="PromptEditor_TemplateLabel" xml:space="preserve">
-        <value>Содержимое запроса</value>
+        <value>Текст промпта</value>
     </data>
     <data name="PromptPage_AssistantsUsingPromptTitle" xml:space="preserve">
-        <value>Помощники, использующие этот запрос ({0})</value>
+        <value>Ассистенты с этим промптом ({0})</value>
     </data>
     <data name="PromptPage_BuiltInBadge_Content" xml:space="preserve">
         <value>Встроенная</value>
@@ -3460,65 +3463,62 @@
         <value>Копировать содержимое предпросмотра</value>
     </data>
     <data name="PromptPage_CountText" xml:space="preserve">
-        <value>{0} подсказок</value>
+        <value>Промптов: {0}</value>
     </data>
     <data name="PromptPage_DefaultPrompt_DisplayName" xml:space="preserve">
-        <value>Стандартная подсказка</value>
+        <value>Промпт по умолчанию</value>
     </data>
     <data name="PromptPage_DeletePromptButton_ToolTip" xml:space="preserve">
-        <value>Удалить подсказку</value>
+        <value>Удалить промпт</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Эта подсказка используется 1 помощником.
-После удаления помощник будет использовать стандартную подсказку, пока не выберет другую.
+        <value>Этот промпт использует один ассистент. После удаления он будет использовать промпт по умолчанию, пока не будет выбран другой.
 
-Вы все равно хотите навсегда удалить “{0}”?</value>
+Всё равно удалить «{0}» без возможности восстановления?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>Уже {0} помощников используют этот запрос.
-После удаления эти помощники будут использовать запрос по умолчанию, пока не выберут новый.
+        <value>Число ассистентов с этим промптом: {0}. После удаления они будут использовать промпт по умолчанию, пока не будет выбран другой.
 
-Вы действительно хотите навсегда удалить «{1}»?</value>
+Всё равно удалить «{1}» без возможности восстановления?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>Вы уверены, что хотите навсегда удалить эту подсказку?
-“{0}” будет удалена.</value>
+        <value>Удалить промпт «{0}» без возможности восстановления?</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Редактировать</value>
     </data>
     <data name="PromptPage_EditPromptButton_ToolTip" xml:space="preserve">
-        <value>Редактировать подсказку</value>
+        <value>Редактировать промпт</value>
     </data>
     <data name="PromptPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>Выберите запрос для просмотра предпросмотра</value>
+        <value>Выберите промпт для предпросмотра.</value>
     </data>
     <data name="PromptPage_InvalidRoutePrompt_Content" xml:space="preserve">
-        <value>Недействительная ссылка на запрос: {0}</value>
+        <value>Недействительная ссылка на промпт: {0}</value>
     </data>
     <data name="PromptPage_MissingRoutePrompt_Content" xml:space="preserve">
-        <value>Запрос не найден: {0}</value>
+        <value>Промпт не найден: {0}</value>
     </data>
     <data name="PromptPage_NavigationWarning_Title" xml:space="preserve">
-        <value>Не удается открыть запрос</value>
+        <value>Не удалось открыть промпт</value>
     </data>
     <data name="PromptPage_NewPromptButton_Content" xml:space="preserve">
         <value>Создать</value>
     </data>
     <data name="PromptPage_NewPromptButton_ToolTip" xml:space="preserve">
-        <value>Создать подсказку</value>
+        <value>Создать промпт</value>
     </data>
     <data name="PromptPage_NoAssistantsUsingPrompt" xml:space="preserve">
-        <value>Нет помощников, использующих этот запрос</value>
+        <value>Этот промпт не используется ни одним ассистентом.</value>
     </data>
     <data name="PromptPage_NoMatchingPrompts" xml:space="preserve">
-        <value>Нет подходящих запросов</value>
+        <value>Подходящих промптов нет</value>
     </data>
     <data name="PromptPage_NoModelSelected" xml:space="preserve">
         <value>Модель не выбрана</value>
     </data>
     <data name="PromptPage_SearchBox_PlaceholderText" xml:space="preserve">
-        <value>Поиск подсказок</value>
+        <value>Поиск промптов</value>
     </data>
     <data name="PromptPage_Source_BuiltInDefault" xml:space="preserve">
         <value>Встроенная стандартная</value>
@@ -3530,10 +3530,10 @@
         <value>Сырой</value>
     </data>
     <data name="PromptPage_Title" xml:space="preserve">
-        <value>Подсказки</value>
+        <value>Промпты</value>
     </data>
     <data name="PromptPage_UnnamedAssistant" xml:space="preserve">
-        <value>Безымянный помощник</value>
+        <value>Безымянный ассистент</value>
     </data>
     <data name="PromptPage_UntitledPrompt_DisplayName" xml:space="preserve">
         <value>Без названия</value>
@@ -3548,7 +3548,7 @@
         <value>Подробно</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>Автоматическая структура</value>
+        <value>Автоматически</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>Сравнение вариантов</value>
@@ -3713,13 +3713,13 @@
         <value>Глубина рассуждений</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
-        <value>Failed to install {0}.</value>
+        <value>Не удалось установить {0}.</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_SuccessToast_Title" xml:space="preserve">
-        <value>{0} is ready</value>
+        <value>Компонент {0} готов к работе</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_Toast_Content" xml:space="preserve">
-        <value>Downloading and installing {0}...</value>
+        <value>Скачивание и установка {0}…</value>
     </data>
     <data name="ScreenSelectionMode_Element" xml:space="preserve">
         <value>Элемент</value>
@@ -3796,10 +3796,10 @@
         <value>Сочетания клавиш</value>
     </data>
     <data name="SettingsCategory_Settings_SystemAssistant_Description" xml:space="preserve">
-        <value>Настройте ключевого помощника, необходимого Everywhere, который используется для резюмирования заголовков, утверждения инструментов и т. д.</value>
+        <value>Настройте ключевого ассистента, необходимого Everywhere, который используется для резюмирования заголовков, утверждения инструментов и т. д.</value>
     </data>
     <data name="SettingsCategory_Settings_SystemAssistant_Header" xml:space="preserve">
-        <value>Системный помощник</value>
+        <value>Системный ассистент</value>
     </data>
     <data name="SettingsCategory_Settings_TextSelection_Description" xml:space="preserve">
         <value>Панель выделения, автоматические вложения в чат и правила приложений</value>
@@ -3892,7 +3892,7 @@
         <value>Очистить поиск</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>Всего {0} навыков</value>
+        <value>Навыки: {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
         <value>Управляйте и настраивайте навыки, доступные для Everywhere.</value>
@@ -4294,31 +4294,31 @@
         <value>Перевести</value>
     </data>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Description" xml:space="preserve">
-        <value>Помощник по утверждению может читать содержимое локальных файлов для помощи в принятии решений, например, для просмотра скриптов, ожидающих выполнения. Содержимое будет отправлено выбранному помощнику по утверждению и может содержать конфиденциальную информацию. При отключении утверждение будет основываться только на информации из диалога и действиях.</value>
+        <value>Ассистент по утверждению может читать содержимое локальных файлов для помощи в принятии решений, например, для просмотра скриптов, ожидающих выполнения. Содержимое будет отправлено выбранному ассистенту по утверждению и может содержать конфиденциальную информацию. При отключении утверждение будет основываться только на информации из диалога и действиях.</value>
     </data>
     <data name="SystemAssistantSettings_AllowApprovalFileReads_Header" xml:space="preserve">
-        <value>Разрешить помощнику по утверждению чтение файлов</value>
+        <value>Разрешить ассистенту по утверждению чтение файлов</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Когда выбранный в чате ассистент делегирует рутинные задачи с помощью инструмента &quot;Назначить нового ассистента&quot;, субассистент по умолчанию обрабатывает их в независимом контексте и возвращает результаты. &quot;Автоматический выбор&quot; использует выбранного в чате ассистента.</value>
+        <value>Когда ассистент в чате использует инструмент «Поручить субагенту» для обычной задачи, этот субагент выполняет её в отдельном контексте и возвращает результат. В режиме «Автовыбор» используется ассистент, выбранный в чате.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Стандартный Подассистент</value>
+        <value>Субагент по умолчанию</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Визуальный эксперт, вызываемый по мере необходимости основным ассистентом. Когда основной ассистент считает это необходимым, он передает изображение для анализа с помощью инструмента &quot;Назначить нового ассистента&quot;. Убедитесь, что выбранная модель обладает способностями визуального распознавания.</value>
+        <value>Когда основному ассистенту нужно проанализировать изображение, он передаёт его этому субагенту с помощью инструмента «Поручить субагенту». Выберите модель с поддержкой распознавания изображений.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Подассистент Понимания Изображений</value>
+        <value>Субагент для анализа изображений</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
-        <value>Настройте помощника для автоматического именования заголовков диалогов.</value>
+        <value>Настройте ассистента для автоматического именования заголовков диалогов.</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Header" xml:space="preserve">
         <value>Генерация Заголовков</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Выберите помощника, ответственного за «Помоги мне одобрить», который должен поддерживать вызов инструментов. «Автовыбор» использует выбранного в чате помощника.</value>
+        <value>Выберите ассистента, который проверяет запросы в режиме «Доверить проверку ИИ». Он должен поддерживать вызов инструментов. В режиме «Автовыбор» используется ассистент, выбранный в чате.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Одобрение Инструментов</value>
@@ -4349,7 +4349,7 @@
 Скопируйте команду ниже и выполните её в терминале, чтобы обновить приложение.</value>
     </data>
     <data name="TerminalUpdate_Website_Alternative" xml:space="preserve">
-        <value>Или скачайте с </value>
+        <value>Другой вариант: </value>
     </data>
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
         <value>Скачать с официального сайта</value>
@@ -4379,7 +4379,7 @@
         <value>Добавить комментарий</value>
     </data>
     <data name="TextDifferenceEditor_CommentTextBox_PlaceholderText" xml:space="preserve">
-        <value>Добавьте комментарий к текущей строке, чтобы направить помощника…</value>
+        <value>Добавьте комментарий к текущей строке, чтобы направить ассистента…</value>
     </data>
     <data name="TextDifferenceEditor_ConfirmButton_Content" xml:space="preserve">
         <value>Подтвердить</value>
@@ -4586,7 +4586,7 @@
         <value>Инструмент без названия</value>
     </data>
     <data name="TextSelectionToolbar_ChatInputArea_PlaceholderText" xml:space="preserve">
-        <value>Спросите помощника о выделенном тексте...</value>
+        <value>Спросите ассистента о выделенном тексте...</value>
     </data>
     <data name="TextSelectionToolbar_Close" xml:space="preserve">
         <value>Закрыть панель</value>
@@ -4612,6 +4612,12 @@
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Следовать за системой</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>С выделенным текстом можно работать прямо в приложении, не копируя его в чат.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>Рядом с выделенным текстом появляется панель инструментов.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Запросить одобрение</value>
     </data>
@@ -4619,40 +4625,40 @@
         <value>Когда требуется одобрение для операций с инструментами, будет запрашиваться ваше одобрение.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Помоги мне одобрить</value>
+        <value>Доверить проверку ИИ</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
-        <value>Помощник решает, одобрить ли; операция останавливается в случае отказа или неудачи одобрения.</value>
+        <value>Ассистент решает, одобрить ли; операция останавливается в случае отказа или неудачи одобрения.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ContextBody" xml:space="preserve">
-        <value>Одобрение будет использовать контекст диалога и содержание операций. Если в настройках разрешено чтение файлов, также может быть прочитано содержимое файлов. Эта информация будет отправлена выбранному помощнику по одобрению и может содержать конфиденциальные данные из задачи.</value>
+        <value>Одобрение будет использовать контекст диалога и содержание операций. Если в настройках разрешено чтение файлов, также может быть прочитано содержимое файлов. Эта информация будет отправлена выбранному ассистенту по одобрению и может содержать конфиденциальные данные из задачи.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ContextTitle" xml:space="preserve">
         <value>Оценка на основе содержания задачи</value>
     </data>
     <data name="ToolApproval_AutoDialog_DecisionBody" xml:space="preserve">
-        <value>Операции, определенные как высокорисковые, такие как утечка конфиденциальных данных, будут отклонены, даже если вы дали разрешение. В случае отказа или неудачи одобрения операция не будет продолжена, причина будет сообщена текущему помощнику.</value>
+        <value>Операции, определенные как высокорисковые, такие как утечка конфиденциальных данных, будут отклонены, даже если вы дали разрешение. В случае отказа или неудачи одобрения операция не будет продолжена, причина будет сообщена текущему ассистенту.</value>
     </data>
     <data name="ToolApproval_AutoDialog_DecisionTitle" xml:space="preserve">
         <value>Отказ от высокорисковых операций</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Включить помощь в утверждении</value>
+        <value>Доверить ИИ</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
-        <value>Когда требуется одобрение для операций с инструментами, помощник по одобрению решает, разрешить ли их в зависимости от ваших задач и рисков операций.</value>
+        <value>Когда требуется одобрение для операций с инструментами, ассистент по одобрению решает, разрешить ли их в зависимости от ваших задач и рисков операций.</value>
     </data>
     <data name="ToolApproval_AutoDialog_Note" xml:space="preserve">
-        <value>При указании отдельного помощника по утверждению, содержание утверждения будет обрабатываться службой, используемой этим помощником. AI-утверждение все еще может ошибаться, вы можете в любой момент переключить режим.</value>
+        <value>При указании отдельного ассистента по утверждению, содержание утверждения будет обрабатываться службой, используемой этим ассистентом. AI-утверждение все еще может ошибаться, вы можете в любой момент переключить режим.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerBody" xml:space="preserve">
-        <value>По умолчанию используется помощник, выбранный в чате; также можно указать его отдельно в настройках «Системный помощник».</value>
+        <value>По умолчанию используется ассистент, выбранный в чате; также можно указать его отдельно в настройках «Системный ассистент».</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerTitle" xml:space="preserve">
         <value>Выберите, кто будет одобрять</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>Хотите включить «Помоги мне одобрить»?</value>
+        <value>Доверить ИИ проверку запросов инструментов?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Закрыть уведомление</value>
@@ -4985,13 +4991,13 @@
         <value>Если вы не знаете, как выбрать или как получить API-ключ, пожалуйста, обратитесь к обучающим материалам здесь.</value>
     </data>
     <data name="WelcomeView_AssistantStep_PresetBased_Message4" xml:space="preserve">
-        <value>После завершения выбора нажмите «Проверить доступность помощника», я проверю, правильно ли настроено.</value>
+        <value>После завершения выбора нажмите «Проверить доступность ассистента», я проверю, правильно ли настроено.</value>
     </data>
     <data name="WelcomeView_AssistantStep_PresetBased_Message5" xml:space="preserve">
         <value>🎉 Проверка успешна! Переходим к последнему шагу!</value>
     </data>
     <data name="WelcomeView_CheckConnectivityButton_Content" xml:space="preserve">
-        <value>Проверить доступность помощника</value>
+        <value>Проверить доступность ассистента</value>
     </data>
     <data name="WelcomeView_ConfiguratorStep_Message1" xml:space="preserve">
         <value>Теперь давайте перейдем к первому шагу: выберите для меня «мозг»!
@@ -5277,7 +5283,7 @@
         <value>Модальности и возможности</value>
     </data>
     <data name="Oobe_Personalize_Title" xml:space="preserve">
-        <value>Настройте предпочтения помощника</value>
+        <value>Настройте предпочтения ассистента</value>
     </data>
     <data name="Oobe_Personalize_Description" xml:space="preserve">
         <value>Выберите типичные сценарии, тон и уровень подробности. Предварительный просмотр справа будет обновляться в реальном времени.</value>
@@ -5292,7 +5298,7 @@
         <value>Настройте сочетание клавиш</value>
     </data>
     <data name="Oobe_Shortcut_Description" xml:space="preserve">
-        <value>Нажмите сочетание клавиш, чтобы вызвать помощника из любого приложения.</value>
+        <value>Нажмите сочетание клавиш, чтобы вызвать ассистента из любого приложения.</value>
     </data>
     <data name="Oobe_Shortcut_Skip" xml:space="preserve">
         <value>Не включать сочетание клавиш</value>

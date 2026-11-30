@@ -53,7 +53,7 @@
         <value>Orçamento de tokens usado quando o raciocínio estendido da Anthropic está habilitado. Deve ser inferior que max_tokens.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Orçamento de Tokens para Raciocínio</value>
+        <value>Orçamento de raciocínio (tokens)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
         <value>Adicione o cache_control da Anthropic para reutilizar prefixos de prompt estáveis, reduzindo a latência e o custo de contexto repetido.</value>
@@ -185,10 +185,10 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Valores positivos penalizam novas palavras com base na frequência de sua ocorrência no texto atual, reduzindo a probabilidade de o modelo repetir a mesma frase.</value>
+        <value>Valores positivos reduzem a chance de repetir um token de acordo com o número de vezes que ele já apareceu, evitando repetições literais.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
-        <value>Penalidade de Frequência</value>
+        <value>frequency_penalty</value>
     </data>
     <data name="Assistant_GoogleInteractionsOptions_Description" xml:space="preserve">
         <value>Configure os parâmetros da API do Google Gemini Interactions.</value>
@@ -239,16 +239,16 @@
         <value>Limite Máximo de Saída</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Valores positivos penalizam novas palavras com base em sua presença no texto atual, aumentando a probabilidade de o modelo abordar novos tópicos.</value>
+        <value>Valores positivos reduzem a chance de reutilizar um token que já apareceu, independentemente do número de ocorrências. Isso favorece novos assuntos.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
-        <value>Penalidade de Presença</value>
+        <value>presence_penalty</value>
     </data>
     <data name="Assistant_ReasoningEffort_Description" xml:space="preserve">
         <value>Escolha a intensidade de raciocínio personalizada. As opções suportadas variam entre os modelos, consulte a documentação correspondente para mais detalhes. Deixar em branco significa que este parâmetro não será incluído na solicitação.</value>
     </data>
     <data name="Assistant_ReasoningEffort_Header" xml:space="preserve">
-        <value>Esforço de Raciocínio</value>
+        <value>Esforço de raciocínio (reasoning_effort)</value>
     </data>
     <data name="Assistant_RequestMaxRetries_Description" xml:space="preserve">
         <value>Máximo de novas tentativas para erros recuperáveis. 0 desativa; -1 tenta novamente até parar.</value>
@@ -308,13 +308,13 @@
         <value>Para cada token subsequente, a amostragem é feita apenas entre as K opções mais prováveis.</value>
     </data>
     <data name="Assistant_TopK_Header" xml:space="preserve">
-        <value>Top K</value>
+        <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>Um método alternativo à amostragem por temperatura é a 'amostragem de núcleo', na qual o modelo considera apenas os tokens que estão entre os 'top_p' em termos de massa de probabilidade. Assim, 0,1 significa considerar apenas os tokens que estão entre os 10% mais prováveis.</value>
+        <value>O modelo considera os tokens mais prováveis até que a probabilidade acumulada atinja top_p e sorteia um deles. Com 0,1, o limite é 10% da probabilidade total, não 10% dos tokens.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
-        <value>Top P</value>
+        <value>top_p</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_AskUserQuestion_Description" xml:space="preserve">
         <value>Permite que o assistente faça perguntas por meio de seleção única, seleção múltipla ou entrada livre, para entender melhor a tarefa atual.</value>
@@ -353,10 +353,10 @@
         <value>Atualizou {0} tarefas</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Permite que o assistente atribua um novo assistente para executar subtarefas, ajudando a economizar o contexto de um único modelo e a lidar melhor com tarefas complexas.</value>
+        <value>O assistente pode delegar parte de uma tarefa complexa a um novo subagente. O subagente trabalha em um contexto separado e retorna o resultado.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Atribuir Novo Assistente</value>
+        <value>Delegar a um subagente</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1181,7 +1181,7 @@
         <value>{0} arquivos ou pastas</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Ver Subagente</value>
+        <value>Ver subagente</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} links</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Você tem certeza que deseja remover &quot;{0}&quot;?</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Não foi possível abrir o guia de instalação do Docker</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Adicionar</value>
@@ -1298,7 +1301,7 @@
         <value>Configurações</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
-        <value>Plugins</value>
+        <value>Ferramentas</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
         <value>Resolver</value>
@@ -1364,7 +1367,7 @@
         <value>Alguns chats selecionados não estão salvos neste dispositivo. Se não houver cópias em outros dispositivos, não será possível recuperá-los.</value>
     </data>
     <data name="ChatSyncDialogs_StopSyncDialog_SelectedCount" xml:space="preserve">
-        <value>{0} selecionados</value>
+        <value>Seleção: {0}</value>
     </data>
     <data name="ChatSyncDialogs_StopSyncDialog_StopCloudCopies" xml:space="preserve">
         <value>Parar de sincronizar {0}? Isso liberará {1} de espaço na nuvem. As conversas já existentes em cada dispositivo serão mantidas, mas as alterações futuras não serão sincronizadas.</value>
@@ -1460,7 +1463,7 @@
         <value>Armazenamento na nuvem</value>
     </data>
     <data name="ChatSyncPage_LocalOnlyTabItem_Header" xml:space="preserve">
-        <value>Somente neste dispositivo ({0})</value>
+        <value>Só locais ({0})</value>
     </data>
     <data name="ChatSyncPage_NoLocalOnlyChatsTextBlock_Text" xml:space="preserve">
         <value>Não há conversas salvas somente neste dispositivo.</value>
@@ -1469,7 +1472,7 @@
         <value>Nenhuma conversa está sendo sincronizada.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Sincronizadas ({0})</value>
+        <value>Sincronização ativada ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Modificados recentemente</value>
@@ -1478,7 +1481,7 @@
         <value>{0} conversas agora estão salvas somente neste dispositivo.</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>Resolver</value>
+        <value>Liberar espaço</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>Selecionar várias</value>
@@ -1565,7 +1568,7 @@
         <value>Os dados do seu chat foram atualizados</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>Exclua o banco de dados antigo de chats para liberar espaço</value>
+        <value>Mover o banco de dados de conversas anterior para a lixeira e manter os anexos</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Sempre fixado</value>
@@ -2063,7 +2066,7 @@
         <value>Permitir uma vez</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>Permitir nesta sessão</value>
+        <value>Permitir nesta conversa</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Sempre permitir</value>
@@ -2145,7 +2148,7 @@
         <value>Assistente não encontrado: {0}</value>
     </data>
     <data name="CustomAssistantPage_Title" xml:space="preserve">
-        <value>Assistente</value>
+        <value>Assistentes</value>
     </data>
     <data name="CustomAssistant_ContextCompressionThreshold_Description" xml:space="preserve">
         <value>Quando o uso de contexto reportado atinge esta porcentagem do comprimento de contexto declarado pelo modelo, o contexto da conversa é compactado automaticamente.</value>
@@ -2867,13 +2870,13 @@ Se continuar, a outra cópia encerrará o modo de serviço.</value>
         <value>Anteriormente</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>Mês Passado</value>
+        <value>Últimos 30 dias</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>Semana Passada</value>
+        <value>Últimos 7 dias</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>Ano Passado</value>
+        <value>Últimos 365 dias</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Hoje</value>
@@ -3214,34 +3217,34 @@ Esta ação não pode ser desfeita.</value>
         <value>Tópico</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Description" xml:space="preserve">
-        <value>Incluir o conteúdo de raciocínio do assistente em mensagens de chat subsequentes compatíveis com a OpenAI, quando o provedor solicitar o retorno do estado de raciocínio.</value>
+        <value>Quando o provedor exigir o reenvio do estado de raciocínio, inclua o campo reasoning_content do assistente nas mensagens seguintes compatíveis com a API da OpenAI.</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Header" xml:space="preserve">
-        <value>Incluir conteúdo de raciocínio</value>
+        <value>Manter reasoning_content</value>
     </data>
     <data name="OpenAIOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Nível opcional de intensidade de raciocínio do modelo. Os valores suportados variam conforme o modelo; deixe em branco para usar o padrão. Separe vários valores com |, por exemplo low|medium|high. Alterne entre eles no chat na ordem inserida.</value>
     </data>
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
-        <value>Esforço de Raciocínio</value>
+        <value>Esforço de raciocínio (reasoning_effort)</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
         <value>Alternativas compatíveis com OpenAI, como &quot;enabled&quot; ou &quot;disabled&quot;. Deixe em branco por padrão.</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
-        <value>Tipo de Raciocínio</value>
+        <value>Tipo de raciocínio (thinking.type)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Oriente o modelo de respostas sobre o nível de raciocínio desejado. Os valores suportados dependem do modelo. Deixe em branco por padrão. Separe vários valores com |, por exemplo low|medium|high. Alterne entre eles no chat na ordem inserida.</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Header" xml:space="preserve">
-        <value>Esforço de Raciocínio</value>
+        <value>Esforço de raciocínio (reasoning.effort)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningSummary_Description" xml:space="preserve">
         <value>Solicite um resumo de raciocínio para modelos suportados, como &quot;auto&quot;. Deixe em branco por padrão.</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningSummary_Header" xml:space="preserve">
-        <value>Resumo do Raciocínio</value>
+        <value>Resumo do raciocínio (reasoning.summary)</value>
     </data>
     <data name="OpenWebBrowserControl_OpenButton_Content" xml:space="preserve">
         <value>Abrir</value>
@@ -3427,7 +3430,7 @@ Esta ação não pode ser desfeita.</value>
         <value>Sistema operacional</value>
     </data>
     <data name="PromptEditor_Placeholder_SkillsPrompt_Description" xml:space="preserve">
-        <value>Orientação com habilidades ativadas</value>
+        <value>Instruções das habilidades ativadas</value>
     </data>
     <data name="PromptEditor_Placeholder_SystemLanguage_Description" xml:space="preserve">
         <value>Idioma do sistema</value>
@@ -3548,7 +3551,7 @@ Deseja realmente excluir “{1}” permanentemente?</value>
         <value>Detalhado</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>Estruturado</value>
+        <value>Automática</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>Comparar Opções</value>
@@ -3892,7 +3895,7 @@ Use a roda do mouse ou as teclas numéricas para alternar o modo de seleção.</
         <value>Limpar Busca</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>Total de {0} habilidades</value>
+        <value>Habilidades: {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
         <value>Gerencie e configure as habilidades que o Everywhere pode usar.</value>
@@ -4300,16 +4303,16 @@ Data de lançamento: {2}</value>
         <value>Permitir que o assistente de aprovação leia arquivos</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Quando o assistente selecionado no chat delega tarefas de rotina por meio da ferramenta &quot;Designar Novo Assistente&quot;, o subagente padrão as processa em um contexto independente e retorna os resultados. &quot;Seleção automática&quot; usa o assistente selecionado no chat.</value>
+        <value>Quando o assistente do chat usa “Delegar a um subagente” para delegar uma tarefa rotineira, este subagente a executa em um contexto separado e retorna o resultado. “Seleção Automática” usa o assistente selecionado no chat.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Assistente Padrão</value>
+        <value>Subagente padrão</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Especialista visual acionado pelo assistente principal conforme necessário. Quando o assistente principal julgar necessário, ele designará este agente para analisar a imagem por meio da ferramenta &quot;Designar Novo Assistente&quot;. Certifique-se de que o modelo selecionado possui capacidade de reconhecimento visual.</value>
+        <value>Quando precisa analisar uma imagem, o assistente principal usa “Delegar a um subagente” para enviá-la a este subagente. Escolha um modelo com suporte a reconhecimento de imagens.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Assistente de Análise de Imagem</value>
+        <value>Subagente de análise de imagens</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Configurar o assistente para gerar títulos de conversa automaticamente.</value>
@@ -4318,7 +4321,7 @@ Data de lançamento: {2}</value>
         <value>Geração de Títulos</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Escolha o assistente responsável por 'ajudar-me a aprovar', que deve suportar chamadas de ferramentas. 'Seleção Automática' usa o assistente selecionado no chat.</value>
+        <value>Escolha o assistente que analisa as solicitações no modo “Delegar à IA”. Ele precisa aceitar chamadas de ferramentas. “Seleção Automática” usa o assistente selecionado no chat.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Aprovação de Ferramentas</value>
@@ -4349,10 +4352,10 @@ Data de lançamento: {2}</value>
 Copie o comando abaixo e execute-o no terminal para atualizar.</value>
     </data>
     <data name="TerminalUpdate_Website_Alternative" xml:space="preserve">
-        <value>Ou, em </value>
+        <value>Outra opção: </value>
     </data>
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
-        <value>Baixar no site oficial</value>
+        <value>Baixar do site oficial</value>
     </data>
     <data name="TerminalView_Signal" xml:space="preserve">
         <value>Encerrado pelo sinal {0}</value>
@@ -4612,6 +4615,12 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Seguir Sistema</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>Trabalhe com o texto selecionado no próprio aplicativo, sem precisar copiá-lo para um chat.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>A barra de ferramentas aparece ao lado do texto selecionado.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Solicitar Aprovação</value>
     </data>
@@ -4619,7 +4628,7 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
         <value>Quando uma operação de ferramenta requer aprovação, você será solicitado a aprovar.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Ajude-me a Aprovar</value>
+        <value>Delegar à IA</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>O assistente decide se aprova; se rejeitar ou falhar na aprovação, a operação será interrompida.</value>
@@ -4637,7 +4646,7 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
         <value>Rejeitar Operações de Alto Risco</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Ativar Ajuda para Aprovação</value>
+        <value>Delegar à IA</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>Quando uma operação de ferramenta requer aprovação, o assistente de aprovação decide se libera com base na sua tarefa e no risco da operação.</value>
@@ -4652,7 +4661,7 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
         <value>Escolha Quem Aprovará</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>Deseja ativar 'Ajude-me a Aprovar'?</value>
+        <value>Delegar à IA a análise das solicitações das ferramentas?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Fechar Notificação</value>

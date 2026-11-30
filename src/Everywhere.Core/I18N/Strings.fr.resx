@@ -50,16 +50,16 @@
         <value>Doit être une URL valide commençant par http:// ou https://</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Description" xml:space="preserve">
-        <value>Budget de tokens utilisé lors de l'activation manuelle de la réflexion étendue d'Anthropic, doit être inférieur à max_tokens.</value>
+        <value>Budget de réflexion, en jetons, utilisé en mode de réflexion étendue manuelle avec Anthropic. Il doit être inférieur à max_tokens.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Budget de Réflexion Tokens</value>
+        <value>Budget de réflexion (jetons)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
         <value>Ajoutez le cache_control d'Anthropic pour réutiliser des préfixes de prompt stables, réduisant ainsi la latence et le coût des contextes répétés.</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Header" xml:space="preserve">
-        <value>Cache de Prompt</value>
+        <value>Cache de prompts</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
         <value>Choisissez de désactiver la réflexion, de forcer la réflexion adaptative ou d'utiliser le mode par défaut de perception du modèle d'Everywhere.</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Une valeur positive pénalise les nouveaux mots en fonction de leur fréquence d'apparition dans le texte actuel, réduisant ainsi la probabilité que le modèle répète la même ligne.</value>
+        <value>Une valeur positive réduit la probabilité de répéter un jeton en fonction du nombre de ses occurrences, ce qui limite les répétitions à l’identique.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>Limite de Sortie Maximale</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Une valeur positive pénalise les nouveaux mots en fonction de leur présence dans le texte actuel, augmentant ainsi la probabilité que le modèle aborde de nouveaux sujets.</value>
+        <value>Une valeur positive réduit la probabilité de réutiliser tout jeton déjà présent, quel que soit son nombre d’occurrences. Cela favorise les nouveaux sujets.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -248,7 +248,7 @@
         <value>Choisissez l'intensité de raisonnement personnalisée. Les options varient selon les modèles, veuillez consulter la documentation correspondante. Laisser vide signifie que ce paramètre ne sera pas inclus dans la demande.</value>
     </data>
     <data name="Assistant_ReasoningEffort_Header" xml:space="preserve">
-        <value>Intensité de Raisonnement</value>
+        <value>Effort de raisonnement (reasoning_effort)</value>
     </data>
     <data name="Assistant_RequestMaxRetries_Description" xml:space="preserve">
         <value>Nombre maximal de tentatives après une erreur récupérable. 0 les désactive ; -1 réessaie jusqu’à l’arrêt.</value>
@@ -293,7 +293,7 @@
         <value>temperature</value>
     </data>
     <data name="Assistant_ThinkingBudget_Description" xml:space="preserve">
-        <value>Définissez le budget de sortie de réflexion, en unités de token.</value>
+        <value>Définissez le budget de sortie de réflexion, en jetons.</value>
     </data>
     <data name="Assistant_ThinkingBudget_Header" xml:space="preserve">
         <value>Budget de Pensée (thinking_budget)</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>Une méthode alternative d'échantillonnage de température est appelée « échantillonnage nucleus », où le modèle ne considère que les jetons dont la masse de probabilité est dans le top_p. Ainsi, 0.1 signifie que seuls les jetons dans le top 10 % de la masse de probabilité sont pris en compte.</value>
+        <value>Les jetons les plus probables sont retenus jusqu’à ce que leur probabilité cumulée atteigne top_p. Le jeton suivant est tiré dans cet ensemble. La valeur 0,1 correspond à 10 % de la masse de probabilité, pas à 10 % des jetons.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>{0} tâches à faire mises à jour</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Permettre à l'assistant d'attribuer un tout nouvel assistant pour exécuter des sous-tâches aide à conserver le contexte au sein des modèles individuels tout en gérant mieux les tâches complexes.</value>
+        <value>L’assistant peut confier une partie d’une tâche complexe à un nouveau sous-agent. Celui-ci travaille dans un contexte distinct et renvoie le résultat.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Attribuer un nouvel assistant</value>
+        <value>Déléguer à un sous-agent</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -737,7 +737,7 @@
         <value>Installer {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
-        <value>Installer {0} téléchargé (échec de la confirmation de la dernière version)</value>
+        <value>Installer la version téléchargée {0} (dernière version non confirmée)</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>Journal des modifications</value>
@@ -983,10 +983,10 @@
         <value>Coller</value>
     </data>
     <data name="ChatInputArea_ContextUsage_CachedTokens" xml:space="preserve">
-        <value>Entrée Cachée : {0}</value>
+        <value>Entrée en cache : {0}</value>
     </data>
     <data name="ChatInputArea_ContextUsage_CompactButton" xml:space="preserve">
-        <value>Compacter Le Contexte</value>
+        <value>Compacter le contexte</value>
     </data>
     <data name="ChatInputArea_ContextUsage_Compacted" xml:space="preserve">
         <value>Contexte Compacté, En Attente De La Prochaine Mesure</value>
@@ -1181,7 +1181,7 @@
         <value>{0} Fichiers ou Dossiers</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Ouvrir le sous-agent</value>
+        <value>Voir le sous-agent</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Liens</value>
@@ -1193,13 +1193,13 @@
         <value>Configuration MCP invalide.</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>The MCP command &quot;{0}&quot; was not found. Install it or update the command path.</value>
+        <value>Commande MCP « {0} » introuvable. Installez-la ou modifiez son chemin.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
-        <value>This MCP server requires {0}. Install it before starting the server.</value>
+        <value>Ce serveur MCP nécessite {0}. Installez ce composant avant de démarrer le serveur.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
-        <value>This MCP server requires {0}, but Everywhere could not find it.</value>
+        <value>Ce serveur MCP nécessite {0}, mais Everywhere ne trouve pas ce composant.</value>
     </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>Ajouter un serveur MCP (les champs marqués d'un * sont obligatoires)</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Êtes-vous sûr de vouloir supprimer “{0}” ?</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Impossible d’ouvrir le guide d’installation de Docker</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Ajouter</value>
@@ -1301,7 +1304,7 @@
         <value>Outils</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>Résoudre</value>
     </data>
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(Sélection multiple)</value>
@@ -1364,7 +1367,7 @@
         <value>Certaines discussions sélectionnées ne sont pas enregistrées sur cet appareil. Si aucun autre appareil n’en possède de copie, elles ne pourront pas être récupérées.</value>
     </data>
     <data name="ChatSyncDialogs_StopSyncDialog_SelectedCount" xml:space="preserve">
-        <value>{0} sélectionné(s)</value>
+        <value>Sélection : {0}</value>
     </data>
     <data name="ChatSyncDialogs_StopSyncDialog_StopCloudCopies" xml:space="preserve">
         <value>Arrêter la synchronisation de {0} ? Cela libérera {1} d'espace de stockage cloud. Les conversations déjà présentes sur vos appareils seront conservées, mais les modifications ultérieures ne seront plus synchronisées.</value>
@@ -1469,7 +1472,7 @@
         <value>Aucune conversation n'est encore synchronisée.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Synchronisées ({0})</value>
+        <value>Synchro activée ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Modifications récentes</value>
@@ -1478,7 +1481,7 @@
         <value>{0} conversations sont désormais enregistrées uniquement sur cet appareil.</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>Résoudre</value>
+        <value>Libérer de l’espace</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>Sélectionner plusieurs</value>
@@ -1565,7 +1568,7 @@
         <value>Vos données de conversation ont été mises à niveau</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>Supprimer l’ancienne base de données des conversations pour libérer de l’espace</value>
+        <value>Mettre l’ancienne base de données des conversations à la corbeille et conserver les pièces jointes</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Toujours épinglé</value>
@@ -2063,7 +2066,7 @@
         <value>Autoriser une fois</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>Autoriser pendant la session</value>
+        <value>Autoriser dans cette conversation</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Toujours autoriser</value>
@@ -2072,13 +2075,13 @@
         <value>Refuser</value>
     </data>
     <data name="ContextCompression_Error_EmptyResponse" xml:space="preserve">
-        <value>Le Modèle A Renvoi Un Résumé De Contexte Vide.</value>
+        <value>Le modèle a renvoyé un résumé de contexte vide.</value>
     </data>
     <data name="ContextCompression_Error_NoHistory" xml:space="preserve">
-        <value>Aucune Historique De Conversation À Compacter.</value>
+        <value>Aucun historique de conversation à compacter.</value>
     </data>
     <data name="ContextCompression_Error_ToolCallNotAllowed" xml:space="preserve">
-        <value>Le Modèle A Tenter D'Appeler Un Outil Lors De La Compression Du Contexte.</value>
+        <value>Le modèle a tenté d’appeler un outil pendant le compactage du contexte.</value>
     </data>
     <data name="ContextCompression_Status_Compressed" xml:space="preserve">
         <value>Contexte Compressé</value>
@@ -2109,7 +2112,7 @@
 “{0}” disparaîtra définitivement ! (Vraiment très longtemps !)</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
-        <value>Vérifier la connectivité</value>
+        <value>Tester la connexion</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_ToolTip" xml:space="preserve">
         <value>Confirmez la disponibilité du service de modèle</value>
@@ -2145,7 +2148,7 @@
         <value>Assistant non trouvé : {0}</value>
     </data>
     <data name="CustomAssistantPage_Title" xml:space="preserve">
-        <value>Assistant</value>
+        <value>Assistants</value>
     </data>
     <data name="CustomAssistant_ContextCompressionThreshold_Description" xml:space="preserve">
         <value>Lorsque La Quantité De Contexte Rapportée Atteint Ce Pourcentage De La Longueur De Contexte Déclarée Par Le Modèle, La Compression Automatique Du Contexte De Conversation S'Active.</value>
@@ -2211,7 +2214,7 @@
         <value>Prix de Sortie</value>
     </data>
     <data name="CustomAssistant_OutputPrice_ToolTip" xml:space="preserve">
-        <value>Inclut les tokens de réflexion</value>
+        <value>Inclut les jetons de réflexion</value>
     </data>
     <data name="CustomAssistant_PresencePenalty_Description" xml:space="preserve">
         <value>Plus la valeur est élevée, plus l'assistant est enclin à utiliser des expressions différentes et à éviter la répétition de concepts ; plus la valeur est basse, plus il est enclin à utiliser des concepts ou des récits répétés, ce qui entraîne une expression plus cohérente. Ce réglage n'est efficace que pour certains modèles. Si vous rencontrez une erreur, essayez de rétablir la valeur par défaut.</value>
@@ -2220,7 +2223,7 @@
         <value>Divergence d'Expression (presence_penalty)</value>
     </data>
     <data name="CustomAssistant_PromptSelector_Header" xml:space="preserve">
-        <value>Invite du Système</value>
+        <value>Prompt système</value>
     </data>
     <data name="CustomAssistant_ReleaseDate_Header" xml:space="preserve">
         <value>Date de Sortie</value>
@@ -2229,7 +2232,7 @@
         <value>Le modèle prend en charge la réflexion avant de répondre. Si le modèle ne prend pas en charge cette fonctionnalité, activer cette option peut entraîner des erreurs lors de la conversation. Notez que cette option n'affecte que la façon dont Everywhere traite les réponses du modèle et ne peut pas contrôler si le modèle active réellement la réflexion. Pour les modèles pouvant activer ou désactiver la réflexion dynamiquement, activez cette option, puis ajustez l'option &quot;Activer la réflexion&quot; ci-dessous.</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Description" xml:space="preserve">
-        <value>Limite supérieure estimée des tokens consommés par perception d'écran.</value>
+        <value>Limite supérieure estimée des jetons consommés par perception d'écran.</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Budget de reconnaissance d'écran</value>
@@ -2438,7 +2441,7 @@
         <value>Inclure les Réflexions</value>
     </data>
     <data name="GoogleOptions_ThinkingBudget_Description" xml:space="preserve">
-        <value>Guidage de tokens de réflexion pour le modèle Gemini 2.5 ; 0 pour désactiver la réflexion, -1 pour une réflexion dynamique.</value>
+        <value>Budget de réflexion des modèles Gemini 2.5, en jetons. Si le modèle le permet, 0 désactive la réflexion et -1 active un budget dynamique.</value>
     </data>
     <data name="GoogleOptions_ThinkingBudget_Header" xml:space="preserve">
         <value>Budget de Réflexion</value>
@@ -2702,7 +2705,7 @@
         <value>Entrée</value>
     </data>
     <data name="HomePage_InputTokensToolTip" xml:space="preserve">
-        <value>Tokens d'entrée : {0}</value>
+        <value>jetons d'entrée : {0}</value>
     </data>
     <data name="HomePage_LastMonths" xml:space="preserve">
         <value>Derniers {0} mois</value>
@@ -2717,7 +2720,7 @@
         <value>Sortie</value>
     </data>
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
-        <value>Tokens de sortie : {0}</value>
+        <value>jetons de sortie : {0}</value>
     </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>Votre assistant IA est prêt à travailler partout sur le bureau, connectant le contexte de chaque application.</value>
@@ -2750,7 +2753,7 @@
         <value>Aujourd'hui</value>
     </data>
     <data name="HomePage_Tokens" xml:space="preserve">
-        <value>Tokens</value>
+        <value>Jetons</value>
     </data>
     <data name="HomePage_ToolUsage" xml:space="preserve">
         <value>Utilisation des Outils</value>
@@ -2759,7 +2762,7 @@
         <value>Sujets</value>
     </data>
     <data name="HomePage_TotalTokensToolTip" xml:space="preserve">
-        <value>Total des Tokens rapportés par l'API du modèle : {0}</value>
+        <value>Total des jetons rapportés par l'API du modèle : {0}</value>
     </data>
     <data name="HomePage_TurnAverage" xml:space="preserve">
         <value>Moyenne de {0:0.#} tours par sujet</value>
@@ -2867,13 +2870,13 @@ Si vous continuez, l'autre copie désactivera le mode service.</value>
         <value>Plus tôt</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>Le mois dernier</value>
+        <value>30 derniers jours</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>La semaine dernière</value>
+        <value>7 derniers jours</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>L'année dernière</value>
+        <value>365 derniers jours</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Aujourd'hui</value>
@@ -3214,10 +3217,10 @@ Cette action est irréversible.</value>
         <value>Domaine ciblé</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Description" xml:space="preserve">
-        <value>Inclure le contenu de raisonnement de l'assistant dans les messages de chat OpenAI compatibles lorsque le fournisseur demande de renvoyer l'état de raisonnement.</value>
+        <value>Si le fournisseur exige le renvoi de l’état du raisonnement, inclure le champ reasoning_content de l’assistant dans les messages suivants compatibles avec OpenAI.</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Header" xml:space="preserve">
-        <value>Inclure le contenu de raisonnement</value>
+        <value>Conserver reasoning_content</value>
     </data>
     <data name="OpenAIOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Niveau d'intensité optionnel pour le modèle de raisonnement. Les valeurs prises en charge dépendent du modèle, laissez vide par défaut. Séparez les valeurs par |, par exemple low|medium|high. Vous pouvez les sélectionner dans le chat dans cet ordre.</value>
@@ -3328,7 +3331,7 @@ Cette action est irréversible.</value>
         <value>Détails de la Réponse</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogMessage" xml:space="preserve">
-        <value>Revenir à la configuration rapide régénérera le contenu des invites en fonction de la sélection actuelle et abandonnera l'édition manuelle.</value>
+        <value>Revenir à la configuration rapide régénérera le prompt à partir de vos choix actuels. Vos modifications manuelles seront perdues.</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogPrimary" xml:space="preserve">
         <value>Abandonner l'édition</value>
@@ -3548,7 +3551,7 @@ Voulez-vous toujours supprimer “{1}” de façon permanente ?</value>
         <value>Détaillé</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>Structuré</value>
+        <value>Automatique</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>Comparer les options</value>
@@ -3713,13 +3716,13 @@ Voulez-vous toujours supprimer “{1}” de façon permanente ?</value>
         <value>Niveau de raisonnement</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
-        <value>Failed to install {0}.</value>
+        <value>Impossible d’installer {0}.</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_SuccessToast_Title" xml:space="preserve">
-        <value>{0} is ready</value>
+        <value>{0} est disponible</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_Toast_Content" xml:space="preserve">
-        <value>Downloading and installing {0}...</value>
+        <value>Téléchargement et installation de {0}…</value>
     </data>
     <data name="ScreenSelectionMode_Element" xml:space="preserve">
         <value>Élément</value>
@@ -3883,7 +3886,7 @@ Molette de défilement ou touches numériques pour changer de mode de sélection
         <value>Appuyez à tout moment pour capturer une capture d'écran, puis la fenêtre de chat s'ouvrira.</value>
     </data>
     <data name="ShortcutSettings_TakeScreenshot_Header" xml:space="preserve">
-        <value>Capturer une Capture d'Écran</value>
+        <value>Prendre une capture d’écran</value>
     </data>
     <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
         <value>Informations de base</value>
@@ -3892,7 +3895,7 @@ Molette de défilement ou touches numériques pour changer de mode de sélection
         <value>Effacer la recherche</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>Total de {0} compétences</value>
+        <value>Compétences : {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
         <value>Gérez et configurez les compétences que Everywhere peut utiliser.</value>
@@ -3961,7 +3964,7 @@ Molette de défilement ou touches numériques pour changer de mode de sélection
         <value>Rescanner les compétences</value>
     </data>
     <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
-        <value>Échec de la rescanner des compétences.</value>
+        <value>Impossible de relancer la recherche des compétences.</value>
     </data>
     <data name="SkillPage_RescanSuccessToast_Title" xml:space="preserve">
         <value>Les compétences ont été rescannées.</value>
@@ -4300,16 +4303,16 @@ Date de publication : {2}</value>
         <value>Autoriser l'assistant d'approbation à lire des fichiers</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Lorsque l'assistant sélectionné dans le chat délègue des tâches courantes via l'outil &quot;Assigner un nouvel assistant&quot;, le sous-agent par défaut les traite dans un contexte indépendant et renvoie les résultats. &quot;Sélection automatique&quot; utilise l'assistant sélectionné dans le chat.</value>
+        <value>Lorsque l’assistant du chat utilise « Déléguer à un sous-agent » pour déléguer une tâche courante, ce sous-agent la traite dans un contexte distinct et renvoie le résultat. « Sélection automatique » utilise l’assistant sélectionné dans le chat.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Sous-assistant par Défaut</value>
+        <value>Sous-agent par défaut</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Expert visuel à la demande du principal assistant. Lorsqu'il juge nécessaire, le principal assistant analysera l'image via l'outil &quot;Assigner un nouveau sous-assistant&quot;. Assurez-vous que le modèle sélectionné possède des capacités de reconnaissance visuelle.</value>
+        <value>Lorsque l’assistant principal a besoin de faire analyser une image, il la confie à ce sous-agent via « Déléguer à un sous-agent ». Choisissez un modèle prenant en charge la reconnaissance d’images.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Sous-assistant Compréhension d'Image</value>
+        <value>Sous-agent d’analyse d’images</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Configurer l'assistant pour nommer automatiquement les titres de conversation.</value>
@@ -4318,7 +4321,7 @@ Date de publication : {2}</value>
         <value>Génération de titres</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Choisissez l'assistant responsable de 'Aide-moi à approuver', cet assistant doit prendre en charge les appels d'outils. 'Sélection automatique' utilise l'assistant sélectionné dans la conversation.</value>
+        <value>Choisissez l’assistant qui examine les demandes en mode « Confier à l’IA ». Il doit prendre en charge les appels d’outils. « Sélection automatique » utilise l’assistant sélectionné dans le chat.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Approbation Des Outils</value>
@@ -4349,7 +4352,7 @@ Date de publication : {2}</value>
 Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la mise à jour.</value>
     </data>
     <data name="TerminalUpdate_Website_Alternative" xml:space="preserve">
-        <value>Ou bien, depuis </value>
+        <value>Autre option : </value>
     </data>
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
         <value>Télécharger depuis le site officiel</value>
@@ -4612,6 +4615,12 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Suivre le système</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>Travaillez sur le texte sélectionné dans votre application, sans le copier dans un chat.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>La barre d’outils apparaît à côté du texte sélectionné.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Demander l'approbation</value>
     </data>
@@ -4619,7 +4628,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Lorsque l'opération de l'outil nécessite une approbation, une demande d'approbation vous sera faite.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Aide-moi à approuver</value>
+        <value>Confier à l’IA</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>L'assistant décide d'approuver ou non ; l'opération s'arrête en cas de refus ou d'échec de l'approbation.</value>
@@ -4637,7 +4646,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Refuser les Opérations à Haut Risque</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Activer l'aide à l'approbation</value>
+        <value>Confier à l’IA</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>Lorsque des opérations d'outils nécessitent une approbation, l'assistant d'approbation décide de les autoriser en fonction de vos tâches et des risques associés.</value>
@@ -4652,7 +4661,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Choisissez Qui Approuve</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>Voulez-vous activer 'Aide-moi à approuver' ?</value>
+        <value>Confier à l’IA l’examen des demandes des outils ?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Fermer l'Alerte</value>
@@ -4676,7 +4685,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Activer l'accès complet</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_FilesBody" xml:space="preserve">
-        <value>Lire, créer, modifier, télécharger ou supprimer des fichiers.</value>
+        <value>Lire, créer, modifier, téléverser ou supprimer des fichiers.</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_FilesTitle" xml:space="preserve">
         <value>Fichiers et dossiers</value>
@@ -5376,7 +5385,7 @@ Mon intelligence est alimentée par un grand modèle de langage, et j'ai besoin 
         <value>Peux-tu expliquer intuitivement le mécanisme de propagation des événements présenté ici ?</value>
     </data>
     <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>Traduis ces notes de version en chinois naturel, en conservant les termes techniques courants.</value>
+        <value>Traduis ces notes de version en français naturel en conservant les termes techniques courants.</value>
     </data>
     <data name="Oobe_Preview_Question_Product" xml:space="preserve">
         <value>Peux-tu dégager de ces retours utilisateurs trois priorités produit claires et concrètes ?</value>

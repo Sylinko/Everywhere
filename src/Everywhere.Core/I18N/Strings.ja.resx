@@ -53,7 +53,7 @@
         <value>Anthropic の手動 extended thinking 有効時に使用されるトークン予算で、max_tokens より小さくする必要があります。</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>思考予算トークン</value>
+        <value>思考の予算（トークン）</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
         <value>安定したプロンプトプレフィックスを再利用するために Anthropic cache_control を追加し、繰り返しコンテキストの遅延とコストを削減します。</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>正の値は新しい単語の現在のテキスト内での出現頻度に基づいて罰則を与え、モデルが同じ行を繰り返す可能性を減らします。</value>
+        <value>正の値を設定すると、すでに出現したトークンは出現回数が多いほど選ばれにくくなり、同じ表現の繰り返しが減ります。</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>出力制限</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>正の値は新しい単語が現在のテキストに出現するかどうかに基づいて罰則を与え、新しいテーマについてのモデルの議論の可能性を高めます。</value>
+        <value>正の値を設定すると、一度でも出現したトークンは回数にかかわらず選ばれにくくなり、新しい話題が出やすくなります。</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>温度サンプリングの代替手法は「コアサンプリング」と呼ばれ、モデルは確率質量が上位 top_p のトークンのみを考慮します。したがって、0.1 は確率質量が上位 10% のトークンのみを考慮することを意味します。</value>
+        <value>候補のトークンを確率の高い順に選び、累積確率が top_p に達した時点で、その中から次のトークンを抽出します。0.1 は確率の合計が 10% という意味で、候補数の 10% ではありません。</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>{0} 件のタスクを更新しました</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>アシスタントが新しいアシスタントを割り当ててサブタスクを実行することを許可することで、個々のモデル内でのコンテキストを保存しながら、複雑なタスクをより良く処理できます。</value>
+        <value>アシスタントは、複雑なタスクの一部を新しいサブエージェントに任せることができます。サブエージェントは独立したコンテキストで作業し、結果を返します。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>新しいアシスタントを割り当てる</value>
+        <value>サブエージェントに任せる</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1181,7 +1181,7 @@
         <value>{0} ファイルまたはフォルダ</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>子助手を表示</value>
+        <value>サブエージェントを開く</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} リンク</value>
@@ -1193,13 +1193,13 @@
         <value>無効なMCP構成です。</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>The MCP command &quot;{0}&quot; was not found. Install it or update the command path.</value>
+        <value>MCP コマンド「{0}」が見つかりません。インストールするか、コマンドのパスを変更してください。</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
-        <value>This MCP server requires {0}. Install it before starting the server.</value>
+        <value>この MCP サーバーには {0} が必要です。インストールしてからサーバーを起動してください。</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
-        <value>This MCP server requires {0}, but Everywhere could not find it.</value>
+        <value>この MCP サーバーに必要な {0} が見つかりません。</value>
     </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>MCPサーバーの追加（*は必須項目です）</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>本当に「{0}」を削除してもよろしいですか？</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Docker のインストールガイドを開けませんでした</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>追加</value>
@@ -1301,7 +1304,7 @@
         <value>ツール</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>対処する</value>
     </data>
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(複数選択)</value>
@@ -1469,7 +1472,7 @@
         <value>同期中のチャットはありません。</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>同期中 ({0})</value>
+        <value>同期対象 ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>更新日時</value>
@@ -1478,13 +1481,13 @@
         <value>{0} 件のチャットをこのデバイスのみ保存に変更しました。</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>対処</value>
+        <value>空き容量を確保</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>複数選択</value>
     </data>
     <data name="ChatSyncPage_StopSelectedButton_Content" xml:space="preserve">
-        <value>選択した項目の同期を停止 ({0})</value>
+        <value>同期を停止 ({0})</value>
     </data>
     <data name="ChatSyncPage_StopSelectedToast_PartialResult" xml:space="preserve">
         <value>{0}/{1}件のチャットの同期を停止しました。更新して、残りのチャットを確認してください。</value>
@@ -1565,7 +1568,7 @@
         <value>チャットデータがアップグレードされました</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>容量を空けるため、以前のチャットデータベースを削除</value>
+        <value>旧バージョンのチャットデータベースをゴミ箱に移す（添付ファイルは残す）</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>常に固定</value>
@@ -2063,7 +2066,7 @@
         <value>一度だけ許可</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>セッション中許可</value>
+        <value>このチャットで許可</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>常に許可</value>
@@ -2744,7 +2747,7 @@
         <value>今月 {0} 回</value>
     </data>
     <data name="HomePage_Title" xml:space="preserve">
-        <value>ホームページ</value>
+        <value>ホーム</value>
     </data>
     <data name="HomePage_Today" xml:space="preserve">
         <value>今日</value>
@@ -2867,13 +2870,13 @@
         <value>以前</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>先月</value>
+        <value>過去30日間</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>先週</value>
+        <value>過去7日間</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>昨年</value>
+        <value>過去365日間</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>今日</value>
@@ -3548,7 +3551,7 @@
         <value>詳細</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>構造化</value>
+        <value>自動</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>オプション比較</value>
@@ -3713,13 +3716,13 @@
         <value>思考の深さ</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
-        <value>Failed to install {0}.</value>
+        <value>{0} をインストールできませんでした。</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_SuccessToast_Title" xml:space="preserve">
-        <value>{0} is ready</value>
+        <value>{0} を使用できます</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_Toast_Content" xml:space="preserve">
-        <value>Downloading and installing {0}...</value>
+        <value>{0} をダウンロードしてインストールしています…</value>
     </data>
     <data name="ScreenSelectionMode_Element" xml:space="preserve">
         <value>要素</value>
@@ -3883,7 +3886,7 @@
         <value>いつでも押してスクリーンショットをキャプチャし、その後チャットウィンドウが表示されます。</value>
     </data>
     <data name="ShortcutSettings_TakeScreenshot_Header" xml:space="preserve">
-        <value>スクリーンショットをキャプチャ</value>
+        <value>スクリーンショットを撮る</value>
     </data>
     <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
         <value>基本情報</value>
@@ -4300,16 +4303,16 @@
         <value>承認アシスタントによるファイル読み取りを許可</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>チャットで選択されたアシスタントが「新しいアシスタントを割り当てる」ツールでルーティンタスクを委任すると、デフォルトのサブエージェントが独立したコンテキストで処理し、結果を返します。「自動選択」はチャットで選択されたアシスタントを使用します。</value>
+        <value>チャットのアシスタントが「サブエージェントに任せる」で通常のタスクを任せると、このサブエージェントが独立したコンテキストで処理し、結果を返します。「自動選択」ではチャットで選択したアシスタントを使用します。</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>デフォルトサブアシスタント</value>
+        <value>既定のサブエージェント</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>主アシスタントが必要に応じて呼び出す視覚の専門家です。主アシスタントが必要と判断した場合、「新しいアシスタントを割り当てる」ツールを通じて画像を分析させます。選択したモデルが視覚認識能力を持っていることを確認してください。</value>
+        <value>画像の解析が必要なとき、メインのアシスタントは「サブエージェントに任せる」を使ってこのサブエージェントに画像を渡します。画像認識に対応したモデルを選んでください。</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>画像理解サブアシスタント</value>
+        <value>画像解析用サブエージェント</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>対話のタイトルを自動的に命名するためのアシスタントを設定します。</value>
@@ -4318,7 +4321,7 @@
         <value>タイトル生成</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>「私に承認を手伝って」するアシスタントを選択します。このアシスタントはツール呼び出しをサポートする必要があります。「自動選択」は、チャットで選択したアシスタントを使用します。</value>
+        <value>「AI に判断を任せる」でツールの使用可否を判断するアシスタントを選びます。ツール呼び出しに対応したアシスタントが必要です。「自動選択」では、チャットで選択したアシスタントを使用します。</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>ツール承認</value>
@@ -4612,6 +4615,12 @@
     <data name="ThemeMode_System" xml:space="preserve">
         <value>システムに従う</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>選択したテキストは、チャットにコピーしなくても、今使っているアプリ内で扱えます。</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>選択したテキストのそばにツールバーが表示されます。</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>承認をリクエスト</value>
     </data>
@@ -4619,10 +4628,10 @@
         <value>ツール操作に承認が必要な場合、あなたに承認をリクエストします。</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>私に承認を手伝って</value>
+        <value>AI に判断を任せる</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
-        <value>アシスタントが承認するかどうかを決定します；拒否または承認失敗時にはその操作を停止します。</value>
+        <value>承認が必要な操作は、アシスタントが実行の可否を判断します。拒否された場合や判定に失敗した場合、その操作は実行されません。</value>
     </data>
     <data name="ToolApproval_AutoDialog_ContextBody" xml:space="preserve">
         <value>承認は対話のコンテキストと操作内容を使用します。設定でファイルの読み取りが許可されている場合、ファイル内容も読み取ることがあります。これらの内容は選択した承認アシスタントに送信され、タスク内の機密情報を含む可能性があります。</value>
@@ -4637,10 +4646,10 @@
         <value>高リスク操作を拒否</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>承認を手伝ってもらう</value>
+        <value>AI に任せる</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
-        <value>ツール操作の承認が必要な場合、承認アシスタントがあなたのタスクと操作リスクに基づいて放行するかどうかを決定します。</value>
+        <value>ツールの実行に承認が必要な場合、承認アシスタントが依頼内容と操作のリスクを踏まえて、実行を許可するかどうかを判断します。</value>
     </data>
     <data name="ToolApproval_AutoDialog_Note" xml:space="preserve">
         <value>個別の承認アシスタントを指定した場合、そのアシスタントが使用するサービスによって承認内容が処理されます。AIによる承認は誤判断する可能性があるため、いつでもモードを切り替えることができます。</value>
@@ -4652,7 +4661,7 @@
         <value>承認者を選択</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>「私に承認を手伝って」を開始しますか？</value>
+        <value>ツールの実行可否を AI に任せますか？</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>通知を閉じる</value>
@@ -4709,13 +4718,13 @@
         <value>今すぐ切り替え</value>
     </data>
     <data name="UserProfilePresenter_BonusCreditsTextBlock_Text" xml:space="preserve">
-        <value>ボーナスポイント</value>
+        <value>追加パックのクレジット</value>
     </data>
     <data name="UserProfilePresenter_CancelLoginButton_Content" xml:space="preserve">
         <value>ブラウザで続行</value>
     </data>
     <data name="UserProfilePresenter_CloudDescriptionTextBlock_Text" xml:space="preserve">
-        <value>登録すると無料ポイントがもらえ、すぐに使える主流モデルを手に入れられます。</value>
+        <value>登録すると無料クレジットが付与され、主要なモデルをすぐに利用できます。</value>
     </data>
     <data name="UserProfilePresenter_CloudSyncToggleTextBlock_Text" xml:space="preserve">
         <value>チャットのクラウド同期</value>
@@ -4757,7 +4766,7 @@
         <value>ダッシュボード</value>
     </data>
     <data name="UserProfilePresenter_PlanCreditsTextBlock_Text" xml:space="preserve">
-        <value>サブスクリプションポイント</value>
+        <value>プランのクレジット</value>
     </data>
     <data name="UserProfilePresenter_QuotaLimitResetAtToolTip_Tip" xml:space="preserve">
         <value>{0}の使用量は{1}にリセットされます</value>
@@ -4766,7 +4775,7 @@
         <value>残り {0}</value>
     </data>
     <data name="UserProfilePresenter_RenewsOnTextBlock_Text" xml:space="preserve">
-        <value>{0} サブスクリプションポイントをリセット</value>
+        <value>プランのクレジットは {0} にリセットされます</value>
     </data>
     <data name="UserProfilePresenter_SevenDayWindowTextBlock_Text" xml:space="preserve">
         <value>7日</value>
@@ -5013,7 +5022,7 @@
         <value>ネイティブモードへようこそ。クラウドサービスを利用するには、認証が必要です。</value>
     </data>
     <data name="WelcomeView_HardLoginStep_Message2" xml:space="preserve">
-        <value>ポイントデータを取得するためにログインするか、前のステップに戻って他のモードを選択してください。</value>
+        <value>クレジット情報を取得するにはログインしてください。別のモードを選ぶには前の手順に戻ってください。</value>
     </data>
     <data name="WelcomeView_IntroStep_Message1" xml:space="preserve">
         <value>👋 Everywhereへようこそ</value>
@@ -5376,7 +5385,7 @@
         <value>ここでのイベントバブリングの仕組みを、直感的な思考モデルで説明してください。</value>
     </data>
     <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>この更新履歴を自然な中文に翻訳し、一般的な技術用語はそのままにしてください。</value>
+        <value>このリリースノートを自然な日本語に訳して。一般的な技術用語はそのまま残して。</value>
     </data>
     <data name="Oobe_Preview_Question_Product" xml:space="preserve">
         <value>これらのユーザーフィードバックを、明確で実行可能な3つの製品優先事項にまとめてください。</value>

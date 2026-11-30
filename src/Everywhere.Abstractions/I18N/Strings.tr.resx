@@ -20,10 +20,10 @@
         <value>d MMM</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>Her 1M Token için {0}M Kredi</value>
+        <value>Bir milyon token başına {0} milyon kredi</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
-        <value>Her milyon token {0} dolar</value>
+        <value>Bir milyon token başına {0} ABD doları</value>
     </data>
     <data name="ModelPricing_BetweenTiersDescription" xml:space="preserve">
         <value>{1} &lt; Token sayısı ≤ {2} olduğunda, {0}</value>
@@ -41,6 +41,6 @@
         <value>Kararlı</value>
     </data>
     <data name="UpdateChannel_Unknown" xml:space="preserve">
-        <value>Bilinmeyen Kanal</value>
+        <value>Geçerli kanal</value>
     </data>
 </root>

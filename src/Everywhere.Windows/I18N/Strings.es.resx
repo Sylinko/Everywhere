@@ -23,7 +23,7 @@
         <value>Usa Everything para buscar archivos.</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_DetailMessage" xml:space="preserve">
-        <value>{0} Elementos Encontrados</value>
+        <value>Resultados: {0}</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_Header" xml:space="preserve">
         <value>Buscar Archivos con Everything</value>

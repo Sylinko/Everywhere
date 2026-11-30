@@ -684,7 +684,10 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
         catch (Exception e)
         {
             _logger.LogError(e, "Failed to resolve runtime dependency {RuntimeKind} for MCP plugin {PluginId}.", dependency.Kind, mcpChatPlugin.Id);
-            ToastManager.Error($"[{nameof(ChatPluginManager)}] Failed to resolve runtime dependency", e.GetFriendlyMessage());
+            var title = dependency.Kind == RuntimeKind.Docker ?
+                LocaleKey.ChatPluginManager_OpenDockerGuideFailed_Title.I18N() :
+                LocaleKey.RuntimeManager_InstallRuntime_FailedToast_Content.I18N().Format(dependency.DisplayName);
+            ToastManager.Error(title, e.GetFriendlyMessage());
         }
     }
 

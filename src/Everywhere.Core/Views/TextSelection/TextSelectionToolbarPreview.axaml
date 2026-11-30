@@ -9,7 +9,7 @@
     <Panel>
       <StackPanel Spacing="6">
         <TextBlock
-          Classes="h1" Text="🦄 About Everywhere"
+          Classes="h1" Text="🦄 Everywhere"
           TextWrapping="Wrap"/>
         <Border
           Height="0.5"
@@ -18,12 +18,12 @@
         <TextBlock
           Classes="Muted" Margin="4,0"
           TextWrapping="Wrap">
-          <Run Text="Everywhere is an interactive AI assistant with context-aware capabilities, featuring a sleek, modern UI and powerful integrated functionality. Unlike traditional AI tools,"/>
+          <Run Text="{I18N {x:Static LocaleKey.TextSelectionToolbarPreview_Introduction}}"/>
+          <LineBreak/>
           <Run
             Background="{DynamicResource PrimaryColor}"
             Foreground="{DynamicResource PrimaryForegroundColor}"
-            Text="Everywhere instantly perceives and understands anything on your screen."/>
-          <Run Text="No need for screenshots, copying, or switching apps—just press a shortcut key to get the help you need right where you are, delivering seamless AI assistant support."/>
+            Text="{I18N {x:Static LocaleKey.TextSelectionToolbarPreview_SelectedText}}"/>
         </TextBlock>
       </StackPanel>
 

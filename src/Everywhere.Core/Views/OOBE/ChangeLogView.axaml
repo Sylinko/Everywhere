@@ -98,8 +98,12 @@
             shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
             Background="{DynamicResource SuccessColor60}"
             Command="{Binding PerformUpdateCommand}"
-            Content="{Binding UpdateButtonContentKey^}"
-            IsVisible="{Binding IsUpdateButtonVisible}"/>
+            AutomationProperties.Name="{Binding UpdateButtonContentKey^}"
+            IsVisible="{Binding IsUpdateButtonVisible}">
+            <TextBlock
+              Text="{Binding UpdateButtonContentKey^}"
+              TextAlignment="Center" TextWrapping="Wrap"/>
+          </Button>
         </StackPanel>
       </Grid>
     </shadui:NavigationView.PaneContent>

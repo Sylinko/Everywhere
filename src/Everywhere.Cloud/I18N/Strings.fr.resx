@@ -29,7 +29,7 @@
         <value>Vous avez épuisé vos recherches cloud gratuites, les recherches cloud seront déduites de vos crédits.</value>
     </data>
     <data name="OAuthCloudClient_FreeWebSearchRunningLowNotification_Content" xml:space="preserve">
-        <value>Vous avez utilisé plus de 80 % de vos recherches cloud gratuites, les recherches cloud supplémentaires seront déduites de vos crédits.</value>
+        <value>Vous avez utilisé plus de 80 % de vos recherches gratuites dans le cloud. Une fois ce quota épuisé, les recherches suivantes utiliseront des crédits.</value>
     </data>
     <data name="OAuthCloudClient_InvalidState" xml:space="preserve">
         <value>La session de connexion a expiré ou présente un risque de sécurité. Pour la sécurité de votre compte, veuillez fermer la page et relancer la connexion.</value>

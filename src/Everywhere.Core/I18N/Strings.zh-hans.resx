@@ -53,13 +53,13 @@
         <value>Anthropic 手动 extended thinking 启用时使用的 token 预算，必须小于 max_tokens。</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>思考预算 Tokens</value>
+        <value>思考预算（token）</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
-        <value>添加 Anthropic cache_control 以复用稳定的提示前缀，降低重复上下文的延迟和成本。</value>
+        <value>添加 Anthropic 的 cache_control 字段，以复用提示词中不变的前缀，减少重复处理相同上下文的延迟和费用。</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Header" xml:space="preserve">
-        <value>提示缓存</value>
+        <value>提示词缓存</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
         <value>选择禁用思考、强制 adaptive 思考，或使用 Everywhere 的模型感知默认模式。</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>正值会根据新词在当前文本中的出现频率对其进行惩罚，从而降低模型原封不动重复同一行的概率。</value>
+        <value>正值按 token 已出现的次数降低它再次被选中的概率，减少逐字重复。</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>最大输出长度</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>正值会根据新词是否出现在当前文本中对其进行惩罚，从而提高模型讨论新主题的可能性。</value>
+        <value>设为正值后，只要某个 token 已经出现过，它就更不容易再次被选中，有助于引出新话题。</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -305,13 +305,13 @@
         <value>思考类型 (thinking.type)</value>
     </data>
     <data name="Assistant_TopK_Description" xml:space="preserve">
-        <value>对于后续的每个令牌，仅从排名前 K 的选项中进行采样。</value>
+        <value>生成下一个 token 时，只从概率最高的 K 个候选中采样。</value>
     </data>
     <data name="Assistant_TopK_Header" xml:space="preserve">
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>一种替代温度采样的方法称为“核心采样”，该方法中模型仅考虑概率质量排名前 top_p 的令牌。因此，0.1 表示仅考虑概率质量排名前 10% 的令牌。</value>
+        <value>按概率从高到低保留候选 token，直到累计概率达到 top_p，再从中采样。例如，0.1 表示累计概率达到 10%，不是保留 10% 的候选。</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>更新了 {0} 条待办事项</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>允许助手指派一个全新的助手去执行子任务，有利于节省单个模型的上下文，同时更好地处理复杂任务。</value>
+        <value>助手可将子任务交给新的子助手。子助手在独立上下文中处理任务，再将结果返回，有助于主助手处理复杂任务。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>指派新助手</value>
+        <value>委派给子助手</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1225,6 +1225,9 @@
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>你确定要移除 "{0}" 吗？</value>
     </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>无法打开 Docker 安装指南</value>
+    </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>添加</value>
     </data>
@@ -1565,7 +1568,7 @@
         <value>你的聊天数据已升级</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>删除旧版聊天数据库以释放空间</value>
+        <value>将旧版聊天数据库移到回收站，保留附件</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>总是固定</value>
@@ -2211,7 +2214,7 @@
         <value>输出价格</value>
     </data>
     <data name="CustomAssistant_OutputPrice_ToolTip" xml:space="preserve">
-        <value>包含思考 Token</value>
+        <value>包含思考 token</value>
     </data>
     <data name="CustomAssistant_PresencePenalty_Description" xml:space="preserve">
         <value>值越大，越倾向不同的表达方式，避免概念重复；值越小，越倾向使用重复的概念或叙述，表达更具一致性。此设置仅对部分模型有效，如果遇到错误，请尝试还原默认值。</value>
@@ -2229,7 +2232,7 @@
         <value>模型支持先思考再回答。如果模型不支持，开启此选项可能会导致聊天时出现错误。注意此选项只会影响 Everywhere 如何处理模型响应，不能控制模型是否真的启用思考。对于可以动态开关思考的模型，请开启此选项之后，在下方的“启用思考”选项作进一步调整。</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Description" xml:space="preserve">
-        <value>单次屏幕感知消耗的 Token 估算上限。</value>
+        <value>单次屏幕感知消耗的 token 估算上限。</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>屏幕感知预算</value>
@@ -2702,7 +2705,7 @@
         <value>输入</value>
     </data>
     <data name="HomePage_InputTokensToolTip" xml:space="preserve">
-        <value>输入 Token: {0}</value>
+        <value>输入 token：{0}</value>
     </data>
     <data name="HomePage_LastMonths" xml:space="preserve">
         <value>最近 {0} 个月</value>
@@ -2717,7 +2720,7 @@
         <value>输出</value>
     </data>
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
-        <value>输出 Token: {0}</value>
+        <value>输出 token：{0}</value>
     </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>你的 AI 助手已准备好在桌面各处工作，连接每个应用的上下文。</value>
@@ -2750,7 +2753,7 @@
         <value>今天</value>
     </data>
     <data name="HomePage_Tokens" xml:space="preserve">
-        <value>Tokens</value>
+        <value>token 用量</value>
     </data>
     <data name="HomePage_ToolUsage" xml:space="preserve">
         <value>工具调用</value>
@@ -2759,7 +2762,7 @@
         <value>话题</value>
     </data>
     <data name="HomePage_TotalTokensToolTip" xml:space="preserve">
-        <value>模型 API 报告的总 Token: {0}</value>
+        <value>模型 API 报告的总 token：{0}</value>
     </data>
     <data name="HomePage_TurnAverage" xml:space="preserve">
         <value>平均每话题 {0:0.#} 次</value>
@@ -3546,7 +3549,7 @@
         <value>详细</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>结构化</value>
+        <value>自动选择结构</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>对比选项</value>
@@ -3899,13 +3902,13 @@
         <value>技能描述</value>
     </data>
     <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
-        <value>该 Skill 没有提供描述。</value>
+        <value>此技能没有描述。</value>
     </data>
     <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>选择一个 Skill 以查看详情。</value>
+        <value>选择一个技能以查看详情。</value>
     </data>
     <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
-        <value>启用或禁用此 Skill。这只会影响 Everywhere 自身的行为。</value>
+        <value>启用或禁用此技能。此设置仅对 Everywhere 生效。</value>
     </data>
     <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>作者</value>
@@ -3995,7 +3998,7 @@
         <value>技能</value>
     </data>
     <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
-        <value>无法更新 Skill 状态。</value>
+        <value>无法更新技能状态。</value>
     </data>
     <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
         <value>访问和管理应用程序设置文件和日志。</value>
@@ -4298,13 +4301,13 @@
         <value>允许审批助手读取文件</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>当聊天所选的助手通过“指派新助手”工具委派常规任务时，默认由它在独立上下文中处理并返回结果。“自动选择”使用聊天所选的助手。</value>
+        <value>聊天中的助手通过“委派给子助手”委派常规任务时，此子助手会在独立上下文中处理并返回结果。“自动选择”使用当前聊天所选的助手。</value>
     </data>
   <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
         <value>默认子助手</value>
     </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>供主助手按需调用的视觉专家。当主助手认为有必要时，会通过"指派新助手"工具将图片交由它分析。请确保所选模型具备视觉识别能力。</value>
+        <value>主助手需要分析图片时，会通过“委派给子助手”将图片交给此子助手。请选择支持图像识别的模型。</value>
     </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>图像理解子助手</value>
@@ -4609,6 +4612,12 @@
     </data>
     <data name="ThemeMode_System" xml:space="preserve">
         <value>跟随系统</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>在当前应用中就能处理选中的文字，不必先复制到聊天窗口。</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>选中文字，工具栏就会在旁边出现。</value>
     </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>请求批准</value>

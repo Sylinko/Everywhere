@@ -149,6 +149,6 @@
         <value>zsh-Shell</value>
     </data>
     <data name="MacOS_PermissionHelper_PleaseGrantAccessibilityPermission" xml:space="preserve">
-        <value>Bitte gewähren Sie der Anwendung die Zugriffsrechte in den Systemeinstellungen &gt; Datenschutz &amp; Sicherheit &gt; Barrierefreiheit und starten Sie die Anwendung neu.</value>
+        <value>Aktiviere Everywhere unter „Systemeinstellungen“ &gt; „Datenschutz &amp; Sicherheit“ &gt; „Bedienungshilfen“. Starte Everywhere danach neu.</value>
     </data>
 </root>

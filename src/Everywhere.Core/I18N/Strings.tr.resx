@@ -53,13 +53,13 @@
         <value>Anthropic manuel genişletilmiş düşünme etkin olduğunda kullanılan token bütçesi, max_tokens'tan küçük olmalıdır.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Düşünme Bütçesi Token'ları</value>
+        <value>Düşünme bütçesi (token)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
-        <value>Tekrar eden bağlamın gecikmesini ve maliyetini azaltmak için kararlı ipucu ön eklerini yeniden kullanmak üzere Anthropic cache_control ekleyin.</value>
+        <value>Değişmeyen istem ön eklerini yeniden kullanmak ve tekrarlanan bağlamın gecikmesini ve maliyetini azaltmak için Anthropic cache_control alanını ekler.</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Header" xml:space="preserve">
-        <value>İpucu Önbelleği</value>
+        <value>İstem önbelleği</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
         <value>Düşünmeyi devre dışı bırakmayı, adaptif düşünmeyi zorlamayı veya Everywhere'ın model algılama varsayılan modunu kullanmayı seçin.</value>
@@ -134,13 +134,13 @@
         <value>Ön Ayar Modu</value>
     </data>
     <data name="AssistantPromptSelector_ComboBox_Label" xml:space="preserve">
-        <value>Sistem İfadelerini Seçin</value>
+        <value>Sistem istemi seç</value>
     </data>
     <data name="AssistantPromptSelector_ManagePrompts" xml:space="preserve">
-        <value>İpucu Metinlerini Yönet</value>
+        <value>İstemleri yönet</value>
     </data>
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
-        <value>İpucu Metni Oluştur</value>
+        <value>İstem oluştur</value>
     </data>
     <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
         <value>Küresel Araç Ayarlarını Takip Et</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Pozitif bir değer, yeni kelimelerin mevcut metindeki sıklığına göre cezalandırma yaparak modelin aynı satırı tekrar etme olasılığını azaltır.</value>
+        <value>Pozitif değerler, bir token daha önce ne kadar sık kullanıldıysa yeniden seçilme olasılığını o kadar azaltır. Böylece birebir tekrarlar azalır.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>Maksimum Çıktı Uzunluğu</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Pozitif bir değer, yeni kelimelerin mevcut metinde ne sıklıkla geçtiğine bağlı olarak cezalandırma yaparak modelin yeni konular hakkında konuşma olasılığını artırır.</value>
+        <value>Pozitif değerler, daha önce en az bir kez kullanılan tokenların yeniden seçilme olasılığını düşürür. Kaç kez kullanıldıkları önemli değildir. Bu, yeni konulara geçişi kolaylaştırır.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>Sıcaklık örneklemesine alternatif bir yöntem olan 'çekirdek örnekleme' yönteminde, model yalnızca top_p sıralamasındaki olasılık kütlesini dikkate alır. Bu nedenle, 0.1, yalnızca olasılık kütlesinin en üst %10'unu dikkate alır.</value>
+        <value>Tokenlar, toplam olasılık top_p değerine ulaşana kadar en olasıdan başlanarak seçilir. Sonraki token bu kümeden örneklenir. 0,1 değeri, aday sayısının değil toplam olasılığın %10’u anlamına gelir.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>{0} adet yapılacak iş güncellendi</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Asistanın alt görevleri yerine getirmesi için tamamen yeni bir asistan atamasına izin vermek, bireysel modeller içinde bağlamı korumaya yardımcı olurken karmaşık görevleri daha iyi yönetmesini sağlar.</value>
+        <value>Asistan, karmaşık bir görevin bir bölümünü yeni bir alt ajana devredebilir. Alt ajan ayrı bir bağlamda çalışır ve sonucu asistana iletir.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Yeni Asistan Ata</value>
+        <value>Alt ajana devret</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -566,7 +566,7 @@
         <value>Şuradan</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyConsent_Header" xml:space="preserve">
-        <value>{0} dosyasını {1} konumuna kopyalamak istiyor musunuz?</value>
+        <value>“{0}” öğesi “{1}” konumuna kopyalansın mı?</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_TransferPath_CopyTo" xml:space="preserve">
         <value>Kopyala</value>
@@ -578,7 +578,7 @@
         <value>Yolu Kopyala veya Taşı</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveConsent_Header" xml:space="preserve">
-        <value>{0} dosyasını {1} konumuna taşımak istiyor musunuz?</value>
+        <value>“{0}” öğesi “{1}” konumuna taşınsın mı?</value>
     </data>
     <data name="BuiltInChatPlugin_FileSystem_TransferPath_MoveTo" xml:space="preserve">
         <value>Taşı</value>
@@ -731,7 +731,7 @@
         <value>Geçerli</value>
     </data>
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
-        <value>İndir ve Yükle {0}</value>
+        <value>{0} sürümünü indir ve yükle</value>
     </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>Yükle {0}</value>
@@ -1181,7 +1181,7 @@
         <value>{0} Dosya veya Klasör</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Alt Asistanı Aç</value>
+        <value>Alt ajanı aç</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Bağlantı</value>
@@ -1193,13 +1193,13 @@
         <value>Geçersiz MCP yapılandırması.</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>The MCP command &quot;{0}&quot; was not found. Install it or update the command path.</value>
+        <value>“{0}” MCP komutu bulunamadı. Komutu yükleyin veya komut yolunu değiştirin.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
-        <value>This MCP server requires {0}. Install it before starting the server.</value>
+        <value>Bu MCP sunucusu için {0} gerekiyor. Sunucuyu başlatmadan önce bu bileşeni yükleyin.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
-        <value>This MCP server requires {0}, but Everywhere could not find it.</value>
+        <value>Bu MCP sunucusu için {0} gerekiyor ancak Everywhere bu bileşeni bulamadı.</value>
     </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>MCP Sunucusu Ekle (* ile işaretli alanlar zorunludur)</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>“{0}” kaldırmak istediğinizden emin misiniz?</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Docker kurulum kılavuzu açılamadı</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Ekle</value>
@@ -1298,10 +1301,10 @@
         <value>Ayarlar</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
-        <value>Eklentiler</value>
+        <value>Araçlar</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>Sorunu gider</value>
     </data>
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(Çoklu Seçim)</value>
@@ -1469,7 +1472,7 @@
         <value>Henüz senkronizasyona katılan sohbet yok.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Senkronize Edilenler ({0})</value>
+        <value>Eşitleme açık ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Son değiştirilen</value>
@@ -1478,13 +1481,13 @@
         <value>{0} sohbet yalnızca bu cihazda tutulacak şekilde ayarlandı.</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>Çöz</value>
+        <value>Yer aç</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>Çoklu Seç</value>
     </data>
     <data name="ChatSyncPage_StopSelectedButton_Content" xml:space="preserve">
-        <value>Seçilenlerin Senkronizasyonunu Durdur ({0})</value>
+        <value>Eşitlemeyi durdur ({0})</value>
     </data>
     <data name="ChatSyncPage_StopSelectedToast_PartialResult" xml:space="preserve">
         <value>{0}/{1} sohbetin senkronizasyonu durduruldu. Lütfen yenileyip kalan sohbetleri kontrol edin.</value>
@@ -1565,7 +1568,7 @@
         <value>Sohbet verileriniz yükseltildi</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>Yer açmak için eski sohbet veritabanını silin</value>
+        <value>Eski sohbet veritabanını çöp kutusuna taşı (ek dosyalar korunsun)</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Her zaman sabit</value>
@@ -1583,7 +1586,7 @@
         <value>Önceki durumu hatırla</value>
     </data>
     <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>Girişte Üstte</value>
+        <value>Yazarken üstte tut</value>
     </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>Sohbet penceresini kısayol ile çağırdığınızda, önceki konuşma otomatik olarak yok sayılır ve yepyeni bir oturum başlatılır.</value>
@@ -2063,7 +2066,7 @@
         <value>Bir kez izin ver</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>Oturumda izin ver</value>
+        <value>Bu sohbette izin ver</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Her zaman izin ver</value>
@@ -2109,7 +2112,7 @@
 “{0}” kalıcı olarak kaybolacak! (Gerçekten çok uzun süre!)</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
-        <value>Bağlantıyı Kontrol Et</value>
+        <value>Bağlantıyı test et</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_ToolTip" xml:space="preserve">
         <value>Model hizmetinin kullanılabilirliğini doğrulayın</value>
@@ -2744,13 +2747,13 @@
         <value>Bu Ay {0} Kez</value>
     </data>
     <data name="HomePage_Title" xml:space="preserve">
-        <value>Ana Sayfa</value>
+        <value>Ana sayfa</value>
     </data>
     <data name="HomePage_Today" xml:space="preserve">
         <value>Bugün</value>
     </data>
     <data name="HomePage_Tokens" xml:space="preserve">
-        <value>Token'lar</value>
+        <value>Token kullanımı</value>
     </data>
     <data name="HomePage_ToolUsage" xml:space="preserve">
         <value>Araç Kullanımı</value>
@@ -2867,13 +2870,13 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
         <value>Daha Önce</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>Geçen Ay</value>
+        <value>Son 30 gün</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>Geçen Hafta</value>
+        <value>Son 7 gün</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>Geçen Sene</value>
+        <value>Son 365 gün</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Bugün</value>
@@ -3319,7 +3322,7 @@ Bu işlem geri alınamaz.</value>
         <value>(Opsiyonel) Bu istemin uyması gereken kısıtlamalar, referanslar veya tercihler.</value>
     </data>
     <data name="PromptCreate_AdvancedMode_Description" xml:space="preserve">
-        <value>Gelişmiş düzenleme, tam ipucu içeriğini doğrudan kontrol etmenizi sağlar.</value>
+        <value>Gelişmiş düzenlemede istemin tamamını doğrudan düzenleyebilirsiniz.</value>
     </data>
     <data name="PromptCreate_CreateButton_Content" xml:space="preserve">
         <value>Kaydet</value>
@@ -3328,7 +3331,7 @@ Bu işlem geri alınamaz.</value>
         <value>Cevap Detayı</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogMessage" xml:space="preserve">
-        <value>Hızlı yapılandırmaya dönmek, mevcut seçime göre öneri içeriğini yeniden oluşturacak ve manuel düzenlemeleri bırakacaktır.</value>
+        <value>Hızlı kuruluma dönerseniz istem mevcut seçimlerinize göre yeniden oluşturulur ve elle yaptığınız değişiklikler kaybolur.</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogPrimary" xml:space="preserve">
         <value>Düzenlemeyi bırak</value>
@@ -3361,7 +3364,7 @@ Bu işlem geri alınamaz.</value>
         <value>isteğe bağlı</value>
     </data>
     <data name="PromptCreate_QuickMode_Description" xml:space="preserve">
-        <value>Hızlı yapılandırma, birkaç seçimle kullanılabilir bir ipucu oluşturur.</value>
+        <value>Hızlı kurulum, birkaç seçime göre kullanıma hazır bir istem oluşturur.</value>
     </data>
     <data name="PromptCreate_ScenarioHint" xml:space="preserve">
         <value>En fazla 3 senaryo seçebilirsiniz.</value>
@@ -3376,19 +3379,19 @@ Bu işlem geri alınamaz.</value>
         <value>Hızlı Yapılandırmaya Dön</value>
     </data>
     <data name="PromptCreate_Title" xml:space="preserve">
-        <value>İpucu Oluştur</value>
+        <value>İstem oluştur</value>
     </data>
     <data name="PromptCreate_ToneLabel" xml:space="preserve">
         <value>Üslup</value>
     </data>
     <data name="PromptDiagnostic_EmptyTemplate" xml:space="preserve">
-        <value>İpucu içeriği boş olamaz.</value>
+        <value>İstem içeriği boş olamaz.</value>
     </data>
     <data name="PromptDiagnostic_MissingDate" xml:space="preserve">
-        <value>{Date} eksik, ipucu zaman bağlamını kaybedebilir.</value>
+        <value>{Date} eksik. İstemde güncel tarih bilgisi olmayabilir.</value>
     </data>
     <data name="PromptDiagnostic_MissingSkillsPrompt" xml:space="preserve">
-        <value>Bu ipucu ne {DefaultSystemPrompt} ne de {SkillsPrompt} içeriyor, bu nedenle asistan becerileri doğru şekilde kullanamayabilir.</value>
+        <value>Bu istem ne {DefaultSystemPrompt} ne de {SkillsPrompt} içeriyor. Bu nedenle asistan becerileri doğru kullanamayabilir.</value>
     </data>
     <data name="PromptDiagnostic_UnknownPlaceholder" xml:space="preserve">
         <value>Bilinmeyen yer tutucu: {0}.</value>
@@ -3397,10 +3400,10 @@ Bu işlem geri alınamaz.</value>
         <value>Yer Tutucuyu Kopyala</value>
     </data>
     <data name="PromptEditor_CreateTitle" xml:space="preserve">
-        <value>İpucu oluştur</value>
+        <value>İstem oluştur</value>
     </data>
     <data name="PromptEditor_EditTitle" xml:space="preserve">
-        <value>İpucu düzenle</value>
+        <value>İstemi düzenle</value>
     </data>
     <data name="PromptEditor_NameLabel" xml:space="preserve">
         <value>İsim (ayırıcı olarak)</value>
@@ -3409,10 +3412,10 @@ Bu işlem geri alınamaz.</value>
         <value>isteğe bağlı</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Content" xml:space="preserve">
-        <value>Bu ipucu mevcut değil veya düzenlenemiyor.</value>
+        <value>Bu istem mevcut değil veya düzenlenemiyor.</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Title" xml:space="preserve">
-        <value>İpucu Düzenlenemiyor</value>
+        <value>İstem düzenlenemedi</value>
     </data>
     <data name="PromptEditor_PlaceholderReferencesTitle" xml:space="preserve">
         <value>Kullanılabilir yer tutucular</value>
@@ -3442,13 +3445,13 @@ Bu işlem geri alınamaz.</value>
         <value>Kaydet</value>
     </data>
     <data name="PromptEditor_SaveFailedToast_Title" xml:space="preserve">
-        <value>İpucu Kaydedilemedi</value>
+        <value>İstem kaydedilemedi</value>
     </data>
     <data name="PromptEditor_TemplateLabel" xml:space="preserve">
-        <value>İpucu içeriği</value>
+        <value>İstem içeriği</value>
     </data>
     <data name="PromptPage_AssistantsUsingPromptTitle" xml:space="preserve">
-        <value>Bu ipucunu kullanan asistanlar ({0})</value>
+        <value>Bu istemi kullanan asistanlar ({0})</value>
     </data>
     <data name="PromptPage_BuiltInBadge_Content" xml:space="preserve">
         <value>Yerleşik</value>
@@ -3460,65 +3463,62 @@ Bu işlem geri alınamaz.</value>
         <value>Önizleme İçeriğini Kopyala</value>
     </data>
     <data name="PromptPage_CountText" xml:space="preserve">
-        <value>{0} İpucu Metni</value>
+        <value>İstem sayısı: {0}</value>
     </data>
     <data name="PromptPage_DefaultPrompt_DisplayName" xml:space="preserve">
-        <value>Varsayılan İpucu Metni</value>
+        <value>Varsayılan istem</value>
     </data>
     <data name="PromptPage_DeletePromptButton_ToolTip" xml:space="preserve">
-        <value>İpucu Metnini Sil</value>
+        <value>İstemi sil</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Bu ipucu metnini kullanan 1 asistan var.
-Silindikten sonra, bu asistan varsayılan ipucu metnini kullanacaktır, ta ki yeni bir ipucu metni seçene kadar.
+        <value>Bu istemi bir asistan kullanıyor. Silerseniz başka bir istem seçilene kadar varsayılan istemi kullanacak.
 
-Yine de “{0}” ipucu metnini kalıcı olarak silmek istiyor musunuz?</value>
+“{0}” yine de kalıcı olarak silinsin mi?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>{0} asistan bu ipucunu kullanıyor.
-Silindikten sonra, bu asistanlar varsayılan ipucu ile devam edecek, ta ki yeni bir ipucu seçene kadar.
+        <value>Bu istemi {0} asistan kullanıyor. Silerseniz başka bir istem seçilene kadar varsayılan istemi kullanacaklar.
 
-“{1}”ı kalıcı olarak silmek istiyor musunuz?</value>
+“{1}” yine de kalıcı olarak silinsin mi?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>Bu ipucu metnini kalıcı olarak silmek istediğinize emin misiniz?
-“{0}” kaldırılacaktır.</value>
+        <value>“{0}” istemi kalıcı olarak silinsin mi?</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Düzenle</value>
     </data>
     <data name="PromptPage_EditPromptButton_ToolTip" xml:space="preserve">
-        <value>İpucu Metnini Düzenle</value>
+        <value>İstemi düzenle</value>
     </data>
     <data name="PromptPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>Önizleme görmek için bir ipucu seçin</value>
+        <value>Önizlemek için bir istem seçin.</value>
     </data>
     <data name="PromptPage_InvalidRoutePrompt_Content" xml:space="preserve">
-        <value>İpucu bağlantısı geçersiz: {0}</value>
+        <value>İstem bağlantısı geçersiz: {0}</value>
     </data>
     <data name="PromptPage_MissingRoutePrompt_Content" xml:space="preserve">
-        <value>İpucu bulunamadı: {0}</value>
+        <value>İstem bulunamadı: {0}</value>
     </data>
     <data name="PromptPage_NavigationWarning_Title" xml:space="preserve">
-        <value>İpucu açılamıyor</value>
+        <value>İstem açılamadı</value>
     </data>
     <data name="PromptPage_NewPromptButton_Content" xml:space="preserve">
         <value>Oluştur</value>
     </data>
     <data name="PromptPage_NewPromptButton_ToolTip" xml:space="preserve">
-        <value>İpucu Metni Oluştur</value>
+        <value>İstem oluştur</value>
     </data>
     <data name="PromptPage_NoAssistantsUsingPrompt" xml:space="preserve">
-        <value>Bu ipucunu kullanan asistan yok</value>
+        <value>Hiçbir asistan bu istemi kullanmıyor.</value>
     </data>
     <data name="PromptPage_NoMatchingPrompts" xml:space="preserve">
-        <value>Eşleşen ipucu yok</value>
+        <value>Eşleşen istem yok</value>
     </data>
     <data name="PromptPage_NoModelSelected" xml:space="preserve">
         <value>Model seçilmedi</value>
     </data>
     <data name="PromptPage_SearchBox_PlaceholderText" xml:space="preserve">
-        <value>İpucu Metinlerini Ara</value>
+        <value>İstem ara</value>
     </data>
     <data name="PromptPage_Source_BuiltInDefault" xml:space="preserve">
         <value>Yerleşik Varsayılan</value>
@@ -3530,13 +3530,13 @@ Silindikten sonra, bu asistanlar varsayılan ipucu ile devam edecek, ta ki yeni 
         <value>Ham</value>
     </data>
     <data name="PromptPage_Title" xml:space="preserve">
-        <value>İpucu Metinleri</value>
+        <value>İstemler</value>
     </data>
     <data name="PromptPage_UnnamedAssistant" xml:space="preserve">
         <value>İsimsiz asistan</value>
     </data>
     <data name="PromptPage_UntitledPrompt_DisplayName" xml:space="preserve">
-        <value>İsimsiz İpucu Metni</value>
+        <value>Adsız istem</value>
     </data>
     <data name="PromptRecipe_Detail_Balanced" xml:space="preserve">
         <value>Dengeli</value>
@@ -3548,7 +3548,7 @@ Silindikten sonra, bu asistanlar varsayılan ipucu ile devam edecek, ta ki yeni 
         <value>Ayrıntılı</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>Yapılandırılmış</value>
+        <value>Otomatik</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>Seçenekleri Karşılaştır</value>
@@ -3713,13 +3713,13 @@ Silindikten sonra, bu asistanlar varsayılan ipucu ile devam edecek, ta ki yeni 
         <value>Akıl yürütme düzeyi</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
-        <value>Failed to install {0}.</value>
+        <value>{0} yüklenemedi.</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_SuccessToast_Title" xml:space="preserve">
-        <value>{0} is ready</value>
+        <value>{0} hazır</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_Toast_Content" xml:space="preserve">
-        <value>Downloading and installing {0}...</value>
+        <value>{0} indirilip yükleniyor…</value>
     </data>
     <data name="ScreenSelectionMode_Element" xml:space="preserve">
         <value>Eleman</value>
@@ -3892,22 +3892,22 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
         <value>Aramayı temizle</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>Toplam {0} Yetenek</value>
+        <value>Beceri sayısı: {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
-        <value>Everywhere'ın kullanabileceği Yetenekleri yönetin ve yapılandırın.</value>
+        <value>Everywhere’ın kullanabileceği becerileri yönetin ve yapılandırın.</value>
     </data>
     <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
-        <value>Yetenek Açıklaması</value>
+        <value>Beceri açıklaması</value>
     </data>
     <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
-        <value>Bu Yetenek için bir açıklama sağlanmamıştır.</value>
+        <value>Bu beceri için açıklama yok.</value>
     </data>
     <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>Detayları görmek için bir Yetenek seçin.</value>
+        <value>Ayrıntıları görmek için bir beceri seçin.</value>
     </data>
     <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
-        <value>Bu Yeteneği etkinleştir veya devre dışı bırak. Bu sadece Everywhere'ın davranışını etkiler.</value>
+        <value>Bu beceriyi etkinleştirin veya devre dışı bırakın. Bu ayar yalnızca Everywhere için geçerlidir.</value>
     </data>
     <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>Yazar</value>
@@ -3940,10 +3940,10 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
         <value>Ham Metin</value>
     </data>
     <data name="SkillPage_NoMatchingSkills" xml:space="preserve">
-        <value>Eşleşen Yetenek yok</value>
+        <value>Eşleşen beceri yok</value>
     </data>
     <data name="SkillPage_NoSkillsFound" xml:space="preserve">
-        <value>Yetenek bulunamadı</value>
+        <value>Beceri bulunamadı</value>
     </data>
     <data name="SkillPage_OpenButton_Content" xml:space="preserve">
         <value>Aç</value>
@@ -3958,22 +3958,22 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
         <value>Kaynak klasörünü aç</value>
     </data>
     <data name="SkillPage_RescanButton_ToolTip" xml:space="preserve">
-        <value>Yetenekleri yeniden tara</value>
+        <value>Becerileri yeniden tara</value>
     </data>
     <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
-        <value>Yetenekler yeniden taranamadı.</value>
+        <value>Beceriler yeniden taranamadı.</value>
     </data>
     <data name="SkillPage_RescanSuccessToast_Title" xml:space="preserve">
-        <value>Yetenekler yeniden tarandı.</value>
+        <value>Beceriler yeniden tarandı.</value>
     </data>
     <data name="SkillPage_SearchBox_PlaceholderText" xml:space="preserve">
-        <value>Yetenekleri ara...</value>
+        <value>Beceri ara…</value>
     </data>
     <data name="SkillPage_SourceFilter_All" xml:space="preserve">
         <value>Tüm Kaynaklar</value>
     </data>
     <data name="SkillPage_SourceGroupNoSkills" xml:space="preserve">
-        <value>Bu kaynakta Yetenek yok. Ekleme yapmak için klasörü açın.</value>
+        <value>Bu kaynakta beceri yok. Beceri eklemek için klasörü açın.</value>
     </data>
     <data name="SkillPage_Status_Disabled" xml:space="preserve">
         <value>Devre Dışı</value>
@@ -3994,10 +3994,10 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
         <value>SKILL.md Önizlemesi</value>
     </data>
     <data name="SkillPage_Title" xml:space="preserve">
-        <value>Yetenekler</value>
+        <value>Beceriler</value>
     </data>
     <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
-        <value>Yetenek durumu güncellenemedi.</value>
+        <value>Beceri durumu güncellenemedi.</value>
     </data>
     <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
         <value>Uygulama ayarları dosyasına ve günlüklerine erişin ve yönetin.</value>
@@ -4300,16 +4300,16 @@ Yayın tarihi: {2}</value>
         <value>Onay Asistanının Dosya Okumasına İzin Ver</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Sohbette seçilen asistan, &quot;Yeni Asistan Ata&quot; aracılığıyla rutin görevleri devrettiğinde, varsayılan alt ajan bunları bağımsız bir bağlamda işler ve sonuçları döndürür. &quot;Otomatik Seçim&quot;, sohbette seçilen asistanı kullanır.</value>
+        <value>Sohbetteki asistan, rutin bir görevi “Alt ajana devret” aracıyla devrettiğinde bu alt ajan görevi ayrı bir bağlamda yürütür ve sonucu iletir. “Otomatik Seçim” seçeneği sohbette seçili asistanı kullanır.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Varsayılan Alt Asistan</value>
+        <value>Varsayılan alt ajan</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Ana asistanın ihtiyaç duyduğunda çağırabileceği görsel uzman. Ana asistan, gerektiğinde resmi analiz etmesi için onu &quot;Yeni Asistan Atama&quot; aracıyla görevlendirir. Seçilen modelin görsel tanıma yeteneğine sahip olduğundan emin olun.</value>
+        <value>Ana asistan, bir görselin incelenmesi gerektiğinde onu “Alt ajana devret” aracıyla bu alt ajana gönderir. Görsel tanımayı destekleyen bir model seçin.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Görüntü Anlama Alt Asistanı</value>
+        <value>Görsel analiz alt ajanı</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Diyalog başlıklarını otomatik adlandırmak için asistanı yapılandırın.</value>
@@ -4318,7 +4318,7 @@ Yayın tarihi: {2}</value>
         <value>Başlık Oluşturma</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>‘Bana Onay Ver’ için sorumlu asistanı seçin, bu asistan araç çağrısını desteklemelidir. ‘Otomatik Seçim’ sohbet sırasında seçilen asistanı kullanır.</value>
+        <value>“Kararı yapay zekâya bırak” modunda araç isteklerini inceleyecek asistanı seçin. Bu asistan araç çağrılarını desteklemelidir. “Otomatik Seçim” seçeneği sohbette seçili asistanı kullanır.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Araç Onayı</value>
@@ -4612,6 +4612,12 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Sistemi Takip Et</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>Seçtiğiniz metni sohbete kopyalamadan, bulunduğunuz uygulamada kullanabilirsiniz.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>Araç çubuğu seçtiğiniz metnin yanında görünür.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Onay İste</value>
     </data>
@@ -4619,7 +4625,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Araç işlemleri onay gerektirdiğinde, onayınızı ister.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Bana Onay Ver</value>
+        <value>Kararı yapay zekâya bırak</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>Asistan, onay verip vermeyeceğine karar verir; reddedildiğinde veya onay başarısız olduğunda işlem durur.</value>
@@ -4637,7 +4643,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Yüksek Riskli İşlemleri Reddet</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Bana Onay Ver</value>
+        <value>Kararı yapay zekâya bırak</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>Araç işlemleri onay gerektirdiğinde, onay asistanı görevlerinizi ve işlem riskini göz önünde bulundurarak serbest bırakılıp bırakılmayacağına karar verir.</value>
@@ -4652,7 +4658,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Onaylayacak Kişiyi Seçin</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>‘Bana Onay Ver’i açmak ister misiniz?</value>
+        <value>Araç isteklerini yapay zekâ değerlendirsin mi?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Bildirimi Kapat</value>
@@ -4709,13 +4715,13 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Şimdi Değiştir</value>
     </data>
     <data name="UserProfilePresenter_BonusCreditsTextBlock_Text" xml:space="preserve">
-        <value>Bonus Puan Paketi</value>
+        <value>Ek paket kredisi</value>
     </data>
     <data name="UserProfilePresenter_CancelLoginButton_Content" xml:space="preserve">
         <value>Tarayıcıda devam et</value>
     </data>
     <data name="UserProfilePresenter_CloudDescriptionTextBlock_Text" xml:space="preserve">
-        <value>Kaydolduğunuzda ücretsiz puanlar kazanın, kullanıma hazır popüler modellere erişin.</value>
+        <value>Kaydolduğunuzda ücretsiz kredi alır ve yaygın kullanılan modelleri hemen kullanabilirsiniz.</value>
     </data>
     <data name="UserProfilePresenter_CloudSyncToggleTextBlock_Text" xml:space="preserve">
         <value>Sohbet Bulut Senkronizasyonu</value>
@@ -4757,7 +4763,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Kişisel Sayfa</value>
     </data>
     <data name="UserProfilePresenter_PlanCreditsTextBlock_Text" xml:space="preserve">
-        <value>Abonelik Puanları</value>
+        <value>Abonelik kredisi</value>
     </data>
     <data name="UserProfilePresenter_QuotaLimitResetAtToolTip_Tip" xml:space="preserve">
         <value>{0} kotaları {1} tarihinde sıfırlanacak</value>
@@ -4766,7 +4772,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Kalan {0}</value>
     </data>
     <data name="UserProfilePresenter_RenewsOnTextBlock_Text" xml:space="preserve">
-        <value>{0} Abonelik Puanını Yenile</value>
+        <value>Abonelik kredisinin sıfırlanacağı tarih: {0}</value>
     </data>
     <data name="UserProfilePresenter_SevenDayWindowTextBlock_Text" xml:space="preserve">
         <value>7 Gün</value>
@@ -5013,7 +5019,7 @@ Zekam büyük dil modeli tarafından sağlanıyor, senin yardımınla yapıland�
         <value>Yerel moda hoş geldin. Sunmuş olduğumuz bulut hizmetlerini kullanmak için önce kimlik doğrulaması yapmalısın.</value>
     </data>
     <data name="WelcomeView_HardLoginStep_Message2" xml:space="preserve">
-        <value>Puan verilerini almak için giriş yap veya geri dönüp başka bir mod seç.</value>
+        <value>Kredi bilgilerinizi almak için oturum açın veya başka bir mod seçmek için önceki adıma dönün.</value>
     </data>
     <data name="WelcomeView_IntroStep_Message1" xml:space="preserve">
         <value>👋 Everywhere'a hoş geldiniz</value>

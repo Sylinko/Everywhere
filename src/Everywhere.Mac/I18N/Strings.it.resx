@@ -149,6 +149,6 @@
         <value>Shell zsh</value>
     </data>
     <data name="MacOS_PermissionHelper_PleaseGrantAccessibilityPermission" xml:space="preserve">
-        <value>Si prega di concedere i permessi di accessibilità all'applicazione in Impostazioni di Sistema &gt; Privacy e Sicurezza &gt; Accessibilità, e riavviare l'applicazione.</value>
+        <value>In Impostazioni di Sistema &gt; Privacy e Sicurezza &gt; Accessibilità, autorizza Everywhere, poi riavvia l’app.</value>
     </data>
 </root>

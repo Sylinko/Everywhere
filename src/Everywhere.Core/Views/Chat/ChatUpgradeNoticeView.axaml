@@ -9,10 +9,18 @@
     <TextBlock
       Text="{I18N {x:Static LocaleKey.ChatUpgrade_Compatibility}}"
       TextWrapping="Wrap"/>
-    <CheckBox IsChecked="{Binding #Self.ShouldTrashLegacyDatabase, Mode=TwoWay}">
+    <!-- The theme measures CheckBox content in a horizontal StackPanel. Keep the full row
+         clickable while giving the localized label the actual width beside the indicator. -->
+    <Panel>
+      <CheckBox
+        HorizontalAlignment="Stretch"
+        AutomationProperties.LabeledBy="{Binding #TrashLabel}"
+        IsChecked="{Binding #Self.ShouldTrashLegacyDatabase, Mode=TwoWay}"/>
       <TextBlock
+        x:Name="TrashLabel" Margin="26,0,0,0"
+        VerticalAlignment="Center" IsHitTestVisible="False"
         Text="{I18N {x:Static LocaleKey.ChatUpgrade_TrashPrevious}}"
         TextWrapping="Wrap"/>
-    </CheckBox>
+    </Panel>
   </StackPanel>
 </UserControl>

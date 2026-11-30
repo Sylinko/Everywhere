@@ -53,7 +53,7 @@
         <value>Token budget used when Anthropic manual extended thinking is enabled. It must be less than max_tokens.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Thinking Budget Tokens</value>
+        <value>Thinking budget (tokens)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
         <value>Add Anthropic cache_control to reuse stable prompt prefixes and reduce latency/cost on repeated context.</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model’s likelihood to repeat the same line verbatim.</value>
+        <value>Positive values make a token less likely to be selected again in proportion to how often it has appeared. This reduces verbatim repetition.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>Maximum Output Length</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Positive values penalize new tokens based on whether they appear in the text so far, increasing the model’s likelihood to talk about new topics.</value>
+        <value>Positive values make a token less likely to be selected again if it has appeared at all, regardless of how often. This encourages new topics.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -284,7 +284,7 @@
         <value>Tools Usage Support</value>
     </data>
     <data name="Assistant_SupportsVideo_Header" xml:space="preserve">
-        <value>支持视频输入</value>
+        <value>Supports video input</value>
     </data>
     <data name="Assistant_Temperature_Description" xml:space="preserve">
         <value>Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic. We generally recommend altering this or top_p but not both.</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>An alternative to sampling with temperature, called nucleus sampling, where the model considers the results of the tokens with top_p probability mass. So 0.1 means only the tokens comprising the top 10% probability mass are considered.</value>
+        <value>Keep the most likely tokens until their combined probability reaches top_p, then sample from that set. At 0.1, the cutoff is 10% of the probability mass, not 10% of all tokens.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>Updated {0} to-dos</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Allowing the assistant to assign a brand-new assistant to execute subtasks helps conserve context within individual models while better handling complex tasks.</value>
+        <value>The assistant can delegate part of a complex task to a new subagent. The subagent works in a separate context and returns the result.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Assign New Assistant</value>
+        <value>Delegate to subagent</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -923,7 +923,7 @@
         <value>Permanently delete</value>
     </data>
     <data name="ChatHistory_Delete_Running" xml:space="preserve">
-        <value>Stop this chat before permanently deleting it.</value>
+        <value>Stop the tasks running in this chat before deleting it permanently.</value>
     </data>
     <data name="ChatHistory_Empty" xml:space="preserve">
         <value>No chats to display</value>
@@ -1225,6 +1225,9 @@
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Are you sure you want to remove “{0}”?</value>
     </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Couldn’t open the Docker installation guide</value>
+    </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Add</value>
     </data>
@@ -1469,7 +1472,7 @@
         <value>No chats are set to sync.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Syncing ({0})</value>
+        <value>Sync enabled ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Recently modified</value>
@@ -1478,7 +1481,7 @@
         <value>{0} chats switched to local only.</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>Free up space</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>Select multiple</value>
@@ -2063,7 +2066,7 @@
         <value>Allow once</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>Allow in session</value>
+        <value>Allow in this chat</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Always allow</value>
@@ -2109,7 +2112,7 @@
 “{0}” will disappear permanently! (A really long time!)</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_Content" xml:space="preserve">
-        <value>Check Connectivity</value>
+        <value>Test connection</value>
     </data>
     <data name="CustomAssistantPage_CheckConnectivityButton_ToolTip" xml:space="preserve">
         <value>Confirm the availability of the model service</value>
@@ -2867,13 +2870,13 @@ If you continue, the other copy will shut down service mode.</value>
         <value>Earlier</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>Last Month</value>
+        <value>Past 30 days</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>Last Week</value>
+        <value>Past 7 days</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>Last Year</value>
+        <value>Past 365 days</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Today</value>
@@ -3442,7 +3445,7 @@ This action cannot be undone.</value>
         <value>Save</value>
     </data>
     <data name="PromptEditor_SaveFailedToast_Title" xml:space="preserve">
-        <value>Save prompt failed</value>
+        <value>Couldn’t save prompt</value>
     </data>
     <data name="PromptEditor_TemplateLabel" xml:space="preserve">
         <value>Prompt text</value>
@@ -3472,7 +3475,7 @@ This action cannot be undone.</value>
         <value>This prompt is currently used by 1 assistant.
 Deleting it will change that assistant to the default prompt until another prompt is selected.
 
-Delete &quot;{0}&quot; permanently?</value>
+Delete "{0}" permanently?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
         <value>This prompt is currently used by {0} assistants.
@@ -3775,7 +3778,7 @@ Scroll wheel or number keys to switch pick modes</value>
         <value>Configure settings related to the operation of Everywhere.</value>
     </data>
     <data name="SettingsCategory_Settings_Common_Header" xml:space="preserve">
-        <value>Common</value>
+        <value>General</value>
     </data>
     <data name="SettingsCategory_Settings_Display_Description" xml:space="preserve">
         <value>Configure how Everywhere displays interface content, such as language, theme, font size, etc.</value>
@@ -3892,7 +3895,7 @@ Scroll wheel or number keys to switch pick modes</value>
         <value>Clear search</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>{0} skills</value>
+        <value>Skills: {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
         <value>Manage and configure the Skills available to Everywhere.</value>
@@ -4300,16 +4303,16 @@ Release date: {2}</value>
         <value>Allow approval assistant to read files</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>When the assistant selected in the chat delegates routine tasks through the &quot;Assign New Assistant&quot; tool, the default subagent handles them in an independent context and returns the results. &quot;Auto-select&quot; uses the assistant selected in the chat.</value>
+        <value>When the assistant in the chat uses “Delegate to subagent” for a routine task, this subagent handles it in a separate context and returns the result. “Auto Select” uses the assistant selected in the chat.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Default Subagent</value>
+        <value>Default subagent</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>A visual expert called upon by the main assistant as needed. When the main assistant deems it necessary, it will use the 'Assign New Assistant' tool to have it analyze images. Please ensure the selected model has visual recognition capabilities.</value>
+        <value>When the main assistant needs an image analyzed, it uses “Delegate to subagent” to send it to this subagent. Choose a model that supports image recognition.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Image Understanding Subagent</value>
+        <value>Image analysis subagent</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Configure the assistant for automatically naming conversation titles.</value>
@@ -4318,7 +4321,7 @@ Release date: {2}</value>
         <value>Title Generation</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Select the assistant responsible for 'Help Me Approve'. This assistant must support tool invocation. 'Auto Select' uses the assistant chosen in chat.</value>
+        <value>Choose the assistant that reviews tool requests in “Let AI review” mode. It must support tool calls. “Auto Select” uses the assistant selected in the chat.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Tool approval</value>
@@ -4612,6 +4615,12 @@ Copy the command below and run it in your terminal to update.</value>
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Follow System</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>Work with selected text in the app you’re using, without copying it into a chat.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>The toolbar appears next to your selection.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Request approval</value>
     </data>
@@ -4619,7 +4628,7 @@ Copy the command below and run it in your terminal to update.</value>
         <value>Ask you when a tool operation needs approval.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Approve for me</value>
+        <value>Let AI review</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>Let an assistant decide required approvals. Denials and review failures stop the operation.</value>
@@ -4637,7 +4646,7 @@ Copy the command below and run it in your terminal to update.</value>
         <value>Decline high-risk operations</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Enable Approve for me</value>
+        <value>Let AI review</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>When a tool operation requires approval, an approval assistant decides whether to allow it based on your task and the operation’s risk.</value>
@@ -4652,7 +4661,7 @@ Copy the command below and run it in your terminal to update.</value>
         <value>Choose who reviews</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>Enable Approve for me?</value>
+        <value>Let AI review tool requests?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Dismiss</value>
@@ -5169,7 +5178,7 @@ My intelligence is powered by large language models, and I need your help to con
         <value>Meet Everywhere</value>
     </data>
     <data name="Oobe_Intro_Description" xml:space="preserve">
-        <value>Your context-aware AI companion</value>
+        <value>An AI assistant that understands your context and is ready when you need it.</value>
     </data>
     <data name="Oobe_Intro_FeatureVisualTitle" xml:space="preserve">
         <value>Understand what's on screen</value>
@@ -5208,7 +5217,7 @@ My intelligence is powered by large language models, and I need your help to con
         <value>Connect to Everywhere Cloud</value>
     </data>
     <data name="Oobe_Login_Description" xml:space="preserve">
-        <value>Unlock cloud AI models. Includes free trial credits to start.</value>
+        <value>Sign in to use cloud models. New users get free trial credits.</value>
     </data>
     <data name="Oobe_Login_SignIn" xml:space="preserve">
         <value>Continue in Browser</value>
@@ -5280,7 +5289,7 @@ My intelligence is powered by large language models, and I need your help to con
         <value>Make Everywhere yours</value>
     </data>
     <data name="Oobe_Personalize_Description" xml:space="preserve">
-        <value>Choose your everyday scenarios and tone—watch the live preview adapt in real time.</value>
+        <value>Choose your usual tasks, tone, and level of detail. The preview updates as you go.</value>
     </data>
     <data name="Oobe_SavePreferences" xml:space="preserve">
         <value>Save and continue</value>
@@ -5376,7 +5385,7 @@ My intelligence is powered by large language models, and I need your help to con
         <value>Explain how event bubbling works here using an intuitive mental model.</value>
     </data>
     <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>Translate this release note cleanly while keeping technical terms natural.</value>
+        <value>Translate these release notes into natural English. Keep common technical terms.</value>
     </data>
     <data name="Oobe_Preview_Question_Product" xml:space="preserve">
         <value>Distill these customer notes into three clear product priorities.</value>
@@ -5394,7 +5403,7 @@ My intelligence is powered by large language models, and I need your help to con
         <value>Here is the direct answer first: collapse the duplicate branch, guard cancellation early, and keep state updates synchronous on the UI thread.</value>
     </data>
     <data name="Oobe_Preview_Reply_Socratic_Concise" xml:space="preserve">
-        <value>Consider which invariant owns the token—should the caller or child cancel first?</value>
+        <value>Who should be responsible for cleanup here: the caller or the child task?</value>
     </data>
     <data name="Oobe_Preview_Reply_Socratic_Rich" xml:space="preserve">
         <value>Look closely at the ownership boundary: if this step owns the cancellation scope, what happens when the parent closes mid-flight? Let's trace that together.</value>

@@ -23,7 +23,7 @@
         <value>Искать файлы с помощью Everything.</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_DetailMessage" xml:space="preserve">
-        <value>{0} Найдено элементов</value>
+        <value>Найдено: {0}</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_Header" xml:space="preserve">
         <value>Поиск файлов через Everything</value>

@@ -53,7 +53,7 @@
         <value>Token-Budget, das verwendet wird, wenn das manuelle erweiterte Denken von Anthropic aktiviert ist; muss kleiner als max_tokens sein.</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>Denken Budget Tokens</value>
+        <value>Denkbudget (Token)</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
         <value>Fügen Sie Anthropic cache_control hinzu, um stabile Prompt-Präfixe wiederzuverwenden und die Verzögerung und Kosten von wiederholtem Kontext zu senken.</value>
@@ -137,10 +137,10 @@
         <value>System-Prompt auswählen</value>
     </data>
     <data name="AssistantPromptSelector_ManagePrompts" xml:space="preserve">
-        <value>Eingabeaufforderungen verwalten</value>
+        <value>Prompts verwalten</value>
     </data>
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
-        <value>Eingabeaufforderung erstellen</value>
+        <value>Prompt erstellen</value>
     </data>
     <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
         <value>Globale Tool-Einstellungen folgen</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>Ein positiver Wert bestraft neue Wörter basierend auf ihrer Häufigkeit im aktuellen Text, wodurch die Wahrscheinlichkeit verringert wird, dass das Modell dieselbe Zeile wiederholt.</value>
+        <value>Positive Werte senken die Wahrscheinlichkeit, dass bereits verwendete Token erneut gewählt werden. Je häufiger ein Token vorkam, desto stärker der Effekt. Das verringert wörtliche Wiederholungen.</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>Maximale Ausgabelänge</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>Ein positiver Wert bestraft neue Wörter basierend darauf, ob sie im aktuellen Text erscheinen, wodurch die Wahrscheinlichkeit erhöht wird, dass das Modell neue Themen diskutiert.</value>
+        <value>Positive Werte senken die Wahrscheinlichkeit, bereits verwendete Token erneut zu wählen, unabhängig von ihrer Häufigkeit. Das begünstigt neue Themen.</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -248,7 +248,7 @@
         <value>Wählen Sie die benutzerdefinierte Denkintensität. Verschiedene Modelle unterstützen unterschiedliche Optionen, weitere Informationen finden Sie in der entsprechenden Dokumentation. Wenn Sie dieses Feld leer lassen, wird dieser Parameter nicht in die Anfrage aufgenommen.</value>
     </data>
     <data name="Assistant_ReasoningEffort_Header" xml:space="preserve">
-        <value>Schwierigkeitsgrad der Argumentation (reasoning_effort)</value>
+        <value>Denkaufwand (reasoning_effort)</value>
     </data>
     <data name="Assistant_RequestMaxRetries_Description" xml:space="preserve">
         <value>Maximale Wiederholungen bei behebbaren Fehlern. 0 deaktiviert Wiederholungen; -1 wiederholt bis zum Stoppen.</value>
@@ -311,7 +311,7 @@
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>Eine alternative Methode zur Temperatursampling wird als „Kernsampling“ bezeichnet, bei der das Modell nur die Token berücksichtigt, die in der Wahrscheinlichkeitssumme der obersten top_p liegen. Daher bedeutet 0,1, dass nur die Token in den obersten 10 % der Wahrscheinlichkeitssumme berücksichtigt werden.</value>
+        <value>Die wahrscheinlichsten Token werden berücksichtigt, bis ihre Gesamtwahrscheinlichkeit top_p erreicht. Aus dieser Auswahl wird das nächste Token gezogen. 0,1 steht für 10 % der Wahrscheinlichkeitsmasse, nicht für 10 % aller Token.</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>{0} To-Do-Elemente aktualisiert</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Es ermöglicht dem Assistenten, einen brandneuen Assistenten zuzuweisen, um Unteraufgaben auszuführen, was hilft, den Kontext innerhalb einzelner Modelle zu bewahren und komplexe Aufgaben besser zu bewältigen.</value>
+        <value>Der Assistent kann Teile einer komplexen Aufgabe an einen neuen Subagenten delegieren. Dieser arbeitet in einem eigenen Kontext und gibt das Ergebnis zurück.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Neuen Assistenten zuweisen</value>
+        <value>An Subagenten delegieren</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -731,13 +731,13 @@
         <value>Aktuell</value>
     </data>
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
-        <value>Herunterladen und Installieren von {0}</value>
+        <value>{0} herunterladen und installieren</value>
     </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>Installieren von {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
-        <value>Installieren von heruntergeladenem {0} (konnte die neueste Version nicht bestätigen)</value>
+        <value>Geladene Version {0} installieren (Aktualität unbestätigt)</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>Änderungsprotokoll</value>
@@ -1181,7 +1181,7 @@
         <value>{0} Dateien oder Ordner</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Unterassistent anzeigen</value>
+        <value>Subagenten öffnen</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Links</value>
@@ -1193,13 +1193,13 @@
         <value>Ungültige MCP-Konfiguration.</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>The MCP command &quot;{0}&quot; was not found. Install it or update the command path.</value>
+        <value>MCP-Befehl „{0}“ nicht gefunden. Installiere den Befehl oder ändere seinen Pfad.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
-        <value>This MCP server requires {0}. Install it before starting the server.</value>
+        <value>Dieser MCP-Server benötigt {0}. Installiere die Komponente, bevor du den Server startest.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
-        <value>This MCP server requires {0}, but Everywhere could not find it.</value>
+        <value>Dieser MCP-Server benötigt {0}. Everywhere konnte die Komponente nicht finden.</value>
     </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>MCP-Server hinzufügen (Felder mit * sind erforderlich)</value>
@@ -1224,6 +1224,9 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Sind Sie sicher, dass Sie „{0}“ entfernen möchten?</value>
+    </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Docker-Installationsanleitung konnte nicht geöffnet werden</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Hinzufügen</value>
@@ -1286,7 +1289,7 @@
         <value>Eingebaut</value>
     </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
-        <value>Werkzeuge</value>
+        <value>Tools</value>
     </data>
     <data name="ChatPluginPage_TabItem_Logs_Header" xml:space="preserve">
         <value>Protokolle</value>
@@ -1301,7 +1304,7 @@
         <value>Tools</value>
     </data>
     <data name="ChatPluginPage_WarningActionButton_Content" xml:space="preserve">
-        <value>Resolve</value>
+        <value>Problem beheben</value>
     </data>
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(Mehrfachauswahl)</value>
@@ -1469,7 +1472,7 @@
         <value>Es werden noch keine Chats synchronisiert.</value>
     </data>
     <data name="ChatSyncPage_ParticipatingTabItem_Header" xml:space="preserve">
-        <value>Synchronisiert ({0})</value>
+        <value>Sync aktiviert ({0})</value>
     </data>
     <data name="ChatSyncPage_RecentSortComboBoxItem_Content" xml:space="preserve">
         <value>Zuletzt geändert</value>
@@ -1478,7 +1481,7 @@
         <value>{0} Chats werden jetzt nur noch lokal gespeichert.</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>Problem beheben</value>
+        <value>Speicherplatz freigeben</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>Mehrere auswählen</value>
@@ -1565,7 +1568,7 @@
         <value>Deine Chatdaten wurden aktualisiert</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>Alte Chatdatenbank löschen, um Speicherplatz freizugeben</value>
+        <value>Alte Chatdatenbank in den Papierkorb verschieben (Anhänge behalten)</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Immer angeheftet</value>
@@ -1991,7 +1994,7 @@
         <value>Aktualisieren</value>
     </data>
     <data name="Common_Reset" xml:space="preserve">
-        <value>Standard</value>
+        <value>Zurücksetzen</value>
     </data>
     <data name="Common_Retry" xml:space="preserve">
         <value>Wiederholen</value>
@@ -2063,7 +2066,7 @@
         <value>Einmal erlauben</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>In Sitzung erlauben</value>
+        <value>In diesem Chat erlauben</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>Immer erlauben</value>
@@ -2145,7 +2148,7 @@
         <value>Assistent nicht gefunden: {0}</value>
     </data>
     <data name="CustomAssistantPage_Title" xml:space="preserve">
-        <value>Assistent</value>
+        <value>Assistenten</value>
     </data>
     <data name="CustomAssistant_ContextCompressionThreshold_Description" xml:space="preserve">
         <value>Wenn die berichtete Kontextnutzung diesen Prozentsatz der vom Modell angegebenen Kontextlänge erreicht, wird der Gesprächskontext automatisch komprimiert.</value>
@@ -2220,7 +2223,7 @@
         <value>Ausdrucksdivergenz (presence_penalty)</value>
     </data>
     <data name="CustomAssistant_PromptSelector_Header" xml:space="preserve">
-        <value>Systemaufforderung</value>
+        <value>System-Prompt</value>
     </data>
     <data name="CustomAssistant_ReleaseDate_Header" xml:space="preserve">
         <value>Veröffentlichungsdatum</value>
@@ -2867,13 +2870,13 @@ Wenn Sie fortfahren, wird die andere Kopie den Dienstmodus beenden.</value>
         <value>Früher</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>Letzter Monat</value>
+        <value>Letzte 30 Tage</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>Letzte Woche</value>
+        <value>Letzte 7 Tage</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>Letztes Jahr</value>
+        <value>Letzte 365 Tage</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>Heute</value>
@@ -3217,7 +3220,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Wenn der Anbieter die Rückgabe des Inferenzstatus anfordert, das reasoning_content des Assistenten in nachfolgenden OpenAI-kompatiblen Chatnachrichten einfügen.</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Header" xml:space="preserve">
-        <value>Reasoning_Content beibehalten</value>
+        <value>reasoning_content beibehalten</value>
     </data>
     <data name="OpenAIOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Optionale Stärkegrade des Inferenzmodells. Unterstützte Werte hängen vom Modell ab, standardmäßig leer lassen. Mehrere Werte mit | trennen, z. B. low|medium|high. Im Chat kann in der eingegebenen Reihenfolge gewechselt werden.</value>
@@ -3328,7 +3331,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Antwortdetails</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogMessage" xml:space="preserve">
-        <value>Die Rückkehr zur Schnellkonfiguration wird den Inhalt der Eingabeaufforderung basierend auf der aktuellen Auswahl neu generieren und die manuelle Bearbeitung aufgeben.</value>
+        <value>Wenn du zur Schnellkonfiguration zurückkehrst, wird der Prompt aus deiner Auswahl neu erstellt. Manuelle Änderungen gehen verloren.</value>
     </data>
     <data name="PromptCreate_DiscardAdvanced_DialogPrimary" xml:space="preserve">
         <value>Bearbeitung verwerfen</value>
@@ -3382,13 +3385,13 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Tonfall</value>
     </data>
     <data name="PromptDiagnostic_EmptyTemplate" xml:space="preserve">
-        <value>Der Inhalt der Eingabeaufforderung darf nicht leer sein.</value>
+        <value>Der Prompt darf nicht leer sein.</value>
     </data>
     <data name="PromptDiagnostic_MissingDate" xml:space="preserve">
-        <value>Fehlendes {Date}, die Eingabeaufforderung könnte an zeitlichem Kontext mangeln.</value>
+        <value>{Date} fehlt. Dem Prompt fehlt möglicherweise das aktuelle Datum.</value>
     </data>
     <data name="PromptDiagnostic_MissingSkillsPrompt" xml:space="preserve">
-        <value>Diese Eingabeaufforderung enthält weder {DefaultSystemPrompt} noch {SkillsPrompt}, daher kann der Assistent möglicherweise die Fähigkeiten nicht korrekt nutzen.</value>
+        <value>Dieser Prompt enthält weder {DefaultSystemPrompt} noch {SkillsPrompt}. Der Assistent kann Skills daher möglicherweise nicht richtig verwenden.</value>
     </data>
     <data name="PromptDiagnostic_UnknownPlaceholder" xml:space="preserve">
         <value>Unbekannter Platzhalter: {0}.</value>
@@ -3397,10 +3400,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Platzhalter Kopieren</value>
     </data>
     <data name="PromptEditor_CreateTitle" xml:space="preserve">
-        <value>Eingabeaufforderung erstellen</value>
+        <value>Prompt erstellen</value>
     </data>
     <data name="PromptEditor_EditTitle" xml:space="preserve">
-        <value>Eingabeaufforderung bearbeiten</value>
+        <value>Prompt bearbeiten</value>
     </data>
     <data name="PromptEditor_NameLabel" xml:space="preserve">
         <value>Name (nur zur Unterscheidung)</value>
@@ -3409,10 +3412,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Optional</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Content" xml:space="preserve">
-        <value>Diese Eingabeaufforderung existiert nicht oder kann nicht bearbeitet werden.</value>
+        <value>Dieser Prompt ist nicht vorhanden oder lässt sich nicht bearbeiten.</value>
     </data>
     <data name="PromptEditor_OpenFailedToast_Title" xml:space="preserve">
-        <value>Bearbeiten der Eingabeaufforderung fehlgeschlagen</value>
+        <value>Prompt konnte nicht bearbeitet werden</value>
     </data>
     <data name="PromptEditor_PlaceholderReferencesTitle" xml:space="preserve">
         <value>Verfügbare Platzhalter</value>
@@ -3427,7 +3430,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Betriebssystem</value>
     </data>
     <data name="PromptEditor_Placeholder_SkillsPrompt_Description" xml:space="preserve">
-        <value>Anleitung für aktivierte Fähigkeiten</value>
+        <value>Anweisungen für aktivierte Skills</value>
     </data>
     <data name="PromptEditor_Placeholder_SystemLanguage_Description" xml:space="preserve">
         <value>Systemsprache</value>
@@ -3442,13 +3445,13 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Speichern</value>
     </data>
     <data name="PromptEditor_SaveFailedToast_Title" xml:space="preserve">
-        <value>Speichern der Eingabeaufforderung fehlgeschlagen</value>
+        <value>Prompt konnte nicht gespeichert werden</value>
     </data>
     <data name="PromptEditor_TemplateLabel" xml:space="preserve">
-        <value>Inhalt der Eingabeaufforderung</value>
+        <value>Prompt-Inhalt</value>
     </data>
     <data name="PromptPage_AssistantsUsingPromptTitle" xml:space="preserve">
-        <value>Assistenten, die diese Eingabeaufforderung verwenden ({0})</value>
+        <value>Assistenten mit diesem Prompt ({0})</value>
     </data>
     <data name="PromptPage_BuiltInBadge_Content" xml:space="preserve">
         <value>Integriert</value>
@@ -3460,65 +3463,62 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
         <value>Vorschauinhalt kopieren</value>
     </data>
     <data name="PromptPage_CountText" xml:space="preserve">
-        <value>{0} Eingabeaufforderungen</value>
+        <value>Prompts: {0}</value>
     </data>
     <data name="PromptPage_DefaultPrompt_DisplayName" xml:space="preserve">
-        <value>Standard-Eingabeaufforderung</value>
+        <value>Standard-Prompt</value>
     </data>
     <data name="PromptPage_DeletePromptButton_ToolTip" xml:space="preserve">
-        <value>Eingabeaufforderung löschen</value>
+        <value>Prompt löschen</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>1 Assistent verwendet bereits diese Eingabeaufforderung.
-Nach dem Löschen verwendet dieser Assistent die Standard-Eingabeaufforderung, bis eine neue ausgewählt wird.
+        <value>Ein Assistent verwendet diesen Prompt. Nach dem Löschen verwendet er den Standard-Prompt, bis ein anderer ausgewählt wird.
 
-Möchten Sie „{0}“ trotzdem dauerhaft löschen?</value>
+„{0}“ trotzdem dauerhaft löschen?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>{0} Assistenten verwenden bereits diese Eingabeaufforderung.
-Nach dem Löschen verwenden diese Assistenten die Standard-Eingabeaufforderung, bis eine neue ausgewählt wird.
+        <value>{0} Assistenten verwenden diesen Prompt. Nach dem Löschen verwenden sie den Standard-Prompt, bis ein anderer ausgewählt wird.
 
-Möchten Sie „{1}“ trotzdem dauerhaft löschen?</value>
+„{1}“ trotzdem dauerhaft löschen?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>Möchten Sie diese Eingabeaufforderung dauerhaft löschen?
-„{0}“ wird entfernt.</value>
+        <value>Prompt „{0}“ dauerhaft löschen?</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Bearbeiten</value>
     </data>
     <data name="PromptPage_EditPromptButton_ToolTip" xml:space="preserve">
-        <value>Eingabeaufforderung bearbeiten</value>
+        <value>Prompt bearbeiten</value>
     </data>
     <data name="PromptPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>Wählen Sie eine Eingabeaufforderung, um die Vorschau anzuzeigen</value>
+        <value>Wähle einen Prompt für die Vorschau aus.</value>
     </data>
     <data name="PromptPage_InvalidRoutePrompt_Content" xml:space="preserve">
-        <value>Ungültiger Eingabeaufforderungslink: {0}</value>
+        <value>Ungültiger Prompt-Link: {0}</value>
     </data>
     <data name="PromptPage_MissingRoutePrompt_Content" xml:space="preserve">
-        <value>Eingabeaufforderung nicht gefunden: {0}</value>
+        <value>Prompt nicht gefunden: {0}</value>
     </data>
     <data name="PromptPage_NavigationWarning_Title" xml:space="preserve">
-        <value>Eingabeaufforderung kann nicht geöffnet werden</value>
+        <value>Prompt konnte nicht geöffnet werden</value>
     </data>
     <data name="PromptPage_NewPromptButton_Content" xml:space="preserve">
         <value>Erstellen</value>
     </data>
     <data name="PromptPage_NewPromptButton_ToolTip" xml:space="preserve">
-        <value>Eingabeaufforderung erstellen</value>
+        <value>Prompt erstellen</value>
     </data>
     <data name="PromptPage_NoAssistantsUsingPrompt" xml:space="preserve">
-        <value>Keine Assistenten verwenden diese Eingabeaufforderung</value>
+        <value>Kein Assistent verwendet diesen Prompt.</value>
     </data>
     <data name="PromptPage_NoMatchingPrompts" xml:space="preserve">
-        <value>Keine passenden Eingabeaufforderungen</value>
+        <value>Keine passenden Prompts</value>
     </data>
     <data name="PromptPage_NoModelSelected" xml:space="preserve">
         <value>Kein Modell ausgewählt</value>
     </data>
     <data name="PromptPage_SearchBox_PlaceholderText" xml:space="preserve">
-        <value>Eingabeaufforderungen suchen</value>
+        <value>Prompts suchen</value>
     </data>
     <data name="PromptPage_Source_BuiltInDefault" xml:space="preserve">
         <value>Integriert Standard</value>
@@ -3530,13 +3530,13 @@ Möchten Sie „{1}“ trotzdem dauerhaft löschen?</value>
         <value>Roh</value>
     </data>
     <data name="PromptPage_Title" xml:space="preserve">
-        <value>Eingabeaufforderungen</value>
+        <value>Prompts</value>
     </data>
     <data name="PromptPage_UnnamedAssistant" xml:space="preserve">
         <value>Unbenannter Assistent</value>
     </data>
     <data name="PromptPage_UntitledPrompt_DisplayName" xml:space="preserve">
-        <value>Unbenannte Eingabeaufforderung</value>
+        <value>Unbenannter Prompt</value>
     </data>
     <data name="PromptRecipe_Detail_Balanced" xml:space="preserve">
         <value>Ausgewogen</value>
@@ -3548,7 +3548,7 @@ Möchten Sie „{1}“ trotzdem dauerhaft löschen?</value>
         <value>Detailliert</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>Strukturiert</value>
+        <value>Automatisch</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>Optionen Vergleichen</value>
@@ -3713,13 +3713,13 @@ Möchten Sie „{1}“ trotzdem dauerhaft löschen?</value>
         <value>Denktiefe</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
-        <value>Failed to install {0}.</value>
+        <value>{0} konnte nicht installiert werden.</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_SuccessToast_Title" xml:space="preserve">
-        <value>{0} is ready</value>
+        <value>{0} ist bereit</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_Toast_Content" xml:space="preserve">
-        <value>Downloading and installing {0}...</value>
+        <value>{0} wird heruntergeladen und installiert…</value>
     </data>
     <data name="ScreenSelectionMode_Element" xml:space="preserve">
         <value>Element</value>
@@ -3892,22 +3892,22 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
         <value>Suche zurücksetzen</value>
     </data>
     <data name="SkillPage_CountText" xml:space="preserve">
-        <value>Insgesamt {0} Fähigkeiten</value>
+        <value>Skills: {0}</value>
     </data>
     <data name="SkillPage_Description" xml:space="preserve">
-        <value>Verwalten und konfigurieren Sie die Fähigkeiten, die Everywhere nutzen kann.</value>
+        <value>Verwalten und konfigurieren Sie die Skills, die Everywhere verwenden kann.</value>
     </data>
     <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
-        <value>Fähigkeitsbeschreibung</value>
+        <value>Skill-Beschreibung</value>
     </data>
     <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
-        <value>Diese Fähigkeit hat keine Beschreibung bereitgestellt.</value>
+        <value>Für diesen Skill ist keine Beschreibung vorhanden.</value>
     </data>
     <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>Wählen Sie eine Fähigkeit, um Details anzuzeigen.</value>
+        <value>Wählen Sie einen Skill, um die Details anzuzeigen.</value>
     </data>
     <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
-        <value>Diese Fähigkeit aktivieren oder deaktivieren. Dies beeinflusst nur das Verhalten von Everywhere.</value>
+        <value>Diesen Skill aktivieren oder deaktivieren. Dies wirkt sich nur auf Everywhere aus.</value>
     </data>
     <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>Autor</value>
@@ -3940,10 +3940,10 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
         <value>Rohtext</value>
     </data>
     <data name="SkillPage_NoMatchingSkills" xml:space="preserve">
-        <value>Keine passenden Fähigkeiten</value>
+        <value>Keine passenden Skills gefunden</value>
     </data>
     <data name="SkillPage_NoSkillsFound" xml:space="preserve">
-        <value>Keine Fähigkeiten gefunden</value>
+        <value>Keine Skills gefunden</value>
     </data>
     <data name="SkillPage_OpenButton_Content" xml:space="preserve">
         <value>Öffnen</value>
@@ -3958,22 +3958,22 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
         <value>Quellordner öffnen</value>
     </data>
     <data name="SkillPage_RescanButton_ToolTip" xml:space="preserve">
-        <value>Fähigkeiten neu scannen</value>
+        <value>Skills neu einlesen</value>
     </data>
     <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
-        <value>Fähigkeiten konnten nicht neu gescannt werden.</value>
+        <value>Skills konnten nicht neu eingelesen werden.</value>
     </data>
     <data name="SkillPage_RescanSuccessToast_Title" xml:space="preserve">
-        <value>Fähigkeiten wurden neu gescannt.</value>
+        <value>Skills neu eingelesen.</value>
     </data>
     <data name="SkillPage_SearchBox_PlaceholderText" xml:space="preserve">
-        <value>Fähigkeiten suchen...</value>
+        <value>Skills suchen…</value>
     </data>
     <data name="SkillPage_SourceFilter_All" xml:space="preserve">
         <value>Alle Quellen</value>
     </data>
     <data name="SkillPage_SourceGroupNoSkills" xml:space="preserve">
-        <value>In dieser Quelle sind keine Fähigkeiten vorhanden. Öffnen Sie den Ordner, um hinzuzufügen.</value>
+        <value>Diese Quelle enthält keine Skills. Öffnen Sie den Ordner, um einen Skill hinzuzufügen.</value>
     </data>
     <data name="SkillPage_Status_Disabled" xml:space="preserve">
         <value>Deaktiviert</value>
@@ -3994,10 +3994,10 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
         <value>SKILL.md Vorschau</value>
     </data>
     <data name="SkillPage_Title" xml:space="preserve">
-        <value>Fähigkeiten</value>
+        <value>Skills</value>
     </data>
     <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
-        <value>Fähigkeitsstatus konnte nicht aktualisiert werden.</value>
+        <value>Der Status des Skills konnte nicht aktualisiert werden.</value>
     </data>
     <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
         <value>Zugriff auf und Verwaltung der Anwendungsdatei und Protokolle.</value>
@@ -4300,16 +4300,16 @@ Veröffentlichungsdatum: {2}</value>
         <value>Genehmigungsassistent darf Dateien lesen</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug &quot;Neuen Assistenten zuweisen&quot; Routineaufgaben delegiert, bearbeitet der Standard-Subagent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück. &quot;Automatische Auswahl&quot; verwendet den im Chat ausgewählten Assistenten.</value>
+        <value>Wenn der Assistent im Chat mit „An Subagenten delegieren“ eine Routineaufgabe delegiert, bearbeitet dieser Subagent sie in einem eigenen Kontext und gibt das Ergebnis zurück. „Automatische Auswahl“ verwendet den im Chat gewählten Assistenten.</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>Standard-Subassistent</value>
+        <value>Standard-Subagent</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Ein visueller Experte, der vom Hauptassistenten nach Bedarf aufgerufen wird. Wenn der Hauptassistent es für notwendig hält, wird er über das Werkzeug &quot;Neuen Assistenten zuweisen&quot; mit der Analyse von Bildern beauftragt. Bitte stellen Sie sicher, dass das gewählte Modell über visuelle Erkennungsfähigkeiten verfügt.</value>
+        <value>Wenn der Hauptassistent ein Bild analysieren lassen möchte, übergibt er es mit „An Subagenten delegieren“ an diesen Subagenten. Wählen Sie ein Modell mit Bilderkennung.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
-        <value>Bildverständnis-Subassistent</value>
+        <value>Subagent für Bildanalyse</value>
     </data>
     <data name="SystemAssistantSettings_TitleGeneration_Desription" xml:space="preserve">
         <value>Konfigurieren Sie den Assistenten zur automatischen Benennung von Gesprächstiteln.</value>
@@ -4318,7 +4318,7 @@ Veröffentlichungsdatum: {2}</value>
         <value>Titelgenerierung</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>Wählen Sie den Assistenten, der für 'Hilf mir bei der Genehmigung' verantwortlich ist. Dieser Assistent muss Werkzeugaufrufe unterstützen. 'Automatische Auswahl' verwendet den Assistenten, der im Chat ausgewählt wurde.</value>
+        <value>Wählen Sie den Assistenten für den Modus „KI prüfen lassen“. Er muss Tool-Aufrufe unterstützen. „Automatische Auswahl“ verwendet den im Chat ausgewählten Assistenten.</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>Werkzeuggenehmigung</value>
@@ -4349,7 +4349,7 @@ Veröffentlichungsdatum: {2}</value>
 Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuführen.</value>
     </data>
     <data name="TerminalUpdate_Website_Alternative" xml:space="preserve">
-        <value>Oder lade es herunter unter </value>
+        <value>Oder: </value>
     </data>
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
         <value>Von der offiziellen Website herunterladen</value>
@@ -4612,6 +4612,12 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
     <data name="ThemeMode_System" xml:space="preserve">
         <value>System folgen</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>Bearbeiten Sie markierten Text direkt in der App, ohne ihn in einen Chat zu kopieren.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>Die Symbolleiste erscheint neben dem markierten Text.</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>Genehmigung anfordern</value>
     </data>
@@ -4619,7 +4625,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Wenn eine Genehmigung für Werkzeugoperationen erforderlich ist, wird um Ihre Genehmigung gebeten.</value>
     </data>
     <data name="ToolApproval_Auto" xml:space="preserve">
-        <value>Hilf mir bei der Genehmigung</value>
+        <value>KI prüfen lassen</value>
     </data>
     <data name="ToolApproval_AutoDescription" xml:space="preserve">
         <value>Der Assistent entscheidet, ob die Genehmigung erteilt wird; bei Ablehnung oder Genehmigungsfehler wird die Operation gestoppt.</value>
@@ -4637,7 +4643,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Hohe Risikooperationen ablehnen</value>
     </data>
     <data name="ToolApproval_AutoDialog_Enable" xml:space="preserve">
-        <value>Hilf mir beim Genehmigen</value>
+        <value>KI prüfen lassen</value>
     </data>
     <data name="ToolApproval_AutoDialog_Introduction" xml:space="preserve">
         <value>Wenn Werkzeugoperationen genehmigt werden müssen, entscheidet der Genehmigungsassistent basierend auf Ihrer Aufgabe und dem Risiko der Operation, ob diese genehmigt wird.</value>
@@ -4652,7 +4658,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Wählen Sie, wer genehmigen soll</value>
     </data>
     <data name="ToolApproval_AutoDialog_Title" xml:space="preserve">
-        <value>Möchten Sie 'Hilf mir bei der Genehmigung' aktivieren?</value>
+        <value>Werkzeuganfragen von der KI prüfen lassen?</value>
     </data>
     <data name="ToolApproval_Dismiss" xml:space="preserve">
         <value>Hinweis schließen</value>
@@ -4685,7 +4691,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Everywhere kann Aktionen mit aktivierten Tools ausführen, ohne sie einzeln genehmigen zu müssen, abhängig von den Zugriffsrechten der Anwendung. Dies umfasst:</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_Note" xml:space="preserve">
-        <value>Dies kann Risiken wie Datenverlust, -leckage oder Injection-Hinweise mit sich bringen. Du kannst jederzeit den Modus wechseln.</value>
+        <value>Dabei können Daten verloren gehen oder offengelegt werden. Manipulierte Inhalte können unerwünschte Aktionen auslösen. Der Modus lässt sich jederzeit wechseln.</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_TerminalBody" xml:space="preserve">
         <value>Befehle ausführen, Software installieren oder Systemeinstellungen ändern, soweit es die Berechtigungen zulassen.</value>
@@ -5376,7 +5382,7 @@ Meine Intelligenz wird von einem großen Sprachmodell bereitgestellt, und ich be
         <value>Erkläre den Event-Bubbling-Mechanismus hier anhand eines anschaulichen Denkmodells.</value>
     </data>
     <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>Übersetze diese Versionshinweise in natürliches Chinesisch und behalte gängige Fachbegriffe bei.</value>
+        <value>Übersetze diese Versionshinweise in natürliches Deutsch und behalte gängige Fachbegriffe bei.</value>
     </data>
     <data name="Oobe_Preview_Question_Product" xml:space="preserve">
         <value>Fasse dieses Nutzerfeedback in drei klare, umsetzbare Produktprioritäten zusammen.</value>

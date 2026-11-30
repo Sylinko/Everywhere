@@ -20,7 +20,7 @@
         <value>The accessibility provider query failed.</value>
     </data>
     <data name="VisualContext_QueryFailure_RuntimeUnavailable" xml:space="preserve">
-        <value>The accessibility runtime currently has no safe capacity for this query.</value>
+        <value>The accessibility service is too busy to run this query safely right now.</value>
     </data>
     <data name="VisualContext_QueryFailure_Timeout" xml:space="preserve">
         <value>The accessibility provider query timed out.</value>

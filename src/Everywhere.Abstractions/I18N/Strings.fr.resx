@@ -20,19 +20,19 @@
         <value>d MMM</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>Chaque 1M Token {0}M Crédits</value>
+        <value>{0} M de crédits par million de jetons</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
-        <value>{0} USD par Million de Tokens</value>
+        <value>{0} USD par million de jetons</value>
     </data>
     <data name="ModelPricing_BetweenTiersDescription" xml:space="preserve">
-        <value>Lorsque {1} &lt; nombre de tokens ≤ {2}, {0}</value>
+        <value>Lorsque {1} &lt; nombre de jetons ≤ {2}, {0}</value>
     </data>
     <data name="ModelPricing_GreaterThanTierDescription" xml:space="preserve">
-        <value>Lorsque le nombre de tokens &gt; {1}, {0}</value>
+        <value>Lorsque le nombre de jetons &gt; {1}, {0}</value>
     </data>
     <data name="ModelPricing_NotGreaterThanTierDescription" xml:space="preserve">
-        <value>Lorsque le nombre de tokens ≤ {1}, {0}</value>
+        <value>Lorsque le nombre de jetons ≤ {1}, {0}</value>
     </data>
     <data name="UpdateChannel_Canary" xml:space="preserve">
         <value>Canary</value>

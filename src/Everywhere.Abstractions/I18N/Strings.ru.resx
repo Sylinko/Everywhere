@@ -20,10 +20,10 @@
         <value>d MMM</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>Каждые 1M токенов {0}M кредитов</value>
+        <value>{0} млн кредитов за 1 млн токенов</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
-        <value>Каждые миллион токенов {0} долларов</value>
+        <value>{0} USD за миллион токенов</value>
     </data>
     <data name="ModelPricing_BetweenTiersDescription" xml:space="preserve">
         <value>{1} &lt; количество токенов ≤ {2}, {0}</value>

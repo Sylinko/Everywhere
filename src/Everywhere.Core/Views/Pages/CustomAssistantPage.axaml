@@ -84,10 +84,10 @@
     </shadui:NavigationView.PaneContent>
 
     <shadui:NavigationView.Header>
-      <StackPanel
+      <WrapPanel
         Margin="0,14,0,14" HorizontalAlignment="Right"
         IsVisible="{Binding SelectedCustomAssistant, Converter={x:Static ObjectConverters.IsNotNull}}"
-        Orientation="Horizontal" Spacing="6">
+        ItemSpacing="6" LineSpacing="6">
         <Button
           Classes="Primary" VerticalAlignment="Center"
           shadui:ButtonAssist.Icon="{TablerIconContent Bolt, IsFilled=True}"
@@ -113,7 +113,7 @@
           CornerRadius="{DynamicResource FullCornerRadius}"
           Foreground="{DynamicResource DestructiveColor}"
           ToolTip.Tip="{I18N {x:Static LocaleKey.CustomAssistantPage_DeleteCustomAssistantButton_ToolTip}}"/>
-      </StackPanel>
+      </WrapPanel>
     </shadui:NavigationView.Header>
 
     <shadui:NavigationView.ContentTemplate>

@@ -33,18 +33,11 @@
       <Setter Property="DockPanel.Dock" Value="Bottom"/>
       <Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
-    <Style Selector="StackPanel.ScopeActions">
-      <Setter Property="Grid.Column" Value="1"/>
+    <Style Selector="WrapPanel.ScopeActions">
       <Setter Property="HorizontalAlignment" Value="Right"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style Selector=".Narrow StackPanel.ScopeActions">
-      <Setter Property="Grid.Column" Value="0"/>
-      <Setter Property="Grid.Row" Value="1"/>
+    <Style Selector=".Narrow WrapPanel.ScopeActions">
       <Setter Property="HorizontalAlignment" Value="Left"/>
-    </Style>
-    <Style Selector=".Narrow Grid.ScopeToolbar">
-      <Setter Property="RowSpacing" Value="8"/>
     </Style>
     <Style Selector="Button.IconButton">
       <Setter Property="Width" Value="32"/>
@@ -280,11 +273,11 @@
       </v:ConditionalContentControl.FalseContent>
     </v:ConditionalContentControl>
 
-    <Grid
-      Classes="ScopeToolbar" Grid.Row="3"
-      Margin="0,14,0,4" ColumnDefinitions="*,Auto"
+    <WrapPanel
+      Grid.Row="3" Margin="0,14,0,4"
       IsVisible="{Binding HasInventory}"
-      RowDefinitions="Auto,Auto">
+      ItemSpacing="8" ItemsAlignment="StretchAll"
+      LineSpacing="8">
       <TabControl
         HorizontalAlignment="Left"
         SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
@@ -292,11 +285,9 @@
         <TabItem Header="{Binding LocalOnlyTabLabelKey^}"/>
       </TabControl>
 
-      <!--  Grid positions are styled so the actions move below the tabs on narrow pages  -->
-      <!--  ReSharper disable Xaml.MissingGridIndex  -->
-      <StackPanel
-        Classes="ScopeActions" Orientation="Horizontal"
-        Spacing="8">
+      <WrapPanel
+        Classes="ScopeActions" VerticalAlignment="Center"
+        ItemSpacing="8" LineSpacing="4">
         <ComboBox
           VerticalAlignment="Center" shadui:ControlAssist.MinHeight="30"
           IsVisible="{Binding IsParticipatingTab}"
@@ -333,8 +324,8 @@
             Content="{Binding StopSelectedLabelKey^}"
             IsEnabled="{Binding HasSelectedChats}"/>
         </StackPanel>
-      </StackPanel>
-    </Grid>
+      </WrapPanel>
+    </WrapPanel>
 
     <Panel
       Grid.Row="4"

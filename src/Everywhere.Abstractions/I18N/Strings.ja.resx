@@ -20,7 +20,7 @@
         <value>M月d日</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>1M トークンあたり {0}M クレジット</value>
+        <value>100万トークンあたり {0}M クレジット</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
         <value>百万トークンあたり {0} ドル</value>
@@ -41,6 +41,6 @@
         <value>安定版</value>
     </data>
     <data name="UpdateChannel_Unknown" xml:space="preserve">
-        <value>不明なチャネル</value>
+        <value>現在のチャンネル</value>
     </data>
 </root>

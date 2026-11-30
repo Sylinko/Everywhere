@@ -149,6 +149,6 @@
         <value>zsh 셸</value>
     </data>
     <data name="MacOS_PermissionHelper_PleaseGrantAccessibilityPermission" xml:space="preserve">
-        <value>시스템 설정 &gt; 개인 정보 보호 및 보안 &gt; 접근성에서 애플리케이션에 접근성 권한을 부여하고 애플리케이션을 재시작해 주세요.</value>
+        <value>시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 손쉬운 사용에서 Everywhere를 허용한 뒤 앱을 다시 실행하세요.</value>
     </data>
 </root>

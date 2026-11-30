@@ -29,7 +29,7 @@
         <value>You've exhausted your free cloud search queries. Future searches will deduct credits.</value>
     </data>
     <data name="OAuthCloudClient_FreeWebSearchRunningLowNotification_Content" xml:space="preserve">
-        <value>You've used over 80% of your free cloud search queries. Additional searches will deduct credits.</value>
+        <value>You’ve used over 80% of your free cloud searches. Once you use them all, further searches will use credits.</value>
     </data>
     <data name="OAuthCloudClient_InvalidState" xml:space="preserve">
         <value>The login session has expired or there is a security risk. For your account's safety, please close the page and re-initiate the login.</value>

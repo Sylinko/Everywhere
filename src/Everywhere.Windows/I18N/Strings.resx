@@ -23,7 +23,7 @@
         <value>Search files using Everything search engine.</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_DetailMessage" xml:space="preserve">
-        <value>{0} Items Found</value>
+        <value>Results: {0}</value>
     </data>
     <data name="Windows_BuiltInChatPlugin_Everything_SearchFiles_Header" xml:space="preserve">
         <value>Search Files via Everything</value>

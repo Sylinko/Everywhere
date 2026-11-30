@@ -29,7 +29,7 @@
         <value>Rechercher des fichiers ou des répertoires sous Linux en utilisant fd-find.</value>
     </data>
     <data name="Linux_BuiltInChatPlugin_FdFind_SearchFiles_DetailMessage" xml:space="preserve">
-        <value>{0} fichiers trouvés</value>
+        <value>Résultats : {0}</value>
     </data>
     <data name="Linux_BuiltInChatPlugin_FdFind_SearchFiles_Header" xml:space="preserve">
         <value>Rechercher des fichiers</value>

@@ -20,7 +20,7 @@
         <value>M월 d일</value>
     </data>
     <data name="ModelPricingUnit_MCreditPerMToken" xml:space="preserve">
-        <value>매 1M 토큰당 {0}M 크레딧</value>
+        <value>토큰 100만 개당 {0}백만 크레딧</value>
     </data>
     <data name="ModelPricingUnit_UsdPerMToken" xml:space="preserve">
         <value>백만 토큰당 {0} 달러</value>
@@ -38,7 +38,7 @@
         <value>Canary</value>
     </data>
     <data name="UpdateChannel_Stable" xml:space="preserve">
-        <value>안정版</value>
+        <value>안정 버전</value>
     </data>
     <data name="UpdateChannel_Unknown" xml:space="preserve">
         <value>현재 채널</value>

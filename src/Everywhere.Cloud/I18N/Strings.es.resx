@@ -29,7 +29,7 @@
         <value>Has agotado tus búsquedas web gratuitas, las búsquedas descontarán créditos.</value>
     </data>
     <data name="OAuthCloudClient_FreeWebSearchRunningLowNotification_Content" xml:space="preserve">
-        <value>Has usado más del 80% de tus búsquedas web gratuitas, las búsquedas adicionales descontarán créditos.</value>
+        <value>Has usado más del 80 % de tus búsquedas gratuitas en la nube. Cuando se agoten, las siguientes consumirán créditos.</value>
     </data>
     <data name="OAuthCloudClient_InvalidState" xml:space="preserve">
         <value>La sesión de inicio de sesión ha expirado o hay un riesgo de seguridad. Para la seguridad de su cuenta, cierre la página y vuelva a iniciar sesión.</value>

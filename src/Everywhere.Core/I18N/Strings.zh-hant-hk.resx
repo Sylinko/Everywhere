@@ -53,13 +53,13 @@
         <value>Anthropic 手動擴展思考啟用時使用的 token 預算，必須小於 max_tokens。</value>
     </data>
     <data name="AnthropicOptions_BudgetTokens_Header" xml:space="preserve">
-        <value>思考預算 Tokens</value>
+        <value>思考預算（token）</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Description" xml:space="preserve">
-        <value>添加 Anthropic cache_control 以重用穩定的提示前綴，降低重複上下文的延遲和成本。</value>
+        <value>加入 Anthropic 的 cache_control 欄位，以重用提示詞中不變的前綴，減少重複處理相同上下文的延遲及費用。</value>
     </data>
     <data name="AnthropicOptions_CacheControl_Header" xml:space="preserve">
-        <value>提示緩存</value>
+        <value>提示詞緩存</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
         <value>選擇禁用思考、強制自適應思考，或使用 Everywhere 的模型感知默認模式。</value>
@@ -185,7 +185,7 @@
         <value>URL</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Description" xml:space="preserve">
-        <value>正值會根據新詞在當前文本中的出現頻率對其進行懲罰，從而降低模型原封不動重複同一行的概率。</value>
+        <value>設為正數時，token 出現的次數越多，再被選中的概率就越低，有助減少重複字句。</value>
     </data>
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
@@ -239,7 +239,7 @@
         <value>最大輸出長度</value>
     </data>
     <data name="Assistant_PresencePenalty_Description" xml:space="preserve">
-        <value>正值會根據新詞是否出現在當前文本中對其進行懲罰，從而提高模型討論新主題的可能性。</value>
+        <value>設為正數時，只要 token 曾經出現，再被選中的概率就會降低，有助引入新話題。</value>
     </data>
     <data name="Assistant_PresencePenalty_Header" xml:space="preserve">
         <value>presence_penalty</value>
@@ -305,13 +305,13 @@
         <value>思考類型 (thinking.type)</value>
     </data>
     <data name="Assistant_TopK_Description" xml:space="preserve">
-        <value>對於後續的每個令牌，僅從排名前 K 的選項中進行採樣。</value>
+        <value>產生下一個 token 時，只從概率最高的 K 個候選中抽樣。</value>
     </data>
     <data name="Assistant_TopK_Header" xml:space="preserve">
         <value>top_k</value>
     </data>
     <data name="Assistant_TopP_Description" xml:space="preserve">
-        <value>一種替代溫度採樣的方法稱為“核心採樣”，該方法中模型僅考慮概率質量排名前 top_p 的令牌。因此，0.1 表示僅考慮概率質量排名前 10% 的令牌。</value>
+        <value>按概率由高至低保留候選 token，直至累計概率達到 top_p，再從中抽樣。0.1 指累計概率達 10%，並非保留 10% 的候選。</value>
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
@@ -353,10 +353,10 @@
         <value>更新了 {0} 條待辦事項</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>允許助手指派全新的助手執行子任務，有助於在各個模型中保持上下文，同時更好地處理複雜任務。</value>
+        <value>助手可將複雜任務的一部分交給新的子助手。子助手會在獨立的上下文中處理任務，再傳回結果。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>指派新助手</value>
+        <value>委派給子助手</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -908,7 +908,7 @@
         <value>執行 Shell 指令</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
-        <value>歸檔</value>
+        <value>封存</value>
     </data>
     <data name="ChatHistory_Archived" xml:space="preserve">
         <value>已封存</value>
@@ -962,7 +962,7 @@
         <value>這是臨時聊天，Everywhere 關閉時會自動刪除。</value>
     </data>
     <data name="ChatHistory_Unarchive_Header" xml:space="preserve">
-        <value>取消歸檔</value>
+        <value>取消封存</value>
     </data>
     <data name="ChatHistory_Unpin" xml:space="preserve">
         <value>取消置頂</value>
@@ -1181,7 +1181,7 @@
         <value>{0} 個檔案或資料夾</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>開啟子助手</value>
+        <value>查看子助手</value>
     </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} 個網址</value>
@@ -1225,11 +1225,14 @@
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>您確定要移除 “{0}” 嗎？</value>
     </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>無法開啟 Docker 安裝指南</value>
+    </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>添加</value>
     </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
-        <value>將所有日誌複製到剪貼板</value>
+        <value>將所有日誌複製到剪貼簿</value>
     </data>
     <data name="ChatPluginPage_Description" xml:space="preserve">
         <value>助手會在合適的時機使用這些工具（如搜尋網絡、存取本機檔案等）以獲得更強大的能力。</value>
@@ -1478,7 +1481,7 @@
         <value>已將 {0} 個聊天改為僅本機。</value>
     </data>
     <data name="ChatSyncPage_ResolveQuotaButton_Content" xml:space="preserve">
-        <value>解決</value>
+        <value>釋放空間</value>
     </data>
     <data name="ChatSyncPage_SelectMultipleButton_Content" xml:space="preserve">
         <value>多選</value>
@@ -1565,7 +1568,7 @@
         <value>你的聊天資料已升級</value>
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
-        <value>刪除舊版聊天資料庫以釋放空間</value>
+        <value>將舊版聊天資料庫移至垃圾桶，保留附件</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>總是固定</value>
@@ -2063,7 +2066,7 @@
         <value>允許一次</value>
     </data>
     <data name="ConsentDecision_AllowSession" xml:space="preserve">
-        <value>允許此會話</value>
+        <value>在此聊天中允許</value>
     </data>
     <data name="ConsentDecision_AlwaysAllow" xml:space="preserve">
         <value>總是允許</value>
@@ -2211,7 +2214,7 @@
         <value>輸出價格</value>
     </data>
     <data name="CustomAssistant_OutputPrice_ToolTip" xml:space="preserve">
-        <value>包含思考詞元</value>
+        <value>包含思考 token</value>
     </data>
     <data name="CustomAssistant_PresencePenalty_Description" xml:space="preserve">
         <value>數值越高，越傾向使用不同的表達方式，避免重複概念；數值越低，越傾向使用重複的概念或敘述，表達更一致。此設定僅對某些模型有效。如遇錯誤，請嘗試恢復預設值。</value>
@@ -2220,7 +2223,7 @@
         <value>表達差異 (presence_penalty)</value>
     </data>
     <data name="CustomAssistant_PromptSelector_Header" xml:space="preserve">
-        <value>系統提示</value>
+        <value>系統提示詞</value>
     </data>
     <data name="CustomAssistant_ReleaseDate_Header" xml:space="preserve">
         <value>發佈日期</value>
@@ -2229,7 +2232,7 @@
         <value>模型支持先思考再回答。如果模型不支持，開啟此選項可能會導致聊天時出現錯誤。注意此選項只會影響 Everywhere 如何處理模型響應，不能控制模型是否真的啟用思考。對於可以動態開關思考的模型，請開啟此選項之後，在下方的“啟用思考”選項作進一步調整。</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Description" xml:space="preserve">
-        <value>單次螢幕感知消耗的 Token 估算上限。</value>
+        <value>單次螢幕感知消耗的 token 估算上限。</value>
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>螢幕感知預算</value>
@@ -2702,7 +2705,7 @@
         <value>輸入</value>
     </data>
     <data name="HomePage_InputTokensToolTip" xml:space="preserve">
-        <value>輸入 Token: {0}</value>
+        <value>輸入 token：{0}</value>
     </data>
     <data name="HomePage_LastMonths" xml:space="preserve">
         <value>最近 {0} 個月</value>
@@ -2717,7 +2720,7 @@
         <value>輸出</value>
     </data>
     <data name="HomePage_OutputTokensToolTip" xml:space="preserve">
-        <value>輸出 Token: {0}</value>
+        <value>輸出 token：{0}</value>
     </data>
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>你的 AI 助手已準備好在桌面各處工作，連接每個應用的上下文。</value>
@@ -2750,7 +2753,7 @@
         <value>今天</value>
     </data>
     <data name="HomePage_Tokens" xml:space="preserve">
-        <value>Tokens</value>
+        <value>token 用量</value>
     </data>
     <data name="HomePage_ToolUsage" xml:space="preserve">
         <value>工具調用</value>
@@ -2759,7 +2762,7 @@
         <value>話題</value>
     </data>
     <data name="HomePage_TotalTokensToolTip" xml:space="preserve">
-        <value>模型 API 報告的總 Token: {0}</value>
+        <value>模型 API 報告的總 token：{0}</value>
     </data>
     <data name="HomePage_TurnAverage" xml:space="preserve">
         <value>平均每話題 {0:0.#} 次</value>
@@ -2867,13 +2870,13 @@
         <value>更早</value>
     </data>
     <data name="HumanizedDate_LastMonth" xml:space="preserve">
-        <value>上個月</value>
+        <value>近 30 日</value>
     </data>
     <data name="HumanizedDate_LastWeek" xml:space="preserve">
-        <value>上星期</value>
+        <value>近 7 日</value>
     </data>
     <data name="HumanizedDate_LastYear" xml:space="preserve">
-        <value>去年</value>
+        <value>近 365 日</value>
     </data>
     <data name="HumanizedDate_Today" xml:space="preserve">
         <value>今天</value>
@@ -3548,7 +3551,7 @@
         <value>詳細</value>
     </data>
     <data name="PromptRecipe_Organization_Automatic" xml:space="preserve">
-        <value>結構化</value>
+        <value>自動選擇結構</value>
     </data>
     <data name="PromptRecipe_Organization_CompareOptions" xml:space="preserve">
         <value>對比選項</value>
@@ -3835,7 +3838,7 @@
         <value>解析設置文檔「{0}」失敗，已創建新的內存文檔。</value>
     </data>
     <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
-        <value>设置值“{0}”允许为 null，但其属性不可写，無法清空。</value>
+        <value>設定值「{0}」可為 null，但其屬性是唯讀的，因此無法清除。</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
         <value>無法將設置值「{0}」讀取為「{1}」。</value>
@@ -3883,7 +3886,7 @@
         <value>隨時按下以捕捉螢幕截圖，然後將調出聊天窗口。</value>
     </data>
     <data name="ShortcutSettings_TakeScreenshot_Header" xml:space="preserve">
-        <value>捕獲螢幕截圖</value>
+        <value>擷取螢幕畫面</value>
     </data>
     <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
         <value>基本資訊</value>
@@ -3901,13 +3904,13 @@
         <value>技能描述</value>
     </data>
     <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
-        <value>該 Skill 沒有提供描述。</value>
+        <value>此技能沒有說明。</value>
     </data>
     <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
-        <value>選擇一個 Skill 以查看詳情。</value>
+        <value>選擇技能以查看詳情。</value>
     </data>
     <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
-        <value>啟用或禁用此技能。這只會影響 Everywhere 自身的行為。</value>
+        <value>啟用或停用此技能。此設定只會影響 Everywhere。</value>
     </data>
     <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>作者</value>
@@ -3997,7 +4000,7 @@
         <value>技能</value>
     </data>
     <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
-        <value>無法更新 Skill 狀態。</value>
+        <value>無法更新技能狀態。</value>
     </data>
     <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
         <value>訪問和管理應用程式設置文件和日誌。</value>
@@ -4300,13 +4303,13 @@
         <value>允許審批助手讀取檔案</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Description" xml:space="preserve">
-        <value>當聊天所選的助手透過「指派新助手」工具委派常規任務時，預設由它在獨立脈絡中處理並傳回結果。「自動選擇」使用聊天所選的助手。</value>
+        <value>聊天中的助手透過「委派給子助手」委派一般任務時，此子助手會在獨立的上下文中處理並傳回結果。「自動選擇」會使用目前聊天所選的助手。</value>
     </data>
     <data name="SystemAssistantSettings_DefaultSubagent_Header" xml:space="preserve">
-        <value>默認子助手</value>
+        <value>預設子助手</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>供主助手按需調用的視覺專家。當主助手認為有必要時，會通過&quot;指派新助手&quot;工具將圖片交由它分析。請確保所選模型具備視覺識別能力。</value>
+        <value>主助手需要分析圖片時，會透過「委派給子助手」將圖片交給此子助手。請選擇支援圖像識別的模型。</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>圖像理解子助手</value>
@@ -4612,6 +4615,12 @@
     <data name="ThemeMode_System" xml:space="preserve">
         <value>跟隨系統</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>毋須將文字複製到聊天視窗，即可在目前的應用程式處理所選文字。</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>工具列會在所選文字旁邊出現。</value>
+    </data>
     <data name="ToolApproval_Ask" xml:space="preserve">
         <value>請求批准</value>
     </data>
@@ -4676,10 +4685,10 @@
         <value>開啟完全訪問權限</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_FilesBody" xml:space="preserve">
-        <value>讀取、創建、修改、上傳或刪除文件。</value>
+        <value>讀取、建立、修改、上載或刪除檔案。</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_FilesTitle" xml:space="preserve">
-        <value>文件和文件夾</value>
+        <value>檔案和資料夾</value>
     </data>
     <data name="ToolApproval_FullAccessDialog_Introduction" xml:space="preserve">
         <value>Everywhere 將能夠無需逐次批准，使用已啟用的工具執行操作，範圍取決於應用擁有的訪問權限。這包括：</value>
