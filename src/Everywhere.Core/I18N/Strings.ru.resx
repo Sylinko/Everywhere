@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Чтение экрана</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>Выполнение shell-скрипта</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Полный доступ</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Архивировать</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>Управляйте встроенными инструментами ассистента. Нажмите на любую карточку, чтобы просмотреть подробности и настройки.</value>
+        <value>Просматривайте и настраивайте встроенные инструменты Everywhere. Все встроенные инструменты включены по умолчанию; чтобы ограничить доступ к инструментам для конкретного ассистента, настройте их в параметрах ассистента.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>Управляйте серверами MCP, просматривайте состояние и журналы работы, а также настраивайте доступные инструменты.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>Удалить</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>Перетащите для изменения порядка</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>Ошибка</value>
@@ -4607,9 +4610,6 @@
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>Удалить этот пользовательский инструмент?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>Перетащите для изменения порядка</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>Изменить инструмент</value>

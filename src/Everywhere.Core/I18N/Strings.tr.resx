@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Ekranı Oku</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>Kabuk Betiğini Çalıştır</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Tam erişim</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Arşivle</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>Asistanın yerleşik araçlarını yönetin. Ayrıntıları görüntülemek ve ayarları yapılandırmak için herhangi bir karta tıklayın.</value>
+        <value>Everywhere' in yerleşik araçlarını görüntüleyin ve yapılandırın. Tüm yerleşik araçlar varsayılan olarak etkindir; belirli bir asistan için araçları kısıtlamak üzere bunları Asistan ayarlarından yapılandırın.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>MCP sunucularını yönetin, çalışma durumunu ve günlükleri inceleyin, sunulan araçları yapılandırın.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>Sil</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>Sıralamak için sürükleyin</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>Hata</value>
@@ -4607,9 +4610,6 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>Bu özel araç silinsin mi?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>Sıralamak için sürükleyin</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>Aracı düzenle</value>

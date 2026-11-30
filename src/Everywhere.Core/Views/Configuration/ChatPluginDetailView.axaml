@@ -1,10 +1,10 @@
 <UserControl
   x:Class="Everywhere.Views.ChatPluginDetailView" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="clr-namespace:Everywhere.Chat.Plugins"
-  xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="using:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters"
-  Width="560" MaxHeight="620"
-  x:DataType="v:ToolPluginPresentation">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:exp="clr-namespace:ExpressionBinding.Avalonia;assembly=ExpressionBinding.Avalonia"
+  xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters" Width="560"
+  MaxHeight="620" x:DataType="v:ToolPluginPresentation">
   <UserControl.Styles>
     <Style Selector="ItemsControl.DetailFunctionPermissions">
       <Setter Property="ItemsPanel">
@@ -38,7 +38,7 @@
   </UserControl.Styles>
 
   <DockPanel VerticalSpacing="16">
-    <!--  Hero Header: Icon + Title + ToggleSwitch + Description  -->
+    <!--  Hero Header: Icon + Title + Description  -->
     <StackPanel
       DockPanel.Dock="Top" Spacing="12">
       <DockPanel HorizontalSpacing="14">
@@ -47,11 +47,6 @@
           BeautifulIcon="{Binding Plugin.BeautifulIcon}"
           Icon="{Binding Plugin.Icon}"
           Size="44"/>
-
-        <ToggleSwitch
-          DockPanel.Dock="Right" VerticalAlignment="Center"
-          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-          IsEnabled="{Binding CanEdit}"/>
 
         <StackPanel
           VerticalAlignment="Center" Spacing="2">
@@ -133,37 +128,50 @@
                   CornerRadius="{DynamicResource 2XlCornerRadius}">
                   <DockPanel HorizontalSpacing="12">
                     <TablerIcon
-                      DockPanel.Dock="Left" VerticalAlignment="Center"
+                      DockPanel.Dock="Left" VerticalAlignment="Top"
                       IsVisible="{Binding Function.Icon, Converter={x:Static ObjectConverters.IsNotNull}}"
                       Kind="{Binding Function.Icon}"
-                      Size="{DynamicResource FontSizeXl}"/>
+                      Size="{DynamicResource FontSizeXl}">
+                      <TablerIcon.Margin>
+                        <exp:ExpressionBinding Expression="thickness(0, A / 2, 0, 0)">
+                          <DynamicResource ResourceKey="FontSizeM"/>
+                        </exp:ExpressionBinding>
+                      </TablerIcon.Margin>
+                    </TablerIcon>
 
                     <StackPanel
                       VerticalAlignment="Center" Spacing="4">
-                      <StackPanel
-                        Orientation="Horizontal" Spacing="6">
+
+                      <DockPanel HorizontalSpacing="6">
                         <TextBlock
-                          VerticalAlignment="Center" FontWeight="Medium"
+                          DockPanel.Dock="Left" VerticalAlignment="Center"
                           Text="{Binding Function.HeaderKey^}"
-                          TextWrapping="Wrap"/>
+                          TextTrimming="CharacterEllipsis">
+                          <Interaction.Behaviors>
+                            <shadui:TextTrimmedToolTipBehavior/>
+                          </Interaction.Behaviors>
+                        </TextBlock>
+
                         <shadui:Badge
-                          HorizontalAlignment="Left" VerticalAlignment="Center"
+                          DockPanel.Dock="Left" HorizontalAlignment="Left"
+                          VerticalAlignment="Center"
                           Background="{DynamicResource WarningColor60}"
                           Content="{I18N {x:Static LocaleKey.ExperimentalBadge_Content}}"
                           Foreground="{DynamicResource BadgeForegroundColor}"
                           IsVisible="{Binding Function.IsExperimental}"
                           ToolTip.Tip="{I18N {x:Static LocaleKey.ExperimentalBadge_ToolTip}}"/>
-                      </StackPanel>
+
+                        <ItemsControl
+                          Classes="DetailFunctionPermissions"
+                          IsVisible="{Binding HasPermissions}"
+                          ItemsSource="{Binding Function.Permissions, Converter={x:Static vc:ChatFunctionPermissionsConverters.ToList}}"/>
+                      </DockPanel>
 
                       <TextBlock
                         Classes="Muted Caption"
                         IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                         Text="{Binding Function.DescriptionKey^}"
                         TextWrapping="Wrap"/>
-
-                      <ItemsControl
-                        Classes="DetailFunctionPermissions" Margin="0,2,0,0"
-                        ItemsSource="{Binding Function.Permissions, Converter={x:Static vc:ChatFunctionPermissionsConverters.ToList}}"/>
                     </StackPanel>
                   </DockPanel>
                 </Border>

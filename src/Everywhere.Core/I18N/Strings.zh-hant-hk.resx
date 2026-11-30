@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>讀取螢幕</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>執行 Shell 指令</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>完全存取</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>封存</value>
@@ -1241,7 +1241,7 @@
         <value>解決</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>管理助手的內置工具，點擊任意卡片查看詳情與設定。</value>
+        <value>查看並設定 Everywhere 的內置工具。所有內置工具預設啟用；如需為特定助手限制工具權限，請前往助手設定單獨設定。</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>管理 MCP 伺服器，檢視執行狀態與日誌，並展開控制開放的工具。</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>刪除</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>拖曳調整順序</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>錯誤</value>
@@ -4610,9 +4613,6 @@
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>確定要刪除此自訂工具嗎？</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>拖曳調整順序</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>編輯工具</value>

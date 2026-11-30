@@ -520,7 +520,6 @@ public sealed class GeminiDesktopLoopTests
     {
         public override IDynamicLocaleKey HeaderKey { get; } = new DirectLocaleKey("Batch");
         public override IDynamicLocaleKey DescriptionKey => HeaderKey;
-        public override bool IsDefaultEnabled => true;
         public ConcurrentQueue<string> Finished { get; } = new();
         public TaskCompletionSource BothStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly bool _shouldWaitForCancellation;

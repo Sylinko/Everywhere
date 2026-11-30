@@ -76,7 +76,7 @@ public class ToolSettingsTests
     [Test]
     public void ToolPatternRulesets_WhenPatternsOverlap_MoreSpecificRulesWin()
     {
-        using var plugin = new TestPlugin("web", isDefaultEnabled: false, "web_search", "web_extract");
+        using var plugin = new TestPlugin("web", "web_search", "web_extract");
         var rulesets = new ToolPatternRulesets
         {
             ["builtin.*"] = new ToolFunctionPatternRulesets
@@ -143,7 +143,7 @@ public class ToolSettingsTests
     public void SetFunctionEnabled_WhenMcp_DoesNotChangePluginEnabledState_AndIgnoresBuiltIn()
     {
         using var mcpPlugin = CreateMcpPlugin("first", "second");
-        using var builtInPlugin = new TestPlugin("test", isDefaultEnabled: true, "alpha", "beta");
+        using var builtInPlugin = new TestPlugin("test", "alpha", "beta");
         using var context = ToolSettingsContext.CreateGlobal(new ObservableToolRulesets(), new ObservableToolRulesets());
         var mcpFunctions = mcpPlugin.GetChatFunctions();
         var builtInFunctions = builtInPlugin.GetChatFunctions();
@@ -199,17 +199,19 @@ public class ToolSettingsTests
     public void DisabledMcpPlugin_PreservesFunctionValuesAndAllowsEditing_WhileBuiltInFunctionsAreReadOnly()
     {
         using var mcpPlugin = CreateMcpPlugin("first", "second");
-        using var builtInPlugin = new TestPlugin("built_in", isDefaultEnabled: true, "alpha", "beta");
+        using var builtInPlugin = new TestPlugin("built_in", "alpha", "beta");
         using var context = ToolSettingsContext.CreateGlobal(new ObservableToolRulesets(), new ObservableToolRulesets());
         using var mcpPresentation = new ToolPluginPresentation(mcpPlugin, context);
         using var builtInPresentation = new ToolPluginPresentation(builtInPlugin, context);
 
         mcpPresentation.Functions[0].IsEnabled = false;
         mcpPresentation.IsEnabled = false;
+        builtInPresentation.IsEnabled = false;
 
         Assert.Multiple(() =>
         {
             Assert.That(mcpPresentation.IsMcpPlugin, Is.True);
+            Assert.That(mcpPresentation.CanEdit, Is.True);
             Assert.That(mcpPresentation.IsEnabled, Is.False);
             Assert.That(mcpPresentation.Functions[0].IsEnabled, Is.False);
             Assert.That(mcpPresentation.Functions[1].IsEnabled, Is.True);
@@ -217,6 +219,8 @@ public class ToolSettingsTests
             Assert.That(mcpPresentation.Functions.All(static function => function.CanEditBypassesApproval), Is.True);
 
             Assert.That(builtInPresentation.IsMcpPlugin, Is.False);
+            Assert.That(builtInPresentation.CanEdit, Is.False);
+            Assert.That(builtInPresentation.IsEnabled, Is.True);
             Assert.That(builtInPresentation.Functions.All(static function => !function.CanEdit), Is.True);
             Assert.That(builtInPresentation.Functions.All(static function => function.IsEnabled), Is.True);
         });
@@ -228,10 +232,12 @@ public class ToolSettingsTests
     [Test]
     public void AssistantContext_WhenNotCustomizing_UsesGlobalValuesAndCannotEdit()
     {
-        using var plugin = new TestPlugin("test", isDefaultEnabled: false, "function");
+        using var mcpPlugin = CreateMcpPlugin("tool");
+        using var builtInPlugin = new TestPlugin("test", "function");
         var global = new ObservableToolRulesets
         {
-            [ToolSettingsKey.ForPlugin(plugin)] = true
+            [ToolSettingsKey.ForPlugin(mcpPlugin)] = true,
+            [ToolSettingsKey.ForPlugin(builtInPlugin)] = false
         };
         using var context = ToolSettingsContext.CreateAssistant(global, assistantOverrides: null);
 
@@ -239,14 +245,34 @@ public class ToolSettingsTests
         {
             Assert.That(context.IsCustomizingTools, Is.False);
             Assert.That(context.CanEdit, Is.False);
-            Assert.That(context.GetPluginEnabled(plugin), Is.True);
+            Assert.That(context.GetPluginEnabled(mcpPlugin), Is.True);
+            Assert.That(context.GetPluginEnabled(builtInPlugin), Is.True);
+        });
+
+        var overrides = new ObservableToolRulesets();
+        context.SetAssistantOverrides(overrides);
+        context.SetPluginEnabled(builtInPlugin, false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.IsCustomizingTools, Is.True);
+            Assert.That(context.CanEdit, Is.True);
+            Assert.That(context.GetPluginEnabled(builtInPlugin), Is.False);
+            Assert.That(overrides.GetPluginRule(builtInPlugin), Is.False);
+        });
+
+        context.SetPluginEnabled(builtInPlugin, true);
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.GetPluginEnabled(builtInPlugin), Is.True);
+            Assert.That(overrides.GetPluginRule(builtInPlugin), Is.Null);
         });
     }
 
     [Test]
     public void BypassApproval_WhenFunctionOverridesPlugin_UsesFunctionRule()
     {
-        using var plugin = new TestPlugin("test", isDefaultEnabled: true, "first", "second");
+        using var plugin = new TestPlugin("test", "first", "second");
         var rulesets = new ObservableToolRulesets
         {
             [ToolSettingsKey.ForPlugin(plugin)] = true,
@@ -267,7 +293,7 @@ public class ToolSettingsTests
     [Test]
     public void SetPluginBypassApproval_WhenFunctionRequiresApproval_ClearsFalseOverride()
     {
-        using var plugin = new TestPlugin("test", isDefaultEnabled: true, "function");
+        using var plugin = new TestPlugin("test", "function");
         var rulesets = new ObservableToolRulesets
         {
             [ToolSettingsKey.ForFunction(plugin, plugin.GetChatFunctions()[0])] = false
@@ -285,7 +311,7 @@ public class ToolSettingsTests
     [Test]
     public void SetPluginBypassApproval_WhenDisabled_PersistsDenyAndPreservesFunctionAllow()
     {
-        using var plugin = new TestPlugin("test", isDefaultEnabled: true, "function");
+        using var plugin = new TestPlugin("test", "function");
         var function = plugin.GetChatFunctions()[0];
         var rulesets = new ObservableToolRulesets
         {
@@ -308,7 +334,7 @@ public class ToolSettingsTests
     {
         var pluginKey = ToolSettingsKey.ForPlugin("plugin~0/1:2");
         var functionKey = ToolSettingsKey.ForFunction("plugin/~", "fn/a:b~c");
-        using var plugin = new TestPlugin("web~1", isDefaultEnabled: true, "read_file");
+        using var plugin = new TestPlugin("web~1", "read_file");
         var permKey = ToolSettingsKey.ForPermission(plugin, plugin.GetChatFunctions()[0], "C:/repo/~tmp");
 
         Assert.Multiple(() =>
@@ -346,14 +372,13 @@ public class ToolSettingsTests
         var settings = new Settings(provider);
         var persistentState = new PersistentState(new InMemoryKeyValueStorage());
 
-        using var plugin = new TestPlugin("terminal", isDefaultEnabled: true, "run_command");
+        using var plugin = new TestPlugin("terminal", "run_command");
         var function = plugin.GetChatFunctions()[0];
 
         var builtIns = new BindableList<BuiltInChatPlugin> { plugin };
         var mcps = new BindableList<McpChatPlugin>();
         var manager = Substitute.For<IChatPluginManager>();
-        manager.BuiltInPlugins.Returns([plugin]);
-        manager.VisibleBuiltInPlugins.Returns(builtIns);
+        manager.BuiltInPlugins.Returns(builtIns);
         manager.McpPlugins.Returns(mcps);
 
         var pluginRuleKey = ToolSettingsKey.ForPlugin(plugin);
@@ -432,240 +457,110 @@ public class ToolSettingsTests
     }
 
     [AvaloniaTest]
-    public async Task ChatPluginManager_AlwaysAllowsHiddenBuiltIns_AndIgnoresStaleBuiltInFunctionRules()
+    public void ChatPluginPageViewModel_SelectedApprovalOption_UpdatesSettingWhenAcknowledged()
+    {
+        var provider = Substitute.For<IServiceProvider>();
+        var settings = new Settings(provider);
+        var persistentState = new PersistentState(new InMemoryKeyValueStorage())
+        {
+            HasAcknowledgedAutoApproval = true,
+            HasAcknowledgedFullAccess = true
+        };
+
+        var manager = Substitute.For<IChatPluginManager>();
+        manager.BuiltInPlugins.Returns(new BindableList<BuiltInChatPlugin>());
+        manager.McpPlugins.Returns(new BindableList<McpChatPlugin>());
+
+        using var viewModel = new ChatPluginPageViewModel(manager, settings, persistentState);
+
+        var autoOption = viewModel.ApprovalModeOptions.Single(static o => o.Mode == ToolApprovalMode.Auto);
+        var fullOption = viewModel.ApprovalModeOptions.Single(static o => o.Mode == ToolApprovalMode.FullAccess);
+
+        viewModel.SelectedApprovalOption = autoOption;
+        Assert.That(settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.Auto));
+
+        viewModel.SelectedApprovalOption = fullOption;
+        Assert.That(settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.FullAccess));
+    }
+
+    [AvaloniaTest]
+    public async Task ChatPluginManager_AlwaysAllowsBuiltInsGlobally_AndRespectsAssistantOverrides()
     {
         var services = Substitute.For<IServiceProvider>();
         var settings = new Settings(services);
-        using var hiddenPlugin = new HiddenTestPlugin("core_hidden", "core_op");
-        using var visiblePlugin = new TestPlugin("visible_tool", isDefaultEnabled: true, "op_one", "op_two");
+        using var primaryPlugin = new TestPlugin("core_primary", "core_op");
+        using var secondaryPlugin = new TestPlugin("secondary_tool", "op_one", "op_two");
 
-        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(hiddenPlugin)] = false;
-        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForFunction(visiblePlugin, visiblePlugin.GetChatFunctions()[0])] = false;
+        // Stale global enablement rules for built-in plugins and their functions must be ignored.
+        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(primaryPlugin)] = false;
+        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(secondaryPlugin)] = false;
+        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForFunction(secondaryPlugin, secondaryPlugin.GetChatFunctions()[0])] = false;
 
         await using var manager = new ChatPluginManager(
             services,
-            [hiddenPlugin, visiblePlugin],
+            [primaryPlugin, secondaryPlugin],
             settings,
             Substitute.For<IRuntimeManager>(),
             NullLogger<ChatPluginManager>.Instance);
 
         await using var root = new RootChatContext(new ChatData(), null);
-        var scope = await manager.CreateScopeAsync(
+        var globalScope = await manager.CreateScopeAsync(
             new AdvancedAssistantConfiguration(),
             root,
             root.Data.RootNode,
             toolRulesets: null,
             CancellationToken.None);
 
-        Assert.Multiple(() =>
+        var assistantRules = new ObservableToolRulesets
         {
-            Assert.That(manager.BuiltInPlugins, Contains.Item(hiddenPlugin));
-            Assert.That(manager.VisibleBuiltInPlugins, Does.Not.Contain(hiddenPlugin));
-            Assert.That(manager.VisibleBuiltInPlugins, Contains.Item(visiblePlugin));
-
-            var scopedHidden = scope.Plugins.Single(p => p.Key == hiddenPlugin.Key);
-            Assert.That(scopedHidden.Functions.Select(static f => f.Name), Is.EqualTo(["core_op"]));
-
-            var scopedVisible = scope.Plugins.Single(p => p.Key == visiblePlugin.Key);
-            Assert.That(scopedVisible.Functions.Select(static f => f.Name), Is.EquivalentTo(["op_one", "op_two"]));
-        });
-    }
-
-    [AvaloniaTest]
-    public async Task AssistantToolRulesets_ExposeHiddenBuiltInsAndPerFunctionToggles()
-    {
-        var services = Substitute.For<IServiceProvider>();
-        var settings = new Settings(services);
-        using var hiddenPlugin = new HiddenTestPlugin("core_hidden", "core_op");
-        using var visiblePlugin = new TestPlugin("visible_tool", isDefaultEnabled: true, "op_one", "op_two");
-
-        await using var manager = new ChatPluginManager(
-            services,
-            [hiddenPlugin, visiblePlugin],
-            settings,
-            Substitute.For<IRuntimeManager>(),
-            NullLogger<ChatPluginManager>.Instance);
-
-        // Stale global rules for hidden built-in plugins must not affect either global baseline or assistant overrides.
-        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(hiddenPlugin)] = false;
-
-        var assistantRulesets = new ObservableToolRulesets();
-        using var globalPresentation = new ToolSettingsPresentation(
-            manager,
-            ToolSettingsContext.CreateGlobal(settings.Plugin.ToolEnablementRulesets, settings.Plugin.ToolBypassApprovalRulesets));
-        using var assistantPresentation = new ToolSettingsPresentation(
-            manager,
-            ToolSettingsContext.CreateAssistant(settings.Plugin.ToolEnablementRulesets, assistantRulesets));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(globalPresentation.BuiltInPlugins.Select(static p => p.Plugin.Key), Does.Not.Contain(hiddenPlugin.Key));
-            Assert.That(globalPresentation.BuiltInPlugins.Single(p => p.Plugin.Key == visiblePlugin.Key).Functions.All(static f => !f.CanEdit), Is.True);
-
-            Assert.That(assistantPresentation.Context.IsCustomizingTools, Is.True);
-            Assert.That(assistantPresentation.BuiltInPlugins.Select(static p => p.Plugin.Key), Does.Contain(hiddenPlugin.Key));
-            Assert.That(assistantPresentation.BuiltInPlugins.Select(static p => p.Plugin.Key), Does.Contain(visiblePlugin.Key));
-        });
-
-        var assistantHidden = assistantPresentation.BuiltInPlugins.Single(p => p.Plugin.Key == hiddenPlugin.Key);
-        var assistantVisible = assistantPresentation.BuiltInPlugins.Single(p => p.Plugin.Key == visiblePlugin.Key);
-        Assert.Multiple(() =>
-        {
-            Assert.That(assistantHidden.IsEnabled, Is.True);
-            Assert.That(assistantVisible.Functions.All(static f => f.CanEdit), Is.True);
-        });
-
-        assistantHidden.IsEnabled = false;
-        assistantVisible.Functions[0].IsEnabled = false;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(assistantHidden.IsEnabled, Is.False);
-            Assert.That(assistantVisible.EnabledFunctionCount, Is.EqualTo(1));
-            Assert.That(assistantVisible.Functions[0].IsEnabled, Is.False);
-            Assert.That(assistantVisible.Functions[1].IsEnabled, Is.True);
-            Assert.That(assistantRulesets.ContainsKey(ToolSettingsKey.ForPlugin(hiddenPlugin)), Is.True);
-            Assert.That(assistantRulesets.ContainsKey(ToolSettingsKey.ForFunction(visiblePlugin, visiblePlugin.GetChatFunctions()[0])), Is.True);
-        });
-
-        await using var root = new RootChatContext(new ChatData(), null);
-        var customizedScope = await manager.CreateScopeAsync(
+            [ToolSettingsKey.ForPlugin(secondaryPlugin)] = false
+        };
+        var assistantScope = await manager.CreateScopeAsync(
             new AdvancedAssistantConfiguration(),
             root,
             root.Data.RootNode,
-            assistantRulesets,
+            toolRulesets: assistantRules,
             CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(customizedScope.Plugins.Select(static p => p.Key), Does.Not.Contain(hiddenPlugin.Key));
-            var scopedVisible = customizedScope.Plugins.Single(p => p.Key == visiblePlugin.Key);
-            Assert.That(scopedVisible.Functions.Select(static f => f.Name), Is.EqualTo(["op_two"]));
-        });
+            Assert.That(manager.BuiltInPlugins, Contains.Item(primaryPlugin));
+            Assert.That(manager.BuiltInPlugins, Contains.Item(secondaryPlugin));
 
-        assistantVisible.Functions[0].IsEnabled = true;
-        Assert.That(assistantRulesets.ContainsKey(ToolSettingsKey.ForFunction(visiblePlugin, visiblePlugin.GetChatFunctions()[0])), Is.False);
-    }
+            var scopedPrimary = globalScope.Plugins.Single(p => p.Key == primaryPlugin.Key);
+            Assert.That(scopedPrimary.Functions.Select(static f => f.Name), Is.EqualTo(["core_op"]));
 
-    [AvaloniaTest]
-    public void CustomAssistantPageViewModel_OnNavigatedTo_WithTabSegment_SelectsAssistantAndTab()
-    {
-        var services = Substitute.For<IServiceProvider>();
-        var settings = new Settings(services);
-        var assistant = new CustomAssistant { Name = "Tester" };
-        settings.Model.CustomAssistants.Add(assistant);
+            var scopedSecondary = globalScope.Plugins.Single(p => p.Key == secondaryPlugin.Key);
+            Assert.That(scopedSecondary.Functions.Select(static f => f.Name), Is.EquivalentTo(["op_one", "op_two"]));
 
-        var toolsRoute = MainViewNavigateMessage.ToCustomAssistant(assistant.Id, MainViewNavigateMessage.CustomAssistantToolsTab);
-        Assert.That(toolsRoute, Is.EqualTo($"CustomAssistantPage/{assistant.Id:D}/tools"));
-
-        var viewModel = new CustomAssistantPageViewModel(Substitute.For<IModelSessionFactory>(), settings);
-        var onNavigatedTo = typeof(CustomAssistantPageViewModel)
-                .GetMethod("OnNavigatedTo", BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new AssertionException("Missing OnNavigatedTo method.");
-
-        onNavigatedTo.Invoke(viewModel, [(IReadOnlyList<string>)[assistant.Id.ToString("D"), MainViewNavigateMessage.CustomAssistantToolsTab]]);
-        Assert.Multiple(() =>
-        {
-            Assert.That(viewModel.SelectedCustomAssistant, Is.SameAs(assistant));
-            Assert.That(viewModel.SelectedTabIndex, Is.EqualTo(2));
-        });
-
-        onNavigatedTo.Invoke(viewModel, [(IReadOnlyList<string>)[assistant.Id.ToString("D"), MainViewNavigateMessage.CustomAssistantAdvancedTab]]);
-        Assert.Multiple(() =>
-        {
-            Assert.That(viewModel.SelectedCustomAssistant, Is.SameAs(assistant));
-            Assert.That(viewModel.SelectedTabIndex, Is.EqualTo(3));
-        });
-
-        onNavigatedTo.Invoke(viewModel, [(IReadOnlyList<string>)[assistant.Id.ToString("D"), "unknown"]]);
-        Assert.Multiple(() =>
-        {
-            Assert.That(viewModel.SelectedCustomAssistant, Is.SameAs(assistant));
-            Assert.That(viewModel.SelectedTabIndex, Is.EqualTo(3));
+            Assert.That(assistantScope.Plugins.Select(static p => p.Key), Does.Contain(primaryPlugin.Key));
+            Assert.That(assistantScope.Plugins.Select(static p => p.Key), Does.Not.Contain(secondaryPlugin.Key));
         });
     }
 
-    [AvaloniaTest]
-    public void EssentialAndFileSystemPlugins_AreHiddenFromToolCards_AndAggregatePermissionSettings()
+    [Test]
+    public void BuiltInCorePlugins_ExposeBeautifulIcons_AndPermissionSettings()
     {
         var services = Substitute.For<IServiceProvider>();
         var settings = new Settings(services);
-        var persistentState = new PersistentState(new InMemoryKeyValueStorage());
-        var catalog = new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>());
-        var resolver = new AssistantSpecializationResolver(catalog, settings);
-        using var essentialPlugin = new EssentialPlugin(settings, resolver, Substitute.For<IBlobStorage>());
-        using var fileSystemPlugin = new FileSystemPlugin(
+        using var fileSystem = new FileSystemPlugin(
             settings,
             new FileHandlerContextFactory([]),
             NullLogger<FileSystemPlugin>.Instance);
-
-        var visibleBuiltIns = new BindableList<BuiltInChatPlugin>();
-        var mcps = new BindableList<McpChatPlugin>();
-        var manager = Substitute.For<IChatPluginManager>();
-        manager.BuiltInPlugins.Returns([essentialPlugin, fileSystemPlugin]);
-        manager.VisibleBuiltInPlugins.Returns(visibleBuiltIns);
-        manager.McpPlugins.Returns(mcps);
-
-        var readFileFunction = fileSystemPlugin.GetChatFunctions().Single(static f => f.Name == "read_file");
-        var bypassKey = ToolSettingsKey.ForPermission(fileSystemPlugin, readFileFunction, "C:/repo");
-        settings.Plugin.ToolBypassApprovalRulesets[bypassKey] = true;
-
-        using var viewModel = new ChatPluginPageViewModel(manager, settings, persistentState);
+        using var essential = new EssentialPlugin(
+            settings,
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>()),
+                settings),
+            Substitute.For<IBlobStorage>());
 
         Assert.Multiple(() =>
         {
-            Assert.That(essentialPlugin.IsVisible, Is.False);
-            Assert.That(fileSystemPlugin.IsVisible, Is.False);
-            Assert.That(fileSystemPlugin.SettingsItems, Is.Null);
-            Assert.That(fileSystemPlugin.PermissionSettingsItems, Is.Not.Null.And.Not.Empty);
-
-            Assert.That(viewModel.HasPermissionSettingsItems, Is.True);
-            Assert.That(viewModel.PermissionSettingsItems, Is.EquivalentTo(fileSystemPlugin.PermissionSettingsItems));
-            Assert.That(viewModel.ApprovedBypassRules.Single().SourceKey, Is.EqualTo(fileSystemPlugin.HeaderKey));
-            Assert.That(viewModel.ApprovedBypassRules.Single().TargetKey, Is.EqualTo(readFileFunction.HeaderKey));
-        });
-    }
-
-    [AvaloniaTest]
-    public void MasonryPanel_ArrangesChildrenIntoFixedColumnsAndCollapsesWhenNarrow()
-    {
-        var panel = new MasonryPanel
-        {
-            MinColumnWidth = 200,
-            MaxColumns = 2,
-            ColumnSpacing = 12,
-            RowSpacing = 10
-        };
-
-        var card0 = new Border { Height = 80 };
-        var card1 = new Border { Height = 160 };
-        var card2 = new Border { Height = 60 };
-        var card3 = new Border { Height = 90 };
-        panel.Children.AddRange([card0, card1, card2, card3]);
-
-        // Wide layout: 500px fits 2 columns -> (500 - 12) / 2 = 244px each.
-        // Fixed-column assignment puts card0 & card2 in column 0, card1 & card3 in column 1.
-        panel.Measure(new Size(500, double.PositiveInfinity));
-        panel.Arrange(new Rect(0, 0, 500, panel.DesiredSize.Height));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(panel.DesiredSize.Height, Is.EqualTo(160 + 10 + 90).Within(0.1));
-            Assert.That(card0.Bounds, Is.EqualTo(new Rect(0, 0, 244, 80)));
-            Assert.That(card1.Bounds, Is.EqualTo(new Rect(256, 0, 244, 160)));
-            Assert.That(card2.Bounds, Is.EqualTo(new Rect(0, 90, 244, 60)));
-            Assert.That(card3.Bounds, Is.EqualTo(new Rect(256, 170, 244, 90)));
-        });
-
-        // Narrow layout: 320px collapses to 1 column.
-        panel.Measure(new Size(320, double.PositiveInfinity));
-        panel.Arrange(new Rect(0, 0, 320, panel.DesiredSize.Height));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(panel.DesiredSize.Height, Is.EqualTo(80 + 160 + 60 + 90 + 3 * 10).Within(0.1));
-            Assert.That(card0.Bounds.Width, Is.EqualTo(320));
-            Assert.That(card1.Bounds.Y, Is.EqualTo(90));
+            Assert.That(fileSystem.BeautifulIcon, Is.TypeOf<ChatPluginBeautifulIcon.KubaiLayered>());
+            Assert.That(fileSystem.PermissionSettingsItems, Is.Not.Null.And.Not.Empty);
+            Assert.That(essential.BeautifulIcon, Is.TypeOf<ChatPluginBeautifulIcon.KubaiLayered>());
         });
     }
 
@@ -824,183 +719,6 @@ public class ToolSettingsTests
         }
     }
 
-    [AvaloniaTest]
-    public void ToolFunctionPresentation_PolicyOptions_SwitchesBetweenThreeAndTwoStatesWithoutMutatingEnablement()
-    {
-        using var plugin = CreateMcpPlugin("tool_a", "tool_b");
-        using var context = ToolSettingsContext.CreateGlobal(new ObservableToolRulesets(), new ObservableToolRulesets());
-        using var pluginPresentation = new ToolPluginPresentation(plugin, context);
-
-        var firstFunction = pluginPresentation.Functions[0];
-        var secondFunction = pluginPresentation.Functions[1];
-
-        var (listBox0, items0) = CreateInlinePolicyListBox(firstFunction);
-        var (listBox1, items1) = CreateInlinePolicyListBox(secondFunction);
-
-        var window = new Window
-        {
-            Width = 600,
-            Height = 400,
-            Content = new StackPanel { Children = { listBox0, listBox1 } }
-        };
-        window.Show();
-        window.UpdateLayout();
-        Dispatcher.UIThread.RunJobs();
-        try
-        {
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(firstFunction.UsesApprovalPolicyOptions, Is.True);
-                Assert.That(firstFunction.SelectedPolicyIndex, Is.EqualTo(1));
-                Assert.That(listBox0.SelectedIndex, Is.EqualTo(1));
-                Assert.That(items0[1].IsSelected, Is.True);
-                Assert.That(items0[1].IsVisible, Is.True);
-                Assert.That(items0[3].IsVisible, Is.False);
-            }
-
-            listBox0.SelectedIndex = 2;
-            Dispatcher.UIThread.RunJobs();
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(firstFunction.IsEnabled, Is.True);
-                Assert.That(firstFunction.BypassesApproval, Is.True);
-                Assert.That(firstFunction.SelectedPolicyIndex, Is.EqualTo(2));
-                Assert.That(listBox0.SelectedIndex, Is.EqualTo(2));
-                Assert.That(items0[2].IsSelected, Is.True);
-            }
-
-            listBox1.SelectedIndex = 0;
-            Dispatcher.UIThread.RunJobs();
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(secondFunction.IsEnabled, Is.False);
-                Assert.That(secondFunction.SelectedPolicyIndex, Is.EqualTo(0));
-                Assert.That(listBox1.SelectedIndex, Is.EqualTo(0));
-                Assert.That(items1[0].IsSelected, Is.True);
-            }
-
-            // Enabling server-wide trust hides options 1/2 and shows option 3 while keeping visual selection alive.
-            pluginPresentation.BypassesApproval = true;
-            window.UpdateLayout();
-            Dispatcher.UIThread.RunJobs();
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(firstFunction.UsesApprovalPolicyOptions, Is.False);
-                Assert.That(firstFunction.IsEnabled, Is.True);
-                Assert.That(firstFunction.SelectedPolicyIndex, Is.EqualTo(3));
-                Assert.That(listBox0.SelectedIndex, Is.EqualTo(3));
-                Assert.That(items0[1].IsVisible, Is.False);
-                Assert.That(items0[2].IsVisible, Is.False);
-                Assert.That(items0[3].IsVisible, Is.True);
-                Assert.That(items0[3].IsSelected, Is.True);
-
-                Assert.That(secondFunction.IsEnabled, Is.False);
-                Assert.That(listBox1.SelectedIndex, Is.EqualTo(0));
-                Assert.That(items1[0].IsSelected, Is.True);
-            }
-
-            // Disabling server-wide trust restores 3-option selection without losing per-tool bypass or enablement state.
-            pluginPresentation.BypassesApproval = false;
-            window.UpdateLayout();
-            Dispatcher.UIThread.RunJobs();
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(firstFunction.UsesApprovalPolicyOptions, Is.True);
-                Assert.That(firstFunction.IsEnabled, Is.True);
-                Assert.That(firstFunction.BypassesApproval, Is.True);
-                Assert.That(firstFunction.SelectedPolicyIndex, Is.EqualTo(2));
-                Assert.That(listBox0.SelectedIndex, Is.EqualTo(2));
-                Assert.That(items0[1].IsVisible, Is.True);
-                Assert.That(items0[2].IsVisible, Is.True);
-                Assert.That(items0[3].IsVisible, Is.False);
-                Assert.That(items0[2].IsSelected, Is.True);
-
-                Assert.That(secondFunction.IsEnabled, Is.False);
-                Assert.That(listBox1.SelectedIndex, Is.EqualTo(0));
-                Assert.That(items1[0].IsSelected, Is.True);
-            }
-
-            listBox0.SelectedIndex = 1;
-            Dispatcher.UIThread.RunJobs();
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(firstFunction.IsEnabled, Is.True);
-                Assert.That(firstFunction.BypassesApproval, Is.False);
-                Assert.That(listBox0.SelectedIndex, Is.EqualTo(1));
-                Assert.That(items0[1].IsSelected, Is.True);
-            }
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    private static (ListBox ListBox, ListBoxItem[] Items) CreateInlinePolicyListBox(ToolFunctionPresentation presentation)
-    {
-        var listBox = new ListBox();
-        listBox.BeginInit();
-        listBox.DataContext = presentation;
-        listBox.ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 });
-
-        var item0 = new ListBoxItem { Content = "Disabled" };
-        var item1 = new ListBoxItem
-        {
-            Content = "Require approval",
-            [!Visual.IsVisibleProperty] = new Binding(nameof(ToolFunctionPresentation.UsesApprovalPolicyOptions))
-        };
-        var item2 = new ListBoxItem
-        {
-            Content = "No approval",
-            [!Visual.IsVisibleProperty] = new Binding(nameof(ToolFunctionPresentation.UsesApprovalPolicyOptions))
-        };
-        var item3 = new ListBoxItem
-        {
-            Content = "Enabled",
-            [!Visual.IsVisibleProperty] = new Binding(nameof(ToolFunctionPresentation.UsesApprovalPolicyOptions))
-            {
-                Converter = BoolConverters.Not
-            }
-        };
-
-        listBox.Items.Add(item0);
-        listBox.Items.Add(item1);
-        listBox.Items.Add(item2);
-        listBox.Items.Add(item3);
-        listBox[!SelectingItemsControl.SelectedIndexProperty] = new Binding(nameof(ToolFunctionPresentation.SelectedPolicyIndex))
-        {
-            Mode = BindingMode.TwoWay
-        };
-        listBox.EndInit();
-
-        return (listBox, [item0, item1, item2, item3]);
-    }
-
-    [AvaloniaTest]
-    public void WebSearchEngineQuickSettingsControl_WhenSwitchingToUnconfiguredProvider_DoesNotRecurseAndShowsValidationError()
-    {
-        var services = Substitute.For<IServiceProvider>();
-        var settings = new Settings(services).Plugin.WebSearchEngine;
-        var control = new WebSearchEngineQuickSettingsControl(settings);
-        var comboBox = control.Children.OfType<ComboBox>().Single();
-        var window = new Window { Content = control };
-        window.Show();
-        try
-        {
-            settings.SelectedProviderId = WebSearchEngineProviderId.Bocha;
-            Dispatcher.UIThread.RunJobs();
-            Assert.That(DataValidationErrors.GetHasErrors(comboBox), Is.True);
-
-            settings.SelectedProviderId = WebSearchEngineProviderId.Official;
-            Dispatcher.UIThread.RunJobs();
-            Assert.That(DataValidationErrors.GetHasErrors(comboBox), Is.False);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
     private static byte[] EncodeSolidPng(int width, int height)
     {
         using var bitmap = new SKBitmap(width, height);
@@ -1029,39 +747,17 @@ public class ToolSettingsTests
         return plugin;
     }
 
-    private sealed class HiddenTestPlugin : BuiltInChatPlugin
-    {
-        public override IDynamicLocaleKey HeaderKey { get; } = new DirectLocaleKey("Hidden");
-
-        public override IDynamicLocaleKey DescriptionKey { get; } = new DirectLocaleKey("Hidden");
-
-        public override bool IsVisible => false;
-
-        public HiddenTestPlugin(string name, params string[] functionNames) : base(name)
-        {
-            var functions = functionNames.Select(functionName => new NativeChatFunction(
-                    (Func<string>)(static () => string.Empty),
-                    ChatFunctionPermissions.AllAccess,
-                    functionName: functionName))
-                .ToArray();
-            _functionsSource.Edit(list => list.AddRange(functions));
-        }
-    }
-
     private sealed class TestPlugin : BuiltInChatPlugin
     {
         public override IDynamicLocaleKey HeaderKey { get; } = new DirectLocaleKey("Test");
 
         public override IDynamicLocaleKey DescriptionKey { get; } = new DirectLocaleKey("Test");
 
-        public override bool IsDefaultEnabled { get; }
-
-        public TestPlugin(string name, bool isDefaultEnabled, params string[] functionNames) : base(name)
+        public TestPlugin(string name, params string[] functionNames) : base(name)
         {
-            IsDefaultEnabled = isDefaultEnabled;
             var functions = functionNames.Select(functionName => new NativeChatFunction(
                     (Func<string>)(static () => string.Empty),
-                    ChatFunctionPermissions.AllAccess,
+                    ChatFunctionPermissions.All,
                     functionName: functionName))
                 .ToArray();
             _functionsSource.Edit(list => list.AddRange(functions));

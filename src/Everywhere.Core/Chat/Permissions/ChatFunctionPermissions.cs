@@ -64,16 +64,18 @@ public enum ChatFunctionPermissions : uint
     ProcessAccess = 1 << 7, // 128
 
     /// <summary>
-    /// Allows executing local shell commands. This is a high-risk permission
-    /// that can potentially perform any system-level action.
+    /// Allows full access to the system, including executing shell commands, accessing the network, clipboard, files, and processes.
     /// </summary>
-    [DynamicLocaleKey(LocaleKey.ChatFunctionPermissions_ShellExecute)]
-    ShellExecute = ScreenAccess | NetworkAccess | ClipboardAccess | FileAccess | ProcessAccess | 1 << 8,
+    [DynamicLocaleKey(LocaleKey.ChatFunctionPermissions_FullAccess)]
+    FullAccess = ScreenAccess | NetworkAccess | ClipboardAccess | FileAccess | ProcessAccess | 1 << 8,
 
     /// <summary>
-    /// MCP tool permission, equivalent to ShellExecute (all permissions).
+    /// MCP tool permission (all permissions).
     /// </summary>
-    MCP = ShellExecute | 1 << 9,
+    MCP = FullAccess | 1 << 9,
 
-    AllAccess = uint.MaxValue,
+    /// <summary>
+    /// Untrusted tool permission (all permissions).
+    /// </summary>
+    All = uint.MaxValue,
 }

@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Ler Tela</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>Executar Comando no Terminal</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Acesso total</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Arquivar</value>
@@ -1241,7 +1241,7 @@
         <value>Resolver</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>Gerencie as ferramentas integradas do assistente. Clique em qualquer cartão para ver os detalhes e ajustar as configurações.</value>
+        <value>Visualize e configure as ferramentas integradas do Everywhere. Todas as ferramentas integradas ficam ativadas por padrão; para restringir ferramentas de um assistente específico, configure-as nas configurações do assistente.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>Gerencie servidores MCP, acompanhe status e logs em execução e configure as ferramentas expostas.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>Excluir</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>Arraste para reordenar</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>Erro</value>
@@ -4610,9 +4613,6 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>Excluir esta ferramenta personalizada?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>Arraste para reordenar</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>Editar ferramenta</value>

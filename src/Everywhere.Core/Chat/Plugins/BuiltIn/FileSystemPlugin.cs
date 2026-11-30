@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text;
 using System.Text.RegularExpressions;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Everywhere.Chat.Permissions;
@@ -9,6 +10,7 @@ using Everywhere.Chat.Plugins.BuiltIn.FileSystem.Patching;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Prompting.Documents;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
@@ -33,7 +35,8 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.Folders;
 
     /// <inheritdoc />
-    public override bool IsVisible => false;
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Folders, Color.FromRgb(0xF5, 0x9E, 0x0B));
 
     /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> PermissionSettingsItems => _fileSystemSettings.SettingsItems;
@@ -54,22 +57,26 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     SearchFilesAsync,
                     ChatFunctionPermissions.FileRead,
+                    TablerIconKind.FolderSearch,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
                     SearchFileContentAsync,
                     ChatFunctionPermissions.FileRead,
+                    TablerIconKind.FileSearch,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
                     ReadFileAsync,
                     ChatFunctionPermissions.FileRead,
+                    TablerIconKind.FileSpark,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
                     ApplyPatchAsync,
                     ChatFunctionPermissions.FileAccess,
+                    TablerIconKind.FilePencil,
                     permissionConsentHook: BypassPermissionConsentHook));
         });
     }

@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>화면 읽기</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>셸 스크립트 실행</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>전체 액세스</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>보관</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>도우미의 기본 제공 도구를 관리합니다. 카드를 클릭하여 세부 정보를 보고 설정을 구성하세요.</value>
+        <value>Everywhere의 기본 제공 도구를 보고 구성합니다. 모든 기본 제공 도구는 기본적으로 활성화되어 있으며, 특정 도우미의 도구를 제한하려면 도우미 설정에서 구성하세요.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>MCP 서버를 관리하고 실행 상태와 로그를 확인하며 노출된 도구를 제어합니다.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>삭제</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>드래그하여 순서 변경</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>오류</value>
@@ -4610,9 +4613,6 @@
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>이 사용자 지정 도구를 삭제할까요?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>드래그하여 순서 변경</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>도구 편집</value>

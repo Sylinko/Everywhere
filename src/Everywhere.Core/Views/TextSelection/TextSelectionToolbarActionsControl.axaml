@@ -114,7 +114,7 @@
                         x:Name="DragHandle" DockPanel.Dock="Left"
                         Padding="0,8" VerticalAlignment="Center"
                         Background="Transparent" Cursor="SizeNorthSouth"
-                        ToolTip.Tip="{I18N {x:Static LocaleKey.TextSelectionToolbarActions_DragToReorder}}">
+                        ToolTip.Tip="{I18N {x:Static LocaleKey.Common_DragToReorder}}">
                         <TablerIcon
                           IsHitTestVisible="False" Kind="GripVertical"
                           Size="18"/>

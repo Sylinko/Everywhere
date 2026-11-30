@@ -64,9 +64,13 @@ public sealed class ToolSettingsContext : IDisposable
 
     public bool GetPluginEnabled(ChatPlugin plugin)
     {
+        if (plugin is not McpChatPlugin)
+        {
+            return _isGlobal || (_overrides?.GetPluginRule(plugin) ?? true);
+        }
+
         if (!_isGlobal && _overrides?.GetPluginRule(plugin) is { } assistantValue) return assistantValue;
-        if (plugin is NativeChatPlugin { IsVisible: false }) return true;
-        return _global.GetPluginRule(plugin) ?? plugin.IsDefaultEnabled;
+        return _global.GetPluginRule(plugin) ?? false;
     }
 
     public bool GetFunctionEnabled(ChatPlugin plugin, ChatFunction function)
@@ -77,8 +81,7 @@ public sealed class ToolSettingsContext : IDisposable
         }
 
         if (!_isGlobal && _overrides?.GetFunctionRule(plugin, function) is { } assistantValue) return assistantValue;
-        var defaultEnabled = function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled;
-        return _global.GetFunctionRule(plugin, function) ?? defaultEnabled;
+        return _global.GetFunctionRule(plugin, function) ?? true;
     }
 
     public bool GetPluginBypassesApproval(ChatPlugin plugin) =>
@@ -90,10 +93,12 @@ public sealed class ToolSettingsContext : IDisposable
 
     /// <summary>
     /// Sets only the plugin-level override. Function overrides remain unchanged.
+    /// In global settings, only <see cref="McpChatPlugin"/> enablement is editable;
+    /// assistant overrides may toggle any plugin.
     /// </summary>
     public void SetPluginEnabled(ChatPlugin plugin, bool value)
     {
-        if (!CanEdit) return;
+        if (!CanEdit || (_isGlobal && plugin is not McpChatPlugin)) return;
 
         SetPluginOverride(plugin, value);
     }
@@ -134,8 +139,8 @@ public sealed class ToolSettingsContext : IDisposable
         var records = _overrides;
         if (records is null) return;
 
-        var baseline = plugin is NativeChatPlugin { IsVisible: false } ||
-            (_isGlobal ? plugin.IsDefaultEnabled : _global.GetPluginRule(plugin) ?? plugin.IsDefaultEnabled);
+        var baseline = plugin is not McpChatPlugin ||
+            (!_isGlobal && (_global.GetPluginRule(plugin) ?? false));
         SetOverride(records, ToolSettingsKey.ForPlugin(plugin), value, baseline);
     }
 
@@ -144,17 +149,9 @@ public sealed class ToolSettingsContext : IDisposable
         var records = _overrides;
         if (records is null) return;
 
-        bool baseline;
-        if (plugin is McpChatPlugin)
-        {
-            var defaultEnabled = function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled;
-            baseline = _isGlobal ? defaultEnabled : _global.GetFunctionRule(plugin, function) ?? defaultEnabled;
-        }
-        else
-        {
-            baseline = true;
-        }
-
+        var baseline = plugin is not McpChatPlugin ||
+            _isGlobal ||
+            (_global.GetFunctionRule(plugin, function) ?? true);
         SetOverride(records, ToolSettingsKey.ForFunction(plugin, function), value, baseline);
     }
 
@@ -202,13 +199,8 @@ public sealed class ToolSettingsPresentation : IDisposable
     public ToolSettingsPresentation(IChatPluginManager manager, ToolSettingsContext context)
     {
         Context = context;
-        var builtInChanges = context.IsGlobal
-            ? manager.VisibleBuiltInPlugins.ToObservableChangeSet<IReadOnlyBindableList<BuiltInChatPlugin>, BuiltInChatPlugin>()
-            : System.Reactive.Linq.Observable.Return<IChangeSet<BuiltInChatPlugin>>(
-                new ChangeSet<BuiltInChatPlugin>(
-                    manager.BuiltInPlugins.Select(static plugin => new Change<BuiltInChatPlugin>(ListChangeReason.Add, plugin))));
-
-        Plugins = builtInChanges
+        Plugins = manager.BuiltInPlugins
+            .ToObservableChangeSet<IReadOnlyBindableList<BuiltInChatPlugin>, BuiltInChatPlugin>()
             .Transform(ChatPlugin (plugin) => plugin)
             .Or(manager.McpPlugins
                 .ToObservableChangeSet<IReadOnlyBindableList<McpChatPlugin>, McpChatPlugin>()
@@ -254,7 +246,7 @@ public sealed class ToolPluginPresentation : ObservableObject, IDisposable
         set => _context.SetPluginEnabled(Plugin, value);
     }
 
-    public bool CanEdit => _context.CanEdit;
+    public bool CanEdit => _context.CanEdit && (!_context.IsGlobal || IsMcpPlugin);
 
     public bool BypassesApproval
     {

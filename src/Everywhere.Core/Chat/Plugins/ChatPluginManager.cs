@@ -29,9 +29,7 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
     private const string McpStartupWarningKey = "mcp.startup";
     private const string McpStartupReminderKey = "mcp.startup";
 
-    public IReadOnlyList<BuiltInChatPlugin> BuiltInPlugins => _builtInPluginsSource.Items;
-
-    public IReadOnlyBindableList<BuiltInChatPlugin> VisibleBuiltInPlugins { get; }
+    public IReadOnlyBindableList<BuiltInChatPlugin> BuiltInPlugins { get; }
 
     public IReadOnlyBindableList<McpChatPlugin> McpPlugins { get; }
 
@@ -87,9 +85,8 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
         }
         _mcpPluginsSource.AddRange(mcpPlugins);
 
-        VisibleBuiltInPlugins = _builtInPluginsSource
+        BuiltInPlugins = _builtInPluginsSource
             .Connect()
-            .Filter(static p => p is { IsVisible: true, HasVisibleFunctions: true })
             .ObserveOnAvaloniaDispatcher()
             .BindEx(_disposables);
         _disposables.Add(_builtInPluginsSource);
@@ -413,7 +410,7 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
             .AsValueEnumerable()
             .Where(function => toolRulesets?.GetFunctionRule(plugin, function) ??
                 _settings.Plugin.ToolEnablementRulesets.GetFunctionRule(plugin, function) ??
-                (function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled))
+                true)
             .ToArray();
     }
 
@@ -567,14 +564,15 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
 
     private bool IsPluginAllowed(ChatPlugin plugin, IToolRulesets? toolRulesets)
     {
-        if (plugin is NativeChatPlugin { IsVisible: false })
+        // Global settings no longer toggle built-in plugins; only assistant-level rulesets may disable them.
+        if (plugin is not McpChatPlugin)
         {
             return toolRulesets?.GetPluginRule(plugin) ?? true;
         }
 
         return toolRulesets?.GetPluginRule(plugin) ??
             _settings.Plugin.ToolEnablementRulesets.GetPluginRule(plugin) ??
-            plugin.IsDefaultEnabled;
+            false;
     }
 
     private ManagedMcpClient CreateClient(McpChatPlugin mcpChatPlugin)

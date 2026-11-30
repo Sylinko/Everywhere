@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Read Screen</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>Execute Shell Script</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Full Access</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Archive</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>Manage built-in tools for your assistant. Click any card to view details and configuration.</value>
+        <value>View and configure Everywhere' s built-in tools. All built-in tools are enabled by default; to restrict tools for a specific assistant, configure them in Assistant settings.</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>Manage Model Context Protocol servers, inspect runtime status and logs, and configure exposed tools.</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>Delete</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>Drag to reorder</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>Error</value>
@@ -4610,9 +4613,6 @@ Copy the command below and run it in your terminal to update.</value>
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>Delete this custom action?</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>Drag to reorder</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>Edit Action</value>

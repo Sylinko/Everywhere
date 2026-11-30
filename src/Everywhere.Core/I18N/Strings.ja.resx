@@ -817,8 +817,8 @@
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>画面を読む</value>
     </data>
-    <data name="ChatFunctionPermissions_ShellExecute" xml:space="preserve">
-        <value>シェルスクリプトを実行</value>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>フルアクセス</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>アーカイブ</value>
@@ -1241,7 +1241,7 @@
         <value>Resolve</value>
     </data>
     <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
-        <value>アシスタントの組み込みツールを管理します。カードをクリックすると詳細の確認や設定ができます。</value>
+        <value>Everywhere の組み込みツールを確認・設定します。すべての組み込みツールは既定で有効になっています。特定のアシスタントでツールを制限するには、アシスタント設定から構成してください。</value>
     </data>
     <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
         <value>MCP サーバーの管理、実行状態やログの確認、公開ツールの制御を行います。</value>
@@ -1941,6 +1941,9 @@
     </data>
     <data name="Common_Delete" xml:space="preserve">
         <value>削除</value>
+    </data>
+    <data name="Common_DragToReorder" xml:space="preserve">
+        <value>ドラッグして並べ替え</value>
     </data>
     <data name="Common_Error" xml:space="preserve">
         <value>エラー</value>
@@ -4610,9 +4613,6 @@
     </data>
     <data name="TextSelectionToolbarActions_DeleteConfirmation" xml:space="preserve">
         <value>このカスタムツールを削除しますか？</value>
-    </data>
-    <data name="TextSelectionToolbarActions_DragToReorder" xml:space="preserve">
-        <value>ドラッグして並べ替え</value>
     </data>
     <data name="TextSelectionToolbarActions_Edit" xml:space="preserve">
         <value>ツールを編集</value>

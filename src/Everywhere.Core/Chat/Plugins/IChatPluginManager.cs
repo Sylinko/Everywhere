@@ -13,14 +13,9 @@ namespace Everywhere.Chat.Plugins;
 public interface IChatPluginManager
 {
     /// <summary>
-    /// Gets all registered built-in chat plugins, including hidden internal ones.
+    /// Gets the list of registered built-in chat plugins for binding use in the UI.
     /// </summary>
-    IReadOnlyList<BuiltInChatPlugin> BuiltInPlugins { get; }
-
-    /// <summary>
-    /// Gets the list of visible built-in chat plugins for Binding use in the UI.
-    /// </summary>
-    IReadOnlyBindableList<BuiltInChatPlugin> VisibleBuiltInPlugins { get; }
+    IReadOnlyBindableList<BuiltInChatPlugin> BuiltInPlugins { get; }
 
     /// <summary>
     /// Gets the list of MCP chat plugins for Binding use in the UI.

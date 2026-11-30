@@ -29,6 +29,11 @@ public static class ChatFunctionPermissionsConverters
                 return Array.Empty<ChatFunctionPermissions>();
             }
 
+            if (permissions.HasFlag(ChatFunctionPermissions.FullAccess))
+            {
+                return new[] { ChatFunctionPermissions.FullAccess };
+            }
+
             var permissionList = new List<ChatFunctionPermissions>();
 
             if (permissions.HasFlag(ChatFunctionPermissions.NetworkAccess)) permissionList.Add(ChatFunctionPermissions.NetworkAccess);
@@ -43,8 +48,6 @@ public static class ChatFunctionPermissionsConverters
             else if (permissions.HasFlag(ChatFunctionPermissions.FileRead)) permissionList.Add(ChatFunctionPermissions.FileRead);
 
             if (permissions.HasFlag(ChatFunctionPermissions.ProcessAccess)) permissionList.Add(ChatFunctionPermissions.ProcessAccess);
-
-            if (permissions.HasFlag(ChatFunctionPermissions.ShellExecute)) permissionList.Add(ChatFunctionPermissions.ShellExecute);
 
             return permissionList;
         }
@@ -64,7 +67,7 @@ public static class ChatFunctionPermissionsConverters
             Color color;
             if (permissions == ChatFunctionPermissions.None)
                 color = none;
-            else if (permissions.HasFlag(ChatFunctionPermissions.ProcessAccess) || permissions.HasFlag(ChatFunctionPermissions.ShellExecute) ||
+            else if (permissions.HasFlag(ChatFunctionPermissions.ProcessAccess) || permissions.HasFlag(ChatFunctionPermissions.FullAccess) ||
                      permissions.HasFlag(ChatFunctionPermissions.MCP))
                 color = high;
             else if (permissions.HasFlag(ChatFunctionPermissions.FileAccess) || permissions.HasFlag(ChatFunctionPermissions.ClipboardAccess) ||
