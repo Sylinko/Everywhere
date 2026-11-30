@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using Avalonia.Media;
 using Everywhere.Chat.Permissions;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Everywhere.Harness;
@@ -18,6 +20,10 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
 
     /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.BrandOffice;
+
+    /// <inheritdoc />
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.FileText, Color.FromRgb(0xE0, 0x4F, 0x26));
 
     private readonly ILogger<OfficeCLIPlugin> _logger;
     private readonly string _executablePath;

@@ -33,7 +33,10 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.Folders;
 
     /// <inheritdoc />
-    public override IReadOnlyList<SettingsItem> SettingsItems => _fileSystemSettings.SettingsItems;
+    public override bool IsVisible => false;
+
+    /// <inheritdoc />
+    public override IReadOnlyList<SettingsItem> PermissionSettingsItems => _fileSystemSettings.SettingsItems;
 
     private readonly FileSystemSettings _fileSystemSettings;
     private readonly FileHandlerContextFactory _contextFactory;

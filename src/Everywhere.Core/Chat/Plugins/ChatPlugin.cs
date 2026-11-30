@@ -1,6 +1,8 @@
 ﻿using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using System.Windows.Input;
+using Avalonia.Controls;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.AI;
 using Everywhere.Chat.Permissions;
@@ -9,10 +11,39 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.Utilities;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 
 namespace Everywhere.Chat.Plugins;
+
+/// <summary>
+/// Represents a rich colored icon for a chat plugin.
+/// </summary>
+public abstract record ChatPluginBeautifulIcon
+{
+    private ChatPluginBeautifulIcon() { }
+
+    /// <summary>
+    /// Displays an image or SVG loaded from a URI or base64 data source.
+    /// </summary>
+    public sealed record Image(string Source) : ChatPluginBeautifulIcon;
+
+    /// <summary>
+    /// Displays the plugin's fallback vector icon with a small remote image badge in the bottom-right corner
+    /// (used when a remote raster icon is small or lacks high-resolution metadata).
+    /// </summary>
+    public sealed record BadgedImage(string Source) : ChatPluginBeautifulIcon;
+
+    /// <summary>
+    /// Displays a dynamic layered icon from <see cref="KubaiIcons.Avalonia"/> with an explicit accent color.
+    /// </summary>
+    public sealed record KubaiLayered(
+        KubaiLayeredIconKind Kind,
+        Color AccentColor,
+        KubaiColorVariant ColorVariant = KubaiColorVariant.Color
+    ) : ChatPluginBeautifulIcon;
+}
 
 /// <summary>
 /// Base class for chat tool plugins in Everywhere.
@@ -33,10 +64,11 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     public virtual TablerIconKind? Icon => null;
 
     /// <summary>
-    /// Gets the URI or base64 data of the icon.
+    /// Gets the rich icon for this plugin: either an image/SVG URI or base64 data source,
+    /// or a dynamic layered icon from <see cref="KubaiLayeredIconKind"/>.
     /// </summary>
     [JsonIgnore]
-    public virtual string? BeautifulIcon => null;
+    public virtual ChatPluginBeautifulIcon? BeautifulIcon => null;
 
     public virtual bool IsDefaultEnabled => false;
 
@@ -52,9 +84,19 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     public abstract IReadOnlyBindableList<ChatFunction> Functions { get; }
 
     /// <summary>
-    /// Gets the settings items for this plugin.
+    /// Gets the settings items displayed in this plugin's detail dialog.
     /// </summary>
     public virtual IReadOnlyList<SettingsItem>? SettingsItems => null;
+
+    /// <summary>
+    /// Gets the permission-related settings items aggregated into the Permissions &amp; Approval page.
+    /// </summary>
+    public virtual IReadOnlyList<SettingsItem>? PermissionSettingsItems => null;
+
+    /// <summary>
+    /// Gets whether this plugin provides an inline quick-settings control on its overview card.
+    /// </summary>
+    public virtual bool HasQuickSettings => false;
 
     private readonly SourceCache<ChatPluginWarning, string> _warningsSource = new(x => x.Key);
     private readonly IDisposable _warningsConnection;
@@ -66,6 +108,12 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
             .ObserveOnAvaloniaDispatcher()
             .BindEx(out _warningsConnection);
     }
+
+    /// <summary>
+    /// Creates a fresh inline quick-settings control for this plugin's overview card, or null if none is provided.
+    /// Implementations must return a new <see cref="Control"/> instance on every call.
+    /// </summary>
+    public virtual Control? CreateQuickSettingsControl() => null;
 
     /// <summary>
     /// Gets the list of functions provided by this plugin.
@@ -226,7 +274,7 @@ public sealed partial class McpChatPlugin : ChatPlugin<McpChatFunction>, ILogger
 
     public override TablerIconKind? Icon => TablerIconKind.Mcp;
 
-    public override string? BeautifulIcon => _beautifulIcon;
+    public override ChatPluginBeautifulIcon? BeautifulIcon => _beautifulIcon;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HeaderKey))]
@@ -255,7 +303,7 @@ public sealed partial class McpChatPlugin : ChatPlugin<McpChatFunction>, ILogger
     private readonly SourceList<LogEntry> _logEntriesSource = new();
     private readonly IDisposable _logEntriesConnection;
 
-    private string? _beautifulIcon;
+    private ChatPluginBeautifulIcon? _beautifulIcon;
 
     public McpChatPlugin(McpTransportConfiguration mcpTransportConfiguration) : this(Guid.CreateVersion7(), mcpTransportConfiguration) { }
 
@@ -277,9 +325,10 @@ public sealed partial class McpChatPlugin : ChatPlugin<McpChatFunction>, ILogger
         _functionsSource.Edit(updateAction);
     }
 
-    public void UpdateBeautifulIcon(string? imageSource)
+    public void UpdateBeautifulIcon(ChatPluginBeautifulIcon? beautifulIcon)
     {
-        _beautifulIcon = imageSource;
+        if (Equals(_beautifulIcon, beautifulIcon)) return;
+        _beautifulIcon = beautifulIcon;
         OnPropertyChanged(nameof(BeautifulIcon));
     }
 

@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>创建提示词</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>跟随全局工具设置</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>允许此助手调用工具（如网络搜索、文件访问或终端命令等）来完成任务。</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>当前助手跟随全局工具设置。关闭上方开关后可单独配置。</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>允许工具调用</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>此助手已关闭工具调用。请在上方启用后配置可用工具。</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>默认跟随全局工具设置。如果不确定此选项的用途，建议保持关闭。</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>自定义可访问的工具</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>高级设置</value>
@@ -509,13 +512,13 @@
         <value>Office 办公套件</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>提供在终端中执行脚本的能力，允许直接和系统交互，但也很危险，可能造成误删文件或系统崩溃。</value>
+        <value>让助手在交互式终端中执行命令、构建项目和自动化处理系统任务。</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>用户拒绝了脚本执行</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>调用系统终端执行脚本。</value>
+        <value>在交互式终端中执行命令或脚本。这是完成复杂工作流的核心能力，但命令会直接作用于本机系统，审批执行时请仔细确认。</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>脚本执行失败: {0}</value>
@@ -710,7 +713,7 @@
         <value>工具</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>使用工具强化助手能力</value>
+        <value>允许工具调用</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
     <value>助手 API 标识</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>“{0}”是一个 MCP 工具，请确保它来自受信来源，Everywhere 无法确认其所需权限，也不对其后果负责。</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>配置</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>包含的工具</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>等等</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>添加</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>选择 Everywhere 默认如何处理工具权限请求。</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>默认审批模式</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>全部工具</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>全部重置</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>集中管理“始终允许”或信任 MCP 时记住的免审批规则，随时可以撤销。</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>暂无已记住的永久免审批规则。</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>已记住的“始终允许”规则</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>撤销此规则</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>复制全部日志到剪切板</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>从 JSON 导入</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>如果你信任此 MCP 服务器，开启选项后，下列所有工具在执行时不再请求审批。</value>
+        <value>开启后，下列所有工具在执行时将不再请求审批。请仅在确认此服务器来源可靠且安全时开启。</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>所有工具均绕过审批</value>
+        <value>信任此 MCP 服务器</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>无需批准</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>禁用</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>启用</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>需要批准</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>尚未添加 MCP 服务器，可手动添加或直接导入标准 mcpServers JSON 配置。</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · 运行日志</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>运行以获取工具列表</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>{0} 个工具，已开启 {1} 个</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>0 个工具</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>未运行</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>解决</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>管理助手的内置工具，点击任意卡片查看详情与配置。</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>管理 MCP 服务器，查看运行状态与日志，并展开控制暴露的工具。</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>统一管理默认审批策略、文件系统信任白名单与已记住的免审批规则。</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>在左侧选择一个项目以查看详情</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>设置</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>内置工具</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>MCP 服务器</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>权限与审批</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>工具</value>
@@ -4923,6 +4998,9 @@
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>博查</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>当前引擎配置不完整，点击卡片进行配置。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>如果你不确定这是什么，请保持默认值。必须以“http(s)://”开头。</value>

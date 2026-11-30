@@ -28,6 +28,7 @@
     <PackageReference Include="DiffPlex"/>
     <PackageReference Include="ExpressionBinding.Avalonia"/>
     <PackageReference Include="FuzzySharp"/>
+    <PackageReference Include="KubaiIcons.Avalonia"/>
     <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="JetBrains.Profiler.Api"/>
     <PackageReference Include="LiveMarkdown.Avalonia"/>
     <PackageReference Include="LiveMarkdown.Avalonia.Math"/>

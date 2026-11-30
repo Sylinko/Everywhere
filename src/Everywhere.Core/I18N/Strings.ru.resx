@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>Создать промпт</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>Следовать глобальным настройкам инструментов</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>Разрешить этому ассистенту вызывать инструменты (например, веб-поиск, доступ к файлам или команды терминала) для выполнения задач.</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>Текущий ассистент использует глобальные настройки инструментов. Вы можете настроить их отдельно, отключив переключатель выше.</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>Разрешить вызов инструментов</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>Этот ассистент отключил вызов инструментов. Пожалуйста, включите его выше, чтобы настроить доступные инструменты.</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>По умолчанию используются глобальные настройки инструментов. Если вы не уверены, для чего нужен этот параметр, оставьте его выключенным.</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>Настроить доступные инструменты</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>Расширенные настройки</value>
@@ -509,13 +512,13 @@
         <value>Офисный пакет</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>Предоставляет возможность выполнять скрипты в терминале, позволяя взаимодействовать с системой напрямую, но это может быть опасно и привести к удалению файлов или сбоям системы.</value>
+        <value>Позволяет ассистенту выполнять команды оболочки, собирать проекты и автоматизировать системные задачи в интерактивном терминале.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>Пользователь отказался от выполнения скрипта</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>Вызов системного терминала для выполнения скрипта.</value>
+        <value>Выполняет команды или сценарии в интерактивном терминале. Это ключевая возможность для сложных сценариев, но команды напрямую влияют на систему — внимательно проверяйте их перед одобрением.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>Ошибка выполнения скрипта: {0}</value>
@@ -710,7 +713,7 @@
         <value>Инструменты</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>Используйте инструменты для расширения возможностей ассистента</value>
+        <value>Разрешить вызов инструментов</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
         <value>Идентификатор API ассистента</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>“{0}” является инструментом MCP, убедитесь, что он из надежного источника, Everywhere не может подтвердить необходимые разрешения и не несет ответственности за последствия.</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>Конфигурация</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>Включённые инструменты</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>и т.д.</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Добавить</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>Выберите способ обработки запросов разрешений инструментов по умолчанию.</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>Режим одобрения по умолчанию</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>Все инструменты</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>Сбросить все</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>Постоянные исключения, сохранённые при одобрении инструментов или доверии серверу MCP. Можно отозвать в любой момент.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>Сохранённых правил «Разрешать всегда» пока нет.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>Сохранённые правила «Разрешать всегда»</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>Отозвать правило</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>Скопировать все логи в буфер обмена</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>Импортировать из JSON</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>Если вы доверяете этому MCP серверу, включив опцию, все следующие инструменты больше не будут запрашивать одобрение при выполнении.</value>
+        <value>При включении все инструменты ниже выполняются без запроса одобрения. Включайте только если доверяете источнику и поведению сервера.</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>Все инструменты обходят одобрение</value>
+        <value>Доверять этому серверу MCP</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>Без одобрения</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>Отключено</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>Включено</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>Требуется одобрение</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>Серверы MCP ещё не настроены. Добавьте сервер вручную или импортируйте стандартную конфигурацию mcpServers JSON.</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · Журнал</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>Запустите, чтобы получить список инструментов</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>{0} инстр., включено {1}</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>0 инструментов</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>Не запущен</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>Resolve</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>Управляйте встроенными инструментами ассистента. Нажмите на любую карточку, чтобы просмотреть подробности и настройки.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>Управляйте серверами MCP, просматривайте состояние и журналы работы, а также настраивайте доступные инструменты.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>Управляйте политикой одобрения по умолчанию, доверенными путями и постоянными исключениями.</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>Выберите элемент слева для просмотра деталей</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Настройки</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>Встроенные инструменты</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>Серверы MCP</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>Права и одобрение</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>Инструменты</value>
@@ -4922,6 +4997,9 @@
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>Bocha</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>Конфигурация не завершена. Нажмите на эту карточку для настройки.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>Оставьте это значение по умолчанию, если не знаете, что делать. Должно начинаться с &quot;http(s)://&quot;.</value>

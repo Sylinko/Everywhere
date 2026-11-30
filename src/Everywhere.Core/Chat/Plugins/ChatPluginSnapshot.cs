@@ -44,9 +44,9 @@ public abstract class ChatPluginSnapshot : IChatPluginKey
     public TablerIconKind? Icon { get; }
 
     /// <summary>
-    /// Gets the custom icon source URI or data captured from the source plugin, if any.
+    /// Gets the custom icon source URI, data, or layered icon kind captured from the source plugin, if any.
     /// </summary>
-    public string? BeautifulIcon { get; }
+    public ChatPluginBeautifulIcon? BeautifulIcon { get; }
 
     /// <summary>
     /// Gets the fixed wire-name namespace prefix prepended to model-facing function names, if any.

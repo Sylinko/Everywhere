@@ -444,9 +444,10 @@ public sealed class ContextPrefixStateTests
         services.GetService(typeof(Settings)).Returns(settings);
         settings.Plugin.ApprovalMode = ToolApprovalMode.FullAccess;
         var probePlugin = new ProbePlugin();
+        var zebraPlugin = new ZebraProbePlugin();
         await using var plugins = new ChatPluginManager(
             services,
-            [probePlugin],
+            [probePlugin, zebraPlugin],
             settings,
             Substitute.For<IRuntimeManager>(),
             NullLogger<ChatPluginManager>.Instance);
@@ -512,8 +513,8 @@ public sealed class ContextPrefixStateTests
             enableNotifications: false,
             cancellationToken: token));
 
-        // Turn 2: Disable zebra_probe (must NOT disappear from wire tools), update skills & apply Strategy override.
-        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForFunction(probePlugin.Key, "zebra_probe")] = false;
+        // Turn 2: Disable zebraPlugin at plugin level (zebra_probe must NOT disappear from wire tools), update skills & apply Strategy override.
+        settings.Plugin.ToolEnablementRulesets[ToolSettingsKey.ForPlugin(zebraPlugin)] = false;
         currentSkills = "skill-beta";
         var u2 = root.Data.Append(a1, new UserChatMessage("Second turn", []));
         var a2 = root.Data.Append(u2, new AssistantChatMessage { IsBusy = true });
@@ -540,7 +541,7 @@ public sealed class ContextPrefixStateTests
         Assert.Multiple(() =>
         {
             Assert.That(wire.Requests, Has.Count.EqualTo(4));
-            Assert.That(probePlugin.ZebraInvocationCount, Is.EqualTo(0));
+            Assert.That(zebraPlugin.InvocationCount, Is.EqualTo(0));
 
             var tools0 = wire.Requests[0].GetProperty("tools").EnumerateArray().Select(static t => t.GetProperty("name").GetString()).ToArray();
             var tools1 = wire.Requests[1].GetProperty("tools").EnumerateArray().Select(static t => t.GetProperty("name").GetString()).ToArray();
@@ -777,24 +778,35 @@ public sealed class ContextPrefixStateTests
         public override TablerIconKind? Icon => TablerIconKind.Terminal;
         public override bool IsDefaultEnabled => true;
 
-        public int ZebraInvocationCount { get; private set; }
-
         public ProbePlugin() : base("prefix_probe")
         {
-            // Intentionally register zebra before alpha to verify deterministic sorting.
-            _functionsSource.Add(new NativeChatFunction(ZebraProbe, ChatFunctionPermissions.None));
             _functionsSource.Add(new NativeChatFunction(AlphaProbe, ChatFunctionPermissions.None));
+        }
+
+        [ChatFunction("alpha_probe")]
+        private string AlphaProbe() => "alpha";
+    }
+
+    private sealed class ZebraProbePlugin : BuiltInChatPlugin
+    {
+        public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey("Zebra Probe");
+        public override IDynamicLocaleKey DescriptionKey => new DirectLocaleKey("Zebra Probe");
+        public override TablerIconKind? Icon => TablerIconKind.Terminal;
+        public override bool IsDefaultEnabled => true;
+
+        public int InvocationCount { get; private set; }
+
+        public ZebraProbePlugin() : base("zebra_probe")
+        {
+            _functionsSource.Add(new NativeChatFunction(ZebraProbe, ChatFunctionPermissions.None));
         }
 
         [ChatFunction("zebra_probe")]
         private string ZebraProbe()
         {
-            ZebraInvocationCount++;
+            InvocationCount++;
             return "zebra";
         }
-
-        [ChatFunction("alpha_probe")]
-        private string AlphaProbe() => "alpha";
     }
 
     private sealed class WireRecorder : HttpMessageHandler

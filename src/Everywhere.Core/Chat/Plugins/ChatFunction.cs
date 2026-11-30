@@ -24,8 +24,6 @@ public abstract class ChatFunction
     /// </summary>
     public virtual ChatFunctionPermissions Permissions => ChatFunctionPermissions.AllAccess;
 
-    public bool IsDefaultEnabled { get; protected init; } = true;
-
     /// <summary>
     /// Gets whether calls to this function bypass approval when no user override exists.
     /// </summary>
@@ -148,7 +146,6 @@ public sealed class NativeChatFunction : ChatFunction
         Delegate method,
         ChatFunctionPermissions permissions,
         TablerIconKind? icon = null,
-        bool isDefaultEnabled = true,
         bool? isDefaultBypassApproval = null,
         bool canBypassApproval = true,
         bool isExperimental = false,
@@ -195,7 +192,6 @@ public sealed class NativeChatFunction : ChatFunction
 
         Permissions = permissions;
         Icon = icon;
-        IsDefaultEnabled = isDefaultEnabled;
         IsDefaultBypassApproval = isDefaultBypassApproval ?? permissions <= ChatFunctionPermissions.BypassApproval;
         CanBypassApproval = canBypassApproval;
         IsExperimental = isExperimental;
@@ -276,6 +272,8 @@ public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 {
     /// <inheritdoc />
     public override ChatFunctionPermissions Permissions => ChatFunctionPermissions.MCP;
+
+    public bool IsDefaultEnabled { get; protected init; } = true;
 
     /// <inheritdoc />
     public override bool CanBypassApproval => true;

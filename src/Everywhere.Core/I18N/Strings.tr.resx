@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>İstem oluştur</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>Küresel Araç Ayarlarını Takip Et</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>Bu asistanın görevleri tamamlamak için araçları (web araması, dosya erişimi veya terminal komutları gibi) çağırmasına izin verin.</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>Bu asistan, genel araç ayarlarını takip ediyor. Yukarıdaki anahtarı kapattığınızda ayrı ayrı yapılandırabilirsiniz.</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>Araç çağrılarına izin ver</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>Bu asistanın araç çağrısı kapatıldı. Yukarıda etkinleştirdikten sonra kullanılabilir araçları yapılandırın.</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>Varsayılan olarak genel araç ayarlarını izler. Ne işe yaradığından emin değilseniz kapalı bırakın.</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>Erişilebilir araçları özelleştir</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>Gelişmiş Ayarlar</value>
@@ -509,13 +512,13 @@
         <value>Office Ofis Paketi</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>Terminalde script çalıştırma yeteneği sağlar, sistemle doğrudan etkileşimde bulunmanıza olanak tanır, ancak tehlikeli olabilir ve dosyaların yanlışlıkla silinmesine veya sistemin çökmesine neden olabilir.</value>
+        <value>Asistanın etkileşimli bir terminalde kabuk komutları çalıştırmasını, projeleri derlemesini ve sistem görevlerini otomatikleştirmesini sağlar.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>Kullanıcı script çalıştırmayı reddetti</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>Sistem terminalini kullanarak script çalıştırır.</value>
+        <value>Etkileşimli bir terminalde kabuk komutları veya betikler çalıştırır. Karmaşık iş akışları için temel bir yetenektir; ancak komutlar sisteminizi doğrudan etkilediğinden onaylamadan önce dikkatlice inceleyin.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>Script çalıştırma hatası: {0}</value>
@@ -710,7 +713,7 @@
         <value>Araçlar</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>Araçları kullanarak asistan yeteneklerini geliştirin</value>
+        <value>Araç çağrılarına izin ver</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
         <value>Asistan API kimliği</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>“{0}” bir MCP aracıdır, lütfen güvenilir bir kaynaktan geldiğinden emin olun, Everywhere gerekli izinleri doğrulayamaz ve sonuçlarından sorumlu değildir.</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>Yapılandırma</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>Dahil Edilen Araçlar</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>vs.</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Ekle</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>Everywhere’in araç izin isteklerini varsayılan olarak nasıl işleyeceğini seçin.</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>Varsayılan onay modu</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>Tüm araçlar</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>Tümünü sıfırla</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>Araçları onaylarken veya bir MCP sunucusuna güvenirken kaydedilen kalıcı muafiyetler. İstediğiniz zaman iptal edebilirsiniz.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>Henüz kaydedilmiş kalıcı izin kuralı yok.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>Kaydedilen “Her zaman izin ver” kuralları</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>Kuralı iptal et</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>Tüm günlükleri panoya kopyala</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>JSON'dan içe aktar</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>Bu MCP sunucusuna güveniyorsanız, seçenek açıldığında aşağıdaki tüm araçlar çalıştırıldığında onay istemeyecek.</value>
+        <value>Etkinleştirildiğinde aşağıdaki tüm araçlar onay istemeden çalışır. Yalnızca sunucunun kaynağına ve davranışına güveniyorsanız açın.</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>Tüm araçlar onayı atlar</value>
+        <value>Bu MCP sunucusuna güven</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>Onay gerekmez</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>Devre dışı</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>Etkin</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>Onay gerekir</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>Henüz yapılandırılmış MCP sunucusu yok. Manuel olarak ekleyin veya standart mcpServers JSON yapılandırmasını içe aktarın.</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · Günlükler</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>Araç listesini almak için çalıştırın</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>{0} araç, {1} etkin</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>0 araç</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>Çalışmıyor</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>Resolve</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>Asistanın yerleşik araçlarını yönetin. Ayrıntıları görüntülemek ve ayarları yapılandırmak için herhangi bir karta tıklayın.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>MCP sunucularını yönetin, çalışma durumunu ve günlükleri inceleyin, sunulan araçları yapılandırın.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>Varsayılan araç onay davranışını, güvenilen dosya yollarını ve kalıcı muafiyetleri yönetin.</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>Ayrıntıları görüntülemek için sol taraftaki bir öğeyi seçin</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Ayarlar</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>Yerleşik Araçlar</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>MCP Sunucuları</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>İzinler ve Onay</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>Araçlar</value>
@@ -4922,6 +4997,9 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>Bocha</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>Yapılandırma eksik. Yapılandırmak için bu karta tıklayın.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>Ne yapacağını bilmiyorsan varsayılan değerde bırak. &quot;http(s)://&quot; ile başlamalıdır.</value>

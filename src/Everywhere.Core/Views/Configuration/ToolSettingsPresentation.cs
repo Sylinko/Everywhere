@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Collections;
 
@@ -11,7 +12,9 @@ namespace Everywhere.Views;
 /// </summary>
 public sealed class ToolSettingsContext : IDisposable
 {
-    public bool IsFollowingGlobal => !_isGlobal && _overrides is null;
+    public bool IsGlobal => _isGlobal;
+
+    public bool IsCustomizingTools => !_isGlobal && _overrides is not null;
 
     public bool CanEdit => _isGlobal || _overrides is not null;
 
@@ -62,13 +65,20 @@ public sealed class ToolSettingsContext : IDisposable
     public bool GetPluginEnabled(ChatPlugin plugin)
     {
         if (!_isGlobal && _overrides?.GetPluginRule(plugin) is { } assistantValue) return assistantValue;
+        if (plugin is NativeChatPlugin { IsVisible: false }) return true;
         return _global.GetPluginRule(plugin) ?? plugin.IsDefaultEnabled;
     }
 
     public bool GetFunctionEnabled(ChatPlugin plugin, ChatFunction function)
     {
+        if (plugin is not McpChatPlugin)
+        {
+            return _isGlobal || (_overrides?.GetFunctionRule(plugin, function) ?? true);
+        }
+
         if (!_isGlobal && _overrides?.GetFunctionRule(plugin, function) is { } assistantValue) return assistantValue;
-        return _global.GetFunctionRule(plugin, function) ?? function.IsDefaultEnabled;
+        var defaultEnabled = function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled;
+        return _global.GetFunctionRule(plugin, function) ?? defaultEnabled;
     }
 
     public bool GetPluginBypassesApproval(ChatPlugin plugin) =>
@@ -90,10 +100,12 @@ public sealed class ToolSettingsContext : IDisposable
 
     /// <summary>
     /// Sets only the function-level override. The plugin-level override remains unchanged.
+    /// In global settings, only <see cref="McpChatPlugin"/> functions are editable;
+    /// assistant overrides may toggle individual functions of any plugin.
     /// </summary>
     public void SetFunctionEnabled(ChatPlugin plugin, ChatFunction function, bool value)
     {
-        if (!CanEdit) return;
+        if (!CanEdit || (_isGlobal && plugin is not McpChatPlugin)) return;
 
         SetFunctionOverride(plugin, function, value);
     }
@@ -122,7 +134,8 @@ public sealed class ToolSettingsContext : IDisposable
         var records = _overrides;
         if (records is null) return;
 
-        var baseline = _isGlobal ? plugin.IsDefaultEnabled : _global.GetPluginRule(plugin) ?? plugin.IsDefaultEnabled;
+        var baseline = plugin is NativeChatPlugin { IsVisible: false } ||
+            (_isGlobal ? plugin.IsDefaultEnabled : _global.GetPluginRule(plugin) ?? plugin.IsDefaultEnabled);
         SetOverride(records, ToolSettingsKey.ForPlugin(plugin), value, baseline);
     }
 
@@ -131,7 +144,17 @@ public sealed class ToolSettingsContext : IDisposable
         var records = _overrides;
         if (records is null) return;
 
-        var baseline = _isGlobal ? function.IsDefaultEnabled : _global.GetFunctionRule(plugin, function) ?? function.IsDefaultEnabled;
+        bool baseline;
+        if (plugin is McpChatPlugin)
+        {
+            var defaultEnabled = function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled;
+            baseline = _isGlobal ? defaultEnabled : _global.GetFunctionRule(plugin, function) ?? defaultEnabled;
+        }
+        else
+        {
+            baseline = true;
+        }
+
         SetOverride(records, ToolSettingsKey.ForFunction(plugin, function), value, baseline);
     }
 
@@ -179,8 +202,13 @@ public sealed class ToolSettingsPresentation : IDisposable
     public ToolSettingsPresentation(IChatPluginManager manager, ToolSettingsContext context)
     {
         Context = context;
-        Plugins = manager.BuiltInPlugins
-            .ToObservableChangeSet<IReadOnlyBindableList<BuiltInChatPlugin>, BuiltInChatPlugin>()
+        var builtInChanges = context.IsGlobal
+            ? manager.VisibleBuiltInPlugins.ToObservableChangeSet<IReadOnlyBindableList<BuiltInChatPlugin>, BuiltInChatPlugin>()
+            : System.Reactive.Linq.Observable.Return<IChangeSet<BuiltInChatPlugin>>(
+                new ChangeSet<BuiltInChatPlugin>(
+                    manager.BuiltInPlugins.Select(static plugin => new Change<BuiltInChatPlugin>(ListChangeReason.Add, plugin))));
+
+        Plugins = builtInChanges
             .Transform(ChatPlugin (plugin) => plugin)
             .Or(manager.McpPlugins
                 .ToObservableChangeSet<IReadOnlyBindableList<McpChatPlugin>, McpChatPlugin>()
@@ -210,6 +238,14 @@ public sealed class ToolPluginPresentation : ObservableObject, IDisposable
 {
     public ChatPlugin Plugin { get; }
 
+    public McpChatPlugin? McpPlugin => Plugin as McpChatPlugin;
+
+    public bool IsMcpPlugin => Plugin is McpChatPlugin;
+
+    public bool HasSettingsItems => Plugin.SettingsItems is { Count: > 0 };
+
+    public bool HasQuickSettings => Plugin.HasQuickSettings;
+
     public IReadOnlyBindableList<ToolFunctionPresentation> Functions { get; }
 
     public bool IsEnabled
@@ -230,6 +266,13 @@ public sealed class ToolPluginPresentation : ObservableObject, IDisposable
 
     public int EnabledFunctionCount => Functions.Count(static function => function.IsEnabled);
 
+    public IDynamicLocaleKey ToolSummaryKey => Functions.Count == 0
+        ? new DynamicLocaleKey(LocaleKey.ChatPluginPage_McpToolSummary_Empty)
+        : new FormattedDynamicLocaleKey(
+            LocaleKey.ChatPluginPage_McpToolSummary,
+            new DirectLocaleKey(Functions.Count),
+            new DirectLocaleKey(EnabledFunctionCount));
+
     public bool IsRunning => Plugin is McpChatPlugin { IsRunning: true };
 
     private readonly ToolSettingsContext _context;
@@ -245,12 +288,14 @@ public sealed class ToolPluginPresentation : ObservableObject, IDisposable
             .BindEx(out _functionsSubscription);
         _context.Changed += HandleSettingsChanged;
         Plugin.PropertyChanged += HandlePluginPropertyChanged;
+        Functions.CollectionChanged += HandleFunctionsCollectionChanged;
     }
 
     public void Dispose()
     {
         _context.Changed -= HandleSettingsChanged;
         Plugin.PropertyChanged -= HandlePluginPropertyChanged;
+        Functions.CollectionChanged -= HandleFunctionsCollectionChanged;
         _functionsSubscription.Dispose();
     }
 
@@ -261,12 +306,22 @@ public sealed class ToolPluginPresentation : ObservableObject, IDisposable
         OnPropertyChanged(nameof(BypassesApproval));
         OnPropertyChanged(nameof(CanEditBypassesApproval));
         OnPropertyChanged(nameof(EnabledFunctionCount));
+        OnPropertyChanged(nameof(ToolSummaryKey));
         foreach (var function in Functions) function.Refresh();
+    }
+
+    private void HandleFunctionsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(EnabledFunctionCount));
+        OnPropertyChanged(nameof(ToolSummaryKey));
     }
 
     private void HandlePluginPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(McpChatPlugin.IsRunning)) OnPropertyChanged(nameof(IsRunning));
+        if (e.PropertyName == nameof(McpChatPlugin.IsRunning))
+        {
+            OnPropertyChanged(nameof(IsRunning));
+        }
     }
 }
 
@@ -274,13 +329,15 @@ public sealed class ToolFunctionPresentation(ToolPluginPresentation plugin, Chat
 {
     public ChatFunction Function { get; } = function;
 
+    public bool HasPermissions => Function.Permissions != ChatFunctionPermissions.None;
+
     public bool IsEnabled
     {
         get => context.GetFunctionEnabled(plugin.Plugin, Function);
         set => context.SetFunctionEnabled(plugin.Plugin, Function, value);
     }
 
-    public bool CanEdit => context.CanEdit;
+    public bool CanEdit => context.CanEdit && (!context.IsGlobal || plugin.IsMcpPlugin);
 
     public bool BypassesApproval
     {
@@ -290,11 +347,76 @@ public sealed class ToolFunctionPresentation(ToolPluginPresentation plugin, Chat
 
     public bool CanEditBypassesApproval => context.CanEditBypassesApproval && Function.CanBypassApproval;
 
+    public bool UsesApprovalPolicyOptions => context.CanEditBypassesApproval && Function.CanBypassApproval && !plugin.BypassesApproval;
+
+    public int SelectedPolicyIndex
+    {
+        get
+        {
+            if (!IsEnabled)
+            {
+                return 0;
+            }
+
+            if (!UsesApprovalPolicyOptions)
+            {
+                return 3;
+            }
+
+            return BypassesApproval ? 2 : 1;
+        }
+        set
+        {
+            if (!CanEdit)
+            {
+                return;
+            }
+
+            switch (value)
+            {
+                case 0:
+                    if (IsEnabled)
+                    {
+                        IsEnabled = false;
+                    }
+                    break;
+                case 1 when UsesApprovalPolicyOptions:
+                    if (!IsEnabled)
+                    {
+                        IsEnabled = true;
+                    }
+                    if (BypassesApproval)
+                    {
+                        BypassesApproval = false;
+                    }
+                    break;
+                case 2 when UsesApprovalPolicyOptions:
+                    if (!IsEnabled)
+                    {
+                        IsEnabled = true;
+                    }
+                    if (!BypassesApproval)
+                    {
+                        BypassesApproval = true;
+                    }
+                    break;
+                case 3 when !UsesApprovalPolicyOptions:
+                    if (!IsEnabled)
+                    {
+                        IsEnabled = true;
+                    }
+                    break;
+            }
+        }
+    }
+
     public void Refresh()
     {
         OnPropertyChanged(nameof(IsEnabled));
         OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(BypassesApproval));
         OnPropertyChanged(nameof(CanEditBypassesApproval));
+        OnPropertyChanged(nameof(UsesApprovalPolicyOptions));
+        OnPropertyChanged(nameof(SelectedPolicyIndex));
     }
 }

@@ -29,7 +29,9 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
     private const string McpStartupWarningKey = "mcp.startup";
     private const string McpStartupReminderKey = "mcp.startup";
 
-    public IReadOnlyBindableList<BuiltInChatPlugin> BuiltInPlugins { get; }
+    public IReadOnlyList<BuiltInChatPlugin> BuiltInPlugins => _builtInPluginsSource.Items;
+
+    public IReadOnlyBindableList<BuiltInChatPlugin> VisibleBuiltInPlugins { get; }
 
     public IReadOnlyBindableList<McpChatPlugin> McpPlugins { get; }
 
@@ -85,7 +87,7 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
         }
         _mcpPluginsSource.AddRange(mcpPlugins);
 
-        BuiltInPlugins = _builtInPluginsSource
+        VisibleBuiltInPlugins = _builtInPluginsSource
             .Connect()
             .Filter(static p => p is { IsVisible: true, HasVisibleFunctions: true })
             .ObserveOnAvaloniaDispatcher()
@@ -311,8 +313,7 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
     )
     {
         BuiltInChatPlugin[] builtInPlugins = [];
-        _builtInPluginsSource.Edit(list =>
-            builtInPlugins = [.. list.OrderBy(static plugin => plugin.Key, StringComparer.Ordinal)]);
+        _builtInPluginsSource.Edit(list => builtInPlugins = [.. list.OrderBy(static plugin => plugin.Key, StringComparer.Ordinal)]);
 
         McpChatPlugin[] mcpPlugins = [];
         _mcpPluginsSource.Edit(list => mcpPlugins = [.. list]);
@@ -393,11 +394,26 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
         IToolRulesets? toolRulesets
     )
     {
+        // Global tool settings only allow per-function enablement overrides on MCP plugins.
+        // Assistant rulesets may additionally disable individual built-in functions.
+        if (plugin is not McpChatPlugin)
+        {
+            if (toolRulesets is null)
+            {
+                return [.. availableFunctions];
+            }
+
+            return availableFunctions
+                .AsValueEnumerable()
+                .Where(function => toolRulesets.GetFunctionRule(plugin, function) ?? true)
+                .ToArray();
+        }
+
         return availableFunctions
             .AsValueEnumerable()
             .Where(function => toolRulesets?.GetFunctionRule(plugin, function) ??
                 _settings.Plugin.ToolEnablementRulesets.GetFunctionRule(plugin, function) ??
-                function.IsDefaultEnabled)
+                (function is not McpChatFunction mcpFunction || mcpFunction.IsDefaultEnabled))
             .ToArray();
     }
 
@@ -551,6 +567,11 @@ public sealed class ChatPluginManager : IChatPluginManager, IAsyncDisposable
 
     private bool IsPluginAllowed(ChatPlugin plugin, IToolRulesets? toolRulesets)
     {
+        if (plugin is NativeChatPlugin { IsVisible: false })
+        {
+            return toolRulesets?.GetPluginRule(plugin) ?? true;
+        }
+
         return toolRulesets?.GetPluginRule(plugin) ??
             _settings.Plugin.ToolEnablementRulesets.GetPluginRule(plugin) ??
             plugin.IsDefaultEnabled;

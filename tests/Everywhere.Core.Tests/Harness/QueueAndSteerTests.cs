@@ -618,7 +618,7 @@ public sealed class QueueAndSteerTests
         var functionCallMessage = new FunctionCallChatMessage(TablerIconKind.Hammer, new DirectLocaleKey("probe"));
         var callContent = new Microsoft.Extensions.AI.FunctionCallContent("call-auto", "auto_probe");
         var builtInPlugin = autoHarness.Plugins.BuiltInPlugins.First();
-        var binding = builtInPlugin.CreateSnapshot(new(), new(), [builtInPlugin.Functions.First()]).Bindings[0];
+        var binding = builtInPlugin.CreateSnapshot(new(), new(), [builtInPlugin.GetChatFunctions().First()]).Bindings[0];
 
         await using var functionContext = new FunctionCallContext(
             generation.Services,
@@ -740,7 +740,6 @@ public sealed class QueueAndSteerTests
             Assert.That(terminalBinding!.Function.SupportsBackgrounding, Is.True);
             Assert.That(scope.TryGetBinding("manage_background_jobs", out var manageBinding, out _), Is.True);
             Assert.That(manageBinding!.Function.IsVisible, Is.False);
-            Assert.That(manageBinding.Function.IsDefaultEnabled, Is.True);
             Assert.That(manageBinding.Function.SupportsParallelInvoke, Is.True);
         });
 

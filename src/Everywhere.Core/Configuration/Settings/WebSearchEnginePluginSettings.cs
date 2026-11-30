@@ -41,6 +41,8 @@ public interface IWebSearchEngineProvider
 
     SettingsItems SettingsItems { get; }
 
+    bool Validate();
+
     IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory);
 }
 
@@ -431,8 +433,25 @@ public sealed partial class SearXNGWebSearchEngineProvider : ThirdPartyWebSearch
     [DynamicLocaleKey(
         LocaleKey.WebSearchEngineProvider_EndPoint_Header,
         LocaleKey.WebSearchEngineProvider_EndPoint_Description)]
+    [NotifyDataErrorInfo]
+    [CustomValidation(typeof(SearXNGWebSearchEngineProvider), nameof(ValidateEndPoint))]
     [DefaultValue(DefaultEndPoint)]
     public partial string? EndPoint { get; set; }
+
+    public static ValidationResult? ValidateEndPoint(string? endPoint)
+    {
+        if (string.IsNullOrWhiteSpace(endPoint))
+        {
+            return ValidationResult.Success;
+        }
+
+        if (!Uri.TryCreate(endPoint, UriKind.Absolute, out var uri) || uri.Scheme is not "http" and not "https")
+        {
+            return new ValidationResult(LocaleKey.BuiltInChatPlugin_Web_InvalidWebSearchEngineEndpoint_ErrorMessage.I18N());
+        }
+
+        return ValidationResult.Success;
+    }
 
     public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new SearxngConnector(

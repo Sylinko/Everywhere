@@ -29,6 +29,9 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
     /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.Tools;
 
+    /// <inheritdoc />
+    public override bool IsVisible => false;
+
     private readonly SystemAssistantSettings _systemAssistantSettings;
     private readonly AssistantSpecializationResolver _assistantSpecializationResolver;
     private readonly IBlobStorage _blobStorage;
@@ -87,7 +90,6 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                     ManageBackgroundJobsAsync,
                     ChatFunctionPermissions.None,
                     icon: TablerIconKind.Stack2,
-                    isDefaultEnabled: true,
                     isVisible: false,
                     supportsParallelInvoke: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));

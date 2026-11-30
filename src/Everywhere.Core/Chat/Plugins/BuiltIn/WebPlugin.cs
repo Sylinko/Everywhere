@@ -1,11 +1,15 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Prompting.Documents;
+using Everywhere.Views;
 using Everywhere.Web;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Everywhere.Harness;
@@ -24,7 +28,14 @@ public sealed class WebPlugin : BuiltInChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.World;
 
     /// <inheritdoc />
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Globe, Color.FromRgb(0x3B, 0x82, 0xF6));
+
+    /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> SettingsItems => [.. _webSearchEngineSettings.SettingsItems, .. _webBrowserSettings.SettingsItems];
+
+    /// <inheritdoc />
+    public override bool HasQuickSettings => true;
 
     private readonly WebSearchEngineSettings _webSearchEngineSettings;
     private readonly WebBrowserSettings _webBrowserSettings;
@@ -62,6 +73,9 @@ public sealed class WebPlugin : BuiltInChatPlugin
                     outputSpillOptions: ToolOutputSpillOptions.Markdown));
         });
     }
+
+    /// <inheritdoc />
+    public override Control CreateQuickSettingsControl() => new WebSearchEngineQuickSettingsControl(_webSearchEngineSettings);
 
     private IWebSearchEngineConnector CreateConnector()
     {
