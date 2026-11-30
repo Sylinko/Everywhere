@@ -79,6 +79,13 @@ public sealed partial class CommonSettings(IServiceProvider serviceProvider) : S
     public SettingsControl<HostsServiceModeControl> HostsServiceMode { get; } = new();
 #endif
 
+    [DynamicLocaleKey(
+        LocaleKey.CommonSettings_Proxy_Header,
+        LocaleKey.CommonSettings_Proxy_Description)]
+    [SettingsItem(Group = LocaleKey.CommonSettings_Group_Network)]
+    [SettingsItems(IsExpanded = false)]
+    public ProxySettings Proxy { get; } = new(serviceProvider);
+
     [ObservableProperty]
     [DynamicLocaleKey(
         LocaleKey.SoftwareSettings_UpdateChannel_Header,

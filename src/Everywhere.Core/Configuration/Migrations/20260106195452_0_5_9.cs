@@ -14,6 +14,8 @@ public class _20260106195452_0_5_9 : SettingsMigration
 {
     public override SemanticVersion Version => new(0, 5, 9);
 
+    public override bool HasExternalSideEffects => true;
+
     protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks =>
     [
         MigrateTask1,

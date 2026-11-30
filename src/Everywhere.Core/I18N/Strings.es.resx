@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>Alternar ajuste de texto</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>Red</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Configura el proxy de red utilizado por Everywhere.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>Proxy de red</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>Un momento...</value>
     </data>
@@ -3615,6 +3624,15 @@ Esta acción no se puede deshacer.</value>
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>Migración desde configuraciones antiguas</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>Personalizado</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>Ninguno</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>Detectar proxy del sistema</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>Opcional. Un patrón por línea; los hosts coincidentes omiten el proxy.</value>
     </data>
@@ -3633,11 +3651,11 @@ Esta acción no se puede deshacer.</value>
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>Servidor proxy</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>Sobrescribir el proxy del sistema con un proxy específico de la aplicación.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Elige cómo Everywhere enruta las solicitudes de red.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>Usar Proxy Personalizado</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>Modo de proxy</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>Contraseña para el servidor proxy.</value>
@@ -3742,12 +3760,6 @@ Rueda de desplazamiento o teclas numéricas para cambiar modos de selección</va
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>Pantalla</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>Configura un proxy de red; después de la configuración, todas las solicitudes de red de Everywhere pasarán por este proxy.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>Proxy de Red</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Configura los atajos globales utilizados por Everywhere, personalizando la experiencia según tus hábitos.</value>

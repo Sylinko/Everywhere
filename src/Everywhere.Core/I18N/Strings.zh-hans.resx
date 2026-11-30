@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>切换文本换行</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>网络</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>配置 Everywhere 所使用的网络代理。</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>网络代理</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>请稍候...</value>
     </data>
@@ -3616,6 +3625,15 @@
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>从旧设置迁移</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>自定义</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>无</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>检测系统代理</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>可选。每行一个匹配模式，命中的请求将跳过代理。</value>
     </data>
@@ -3634,11 +3652,11 @@
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>代理服务器</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>为应用指定专用代理，覆盖系统代理设置。</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>选择 Everywhere 处理网络请求的代理方式。</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>使用自定义代理</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>代理模式</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>代理服务器的密码。</value>
@@ -3743,12 +3761,6 @@
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>显示</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>配置网络代理，配置之后 Everywhere 的所有网络请求都会经过此代理。</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>网络代理</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>配置 Everywhere 所使用的全局快捷键，自定义符合个人习惯的体验。</value>

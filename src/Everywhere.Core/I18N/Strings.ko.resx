@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>텍스트 줄 바꿈 전환</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>네트워크</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Everywhere에서 사용하는 네트워크 프록시를 구성합니다.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>네트워크 프록시</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>잠시만 기다려 주세요...</value>
     </data>
@@ -3618,6 +3627,15 @@
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>구 설정 마이그레이션</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>사용자 지정</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>없음</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>시스템 프록시 감지</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>선택 사항입니다. 한 줄에 하나의 패턴; 일치하는 호스트는 프록시를 우회합니다.</value>
     </data>
@@ -3636,11 +3654,11 @@
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>프록시 서버</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>시스템 프록시를 애플리케이션 전용 프록시로 대체합니다.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Everywhere가 네트워크 요청을 라우팅하는 방식을 선택합니다.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>사용자 지정 프록시 사용</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>프록시 모드</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>프록시 서버의 비밀번호입니다.</value>
@@ -3745,12 +3763,6 @@
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>디스플레이</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>네트워크 프록시를 구성합니다. 구성 후 Everywhere의 모든 네트워크 요청은 이 프록시를 통해 전달됩니다.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>네트워크 프록시</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Everywhere에서 사용하는 전역 단축키를 구성하여 개인의 습관에 맞는 경험을 만듭니다.</value>

@@ -24,7 +24,7 @@ public sealed class NetworkInitializer : IAsyncInitializer, IDisposable
 
     public NetworkInitializer(Settings settings, DynamicWebProxy dynamicWebProxy, ILogger<NetworkInitializer> logger)
     {
-        _proxySettings = settings.Proxy;
+        _proxySettings = settings.Common.Proxy;
         _dynamicWebProxy = dynamicWebProxy;
         _logger = logger;
         _applyProxyDebounceExecutor = new DebounceExecutor<NetworkInitializer, ThreadingTimerImpl>(

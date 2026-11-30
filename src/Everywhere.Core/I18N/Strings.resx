@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>Toggle Text Wrap</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>Network</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Configure the network proxy used by Everywhere.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>Network Proxy</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>Just a moment...</value>
     </data>
@@ -3618,6 +3627,15 @@ Delete &quot;{1}&quot; permanently?</value>
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>Migrated</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>Custom</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>None</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>Detect system proxy</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>Optional. One pattern per line; matching hosts bypass the proxy.</value>
     </data>
@@ -3636,11 +3654,11 @@ Delete &quot;{1}&quot; permanently?</value>
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>Proxy Server</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>Override the system proxy with an application-specific proxy.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Choose how Everywhere routes network requests.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>Use Custom Proxy</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>Proxy mode</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>Password for the proxy server.</value>
@@ -3745,12 +3763,6 @@ Scroll wheel or number keys to switch pick modes</value>
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>Display</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>Configure the network proxy. After configuration, all network requests from Everywhere will go through this proxy.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>Proxy</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Configure the global shortcuts used by Everywhere for a personalized experience.</value>

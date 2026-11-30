@@ -32,8 +32,6 @@ public sealed partial class Settings(IServiceProvider serviceProvider) : Setting
 
     public ShortcutSettings Shortcut { get; } = new(serviceProvider);
 
-    public ProxySettings Proxy { get; } = new(serviceProvider);
-
     #endregion
 
     public ModelSettings Model { get; } = new(serviceProvider);

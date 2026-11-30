@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>Textumbruch umschalten</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>Netzwerk</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Konfigurieren Sie den von Everywhere verwendeten Netzwerkproxy.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>Netzwerkproxy</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>Einen Moment bitte...</value>
     </data>
@@ -3615,6 +3624,15 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>Von alten Einstellungen migriert</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>Benutzerdefiniert</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>Keiner</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>Systemproxy erkennen</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>Optional. Ein Muster pro Zeile; passende Hosts umgehen den Proxy.</value>
     </data>
@@ -3633,11 +3651,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>Proxy-Server</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>Überschreibt den Systemproxy mit einem anwendungsspezifischen Proxy.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Wählen Sie aus, wie Everywhere Netzwerkanfragen weiterleitet.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>Benutzerdefinierter Proxy verwenden</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>Proxymodus</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>Passwort für den Proxy-Server.</value>
@@ -3742,12 +3760,6 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>Anzeige</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>Konfigurieren Sie den Netzwerkproxy. Nach der Konfiguration werden alle Netzwerkrequests von Everywhere über diesen Proxy geleitet.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>Netzwerkproxy</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Konfigurieren Sie die globalen Tastenkürzel, die von Everywhere verwendet werden, um ein personalisiertes Erlebnis zu schaffen.</value>

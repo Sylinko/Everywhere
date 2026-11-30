@@ -14,6 +14,12 @@ public abstract class SettingsMigration
     public abstract SemanticVersion Version { get; }
 
     /// <summary>
+    /// Gets whether this migration performs external side effects outside the settings JSON document
+    /// (such as writing to a database or OS secret store) and must be skipped during read-only in-memory migrations.
+    /// </summary>
+    public virtual bool HasExternalSideEffects => false;
+
+    /// <summary>
     /// The list of migration tasks to be performed.
     /// </summary>
     protected abstract IEnumerable<Func<JsonObject, bool>> MigrationTasks { get; }

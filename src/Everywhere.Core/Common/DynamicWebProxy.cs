@@ -49,22 +49,32 @@ public sealed class DynamicWebProxy : IWebProxy
     public void ApplyProxySettings(ProxySettings settings)
     {
         IWebProxy newProxy;
-        if (!settings.IsEnabled)
+        switch (settings.Mode)
         {
-            newProxy = _systemHttpProxy;
-        }
-        else
-        {
-            var addressToUse = settings.Endpoint?.Trim();
-            if (string.IsNullOrEmpty(addressToUse))
+            case ProxyMode.None:
             {
-                throw new HandledException(
-                    new InvalidOperationException("Proxy server address is required."),
-                    new DynamicLocaleKey(LocaleKey.DynamicWebProxy_ApplyProxySettings_EndpointRequired_ErrorMessage),
-                    showDetails: false);
+                newProxy = DirectWebProxy.Instance;
+                break;
             }
+            case ProxyMode.Custom:
+            {
+                var addressToUse = settings.Endpoint?.Trim();
+                if (string.IsNullOrEmpty(addressToUse))
+                {
+                    throw new HandledException(
+                        new InvalidOperationException("Proxy server address is required."),
+                        new DynamicLocaleKey(LocaleKey.DynamicWebProxy_ApplyProxySettings_EndpointRequired_ErrorMessage),
+                        showDetails: false);
+                }
 
-            newProxy = CreateProxy(settings, addressToUse);
+                newProxy = CreateProxy(settings, addressToUse);
+                break;
+            }
+            default:
+            {
+                newProxy = _systemHttpProxy;
+                break;
+            }
         }
 
         _currentProxy = newProxy;
@@ -138,5 +148,20 @@ public sealed class DynamicWebProxy : IWebProxy
             .Split(BypassSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
+
+    private sealed class DirectWebProxy : IWebProxy
+    {
+        public ICredentials? Credentials
+        {
+            get => null;
+            set { }
+        }
+
+        public static DirectWebProxy Instance { get; } = new();
+
+        public Uri? GetProxy(Uri destination) => null;
+
+        public bool IsBypassed(Uri host) => true;
     }
 }

@@ -6,7 +6,8 @@ namespace Everywhere.Configuration.Migrations;
 
 /// <summary>
 /// Migrates legacy system assistant objects containing <c>AutoSelect</c> (and inline
-/// <see cref="Assistant"/> properties) into the polymorphic <see cref="HybridAssistant"/> representation.
+/// <see cref="Assistant"/> properties) into the polymorphic <see cref="HybridAssistant"/> representation,
+/// and folds top-level <c>Proxy</c> settings into <c>Common.Proxy</c> with <see cref="ProxyMode"/>.
 /// </summary>
 public sealed class _20261129180000_0_9_1_canary_20261130_31 : SettingsMigration
 {
@@ -20,7 +21,11 @@ public sealed class _20261129180000_0_9_1_canary_20261130_31 : SettingsMigration
 
     public override SemanticVersion Version => new(0, 9, 1, 0, "canary.20261130.31");
 
-    protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks => [MigrateSystemAssistantSlots];
+    protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks =>
+    [
+        MigrateSystemAssistantSlots,
+        MigrateProxySettings
+    ];
 
     private static bool MigrateSystemAssistantSlots(JsonObject root)
     {
@@ -76,6 +81,55 @@ public sealed class _20261129180000_0_9_1_canary_20261130_31 : SettingsMigration
                     ["$type"] = "manual",
                     [nameof(ManualHybridAssistant.Assistant)] = assistantObj
                 };
+            }
+
+            hasChanged = true;
+        }
+
+        return hasChanged;
+    }
+
+    private static bool MigrateProxySettings(JsonObject root)
+    {
+        var hasChanged = false;
+
+        if (root.TryGetPropertyValue("Proxy", out _))
+        {
+            if (root.TryGetPropertyValue("Common", out var commonNode))
+            {
+                if (commonNode is JsonObject existingCommon)
+                {
+                    if (existingCommon.ContainsKey("Proxy"))
+                    {
+                        root.Remove("Proxy");
+                        hasChanged = true;
+                    }
+                    else
+                    {
+                        hasChanged |= TryMoveProperty(root, "Proxy", "Common.Proxy");
+                    }
+                }
+            }
+            else
+            {
+                hasChanged |= TryMoveProperty(root, "Proxy", "Common.Proxy");
+            }
+        }
+
+        if (GetPathNode(root, "Common.Proxy") is JsonObject proxyObj &&
+            proxyObj.TryGetPropertyValue("IsEnabled", out var isEnabledNode))
+        {
+            proxyObj.Remove("IsEnabled");
+            if (!proxyObj.ContainsKey(nameof(ProxySettings.Mode)))
+            {
+                if (isEnabledNode is JsonValue val && val.TryGetValue<bool>(out var isEnabled))
+                {
+                    proxyObj[nameof(ProxySettings.Mode)] = isEnabled ? nameof(ProxyMode.Custom) : nameof(ProxyMode.System);
+                }
+                else if (isEnabledNode is not null)
+                {
+                    proxyObj[nameof(ProxySettings.Mode)] = isEnabledNode.DeepClone();
+                }
             }
 
             hasChanged = true;

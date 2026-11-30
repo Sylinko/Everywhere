@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>Metin satır sonunu değiştir</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>Ağ</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Everywhere’in kullandığı ağ proxy’sini yapılandırın.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>Ağ Proxy</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>Biraz bekleyin...</value>
     </data>
@@ -3615,6 +3624,15 @@ Bu işlem geri alınamaz.</value>
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>Eski Ayarları Taşı</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>Özel</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>Yok</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>Sistem proxy algıla</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>Opsiyonel. Her satıra bir desen; eşleşen hostlar proxy'i atlar.</value>
     </data>
@@ -3633,11 +3651,11 @@ Bu işlem geri alınamaz.</value>
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>Proxy sunucusu</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>Sistem proxy'sini uygulamaya özgü bir proxy ile değiştirin.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Everywhere’in ağ isteklerini nasıl yönlendireceğini seçin.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>Özel Proxy Kullan</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>Proxy modu</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>Proxy sunucusu için şifre.</value>
@@ -3742,12 +3760,6 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>Görüntü</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>Ağ proxy'sini yapılandırın, yapılandırıldıktan sonra Everywhere'ın tüm ağ istekleri bu proxy üzerinden geçecektir.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>Ağ Proxy</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Everywhere'ın kullandığı global kısayolları yapılandırın, kişisel alışkanlıklarınıza uygun bir deneyim için özelleştirin.</value>

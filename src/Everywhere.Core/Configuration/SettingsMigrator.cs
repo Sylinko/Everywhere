@@ -42,6 +42,38 @@ public class SettingsMigrator
     }
 
     /// <summary>
+    /// Applies pending pure-JSON migrations to <paramref name="root"/> in memory without
+    /// writing files, creating backups, or running migrations with external side effects.
+    /// </summary>
+    public static bool MigrateInMemory(JsonObject root, IEnumerable<SettingsMigration> migrations)
+    {
+        var currentVersionStr = root[nameof(Settings.Version)]?.GetValue<string>();
+        var currentVersion = SemanticVersion.TryParse(currentVersionStr, out var version) ? version : new SemanticVersion(0);
+        var originalVersion = currentVersion;
+        var hasChanges = false;
+        var pendingMigrations = migrations
+            .AsValueEnumerable()
+            .Where(m => m.Version > originalVersion && !m.HasExternalSideEffects)
+            .OrderBy(m => m.Version)
+            .ToArray();
+        if (pendingMigrations.Length == 0) return false;
+
+        foreach (var migration in pendingMigrations)
+        {
+            if (migration.Migrate(root)) hasChanges = true;
+            currentVersion = migration.Version;
+        }
+
+        if (currentVersion > originalVersion || hasChanges)
+        {
+            root[nameof(Settings.Version)] = currentVersion.ToString();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Runs all migrations newer than the current <c>Settings.Version</c>.
     /// </summary>
     /// <exception cref="Exception">

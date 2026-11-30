@@ -96,6 +96,7 @@ public static class LinuxUpdateDownload
             }
             return new HttpClientHandler { Proxy = new WebProxy(uri), UseProxy = true, AllowAutoRedirect = false };
         }
-        return new HttpClientHandler { Proxy = proxy, UseProxy = proxyOverride != "none", AllowAutoRedirect = false };
+        var useProxy = proxyOverride != "none" && !(proxyOverride is null && settings.Mode == ProxyMode.None);
+        return new HttpClientHandler { Proxy = proxy, UseProxy = useProxy, AllowAutoRedirect = false };
     }
 }
