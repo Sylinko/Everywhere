@@ -20,16 +20,16 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
         TerminalSession session,
         string script,
         ShellType shellType,
-        TimeSpan? timeout,
-        CancellationToken cancellationToken) =>
-        new ExecutionScope(writer, session, script, shellType, timeout, logger, cancellationToken);
+        TerminalExecuteOptions options,
+        CancellationToken cancellationToken
+    ) => new ExecutionScope(writer, session, script, shellType, options, logger, cancellationToken);
 
     private sealed partial class ExecutionScope(
         ChannelWriter<TerminalRun> writer,
         TerminalSession session,
         string script,
         ShellType shellType,
-        TimeSpan? timeout,
+        TerminalExecuteOptions options,
         ILogger logger,
         CancellationToken cancellationToken
     ) : IExecutionScope
@@ -37,7 +37,7 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
         public async Task ExecuteAsync()
         {
             var shellKind = ShellIntegrationScript.GetShellKind(shellType, session.ShellPath);
-            var run = new TerminalRun(script);
+            var run = new TerminalRun(script, options.MaxOutputLines, options.OutputSink);
             writer.TryWrite(run);
 
             try
@@ -125,7 +125,7 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
                 PtyTermination? observedTermination = null;
                 var isOutputIncomplete = false;
 
-                var effectiveTimeout = timeout ?? Timeout.InfiniteTimeSpan;
+                var effectiveTimeout = options.Timeout ?? Timeout.InfiniteTimeSpan;
                 using var timeoutCts = effectiveTimeout == Timeout.InfiniteTimeSpan
                     ? new CancellationTokenSource()
                     : new CancellationTokenSource(effectiveTimeout);

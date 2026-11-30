@@ -460,11 +460,15 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         CancellationToken requestCancellationToken
     ) : IConsentApprovalReviewHandler
     {
+        public CancellationToken RequestCancellationToken => requestCancellationToken;
+
         public bool NeedsAutoApprovalConfirmation =>
             context.Services.GetService<PersistentState>() is { HasAcknowledgedAutoApproval: false };
 
         public void AcknowledgeAutoApproval()
         {
+            if (requestCancellationToken.IsCancellationRequested) return;
+
             if (context.Services.GetService<PersistentState>() is { } persistentState)
             {
                 persistentState.HasAcknowledgedAutoApproval = true;
@@ -479,6 +483,9 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
 
         public Task<ToolApprovalResult> EnableAutoApprovalAndReviewAsync(CancellationToken cancellationToken)
         {
+            requestCancellationToken.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
+
             context.ApprovalMode = ToolApprovalMode.Auto;
             context.GenerationContext.ApprovalState.Mode = ToolApprovalMode.Auto;
             if (context.Services.GetService<Settings>() is { } settings)

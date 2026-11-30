@@ -4353,13 +4353,13 @@ Date de publication : {2}</value>
         <value>Autoriser l'assistant d'approbation à lire des fichiers</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Expert visuel sollicité par l&apos;assistant principal selon les besoins. Lorsque l&apos;assistant principal ne prend pas en charge les images ou utilise l&apos;outil « Afficher les images », il délègue l&apos;analyse à cet assistant. Assurez-vous que le modèle sélectionné possède des capacités de vision.</value>
+        <value>Expert visuel sollicité par l’assistant principal selon les besoins. Lorsque l’assistant principal ne prend pas en charge les images, l’outil « Afficher les images » délègue l’analyse à cet assistant. Assurez-vous que le modèle sélectionné possède des capacités de vision.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Compréhension des images</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Lorsque l&apos;assistant sélectionné dans le chat délègue des tâches via l&apos;outil &quot;Assigner un nouvel assistant&quot;, cet assistant les traite dans un contexte indépendant et renvoie les résultats.</value>
+        <value>Lorsque l’assistant sélectionné dans le chat délègue des tâches via l’outil &quot;Déléguer à un sous-agent&quot;, cet assistant les traite dans un contexte indépendant et renvoie les résultats.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Sous-assistant</value>
@@ -4531,7 +4531,7 @@ Copiez la commande ci-dessous et exécutez-la dans un terminal pour effectuer la
         <value>Impossible d’identifier l’application. Sélectionnez son fichier exécutable ou ajoutez son identifiant manuellement.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
-        <value>Choisissez l&apos;assistant utilisé par les actions de la barre de sélection. En mode personnalisé, la saisie libre utilise toujours l&apos;assistant de discussion actuel par défaut.</value>
+        <value>Choisissez l’assistant utilisé par les actions de la barre de sélection. En mode manuel, la saisie libre utilise toujours l’assistant de discussion actuel par défaut.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>Assistant de sélection</value>

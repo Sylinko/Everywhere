@@ -673,19 +673,22 @@ public sealed partial class ChatContextManager :
                 // Do not follow a directory link into files outside the managed workspace tree.
                 if ((File.GetAttributes(dateDirectory) & FileAttributes.ReparsePoint) != 0) continue;
 
-                var hasSkippedActiveWorkspace = false;
+                var hasIncompleteCleanup = false;
                 foreach (var workspaceDirectory in Directory.EnumerateDirectories(dateDirectory))
                 {
                     if (activeWorkingDirectories.Contains(Path.GetFullPath(workspaceDirectory)))
                     {
-                        hasSkippedActiveWorkspace = true;
+                        hasIncompleteCleanup = true;
                         continue;
                     }
 
-                    CleanupEmptyWorkingDirectory(workspaceDirectory);
+                    if (!CleanupEmptyWorkingDirectory(workspaceDirectory))
+                    {
+                        hasIncompleteCleanup = true;
+                    }
                 }
 
-                if (hasSkippedActiveWorkspace)
+                if (hasIncompleteCleanup)
                 {
                     if (earliestIncompleteDate is null || date < earliestIncompleteDate.Value)
                     {
@@ -695,7 +698,11 @@ public sealed partial class ChatContextManager :
                     continue;
                 }
 
-                CleanupEmptyWorkingDirectory(dateDirectory);
+                if (!CleanupEmptyWorkingDirectory(dateDirectory) &&
+                    (earliestIncompleteDate is null || date < earliestIncompleteDate.Value))
+                {
+                    earliestIncompleteDate = date;
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -770,22 +777,24 @@ public sealed partial class ChatContextManager :
 
     /// <summary>
     /// Deletes one empty workspace directory without following links or recursively deleting files.
-    /// A concurrent write makes deletion fail safely and leaves the directory in place.
+    /// Returns <see langword="false"/> if deletion fails so callers can retry later.
     /// </summary>
-    private void CleanupEmptyWorkingDirectory(string directory)
+    private bool CleanupEmptyWorkingDirectory(string directory)
     {
-        if (!Directory.Exists(directory)) return;
+        if (!Directory.Exists(directory)) return true;
 
         try
         {
-            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return;
-            if (Directory.EnumerateFileSystemEntries(directory).Any()) return;
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return true;
+            if (Directory.EnumerateFileSystemEntries(directory).Any()) return true;
 
             Directory.Delete(directory);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(ex, "Failed to delete unused working directory: {Directory}", directory);
+            return false;
         }
     }
 

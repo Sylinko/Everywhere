@@ -4350,13 +4350,13 @@ Fecha de lanzamiento: {2}</value>
         <value>Permitir que el asistente de aprobación lea archivos</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Experto visual al que recurre el asistente principal cuando es necesario. Si el asistente principal no admite imágenes o utiliza la herramienta «Ver imagen», delega el análisis a este asistente. Asegúrate de que el modelo elegido tenga capacidad visual.</value>
+        <value>Experto visual al que recurre el asistente principal cuando es necesario. Si el asistente principal no admite imágenes, la herramienta «Ver imagen» delega el análisis a este asistente. Asegúrate de que el modelo elegido tenga capacidad visual.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Comprensión de imágenes</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Asignar nuevo asistente&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
+        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Delegar en un subagente&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subasistente</value>
@@ -4528,7 +4528,7 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
         <value>No se pudo identificar la aplicación. Selecciona su archivo ejecutable o añade su identificador manualmente.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
-        <value>Elige el asistente usado al activar las acciones de la barra de selección. En modo personalizado, la entrada libre sigue usando por defecto el asistente del chat actual.</value>
+        <value>Elige el asistente usado al activar las acciones de la barra de selección. En modo manual, la entrada libre sigue usando por defecto el asistente del chat actual.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>Asistente de selección</value>

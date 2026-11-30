@@ -353,4 +353,44 @@ public class TerminalLineBufferTests
 
         Assert.That(buffer.GetText(), Is.EqualTo("new\nvalue"));
     }
+
+    [Test]
+    public void OutputSink_RunsOutsideLockIsolatesExceptionsAndFlushesIdempotently()
+    {
+        TerminalLineBuffer? buffer = null;
+        var sink = new ThrowingProbeSink(() => buffer!);
+        buffer = new TerminalLineBuffer(maxLines: 3, outputSink: sink);
+
+        buffer.Write("one\ntwo\nthree");
+        buffer.Write("\nfour\n");
+
+        buffer.FlushToOutputSink();
+        buffer.FlushToOutputSink();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Lines, Is.EqualTo(new[] { "one", "two", "three", "four" }));
+            Assert.That(buffer.Count, Is.EqualTo(3));
+            Assert.That(buffer.GetText(), Is.EqualTo("three\nfour"));
+        });
+    }
+
+    private sealed class ThrowingProbeSink(Func<TerminalLineBuffer> getBuffer) : ITerminalOutputSink
+    {
+        public List<string> Lines { get; } = [];
+
+        public void WriteLine(string line)
+        {
+            // Verify reading buffer state inside WriteLine does not deadlock and exceptions do not repeat.
+            var buffer = getBuffer();
+            _ = buffer.Count;
+            _ = buffer.GetText();
+            Lines.Add(line);
+
+            if (line == "one")
+            {
+                throw new InvalidOperationException("Simulated sink failure");
+            }
+        }
+    }
 }

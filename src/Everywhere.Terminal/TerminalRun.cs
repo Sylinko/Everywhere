@@ -6,13 +6,17 @@ namespace Everywhere.Terminal;
 /// One shell-reported or synthesized command run within a live terminal execution.
 /// The output buffer may keep changing until <see cref="WaitAsync"/> completes.
 /// </summary>
-public sealed class TerminalRun(string commandLine, int maxOutputLines = TerminalLineBuffer.DefaultMaxLines)
+public sealed class TerminalRun(
+    string commandLine,
+    int maxOutputLines = TerminalLineBuffer.DefaultMaxLines,
+    ITerminalOutputSink? outputSink = null
+)
 {
     private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _lock = new();
     private int _isFinished;
 
-    public TerminalLineBuffer Output { get; } = new(maxOutputLines);
+    public TerminalLineBuffer Output { get; } = new(maxOutputLines, outputSink);
 
     public string OutputText => Output.GetText();
 
@@ -94,6 +98,8 @@ public sealed class TerminalRun(string commandLine, int maxOutputLines = Termina
             Termination = termination;
             IsOutputIncomplete = isOutputIncomplete;
         }
+
+        Output.FlushToOutputSink();
 
         _completion.TrySetResult();
     }

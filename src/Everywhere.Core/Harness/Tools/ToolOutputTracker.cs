@@ -1,3 +1,5 @@
+using System.Runtime.ExceptionServices;
+
 namespace Everywhere.Harness;
 
 /// <summary>
@@ -79,9 +81,22 @@ public sealed class ToolOutputTracker(string workingDirectory) : IAsyncDisposabl
 
         if (writers is null) return;
 
+        Exception? firstFailure = null;
         foreach (var writer in writers)
         {
-            await writer.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await writer.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                firstFailure ??= ex;
+            }
+        }
+
+        if (firstFailure is not null)
+        {
+            ExceptionDispatchInfo.Throw(firstFailure);
         }
     }
 }

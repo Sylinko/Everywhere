@@ -4350,13 +4350,13 @@ Yayın tarihi: {2}</value>
         <value>Onay Asistanının Dosya Okumasına İzin Ver</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Ana asistanın ihtiyaç duyduğunda çağırdığı görsel uzman. Ana asistan görselleri desteklemediğinde veya &apos;Görseli Görüntüle&apos; aracını kullandığında görüntü analizini bu asistana devreder. Seçilen modelin görsel algılama yeteneğine sahip olduğundan emin olun.</value>
+        <value>Ana asistanın ihtiyaç duyduğunda çağırdığı görsel uzman. Ana asistan görselleri desteklemediğinde &apos;Görseli Görüntüle&apos; aracı görüntü analizini bu asistana devreder. Seçilen modelin görsel algılama yeteneğine sahip olduğundan emin olun.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Görüntüleri anlama</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Sohbette seçilen asistan, &quot;Yeni Asistan Ata&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
+        <value>Sohbette seçilen asistan, &quot;Alt ajana devret&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Alt Asistan</value>

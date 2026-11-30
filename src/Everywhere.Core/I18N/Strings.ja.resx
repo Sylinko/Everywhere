@@ -4353,13 +4353,13 @@
         <value>承認アシスタントによるファイル読み取りを許可</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>メインアシスタントが必要に応じて呼び出す視覚の専門家です。メインアシスタントが画像に対応していない場合や「画像を見る」ツールを使用すると、このアシスタントに画像分析を委任します。視覚認識に対応したモデルを選択してください。</value>
+        <value>メインアシスタントが必要に応じて呼び出す視覚の専門家です。メインアシスタントが画像に対応していない場合、「画像を見る」ツールはこのアシスタントに画像分析を委任します。視覚認識に対応したモデルを選択してください。</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>画像理解</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>チャットで選択されたアシスタントが「新しいアシスタントを割り当てる」ツールでタスクを委任すると、このアシスタントが独立したコンテキストで処理し、結果を返します。</value>
+        <value>チャットで選択されたアシスタントが「サブエージェントに任せる」ツールでタスクを委任すると、このアシスタントが独立したコンテキストで処理し、結果を返します。</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>サブアシスタント</value>
@@ -4371,7 +4371,7 @@
         <value>タイトル生成</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Description" xml:space="preserve">
-        <value>「代わりに承認」を担当するアシスタントを選択します。このアシスタントはツール呼び出しをサポートする必要があります。</value>
+        <value>「AI に判断を任せる」を担当するアシスタントを選択します。このアシスタントはツール呼び出しをサポートする必要があります。</value>
     </data>
     <data name="SystemAssistantSettings_ToolApproval_Header" xml:space="preserve">
         <value>ツール承認</value>

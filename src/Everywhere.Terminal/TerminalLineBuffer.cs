@@ -17,16 +17,23 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
     private readonly Lock _lock = new();
     private readonly List<TerminalLine> _lines = [];
     private readonly StringBuilder _scratch = new();
+    private readonly ITerminalOutputSink? _outputSink;
+    private List<string>? _pendingScrolledOff;
     private int _updateDepth;
     private bool _hasPendingChange;
     private bool _hasScrolledOff;
+    private bool _hasFlushedToOutputSink;
     private long _nextLineId;
     private long _nextRevision;
     private long _version;
     private int _cursorLineIndex = -1;
     private int _cursorColumn;
 
-    public TerminalLineBuffer(int maxLines = DefaultMaxLines)
+    /// <summary>
+    /// Initializes a terminal line buffer with a fixed scrollback line capacity and an optional
+    /// <see cref="ITerminalOutputSink"/> that receives evicted lines and final tail output.
+    /// </summary>
+    public TerminalLineBuffer(int maxLines = DefaultMaxLines, ITerminalOutputSink? outputSink = null)
     {
         if (maxLines <= 0)
         {
@@ -34,15 +41,10 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
         }
 
         MaxLines = maxLines;
+        _outputSink = outputSink;
     }
 
     public event EventHandler? Changed;
-
-    /// <summary>
-    /// Raised immediately before old lines are evicted from the scrollback buffer so callers can stream
-    /// unbounded terminal output without increasing <see cref="MaxLines"/>.
-    /// </summary>
-    public event Action<string>? LineScrolledOff;
 
     public int MaxLines { get; }
 
@@ -90,6 +92,7 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
     {
         using var _ = BeginUpdate();
         _hasScrolledOff = false;
+        _hasFlushedToOutputSink = false;
 
         if (_lines.Count == 0)
         {
@@ -579,6 +582,7 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
     private void EndUpdate()
     {
         EventHandler? changedHandler;
+        List<string>? scrolledOffLines = null;
         var changed = false;
 
         try
@@ -595,6 +599,12 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
                 changed = true;
             }
 
+            if (_pendingScrolledOff is { Count: > 0 })
+            {
+                scrolledOffLines = _pendingScrolledOff;
+                _pendingScrolledOff = null;
+            }
+
             changedHandler = Changed;
         }
         finally
@@ -602,9 +612,72 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
             _lock.Exit();
         }
 
+        if (scrolledOffLines is not null && _outputSink is { } sink)
+        {
+            WriteLinesSafely(sink, scrolledOffLines);
+        }
+
         if (changed)
         {
             changedHandler?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Flushes all remaining buffered lines (excluding trailing blank lines) to the configured
+    /// <see cref="ITerminalOutputSink"/> at most once per buffer lifecycle.
+    /// </summary>
+    public void FlushToOutputSink()
+    {
+        ITerminalOutputSink? sink;
+        string[]? linesToWrite = null;
+
+        lock (_lock)
+        {
+            if (_outputSink is null || _hasFlushedToOutputSink)
+            {
+                return;
+            }
+
+            _hasFlushedToOutputSink = true;
+            sink = _outputSink;
+
+            var lastNonBlankIndex = _lines.Count - 1;
+            while (lastNonBlankIndex >= 0 && string.IsNullOrWhiteSpace(_lines[lastNonBlankIndex].Text))
+            {
+                lastNonBlankIndex--;
+            }
+
+            if (lastNonBlankIndex >= 0)
+            {
+                linesToWrite = new string[lastNonBlankIndex + 1];
+                for (var i = 0; i < lastNonBlankIndex; i++)
+                {
+                    linesToWrite[i] = _lines[i].Text;
+                }
+
+                linesToWrite[lastNonBlankIndex] = _lines[lastNonBlankIndex].Text.TrimEnd();
+            }
+        }
+
+        if (linesToWrite is not null)
+        {
+            WriteLinesSafely(sink, linesToWrite);
+        }
+    }
+
+    private static void WriteLinesSafely(ITerminalOutputSink sink, IReadOnlyList<string> lines)
+    {
+        foreach (var line in lines)
+        {
+            try
+            {
+                sink.WriteLine(line);
+            }
+            catch
+            {
+                // Isolate consumer failures so scrollback trimming and completion remain consistent.
+            }
         }
     }
 
@@ -715,11 +788,12 @@ public sealed class TerminalLineBuffer : IReadOnlyList<TerminalLine>
         if (_lines.Count <= MaxLines) return;
         _hasScrolledOff = true;
         var count = _lines.Count - MaxLines;
-        if (LineScrolledOff is { } scrolledOffHandler)
+        if (_outputSink is not null)
         {
+            _pendingScrolledOff ??= new List<string>(count);
             for (var i = 0; i < count; i++)
             {
-                scrolledOffHandler(_lines[i].Text);
+                _pendingScrolledOff.Add(_lines[i].Text);
             }
         }
 

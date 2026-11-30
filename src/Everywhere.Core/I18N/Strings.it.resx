@@ -4353,13 +4353,13 @@ Data di rilascio: {2}</value>
         <value>Consenti all'assistente di approvazione di leggere file</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Esperto visivo richiamato dall&apos;assistente principale quando necessario. Quando l&apos;assistente principale non supporta le immagini o usa lo strumento «Visualizza immagine», delega l&apos;analisi a questo assistente. Assicurati che il modello selezionato abbia capacità visive.</value>
+        <value>Esperto visivo richiamato dall’assistente principale quando necessario. Quando l’assistente principale non supporta le immagini, lo strumento «Visualizza immagine» delega l’analisi a questo assistente; se invece supporta le immagini, lo strumento le analizza direttamente. Assicurati che il modello selezionato abbia capacità visive.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Comprensione delle immagini</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Quando l&apos;assistente selezionato nella chat delega attività tramite lo strumento &quot;Assegna nuovo assistente&quot;, questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
+        <value>Quando l’assistente selezionato nella chat delega attività tramite lo strumento &quot;Delega a un subagente&quot;, questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistente</value>
@@ -4531,7 +4531,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>Impossibile identificare l’applicazione. Seleziona il suo file eseguibile o aggiungi manualmente il suo identificatore.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
-        <value>Scegli l&apos;assistente usato per le azioni della barra di selezione. In modalità personalizzata, l&apos;input libero continua a usare in modo predefinito l&apos;assistente della chat corrente.</value>
+        <value>Scegli l’assistente usato per le azioni della barra de selezione. In modalità manuale, l’input libero continua a usare in modo predefinito l’assistente della chat corrente.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>Assistente selezione</value>

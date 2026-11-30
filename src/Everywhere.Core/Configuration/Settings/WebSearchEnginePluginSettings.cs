@@ -456,7 +456,7 @@ public sealed partial class SearXNGWebSearchEngineProvider : ThirdPartyWebSearch
     public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new SearxngConnector(
             httpClientFactory.CreateClient(),
-            EnsureUri(string.IsNullOrEmpty(EndPoint) ? DefaultEndPoint : EndPoint));
+            EnsureUri(string.IsNullOrWhiteSpace(EndPoint) ? DefaultEndPoint : EndPoint));
 }
 
 public sealed class KeenableWebSearchEngineProvider(

@@ -1,7 +1,8 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Everywhere.Prompting;
-using Everywhere.Utilities;
+using Everywhere.Terminal;
 
 namespace Everywhere.Harness;
 
@@ -66,6 +67,15 @@ public sealed record ToolOutputSpillOptions
     public string FileExtension { get; init; } = ".txt";
 
     /// <summary>
+    /// Computes the hysteresis spill threshold in tokens for this policy.
+    /// </summary>
+    public int GetSpillThresholdTokens()
+    {
+        var maxInline = Math.Max(1, MaxInlineTokens);
+        return Math.Max(maxInline, SpillThresholdTokens ?? maxInline + maxInline / 4);
+    }
+
+    /// <summary>
     /// Normalizes <see cref="FileExtension"/> into a leading-dot safe extension, falling back to <c>.txt</c>.
     /// </summary>
     public string GetNormalizedFileExtension()
@@ -100,16 +110,17 @@ public sealed record ToolOutputSpillSnapshot(
 /// <see cref="IsSpilled"/> and <see cref="TryGetSpillSnapshot"/> is safe for concurrent readers.
 /// </para>
 /// </summary>
-public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
+public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncDisposable
 {
     public const int DefaultMaxInlineTokens = 8000;
-    public const int DefaultSpillThresholdTokens = 10000;
     public const string OutputDirectoryName = ".outputs";
 
     private const int WriterBufferBytes = 16 * 1024;
+    private const int FlushByteThreshold = 4 * 1024;
     private const int AdaptiveRecountMinBytes = 256;
     private const int MaxFileNameLength = 48;
 
+    private static readonly TimeSpan FlushInterval = TimeSpan.FromSeconds(1);
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
 
@@ -120,6 +131,7 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     private readonly int _spillThresholdTokens;
     private readonly ToolOutputRetentionMode _retentionMode;
     private readonly StringBuilder _inlineBuffer = new();
+    private readonly Lock _writerLock = new();
 
     private StreamWriter? _fileWriter;
     private char[]? _tailRing;
@@ -127,6 +139,8 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     private int _tailCount;
     private int _confirmedTokens;
     private int _utf8BytesSinceRecount;
+    private int _unflushedBytes;
+    private long _lastFlushTimestamp;
 
     private string? _relativePath;
     private string? _filePath;
@@ -134,7 +148,7 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     private long _totalChars;
     private long _totalBytes;
     private bool _hasSpilled;
-    private bool _spillFailed;
+    private bool _hasSpillFailed;
     private bool _isCompleted;
     private bool _isDisposed;
     private ToolContentBlock? _completedBlock;
@@ -158,7 +172,7 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
         if (!_isUnlimited)
         {
             _maxInlineTokens = Math.Max(1, resolvedOptions.MaxInlineTokens);
-            _spillThresholdTokens = Math.Max(_maxInlineTokens, resolvedOptions.SpillThresholdTokens ?? _maxInlineTokens + _maxInlineTokens / 4);
+            _spillThresholdTokens = resolvedOptions.GetSpillThresholdTokens();
         }
 
         _retentionMode = resolvedOptions.RetentionMode;
@@ -196,6 +210,7 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
 
     /// <summary>
     /// Returns a snapshot describing the spilled file once <see cref="IsSpilled"/> becomes true.
+    /// Flushes buffered writes first so the on-disk file reflects the reported byte count.
     /// Returns false while all output remains in memory.
     /// </summary>
     public bool TryGetSpillSnapshot([NotNullWhen(true)] out ToolOutputSpillSnapshot? snapshot)
@@ -205,6 +220,21 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
         {
             snapshot = null;
             return false;
+        }
+
+        lock (_writerLock)
+        {
+            if (_fileWriter is not null && !_isCompleted && !_isDisposed && _unflushedBytes > 0)
+            {
+                try
+                {
+                    FlushLocked();
+                }
+                catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                {
+                    // Ignore transient flush failure when returning the live snapshot.
+                }
+            }
         }
 
         snapshot = new ToolOutputSpillSnapshot(
@@ -251,12 +281,24 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
 
         if (Volatile.Read(ref _hasSpilled))
         {
-            _fileWriter?.Write(text);
+            lock (_writerLock)
+            {
+                if (_fileWriter is { } writer)
+                {
+                    writer.Write(text);
+                    _unflushedBytes += utf8Bytes;
+                    if (_unflushedBytes >= FlushByteThreshold || Stopwatch.GetElapsedTime(_lastFlushTimestamp) >= FlushInterval)
+                    {
+                        FlushLocked();
+                    }
+                }
+            }
+
             AppendToTailRing(text);
             return;
         }
 
-        if (_spillFailed)
+        if (_hasSpillFailed)
         {
             AppendToTailRing(text);
             return;
@@ -290,8 +332,16 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
         if (_completedBlock is { } existing) return existing;
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        _isCompleted = true;
-        if (_fileWriter is { } writer)
+        StreamWriter? writer;
+        lock (_writerLock)
+        {
+            _isCompleted = true;
+            writer = _fileWriter;
+            _fileWriter = null;
+            _unflushedBytes = 0;
+        }
+
+        if (writer is not null)
         {
             try
             {
@@ -300,7 +350,6 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
             finally
             {
                 writer.Dispose();
-                _fileWriter = null;
             }
         }
 
@@ -316,8 +365,16 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
         if (_completedBlock is { } existing) return existing;
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        _isCompleted = true;
-        if (_fileWriter is { } writer)
+        StreamWriter? writer;
+        lock (_writerLock)
+        {
+            _isCompleted = true;
+            writer = _fileWriter;
+            _fileWriter = null;
+            _unflushedBytes = 0;
+        }
+
+        if (writer is not null)
         {
             try
             {
@@ -326,7 +383,6 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
             finally
             {
                 await writer.DisposeAsync().ConfigureAwait(false);
-                _fileWriter = null;
             }
         }
 
@@ -337,12 +393,14 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     /// <summary>
     /// Finalizes output and wraps the resulting block in a <see cref="ToolContentResult"/>.
     /// </summary>
-    public ToolContentResult CompleteResult(bool? isError = null) =>
-        new()
+    public ToolContentResult CompleteResult(bool? isError = null)
+    {
+        return new ToolContentResult
         {
             Blocks = [CompleteBlock()],
             IsError = isError
         };
+    }
 
     /// <summary>
     /// Finalizes output asynchronously and wraps the resulting block in a <see cref="ToolContentResult"/>.
@@ -350,11 +408,14 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     public async ValueTask<ToolContentResult> CompleteResultAsync(
         bool? isError = null,
         CancellationToken cancellationToken = default
-    ) => new()
+    )
     {
-        Blocks = [await CompleteBlockAsync(cancellationToken).ConfigureAwait(false)],
-        IsError = isError
-    };
+        return new ToolContentResult
+        {
+            Blocks = [await CompleteBlockAsync(cancellationToken).ConfigureAwait(false)],
+            IsError = isError
+        };
+    }
 
     /// <summary>
     /// Formats a <see cref="ToolContentBlock.SpillOutput"/> into model-readable preview text.
@@ -422,20 +483,35 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
-        DisposeHelper.DisposeToDefault(ref _fileWriter);
+        StreamWriter? writer;
+        lock (_writerLock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            writer = _fileWriter;
+            _fileWriter = null;
+            _unflushedBytes = 0;
+        }
+
+        writer?.Dispose();
     }
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
-        if (_fileWriter is { } writer)
+        StreamWriter? writer;
+        lock (_writerLock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            writer = _fileWriter;
+            _fileWriter = null;
+            _unflushedBytes = 0;
+        }
+
+        if (writer is not null)
         {
             await writer.DisposeAsync().ConfigureAwait(false);
-            _fileWriter = null;
         }
     }
 
@@ -454,13 +530,19 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
 
         if (!TryOpenSpillWriter(fullText, out var writer, out var relativePath, out var filePath))
         {
-            _spillFailed = true;
+            _hasSpillFailed = true;
             _inlineBuffer.Clear();
             _inlineBuffer.Capacity = 0;
             return;
         }
 
-        _fileWriter = writer;
+        lock (_writerLock)
+        {
+            _fileWriter = writer;
+            _unflushedBytes = 0;
+            _lastFlushTimestamp = Stopwatch.GetTimestamp();
+        }
+
         Volatile.Write(ref _relativePath, relativePath);
         Volatile.Write(ref _filePath, filePath);
         // Publish spill visibility only after initial contents and metadata are in place.
@@ -468,6 +550,15 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
 
         _inlineBuffer.Clear();
         _inlineBuffer.Capacity = 0;
+    }
+
+    private void FlushLocked()
+    {
+        if (_fileWriter is not { } writer) return;
+
+        writer.Flush();
+        _unflushedBytes = 0;
+        _lastFlushTimestamp = Stopwatch.GetTimestamp();
     }
 
     private bool TryOpenSpillWriter(
@@ -487,26 +578,40 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
                 var prefix = Guid.NewGuid().ToString("N")[..8];
                 var fileName = $"{prefix}-{_safeFileName}";
                 var candidatePath = Path.Combine(outputsDirectory, fileName);
+                FileStream? stream = null;
+                StreamWriter? streamWriter = null;
                 try
                 {
-                    var stream = new FileStream(
+                    stream = new FileStream(
                         candidatePath,
                         FileMode.CreateNew,
                         FileAccess.Write,
                         FileShare.ReadWrite | FileShare.Delete,
                         WriterBufferBytes,
                         FileOptions.SequentialScan);
-                    var streamWriter = new StreamWriter(stream, Utf8NoBom, WriterBufferBytes, leaveOpen: false);
+                    streamWriter = new StreamWriter(stream, Utf8NoBom, WriterBufferBytes, leaveOpen: false);
+                    stream = null;
                     streamWriter.Write(initialText);
                     streamWriter.Flush();
 
                     writer = streamWriter;
+                    streamWriter = null;
                     relativePath = $"{OutputDirectoryName}/{fileName}";
                     filePath = candidatePath;
                     return true;
                 }
                 catch (IOException) when (attempt < 3)
                 {
+                    streamWriter?.Dispose();
+                    stream?.Dispose();
+                    TryDeleteOrphanFile(candidatePath);
+                }
+                catch
+                {
+                    streamWriter?.Dispose();
+                    stream?.Dispose();
+                    TryDeleteOrphanFile(candidatePath);
+                    throw;
                 }
             }
         }
@@ -518,6 +623,18 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
         relativePath = null;
         filePath = null;
         return false;
+    }
+
+    private static void TryDeleteOrphanFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch
+        {
+            // Best-effort cleanup of failed spill file attempts.
+        }
     }
 
     private ToolContentBlock BuildCompletedBlock()
@@ -537,7 +654,7 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
                 _retentionMode);
         }
 
-        if (!_spillFailed) return new ToolContentBlock.Text(_inlineBuffer.ToString());
+        if (!_hasSpillFailed) return new ToolContentBlock.Text(_inlineBuffer.ToString());
 
         var fallbackTail = TokenHelper.TakeTailTokens(ReadTailRing(), GetTailBudget());
         var omittedChars = Math.Max(0L, Volatile.Read(ref _totalChars) - _headPreview.Length - fallbackTail.Length);
@@ -551,8 +668,10 @@ public sealed class ToolOutputWriter : IDisposable, IAsyncDisposable
             new ToolContentBlock.Text(_headPreview);
     }
 
-    private int GetTailBudget() =>
-        _retentionMode == ToolOutputRetentionMode.HeadAndTail ? _maxInlineTokens - _maxInlineTokens / 2 : _maxInlineTokens;
+    private int GetTailBudget()
+    {
+        return _retentionMode == ToolOutputRetentionMode.HeadAndTail ? _maxInlineTokens - _maxInlineTokens / 2 : _maxInlineTokens;
+    }
 
     private void AppendToTailRing(ReadOnlySpan<char> text)
     {

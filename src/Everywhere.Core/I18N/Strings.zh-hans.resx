@@ -4351,13 +4351,13 @@
         <value>允许审批助手读取文件</value>
     </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>供主助手按需调用的视觉专家。当主助手不具备视觉能力或调用“查看图像”工具时，会交由它分析图片。请确保所选模型具备视觉识别能力。</value>
+        <value>供主助手按需调用的视觉专家。当主助手不具备视觉能力时，会通过“查看图像”工具交由它分析图片。请确保所选模型具备视觉识别能力。</value>
     </data>
   <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>图像理解</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>当聊天所选的助手通过“指派新助手”工具委派任务时，由它在独立上下文中处理并返回结果。</value>
+        <value>当聊天所选的助手通过“委派给子助手”工具委派任务时，由它在独立上下文中处理并返回结果。</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>子助手</value>

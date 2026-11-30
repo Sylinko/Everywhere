@@ -101,6 +101,44 @@ public sealed class HybridAssistantSelectionTests
     }
 
     [Test]
+    public void Migration_20261129180000_WhenAutoSelectIsAbsent_DefaultsToAutoHybridAssistant()
+    {
+        var tempFile = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(
+                tempFile,
+                """
+                {
+                  "Version": "0.9.0-canary.20261124.30",
+                  "SystemAssistant": {
+                    "TitleGeneration": {},
+                    "ToolApproval": { "AutoSelect": false }
+                  }
+                }
+                """);
+
+            var migrator = new SettingsMigrator(
+                tempFile,
+                [new _20261129180000_0_9_1_canary_20261130_31()],
+                Substitute.For<ILogger>());
+
+            migrator.Migrate();
+
+            var sys = JsonNode.Parse(File.ReadAllText(tempFile))!["SystemAssistant"]!.AsObject();
+            Assert.Multiple(() =>
+            {
+                Assert.That(sys["TitleGeneration"]!["$type"]!.GetValue<string>(), Is.EqualTo("auto"));
+                Assert.That(sys["ToolApproval"]!["$type"]!.GetValue<string>(), Is.EqualTo("manual"));
+            });
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Test]
     public void Resolver_ResolveDetailed_HandlesAllModesAndDanglingCustomAssistantFallback()
     {
         var provider = Substitute.For<IServiceProvider>();

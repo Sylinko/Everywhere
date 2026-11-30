@@ -20,16 +20,16 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
         TerminalSession session,
         string script,
         ShellType shellType,
-        TimeSpan? timeout,
+        TerminalExecuteOptions options,
         CancellationToken cancellationToken
-    ) => new ExecutionScope(writer, session, script, shellType, timeout, logger, cancellationToken);
+    ) => new ExecutionScope(writer, session, script, shellType, options, logger, cancellationToken);
 
     private sealed partial class ExecutionScope(
         ChannelWriter<TerminalRun> writer,
         TerminalSession session,
         string script,
         ShellType shellType,
-        TimeSpan? timeout,
+        TerminalExecuteOptions options,
         ILogger logger,
         CancellationToken cancellationToken
     ) : IExecutionScope
@@ -84,7 +84,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                 const int minIdlePolls = 4; // 4 x 150ms = 600ms idle after D -> A (for mock/line-by-line streams without B)
                 const int silentLogPolls = 14; // ~2.1s silent diagnostic log only; never terminates command
 
-                var effectiveTimeout = timeout ?? Timeout.InfiniteTimeSpan;
+                var effectiveTimeout = options.Timeout ?? Timeout.InfiniteTimeSpan;
                 using var timeoutCts = effectiveTimeout == Timeout.InfiniteTimeSpan
                     ? new CancellationTokenSource()
                     : new CancellationTokenSource(effectiveTimeout);
@@ -220,7 +220,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
 
                 if (_commandCount == 0)
                 {
-                    var run = new TerminalRun(script);
+                    var run = new TerminalRun(script, options.MaxOutputLines, options.OutputSink);
                     writer.TryWrite(run);
 
                     // Fallback: use capture text since command send, then clean the command echo/prompt.
@@ -376,7 +376,10 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
 
         private TerminalRun CreateRun()
         {
-            var run = new TerminalRun(string.IsNullOrEmpty(_pendingCommandLine) ? script : _pendingCommandLine);
+            var run = new TerminalRun(
+                string.IsNullOrEmpty(_pendingCommandLine) ? script : _pendingCommandLine,
+                options.MaxOutputLines,
+                options.OutputSink);
             writer.TryWrite(run);
             return run;
         }

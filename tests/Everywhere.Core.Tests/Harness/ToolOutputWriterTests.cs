@@ -331,6 +331,64 @@ public sealed class ToolOutputWriterTests
     }
 
     [Test]
+    public async Task LiveSpillSnapshot_FlushesPendingWrites_AndCoalescedFallbackPreservesBlockOrder()
+    {
+        await using var writer = new ToolOutputWriter(
+            _workspaceRoot,
+            "live flush probe",
+            "live-flush.log",
+            new ToolOutputSpillOptions
+            {
+                MaxInlineTokens = 20,
+                SpillThresholdTokens = 30
+            });
+
+        writer.Write(string.Concat(Enumerable.Range(0, 30).Select(i => $"init-{i:D2}\n")));
+        Assert.That(writer.IsSpilled, Is.True);
+
+        // Append a small chunk below the 16 KB StreamWriter buffer and verify snapshot flushes it to disk.
+        writer.Write("tail-chunk-below-buffer\n");
+        Assert.That(writer.TryGetSpillSnapshot(out var snapshot), Is.True);
+        string onDiskText;
+        await using (var readStream = new FileStream(writer.FilePath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var streamReader = new StreamReader(readStream))
+        {
+            onDiskText = await streamReader.ReadToEndAsync();
+        }
+        Assert.Multiple(() =>
+        {
+            Assert.That(new FileInfo(writer.FilePath!).Length, Is.EqualTo(snapshot!.TotalBytes));
+            Assert.That(onDiskText, Does.EndWith("tail-chunk-below-buffer\n"));
+        });
+
+        // Each text block stays below the 50-token individual spill threshold, while their sum exceeds it.
+        var mixedResult = new ToolContentResult
+        {
+            Blocks =
+            [
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"alpha{i:D2} "))),
+                new ToolContentBlock.File(0),
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"beta{i:D2} "))),
+                new ToolContentBlock.Uri("https://example.com/item", "text/plain")
+            ]
+        };
+        var captured = await ToolResultCapture.CaptureAsync(
+            new ToolResultRecord("mixed_tool", "plugin", "call-mixed", mixedResult),
+            Substitute.For<IBlobStorage>(),
+            CancellationToken.None,
+            _workspaceRoot,
+            new ToolOutputSpillOptions { MaxInlineTokens = 40, SpillThresholdTokens = 50 });
+        var capturedRich = (ToolContentResult)captured.Result!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(capturedRich.Blocks, Has.Length.EqualTo(3));
+            Assert.That(capturedRich.Blocks[0], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(capturedRich.Blocks[1], Is.TypeOf<ToolContentBlock.File>());
+            Assert.That(capturedRich.Blocks[2], Is.TypeOf<ToolContentBlock.Uri>());
+        });
+    }
+
+    [Test]
     public void BuiltInPlugins_ConfigureAutoSpillOptions_ConsistentWithContracts()
     {
         var services = new ServiceCollection().BuildServiceProvider();

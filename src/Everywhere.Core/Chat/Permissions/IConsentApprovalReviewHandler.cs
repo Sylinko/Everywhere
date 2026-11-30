@@ -6,6 +6,11 @@ namespace Everywhere.Chat.Permissions;
 public interface IConsentApprovalReviewHandler
 {
     /// <summary>
+    /// Gets the cancellation token linked to the pending consent request lifetime.
+    /// </summary>
+    CancellationToken RequestCancellationToken { get; }
+
+    /// <summary>
     /// Gets whether enabling automatic approval requires showing the first-use confirmation dialog.
     /// </summary>
     bool NeedsAutoApprovalConfirmation { get; }

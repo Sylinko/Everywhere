@@ -15,9 +15,10 @@ public partial class BundledSkillsTests
     public void GetRoots_IncludesBundledEverywhereAndOfficeCliSkills()
     {
         var builtInRoot = SkillSource.GetRoots().FirstOrDefault(root => root.Root == SkillSourceRoot.BuiltIn);
+        Assert.That(builtInRoot.DirectoryPath, Is.Not.Null.And.Not.Empty, "Expected built-in Assets/Skills directory root to exist.");
         var everywhereSkillPath = Path.Combine(builtInRoot.DirectoryPath, "everywhere", "SKILL.md");
         var referencePath = Path.Combine(builtInRoot.DirectoryPath, "everywhere", "references", "ui-navigation-and-operations.md");
-        var officeCliSkillPath = Path.Combine(builtInRoot.DirectoryPath, "officecli", "SKILL.md");
+        var officeCliSkillPath = Path.Combine(builtInRoot.DirectoryPath, "OfficeCLI", "SKILL.md");
 
         using (Assert.EnterMultipleScope())
         {
@@ -49,7 +50,7 @@ public partial class BundledSkillsTests
 
         var prompt = manager.GetPrompt(ToolCallStatus.Enabled);
         var everywhereSkillPath = Path.Combine(builtInRoot.DirectoryPath, "everywhere", "SKILL.md");
-        var officeCliSkillPath = Path.Combine(builtInRoot.DirectoryPath, "officecli", "SKILL.md");
+        var officeCliSkillPath = Path.Combine(builtInRoot.DirectoryPath, "OfficeCLI", "SKILL.md");
         var factory = new FileHandlerContextFactory([new TextFileHandler()]);
         var workingDirectory = Path.GetTempPath();
         var skillContext = await factory.CreateAsync(everywhereSkillPath, workingDirectory);
@@ -57,13 +58,14 @@ public partial class BundledSkillsTests
         var skillMarkdown = string.Join('\n', skillReadResult.Items.Select(static item => item.Content));
 
         var referenceMatches = ReferenceLinkRegex().Matches(skillMarkdown);
+        var officeCliComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         using (Assert.EnterMultipleScope())
         {
             Assert.That(manager.SourceGroups.Any(group => group.SourceRoot == SkillSourceRoot.BuiltIn), Is.False);
             Assert.That(prompt, Does.Contain("<name>everywhere</name>"));
             Assert.That(prompt, Does.Contain($"<file>{everywhereSkillPath}</file>"));
             Assert.That(prompt, Does.Contain("<name>officecli</name>"));
-            Assert.That(prompt, Does.Contain($"<file>{officeCliSkillPath}</file>"));
+            Assert.That(prompt.Contains($"<file>{officeCliSkillPath}</file>", officeCliComparison), Is.True);
             Assert.That(prompt, Does.Not.Contain("skill://"));
             Assert.That(skillReadResult.HasMore, Is.False);
             Assert.That(referenceMatches, Is.Not.Empty);
@@ -81,6 +83,6 @@ public partial class BundledSkillsTests
         }
     }
 
-    [GeneratedRegex(@"\((?<path>references/[a-z0-9\-]+\.md)\)")]
+    [GeneratedRegex(@"\((?<path>references/[^)\s#]+\.md)(?:#[^)\s]*)?\)")]
     private static partial Regex ReferenceLinkRegex();
 }
