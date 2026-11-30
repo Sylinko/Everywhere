@@ -647,6 +647,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         """
         List, inspect live output from, or stop background jobs started during this chat session.
         Use list to inspect active and completed background jobs; use output with jobId to read live output; use stop with jobId to cancel a running job.
+        Use this only when you genuinely need to check live progress or cancel a job; do not poll in a loop waiting for completion, as finished jobs notify you automatically.
         """)]
     [DynamicLocaleKey(
         LocaleKey.BuiltInChatPlugin_Essential_ManageBackgroundJobs_Header,

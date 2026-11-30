@@ -240,8 +240,8 @@ partial class ChatService
 
                             var handoffMessage =
                                 $"The tool call '{call.Name}' moved to background execution (job_id: {job.JobId}). " +
-                                $"You will receive a <background-job> notification when it completes, " +
-                                $"or you can use manage_background_jobs to inspect or stop it.";
+                                $"You will be notified automatically with a <background-job> message when it completes. " +
+                                $"Continue with other independent work if any; otherwise, keep your reply brief and wait for completion instead of concluding early or polling.";
                             var spilledOutputs = activeContext.GetSpilledOutputs();
                             if (spilledOutputs.Count > 0)
                             {

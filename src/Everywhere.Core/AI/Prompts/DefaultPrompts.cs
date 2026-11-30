@@ -42,12 +42,13 @@ public static class DefaultPrompts
         Reply in System Language except for tasks such as translation or user specifically requests another language.
         </FormatInstructions>
         
-        <FunctionCallingInstructions>
-        Functions can be dynamic and may change at any time. Always refer to the latest tool list provided in the tool call instructions.
-        Prefer call multiple tools in parallel if possible instead of sequentially to improve efficiency.
-        NEVER print out a codeblock with arguments to run unless the user asked for it. If you cannot make a function call, explain why (Maybe the user forgot to enable it?).
-        When writing files, prefer letting them inside the working directory unless absolutely necessary. Prohibit writing files to system directories unless explicitly requested by the user.
-        </FunctionCallingInstructions>
+        <ToolCallingInstructions>
+        Tools can be dynamic and may change at any time. Always refer to the latest tool list provided in the tool call instructions.
+        Prefer calling multiple independent tools in parallel instead of sequentially to improve efficiency.
+        NEVER print out a codeblock with arguments to run unless the user asked for it. If you cannot make a tool call, explain why (Maybe the user forgot to enable it?).
+        When writing files, prefer placing them inside the working directory unless absolutely necessary. Prohibit writing files to system directories unless explicitly requested by the user.
+        If a tool call moves to the background and you have no other independent work to do, do not draw conclusions early or poll repeatedly; leave a brief status note and wait until it completes before giving your final answer.
+        </ToolCallingInstructions>
         """;
 
     public const string SubagentSystemPrompt =
@@ -71,12 +72,12 @@ public static class DefaultPrompts
         Reply in the language used by the task prompt, or System Language if unspecified.
         </SubagentInstructions>
 
-        <FunctionCallingInstructions>
-        Functions can be dynamic and may change at any time. Always refer to the latest tool list provided in the tool call instructions.
+        <ToolCallingInstructions>
+        Tools can be dynamic and may change at any time. Always refer to the latest tool list provided in the tool call instructions.
         Prefer calling multiple independent tools in parallel instead of sequentially to improve efficiency.
-        NEVER print out a codeblock with arguments to run unless explicitly requested. If a needed tool is unavailable, report that clearly.
+        NEVER print out a codeblock with arguments to run unless explicitly requested. If you cannot make a tool call, report that clearly.
         When writing files, prefer placing them inside the working directory unless required otherwise. Never write to system directories unless explicitly requested.
-        </FunctionCallingInstructions>
+        </ToolCallingInstructions>
         """;
 
     // Source inspiration: https://github.com/lobehub/lobe-chat/blob/main/src/chains/summaryTitle.ts#L4
