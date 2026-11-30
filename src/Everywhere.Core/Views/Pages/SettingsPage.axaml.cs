@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Everywhere.Configuration;
-using Tabler.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
+using Tabler.Avalonia;
 
 namespace Everywhere.Views.Pages;
 
@@ -16,6 +16,14 @@ public sealed partial class SettingsPage : UserControl, IMainViewNavigationTopLe
 
     public IDynamicLocaleKey TitleKey { get; } = new DynamicLocaleKey(LocaleKey.SettingsPage_Title);
 
+    /// <summary>
+    /// Gets the settings category entries displayed on this page.
+    /// IMPORTANT: Never replace <see cref="Item"/> with raw <see cref="SettingsCategoryPage"/> or
+    /// <see cref="IMainViewNavigationSubItem"/> controls in <see cref="ItemsControl.ItemsSource"/>.
+    /// Avalonia's <c>ItemsPresenter</c> checks <c>item is Control</c> and directly inserts <c>Control</c>
+    /// instances into the visual tree while ignoring <c>ItemTemplate</c>, causing a runtime crash when
+    /// navigated to or laid out repeatedly.
+    /// </summary>
     public Item[] Items { get; }
 
     public SettingsPage(IServiceProvider serviceProvider)
@@ -26,7 +34,6 @@ public sealed partial class SettingsPage : UserControl, IMainViewNavigationTopLe
             MakeItem(settings.Common),
             MakeItem(settings.Display),
             MakeItem(settings.Shortcut),
-            MakeItem(settings.Proxy),
             MakeItem(settings.ChatWindow),
             MakeItem(settings.SystemAssistant),
             MakeItem(settings.TextSelection),
@@ -39,5 +46,10 @@ public sealed partial class SettingsPage : UserControl, IMainViewNavigationTopLe
 
     public IEnumerable<IMainViewNavigationSubItem> CreateSubItems() => Items.Select(i => i.Page);
 
+    /// <summary>
+    /// Non-Control view-model wrapper pairing a settings category with its sub-page.
+    /// DO NOT remove this wrapper: Avalonia <c>ItemsPresenter</c> attaches raw <c>Control</c> items
+    /// directly onto the visual tree instead of applying <c>ItemTemplate</c>, which crashes at runtime.
+    /// </summary>
     public sealed record Item(ISettingsCategory Category, SettingsCategoryPage Page);
 }

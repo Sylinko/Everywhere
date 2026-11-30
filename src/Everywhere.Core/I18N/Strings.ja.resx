@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>テキストの折り返しを切り替え</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>ネットワーク</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Everywhere が使用するネットワークプロキシを設定します。</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>ネットワークプロキシ</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>少々お待ちください...</value>
     </data>
@@ -3618,6 +3627,15 @@
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>古い設定からの移行</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>カスタム</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>なし</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>システムプロキシを検出</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>任意。1行につき1パターン; 一致するホストはプロキシをバイパスします。</value>
     </data>
@@ -3636,11 +3654,11 @@
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>プロキシサーバー</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>システムプロキシをアプリケーション専用のプロキシで上書きします。</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Everywhere のネットワークリクエストで使用するプロキシ方式を選択します。</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>カスタムプロキシを使用</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>プロキシモード</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>プロキシサーバーのパスワード。</value>
@@ -3745,12 +3763,6 @@
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>表示</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>ネットワークプロキシを設定し、その後Everywhereのすべてのネットワークリクエストがこのプロキシを経由します。</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>ネットワークプロキシ</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Everywhereで使用するグローバルショートカットを設定し、個人の習慣に合った体験をカスタマイズします。</value>

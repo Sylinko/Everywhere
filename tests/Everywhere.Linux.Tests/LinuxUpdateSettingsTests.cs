@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using Everywhere.Common;
+using Everywhere.Configuration;
 using Everywhere.Linux.Common;
 
 namespace Everywhere.Linux.Tests;
@@ -8,7 +9,7 @@ namespace Everywhere.Linux.Tests;
 public sealed class LinuxUpdateSettingsTests
 {
     [Test]
-    public void SavedSettings_WhenChannelAndAuthenticatedSocksProxyAreConfigured_UsesBothWithoutRewritingFile()
+    public void SavedSettings_WhenLegacyChannelAndAuthenticatedSocksProxyAreConfigured_MigratesInMemoryWithoutRewritingFile()
     {
         WithSettings("""
             {
@@ -25,6 +26,7 @@ public sealed class LinuxUpdateSettingsTests
             var original = File.ReadAllText(path);
             var settings = LinuxUpdateSettings.Load(path);
             Assert.That(settings.Channel, Is.EqualTo(UpdateChannel.Canary));
+            Assert.That(settings.Proxy.Mode, Is.EqualTo(ProxyMode.Custom));
             using var handler = LinuxUpdateDownload.CreateHandler(settings.Proxy, null);
             var proxy = handler.Proxy ?? throw new InvalidOperationException("No proxy.");
             Assert.That(proxy.GetProxy(new Uri("https://api.github.com"))?.Scheme, Is.EqualTo("socks5"));
@@ -32,6 +34,27 @@ public sealed class LinuxUpdateSettingsTests
             Assert.That(proxy.IsBypassed(new Uri("http://localhost")), Is.True);
             Assert.That(proxy.Credentials?.GetCredential(new Uri("socks5://127.0.0.1:1080"), "Basic")?.UserName, Is.EqualTo("test-user"));
             Assert.That(File.ReadAllText(path), Is.EqualTo(original));
+        });
+    }
+
+    [Test]
+    public void SavedSettings_WhenCommonProxyModeIsConfigured_RespectsNoneSystemAndCustom()
+    {
+        WithSettings("""{"Common":{"Proxy":{"Mode":"None"}}}""", path =>
+        {
+            var settings = LinuxUpdateSettings.Load(path);
+            Assert.That(settings.Proxy.Mode, Is.EqualTo(ProxyMode.None));
+            using var handler = LinuxUpdateDownload.CreateHandler(settings.Proxy, null);
+            Assert.That(handler.UseProxy, Is.False);
+            Assert.That(handler.Proxy?.IsBypassed(new Uri("https://github.com")), Is.True);
+        });
+
+        WithSettings("""{"Common":{"Proxy":{"Mode":"System"}}}""", path =>
+        {
+            var settings = LinuxUpdateSettings.Load(path);
+            Assert.That(settings.Proxy.Mode, Is.EqualTo(ProxyMode.System));
+            using var handler = LinuxUpdateDownload.CreateHandler(settings.Proxy, null);
+            Assert.That(handler.UseProxy, Is.True);
         });
     }
 
@@ -62,7 +85,7 @@ public sealed class LinuxUpdateSettingsTests
     [Test]
     public void Proxy_WhenExplicitlyOverridden_ReplacesSavedProxyWithoutChangingSettings()
     {
-        WithSettings("""{"Proxy":{"IsEnabled":true,"Endpoint":"http://old.example:8080"}}""", path =>
+        WithSettings("""{"Common":{"Proxy":{"Mode":"Custom","Endpoint":"http://old.example:8080"}}}""", path =>
         {
             var settings = LinuxUpdateSettings.Load(path);
             using var direct = LinuxUpdateDownload.CreateHandler(settings.Proxy, "none");

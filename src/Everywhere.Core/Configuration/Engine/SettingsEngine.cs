@@ -6,6 +6,7 @@ using Everywhere.Utilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Everywhere.Configuration.Engine;
 
@@ -145,12 +146,33 @@ public sealed class SettingsEngine : IAsyncInitializer, IDisposable
     /// The application root provider supplies only already-registered infrastructure dependencies;
     /// migrations themselves are not added to the application-wide DI graph.
     /// </remarks>
+    /// <summary>
+    /// Applies all pending pure-JSON settings migrations to <paramref name="root"/> in memory
+    /// without creating backups, modifying disk files, or touching external stores.
+    /// </summary>
+    public static void MigrateJsonInMemory(JsonObject root)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddLogging();
+        RegisterMigrations(services, serviceProvider: null);
+
+        using var provider = services.BuildServiceProvider();
+        SettingsMigrator.MigrateInMemory(root, provider.GetServices<SettingsMigration>());
+    }
+
     private ServiceProvider BuildMigrationProvider()
     {
         var services = new ServiceCollection();
         services.AddSingleton(_loggerFactory);
         services.AddLogging();
+        RegisterMigrations(services, _serviceProvider);
 
+        return services.BuildServiceProvider();
+    }
+
+    private static void RegisterMigrations(IServiceCollection services, IServiceProvider? serviceProvider)
+    {
         services.AddTransient<SettingsMigration, _20260103124001_0_5_6>();
         services.AddTransient<SettingsMigration, _20260106195452_0_5_9>();
         services.AddTransient<SettingsMigration, _20260106195452_0_6_6>();
@@ -159,7 +181,7 @@ public sealed class SettingsEngine : IAsyncInitializer, IDisposable
         services.AddTransient<SettingsMigration, _20260629120000_0_8_1_canary_20260629_12>();
         services.AddTransient<SettingsMigration, _20260712010000_0_8_1_canary_20260712_12>();
 
-        if (_serviceProvider.GetService<IDbContextFactory<PromptDbContext>>() is { } promptDbFactory)
+        if (serviceProvider?.GetService<IDbContextFactory<PromptDbContext>>() is { } promptDbFactory)
         {
             services.AddSingleton(promptDbFactory);
             services.AddTransient<SettingsMigration, _20260702120000_0_8_1_canary_20260702_12>();
@@ -172,8 +194,6 @@ public sealed class SettingsEngine : IAsyncInitializer, IDisposable
         services.AddTransient<SettingsMigration, _20261123162000_0_9_0_canary_20261123_29>();
         services.AddTransient<SettingsMigration, _20261124140000_0_9_0_canary_20261124_30>();
         services.AddTransient<SettingsMigration, _20261129180000_0_9_1_canary_20261130_31>();
-
-        return services.BuildServiceProvider();
     }
 
     private void ValidateMigratedSettings(JsonObject root)

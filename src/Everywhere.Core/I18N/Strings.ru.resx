@@ -1783,6 +1783,15 @@
     <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
         <value>Переключить перенос текста</value>
     </data>
+    <data name="CommonSettings_Group_Network" xml:space="preserve">
+        <value>Сеть</value>
+    </data>
+    <data name="CommonSettings_Proxy_Description" xml:space="preserve">
+        <value>Настройте сетевой прокси, используемый Everywhere.</value>
+    </data>
+    <data name="CommonSettings_Proxy_Header" xml:space="preserve">
+        <value>Сетевой прокси</value>
+    </data>
     <data name="CommonSettings_SoftwareUpdate_CheckingUpdateDescription_Text" xml:space="preserve">
         <value>Подождите немного...</value>
     </data>
@@ -3615,6 +3624,15 @@
     <data name="PromptSource_Migration" xml:space="preserve">
         <value>Миграция из старых настроек</value>
     </data>
+    <data name="ProxyMode_Custom" xml:space="preserve">
+        <value>Пользовательский</value>
+    </data>
+    <data name="ProxyMode_None" xml:space="preserve">
+        <value>Нет</value>
+    </data>
+    <data name="ProxyMode_System" xml:space="preserve">
+        <value>Определять системный прокси</value>
+    </data>
     <data name="ProxySettings_BypassList_Description" xml:space="preserve">
         <value>Необязательно. Один шаблон на строку; хосты, соответствующие шаблону, обходят прокси.</value>
     </data>
@@ -3633,11 +3651,11 @@
     <data name="ProxySettings_Endpoint_Header" xml:space="preserve">
         <value>Прокси-сервер</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Description" xml:space="preserve">
-        <value>Переопределите системный прокси с помощью прокси, специфичного для приложения.</value>
+    <data name="ProxySettings_Mode_Description" xml:space="preserve">
+        <value>Выберите способ маршрутизации сетевых запросов в Everywhere.</value>
     </data>
-    <data name="ProxySettings_IsEnabled_Header" xml:space="preserve">
-        <value>Использовать пользовательский прокси</value>
+    <data name="ProxySettings_Mode_Header" xml:space="preserve">
+        <value>Режим прокси</value>
     </data>
     <data name="ProxySettings_Password_Description" xml:space="preserve">
         <value>Пароль для прокси-сервера.</value>
@@ -3742,12 +3760,6 @@
     </data>
     <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>Отображение</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Description" xml:space="preserve">
-        <value>Настройте сетевой прокси, после настройки все сетевые запросы Everywhere будут проходить через этот прокси.</value>
-    </data>
-    <data name="SettingsCategory_Settings_Proxy_Header" xml:space="preserve">
-        <value>Сетевой Прокси</value>
     </data>
     <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>Настройте глобальные сочетания клавиш, используемые Everywhere, для создания индивидуального опыта.</value>

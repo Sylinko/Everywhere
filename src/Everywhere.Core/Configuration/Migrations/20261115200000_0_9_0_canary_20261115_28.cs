@@ -12,6 +12,8 @@ public sealed class _20261115200000_0_9_0_canary_20261115_28 : SettingsMigration
 {
     public override SemanticVersion Version => new(0, 9, 0, 0, "canary.20261115.28");
 
+    public override bool HasExternalSideEffects => true;
+
     protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks => [MigrateLegacyApiKeys];
 
     private static bool MigrateLegacyApiKeys(JsonObject root)
