@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Net;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
@@ -161,8 +162,14 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
         };
     }
 
-    private static void InitializeMarkdown()
+    private void InitializeMarkdown()
     {
+        PluginIconImageLoader.ConfigureSvgSecurity();
+        if (serviceProvider.GetService<IWebProxy>() is { } webProxy)
+        {
+            PluginIconImageLoader.ConfigureProxy(webProxy);
+        }
+
         AsyncImageLoader.DefaultDecoders =
         [
             SvgImageDecoder.Shared,
