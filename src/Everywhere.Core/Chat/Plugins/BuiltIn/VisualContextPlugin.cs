@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Everywhere.AI;
 using Everywhere.Automation;
@@ -12,6 +13,7 @@ using Everywhere.Interop;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.Statistics;
 using Everywhere.Storage;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Everywhere.Harness;
 
@@ -27,6 +29,10 @@ public sealed class VisualContextPlugin : BuiltInChatPlugin
 
     /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.ScanEye;
+
+    /// <inheritdoc />
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Monitor, Color.FromRgb(0x8B, 0x5C, 0xF6));
 
     private readonly IBlobStorage _blobStorage;
     private readonly ChatVisualService _visualService;

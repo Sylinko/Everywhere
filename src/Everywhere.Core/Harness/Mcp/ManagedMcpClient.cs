@@ -4,11 +4,13 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Avalonia.Threading;
 using Everywhere.Chat.Plugins;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.ProcessIsolation.Watchdog;
+using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
@@ -84,6 +86,11 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
         {
             McpChatPlugin.EditFunctions(list => list.Reset(cachedTools.Select(static x => new McpChatFunction(x))));
         }
+
+        if (LoadCachedIcon() is { } cachedIcon)
+        {
+            ApplyBeautifulIcon(cachedIcon);
+        }
     }
 
     /// <summary>
@@ -119,10 +126,21 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
 
     internal static string GetToolCacheKey(McpChatPlugin plugin) => $"ManagedMcpClientTools:{plugin.Id}";
 
+    internal static string GetIconCacheKey(McpChatPlugin plugin) => $"ManagedMcpClientIcon:{plugin.Id}";
+
     internal static void ClearCachedTools(IKeyValueStorage keyValueStorage, McpChatPlugin plugin)
     {
         keyValueStorage.Remove(GetToolCacheKey(plugin));
+        keyValueStorage.Remove(GetIconCacheKey(plugin));
         plugin.EditFunctions(static list => list.Clear());
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            plugin.UpdateBeautifulIcon(null);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => plugin.UpdateBeautifulIcon(null));
+        }
     }
 
     private async Task<McpClient> EnsureConnectedAsync(
@@ -233,6 +251,10 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
 
                     SaveCachedTools(tools);
                     UpdateFunctions([.. tools.OrderBy(static x => x.ProtocolTool.Name, StringComparer.Ordinal)]);
+
+                    var serverIcon = SelectServerIcon(candidate.ServerInfo?.Icons);
+                    SaveCachedIcon(serverIcon);
+                    ApplyBeautifulIcon(serverIcon);
 
                     McpChatPlugin.IsRunning = true;
                     _mcpClient = candidate;
@@ -512,6 +534,137 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
         {
             _logger.LogWarning(ex, "Failed to deserialize cached tools for plugin {PluginName}.", McpChatPlugin.Name);
             return [];
+        }
+    }
+
+    private const int HighResolutionIconThreshold = 48;
+
+    internal static ChatPluginBeautifulIcon? SelectServerIcon(IList<Icon>? icons)
+    {
+        if (icons is not { Count: > 0 }) return null;
+
+        (string Source, bool IsSvg, int MaxPixelSize, int ThemeScore)? best = null;
+        foreach (var icon in icons)
+        {
+            if (string.IsNullOrWhiteSpace(icon.Source) || !IsAllowedIconSource(icon.Source))
+            {
+                continue;
+            }
+
+            var isSvg = IsSvgIcon(icon);
+            var maxPixelSize = GetMaxPixelDimension(icon.Sizes);
+            var themeScore = string.IsNullOrEmpty(icon.Theme) ? 1 : 0;
+
+            if (best is null || IsBetterIcon((isSvg, maxPixelSize, themeScore), (best.Value.IsSvg, best.Value.MaxPixelSize, best.Value.ThemeScore)))
+            {
+                best = (icon.Source, isSvg, maxPixelSize, themeScore);
+            }
+        }
+
+        if (best is not { } selected) return null;
+
+        return selected.IsSvg || selected.MaxPixelSize >= HighResolutionIconThreshold
+            ? new ChatPluginBeautifulIcon.Image(selected.Source)
+            : new ChatPluginBeautifulIcon.BadgedImage(selected.Source);
+    }
+
+    private static bool IsBetterIcon(
+        (bool IsSvg, int MaxPixelSize, int ThemeScore) candidate,
+        (bool IsSvg, int MaxPixelSize, int ThemeScore) current)
+    {
+        if (candidate.IsSvg != current.IsSvg) return candidate.IsSvg;
+        if (candidate.MaxPixelSize != current.MaxPixelSize) return candidate.MaxPixelSize > current.MaxPixelSize;
+        return candidate.ThemeScore > current.ThemeScore;
+    }
+
+    private static bool IsAllowedIconSource(string source) => PluginIconImageLoader.IsAllowedRemoteIconSource(source);
+
+    private static bool IsSvgIcon(Icon icon)
+    {
+        if (icon.MimeType?.Contains("svg", StringComparison.OrdinalIgnoreCase) is true) return true;
+        if (icon.Source.StartsWith("data:image/svg+xml", StringComparison.OrdinalIgnoreCase)) return true;
+        if (Uri.TryCreate(icon.Source, UriKind.Absolute, out var uri) &&
+            uri.AbsolutePath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return icon.Sizes?.Any(static size => string.Equals(size, "any", StringComparison.OrdinalIgnoreCase)) is true;
+    }
+
+    private static int GetMaxPixelDimension(IList<string>? sizes)
+    {
+        if (sizes is not { Count: > 0 }) return 0;
+
+        var best = 0;
+        foreach (var size in sizes)
+        {
+            var xIndex = size.IndexOf('x', StringComparison.OrdinalIgnoreCase);
+            if (xIndex <= 0 || xIndex >= size.Length - 1) continue;
+
+            if (int.TryParse(size.AsSpan(0, xIndex), out var width) &&
+                int.TryParse(size.AsSpan(xIndex + 1), out var height) &&
+                width > 0 &&
+                height > 0)
+            {
+                best = Math.Max(best, Math.Min(width, height));
+            }
+        }
+
+        return best;
+    }
+
+    private void ApplyBeautifulIcon(ChatPluginBeautifulIcon? beautifulIcon)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            McpChatPlugin.UpdateBeautifulIcon(beautifulIcon);
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(() => McpChatPlugin.UpdateBeautifulIcon(beautifulIcon));
+        }
+    }
+
+    private void SaveCachedIcon(ChatPluginBeautifulIcon? beautifulIcon)
+    {
+        var key = GetIconCacheKey(McpChatPlugin);
+        switch (beautifulIcon)
+        {
+            case ChatPluginBeautifulIcon.Image image:
+                _keyValueStorage.Set(
+                    key,
+                    JsonSerializer.Serialize(new SerializableIcon(image.Source, true), SerializableToolJsonSerializerContext.Default.SerializableIcon));
+                break;
+            case ChatPluginBeautifulIcon.BadgedImage badged:
+                _keyValueStorage.Set(
+                    key,
+                    JsonSerializer.Serialize(new SerializableIcon(badged.Source, false), SerializableToolJsonSerializerContext.Default.SerializableIcon));
+                break;
+            default:
+                _keyValueStorage.Remove(key);
+                break;
+        }
+    }
+
+    private ChatPluginBeautifulIcon? LoadCachedIcon()
+    {
+        var json = _keyValueStorage.Get<string>(GetIconCacheKey(McpChatPlugin));
+        if (string.IsNullOrWhiteSpace(json)) return null;
+
+        try
+        {
+            var icon = JsonSerializer.Deserialize(json, SerializableToolJsonSerializerContext.Default.SerializableIcon);
+            if (string.IsNullOrWhiteSpace(icon.Source) || !IsAllowedIconSource(icon.Source)) return null;
+
+            return icon.IsHighResolution
+                ? new ChatPluginBeautifulIcon.Image(icon.Source)
+                : new ChatPluginBeautifulIcon.BadgedImage(icon.Source);
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Failed to deserialize cached icon for plugin {PluginName}.", McpChatPlugin.Name);
+            return null;
         }
     }
 
@@ -942,7 +1095,13 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
     /// </summary>
     private readonly record struct SerializableTool(string Name, Tool Tool);
 
+    /// <summary>
+    /// Cached server icon source and resolution flag stored in key-value storage.
+    /// </summary>
+    private readonly record struct SerializableIcon(string Source, bool IsHighResolution);
+
     [JsonSerializable(typeof(IEnumerable<SerializableTool>))]
+    [JsonSerializable(typeof(SerializableIcon))]
     private sealed partial class SerializableToolJsonSerializerContext : JsonSerializerContext;
 
     [LoggerMessage(LogLevel.Debug, "[MCP stderr] {Line}")]

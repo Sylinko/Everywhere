@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Avalonia.Media;
 using Everywhere.AI;
 using Everywhere.Chat.Permissions;
 using Everywhere.Common;
@@ -9,6 +10,7 @@ using Everywhere.Harness;
 using Everywhere.Interop;
 using Everywhere.ProcessIsolation.Watchdog;
 using Everywhere.Terminal;
+using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
 using Microsoft.Extensions.Logging;
 using Porta.Pty;
@@ -30,6 +32,10 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
 
     /// <inheritdoc />
     public override TablerIconKind? Icon => TablerIconKind.Terminal2;
+
+    /// <inheritdoc />
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Terminal, Color.FromRgb(0x10, 0xB9, 0x81));
 
     /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> SettingsItems => _pluginSettings.SettingsItems;
@@ -108,7 +114,6 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             ExecuteInTerminalAsync,
             configuredFunction.Permissions,
             icon: configuredFunction.Icon,
-            isDefaultEnabled: configuredFunction.IsDefaultEnabled,
             isDefaultBypassApproval: configuredFunction.IsDefaultBypassApproval,
             canBypassApproval: configuredFunction.CanBypassApproval,
             isExperimental: configuredFunction.IsExperimental,

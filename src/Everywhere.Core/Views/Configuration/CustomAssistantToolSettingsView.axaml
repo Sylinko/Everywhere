@@ -1,6 +1,90 @@
 <ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters">
+  <DataTemplate
+    x:Key="AssistantToolPluginTemplate" x:DataType="v:ToolPluginPresentation">
+    <Expander
+      Padding="16,6"
+      Background="{DynamicResource LightCardBackgroundColor}">
+      <Expander.Header>
+        <Grid
+          MinHeight="54" ColumnDefinitions="Auto,*,Auto,Auto"
+          ColumnSpacing="12">
+          <v:ChatPluginIcon
+            Grid.Column="0" VerticalAlignment="Center"
+            BeautifulIcon="{Binding Plugin.BeautifulIcon}"
+            Icon="{Binding Plugin.Icon, TargetNullValue=Hammer}"
+            Size="24"/>
+          <StackPanel
+            Grid.Column="1" VerticalAlignment="Center"
+            Spacing="2">
+            <TextBlock
+              Text="{Binding Plugin.HeaderKey^}"
+              TextTrimming="CharacterEllipsis"/>
+            <TextBlock
+              Classes="Muted Caption"
+              IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              MaxLines="1"
+              Text="{Binding Plugin.DescriptionKey^}"
+              TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <TextBlock
+            Classes="Muted Caption" Grid.Column="2"
+            VerticalAlignment="Center">
+            <TextBlock.Inlines>
+              <Run Text="{Binding EnabledFunctionCount}"/>
+              <Run Text=" / "/>
+              <Run Text="{Binding Functions.Count}"/>
+            </TextBlock.Inlines>
+          </TextBlock>
+          <ToggleSwitch
+            Grid.Column="3" VerticalAlignment="Center"
+            IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+            IsEnabled="{Binding CanEdit}"/>
+        </Grid>
+      </Expander.Header>
+
+      <StackPanel Margin="0,0,0,8">
+        <ItemsControl
+          IsVisible="{Binding Functions.Count, Converter={x:Static vc:Int32Converters.IsNotZero}}"
+          ItemsSource="{Binding Functions}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="v:ToolFunctionPresentation">
+              <Grid
+                MinHeight="48" Margin="36,0,8,0"
+                ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel
+                  Grid.Column="0" VerticalAlignment="Center"
+                  Spacing="2">
+                  <TextBlock
+                    Text="{Binding Function.HeaderKey^}"
+                    TextWrapping="Wrap"/>
+                  <TextBlock
+                    Classes="Muted Caption"
+                    IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    MaxLines="2"
+                    Text="{Binding Function.DescriptionKey^}"
+                    TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ToggleSwitch
+                  Grid.Column="1" VerticalAlignment="Center"
+                  IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                  IsEnabled="{Binding CanEdit}"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock
+          Classes="Muted Caption" Margin="36,8,8,8"
+          IsVisible="{Binding Functions.Count, Converter={x:Static vc:Int32Converters.IsZero}}"
+          Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction}}"
+          TextWrapping="Wrap"/>
+      </StackPanel>
+    </Expander>
+  </DataTemplate>
+
   <ControlTheme
     x:Key="AssistantToolSettingsFullTheme" TargetType="v:CustomAssistantToolSettingsView">
     <Setter Property="Template">
@@ -8,140 +92,99 @@
         <ScrollViewer
           Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled"
           VerticalScrollBarVisibility="Auto">
-          <DockPanel
-            Margin="0,0,12,0" VerticalSpacing="12">
+          <StackPanel
+            Margin="0,0,12,0" Spacing="16">
             <Border
-              DockPanel.Dock="Top" Padding="18,14"
+              Padding="18,14"
               Background="{DynamicResource LightCardBackgroundColor}"
-              BorderBrush="{DynamicResource BorderColor}"
+              BorderBrush="{DynamicResource BorderColor60}"
               BorderThickness="1"
-              CornerRadius="{DynamicResource XlCornerRadius}">
-              <Grid
-                ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                RowSpacing="12">
-                <StackPanel
-                  Grid.Row="0" Grid.Column="0"
-                  Spacing="2">
-                  <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_Title}}"/>
-                  <TextBlock
-                    Classes="Muted Caption"
-                    Text="{I18N {x:Static LocaleKey.ChatPluginPage_Description}}"
-                    TextWrapping="Wrap"/>
-                </StackPanel>
-                <ToggleSwitch
-                  Grid.Row="0" Grid.Column="1"
-                  Margin="16,0,0,0" VerticalAlignment="Center"
-                  IsChecked="{Binding Assistant?.IsToolCallEnabled, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}"/>
+              CornerRadius="{DynamicResource 2XlCornerRadius}">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel
+                    Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{I18N {x:Static LocaleKey.AssistantToolSettings_AllowToolCall_Header}}"/>
+                    <TextBlock
+                      Classes="Muted Caption"
+                      Text="{I18N {x:Static LocaleKey.AssistantToolSettings_AllowToolCall_Description}}"
+                      TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <ToggleSwitch
+                    Grid.Column="1" Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding Assistant?.IsToolCallEnabled, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}"/>
+                </Grid>
 
-                <TextBlock
-                  Grid.Row="1" Grid.Column="0"
-                  VerticalAlignment="Center"
-                  Text="{I18N {x:Static LocaleKey.AssistantToolSettings_FollowGlobal_Header}}"/>
-                <ToggleSwitch
-                  Grid.Row="1" Grid.Column="1"
-                  Margin="16,0,0,0"
-                  IsChecked="{Binding IsFollowingGlobal, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
-              </Grid>
+                <StackPanel
+                  IsVisible="{Binding Assistant?.IsToolCallEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}"
+                  Spacing="12">
+                  <Border
+                    Height="0.5"
+                    Background="{DynamicResource BorderColor60}"/>
+
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel
+                      Grid.Column="0" Spacing="2">
+                      <TextBlock Text="{I18N {x:Static LocaleKey.AssistantToolSettings_CustomizeTools_Header}}"/>
+                      <TextBlock
+                        Classes="Muted Caption"
+                        Text="{I18N {x:Static LocaleKey.AssistantToolSettings_CustomizeTools_Description}}"
+                        TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <ToggleSwitch
+                      Grid.Column="1" Margin="16,0,0,0"
+                      VerticalAlignment="Center"
+                      IsChecked="{Binding IsCustomizingTools, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  </Grid>
+                </StackPanel>
+              </StackPanel>
             </Border>
 
-            <Panel>
+            <Panel IsVisible="{Binding Assistant?.IsToolCallEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}">
               <StackPanel
-                IsVisible="{Binding Assistant?.IsToolCallEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}"
-                Spacing="10">
-                <shadui:Toast
-                  Padding="12,8" HorizontalAlignment="Stretch"
-                  CanDismiss="False" CanDismissByClicking="False"
-                  Content="{I18N {x:Static LocaleKey.AssistantToolSettings_FollowingGlobal_Content}}"
-                  IsVisible="{Binding IsFollowingGlobal, RelativeSource={RelativeSource TemplatedParent}}"
-                  Notification="Info"/>
-                <ItemsControl ItemsSource="{Binding ToolSettings?.Plugins, RelativeSource={RelativeSource TemplatedParent}}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <shadui:ControlGroup/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
+                IsVisible="{Binding IsCustomizingTools, RelativeSource={RelativeSource TemplatedParent}}"
+                Spacing="16">
+                <StackPanel Spacing="8">
+                  <TextBlock
+                    Classes="Muted" Margin="4,0,0,0"
+                    FontWeight="Medium"
+                    Text="{I18N {x:Static LocaleKey.ChatPluginPage_Tab_BuiltIn_Header}}"/>
+                  <ItemsControl
+                    ItemTemplate="{StaticResource AssistantToolPluginTemplate}"
+                    ItemsSource="{Binding ToolSettings?.BuiltInPlugins, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <shadui:ControlGroup
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          CornerRadius="{DynamicResource 2XlCornerRadius}"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </StackPanel>
 
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="v:ToolPluginPresentation">
-                      <Expander
-                        Padding="16,6"
-                        Background="{DynamicResource LightCardBackgroundColor}">
-                        <Expander.Header>
-                          <Grid
-                            MinHeight="54" ColumnDefinitions="Auto,*,Auto,Auto"
-                            ColumnSpacing="12">
-                            <TablerIcon
-                              Grid.Column="0" VerticalAlignment="Center"
-                              Kind="{Binding Plugin?.Icon, TargetNullValue=Hammer}"
-                              Size="{DynamicResource FontSize2Xl}"/>
-                            <StackPanel
-                              Grid.Column="1" VerticalAlignment="Center"
-                              Spacing="2">
-                              <TextBlock
-                                Text="{Binding Plugin.HeaderKey^}"
-                                TextTrimming="CharacterEllipsis"/>
-                              <TextBlock
-                                Classes="Muted Caption" MaxLines="1"
-                                Text="{Binding Plugin.DescriptionKey^}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <TextBlock
-                              Classes="Muted Caption" Grid.Column="2"
-                              VerticalAlignment="Center">
-                              <TextBlock.Inlines>
-                                <Run Text="{Binding EnabledFunctionCount}"/>
-                                <Run Text=" / "/>
-                                <Run Text="{Binding Functions.Count}"/>
-                              </TextBlock.Inlines>
-                            </TextBlock>
-                            <ToggleSwitch
-                              Grid.Column="3" VerticalAlignment="Center"
-                              IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                              IsEnabled="{Binding CanEdit}"/>
-                          </Grid>
-                        </Expander.Header>
-
-                        <ItemsControl
-                          Margin="0,0,0,8"
-                          ItemsSource="{Binding Functions}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="v:ToolFunctionPresentation">
-                              <Grid
-                                MinHeight="48" Margin="36,0,8,0"
-                                ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                <StackPanel
-                                  Grid.Column="0" VerticalAlignment="Center"
-                                  Spacing="2">
-                                  <TextBlock
-                                    Text="{Binding Function.HeaderKey^}"
-                                    TextWrapping="Wrap"/>
-                                  <TextBlock
-                                    Classes="Muted Caption" MaxLines="2"
-                                    Text="{Binding Function.DescriptionKey^}"
-                                    TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <ToggleSwitch
-                                  Grid.Column="1" VerticalAlignment="Center"
-                                  IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                  IsEnabled="{Binding CanEdit}"/>
-                              </Grid>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </Expander>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <StackPanel
+                  IsVisible="{Binding ToolSettings?.McpPlugins.Count, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0, TargetNullValue={x:False}}"
+                  Spacing="8">
+                  <TextBlock
+                    Classes="Muted" Margin="4,0,0,0"
+                    FontWeight="Medium"
+                    Text="{I18N {x:Static LocaleKey.ChatPluginPage_Tab_Mcp_Header}}"/>
+                  <ItemsControl
+                    ItemTemplate="{StaticResource AssistantToolPluginTemplate}"
+                    ItemsSource="{Binding ToolSettings?.McpPlugins, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <shadui:ControlGroup
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          CornerRadius="{DynamicResource 2XlCornerRadius}"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
+                </StackPanel>
               </StackPanel>
-
-              <shadui:Toast
-                Padding="12" HorizontalAlignment="Stretch"
-                CanDismiss="False" CanDismissByClicking="False"
-                Content="{I18N {x:Static LocaleKey.AssistantToolSettings_ToolCallDisabled_Content}}"
-                IsVisible="{Binding !Assistant?.IsToolCallEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:True}}"
-                Notification="Info"/>
             </Panel>
-          </DockPanel>
+          </StackPanel>
         </ScrollViewer>
       </ControlTemplate>
     </Setter>
@@ -151,97 +194,4 @@
     x:Key="{x:Type v:CustomAssistantToolSettingsView}"
     BasedOn="{StaticResource AssistantToolSettingsFullTheme}"
     TargetType="v:CustomAssistantToolSettingsView"/>
-
-  <ControlTheme
-    x:Key="AssistantToolSettingsCompactTheme" TargetType="v:CustomAssistantToolSettingsView">
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Grid
-          MinWidth="240" MaxWidth="360"
-          RowDefinitions="Auto,Auto,*" RowSpacing="4">
-          <DockPanel
-            Margin="8,4,4,0" HorizontalSpacing="12">
-            <ToggleSwitch
-              DockPanel.Dock="Right" VerticalAlignment="Center"
-              IsChecked="{Binding IsFollowingGlobal, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
-            <TextBlock
-              VerticalAlignment="Center" FontWeight="Medium"
-              Text="{I18N {x:Static LocaleKey.AssistantToolSettings_FollowGlobal_Header}}"/>
-          </DockPanel>
-
-          <Border
-            Grid.Row="1" Height="0.5"
-            Margin="4,3,4,1"
-            Background="{DynamicResource BorderColor60}"/>
-
-          <ScrollViewer
-            Grid.Row="2" MaxHeight="430"
-            Margin="6,0,-6,0" ClipToBounds="False"
-            HorizontalScrollBarVisibility="Disabled"
-            IsVisible="{Binding Assistant?.IsToolCallEnabled, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}">
-            <ItemsControl
-              Margin="0,0,12,0" ClipToBounds="False"
-              ItemsSource="{Binding ToolSettings?.Plugins, RelativeSource={RelativeSource TemplatedParent}}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="v:ToolPluginPresentation">
-                  <Expander
-                    Margin="-6,0" Padding="12,4"
-                    BorderThickness="0">
-                    <Expander.Header>
-                      <DockPanel HorizontalSpacing="12">
-                        <TablerIcon
-                          DockPanel.Dock="Left" VerticalAlignment="Center"
-                          Kind="{Binding Plugin?.Icon, TargetNullValue=Hammer}"
-                          Size="{DynamicResource LineHeightS}"/>
-                        <ToggleSwitch
-                          DockPanel.Dock="Right" VerticalAlignment="Center"
-                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                          IsEnabled="{Binding CanEdit}"/>
-                        <TextBlock
-                          VerticalAlignment="Center"
-                          Text="{Binding Plugin.HeaderKey^}"
-                          TextTrimming="CharacterEllipsis" ToolTip.Placement="Left"
-                          ToolTip.Tip="{Binding Plugin.DescriptionKey^}">
-                          <Interaction.Behaviors>
-                            <shadui:TextTrimmedToolTipBehavior/>
-                          </Interaction.Behaviors>
-                        </TextBlock>
-                      </DockPanel>
-                    </Expander.Header>
-
-                    <ItemsControl
-                      Margin="0,0,0,4"
-                      ItemsSource="{Binding Functions}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="v:ToolFunctionPresentation">
-                          <Grid
-                            MinHeight="32" Margin="26,2,2,2"
-                            ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock
-                              Grid.Column="0" MaxWidth="300"
-                              VerticalAlignment="Center"
-                              Text="{Binding Function.HeaderKey^}"
-                              TextTrimming="CharacterEllipsis" ToolTip.Placement="Left"
-                              ToolTip.Tip="{Binding Function.DescriptionKey^}">
-                              <Interaction.Behaviors>
-                                <shadui:TextTrimmedToolTipBehavior/>
-                              </Interaction.Behaviors>
-                            </TextBlock>
-                            <ToggleSwitch
-                              Grid.Column="1" VerticalAlignment="Center"
-                              IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                              IsEnabled="{Binding CanEdit}"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Expander>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Grid>
-      </ControlTemplate>
-    </Setter>
-  </ControlTheme>
 </ResourceDictionary>

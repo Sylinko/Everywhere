@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>プロンプトを作成</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>グローバルツール設定に従う</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>このアシスタントがタスクを完了するためにツール（Web 検索、ファイルアクセス、ターミナルコマンドなど）を呼び出すことを許可します。</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>現在、アシスタントはグローバルツール設定に従っています。上のスイッチをオフにすると、個別に設定できます。</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>ツール呼び出しを許可</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>このアシスタントはツール呼び出しが無効になっています。上で有効にしてから、使用可能なツールを設定してください。</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>既定ではグローバルツール設定に従います。用途が分からない場合はオフのままにしてください。</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>アクセス可能なツールをカスタマイズ</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>詳細設定</value>
@@ -509,13 +512,13 @@
         <value>Office スイート</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>ターミナルでスクリプトを実行する機能を提供し、システムと直接対話できますが、ファイルの誤削除やシステムのクラッシュを引き起こす可能性があるため注意が必要です。</value>
+        <value>対話型ターミナル上でシェルコマンドの実行、プロジェクトのビルド、システム作業の自動化を行えます。</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>ユーザーがスクリプトの実行を拒否しました</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>システムターミナルを呼び出してスクリプトを実行します。</value>
+        <value>対話型ターミナルでシェルコマンドやスクリプトを実行します。複雑なワークフローに欠かせない中核機能ですが、コマンドはシステムに直接影響するため、承認前に内容をよくご確認ください。</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>スクリプトの実行に失敗しました: {0}</value>
@@ -710,7 +713,7 @@
         <value>ツール</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>ツールを使用してアシスタントの機能を強化</value>
+        <value>ツール呼び出しを許可</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
         <value>アシスタント API ID</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>「{0}」は MCP ツールです。信頼できるソースからのものであることを確認してください。Everywhere は必要な権限を確認できず、その結果について責任を負いません。</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>設定</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>含まれるツール</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>など</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>追加</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>ツール権限リクエストに対する Everywhere の既定の処理方法を選択します。</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>既定の承認モード</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>すべてのツール</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>すべてリセット</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>「常に許可」または MCP サーバーを信頼した際に記憶された承認免除ルールです。いつでも取り消せます。</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>記憶された「常に許可」ルールはまだありません。</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>記憶された「常に許可」ルール</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>ルールを取り消す</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>すべてのログをクリップボードにコピー</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>JSONからインポート</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>この MCP サーバーを信頼している場合、このオプションを有効にすると、次のすべてのツールは実行時に承認を要求しなくなります。</value>
+        <value>有効にすると、以下のすべてのツールが承認を求めずに実行されます。サーバーの提供元と動作を信頼できる場合のみ有効にしてください。</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>すべてのツールが承認をバイパス</value>
+        <value>この MCP サーバーを信頼する</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>承認不要</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>無効</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>有効</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>承認が必要</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>MCP サーバーがまだ設定されていません。手動で追加するか、標準の mcpServers JSON 設定をインポートしてください。</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · ログ</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>ツールリストを取得するには実行してください</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>{0} 個のツール、{1} 個有効</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>0 個のツール</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>実行されていません</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>Resolve</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>アシスタントの組み込みツールを管理します。カードをクリックすると詳細の確認や設定ができます。</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>MCP サーバーの管理、実行状態やログの確認、公開ツールの制御を行います。</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>既定の承認動作、信頼済みファイルシステムパス、永続的な許可ルールを一元管理します。</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>左の項目を選択して詳細を表示</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>設定</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>組み込みツール</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>MCP サーバー</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>権限と承認</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>ツール</value>
@@ -4925,6 +5000,9 @@
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>Bocha</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>設定が完了していません。カードをクリックして設定してください。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>何をすべきかわからない場合はデフォルトのままにしてください。「http(s)://」で始まる必要があります。</value>

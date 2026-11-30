@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
@@ -152,7 +153,7 @@ public class SettingsMigrator
 
         var extension = Path.GetExtension(_filePath);
         var name = Path.GetFileNameWithoutExtension(_filePath);
-        var timestamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+        var timestamp = DateTime.Now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
         var backupPath = Path.Combine(directory ?? string.Empty, $"{name}_backup_{timestamp}{extension}");
         var attempt = 0;
 

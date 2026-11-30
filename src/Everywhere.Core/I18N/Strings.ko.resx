@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>프롬프트 생성</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>전역 도구 설정 따르기</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>이 도우미가 작업을 완료하기 위해 도구(웹 검색, 파일 액세스, 터미널 명령 등)를 호출하도록 허용합니다.</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>현재 도우미는 전역 도구 설정을 따릅니다. 위 스위치를 끄면 개별 설정이 가능합니다.</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>도구 호출 허용</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>이 도우미는 도구 호출이 비활성화되어 있습니다. 위에서 활성화한 후 사용 가능한 도구를 설정하세요.</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>기본적으로 전역 도구 설정을 따릅니다. 이 옵션의 용도를 잘 모른다면 꺼 두는 것이 좋습니다.</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>접근 가능한 도구 사용자 지정</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>고급 설정</value>
@@ -509,13 +512,13 @@
         <value>Office 오피스 제품군</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>터미널에서 스크립트를 실행할 수 있는 기능을 제공하며, 시스템과 직접 상호작용할 수 있지만, 파일 삭제나 시스템 충돌을 초래할 수 있는 위험이 있습니다.</value>
+        <value>도우미가 대화형 터미널에서 셰 명령을 실행하고 프로젝트를 빌드하며 시스템 작업을 자동화할 수 있도록 합니다.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>사용자가 스크립트 실행을 거부했습니다</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>시스템 터미널을 호출하여 스크립트를 실행합니다.</value>
+        <value>대화형 터미널에서 셰 명령이나 스크립트를 실행합니다. 복잡한 작업에 핵심적인 기능이지만 명령이 시스템에 직접 영향을 미치므로 승인 전에 주의 깊게 확인하세요.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>스크립트 실행 실패: {0}</value>
@@ -710,7 +713,7 @@
         <value>도구</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>도구를 사용해 도우미의 기능 확장</value>
+        <value>도구 호출 허용</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
         <value>도우미 API 식별자</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>“{0}”는 MCP 도구입니다. 신뢰할 수 있는 출처에서 온 것인지 확인하세요. Everywhere는 필요한 권한을 확인할 수 없으며 그 결과에 대해 책임지지 않습니다.</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>구성</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>포함된 도구</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>기타</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>추가</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>도구 권한 요청을 기본적으로 처리하는 방식을 선택합니다.</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>기본 승인 모드</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>모든 도구</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>모두 초기화</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>도구를 항상 허용하거나 MCP 서버를 신뢰할 때 저장된 승인 면제 규칙입니다. 언제든지 철회할 수 있습니다.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>저장된 항상 허용 규칙이 없습니다.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>저장된 ‘항상 허용’ 규칙</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>규칙 철회</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>모든 로그를 클립보드에 복사</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>JSON에서 가져오기</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>이 MCP 서버를 신뢰한다면, 이 옵션을 활성화하면 다음 모든 도구가 실행 시 더 이상 승인을 요청하지 않습니다.</value>
+        <value>켜면 아래의 모든 도구가 승인을 요청하지 않고 실행됩니다. 서버의 출처와 동작을 신뢰할 수 있는 경우에만 켜세요.</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>모든 도구 승인 우회</value>
+        <value>이 MCP 서버 신뢰</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>승인 불필요</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>비활성화</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>활성화</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>승인 필요</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>아직 구성된 MCP 서버가 없습니다. 직접 추가하거나 표준 mcpServers JSON 구성을 가져오세요.</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · 로그</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>도구 목록을 가져오려면 실행하세요.</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>도구 {0}개, {1}개 활성화됨</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>도구 0개</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>실행 중 아님</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>Resolve</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>도우미의 기본 제공 도구를 관리합니다. 카드를 클릭하여 세부 정보를 보고 설정을 구성하세요.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>MCP 서버를 관리하고 실행 상태와 로그를 확인하며 노출된 도구를 제어합니다.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>기본 도구 승인 방식, 신뢰할 수 있는 파일 경로 및 영구 허용 규칙을 관리합니다.</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>세부 정보를 보려면 왼쪽에서 항목을 선택하세요</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>설정</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>기본 제공 도구</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>MCP 서버</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>권한 및 승인</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>도구</value>
@@ -4925,6 +5000,9 @@
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>Bocha</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>구성이 완료되지 않았습니다. 이 카드를 클릭하여 설정하세요.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>무엇을 해야 할지 모른다면 기본값으로 두세요. &quot;http(s)://&quot;로 시작해야 합니다.</value>

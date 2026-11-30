@@ -1,0 +1,98 @@
+<UserControl
+  x:Class="Everywhere.Views.McpPluginLogsView" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:in="clr-namespace:Everywhere.Interactions"
+  xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="using:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters"
+  x:Name="Self" Width="660"
+  Height="420" x:DataType="v:McpPluginLogsView">
+  <UserControl.Resources>
+    <vc:LogLevelToBrushConverter
+      x:Key="LogLevelToBrushConverter"
+      CriticalBrush="{DynamicResource ErrorColor60}"
+      DefaultBrush="{DynamicResource ForegroundColor}"
+      ErrorBrush="{DynamicResource ErrorColor60}"
+      WarningBrush="{DynamicResource WarningColor}"/>
+  </UserControl.Resources>
+
+  <shadui:SmoothBorder
+    Background="{DynamicResource CardBackgroundColor}"
+    BorderBrush="{DynamicResource BorderColor}"
+    BorderThickness="1" ClipToBounds="True"
+    CornerRadius="{DynamicResource 2XlCornerRadius}">
+    <DockPanel LastChildFill="True">
+      <Border
+        DockPanel.Dock="Top" Padding="10,6"
+        Background="{DynamicResource LightCardBackgroundColor}">
+        <DockPanel HorizontalSpacing="8">
+          <Button
+            Classes="Ghost Compact" DockPanel.Dock="Right"
+            Width="32" Height="32"
+            shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
+            Command="{Binding #Self.CopyLogsCommand}"
+            CommandParameter="{Binding #Self.LogEntries}"
+            IsEnabled="{Binding !!#Self.LogEntries.Count}"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_CopyLogsButton_ToolTip}}">
+            <Interaction.Behaviors>
+              <in:CopiedButtonBehavior/>
+            </Interaction.Behaviors>
+          </Button>
+
+          <StackPanel
+            HorizontalAlignment="Left" VerticalAlignment="Center"
+            Orientation="Horizontal" Spacing="8">
+            <ToggleSwitch
+              VerticalAlignment="Center"
+              IsChecked="{Binding #Self.ShowTimestamp, Mode=TwoWay}"/>
+            <TextBlock
+              VerticalAlignment="Center"
+              Text="{I18N {x:Static LocaleKey.ChatPluginPage_ShowTimestampTextBlock_Text}}"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Interaction.Behaviors>
+          <in:AutoScrollBehavior/>
+        </Interaction.Behaviors>
+
+        <ItemsControl
+          Margin="4" Grid.IsSharedSizeScope="True"
+          ItemsSource="{Binding #Self.LogEntries}">
+          <ItemsControl.Styles>
+            <Style Selector="ContentPresenter:pointerover">
+              <Setter Property="Background" Value="{DynamicResource SecondaryColor50}"/>
+            </Style>
+          </ItemsControl.Styles>
+
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="p:McpChatPlugin+LogEntry">
+              <Grid
+                Margin="8,2" Background="Transparent"
+                ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition
+                    Width="Auto" SharedSizeGroup="Timestamp"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                  Classes="Muted" Grid.Column="0"
+                  FontFamily="{StaticResource MonospaceFontFamily}"
+                  Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
+                  IsVisible="{Binding #Self.ShowTimestamp}"
+                  Text="{Binding Timestamp, StringFormat='[{0:yyyy-MM-dd HH:mm:ss}]'}"/>
+                <SelectableTextBlock
+                  Grid.Column="1"
+                  FontFamily="{StaticResource MonospaceFontFamily}"
+                  Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
+                  Text="{Binding Message}"
+                  TextWrapping="Wrap"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </shadui:SmoothBorder>
+</UserControl>

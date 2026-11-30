@@ -106,6 +106,25 @@ public static class ToolBypassApprovalPolicy
 }
 
 /// <summary>
+/// Identifies the specificity level encoded in a persisted tool settings key.
+/// </summary>
+public enum ToolSettingsKeyKind
+{
+    Plugin,
+    Function,
+    Permission
+}
+
+/// <summary>
+/// Represents the parsed components of a <see cref="ToolSettingsKey"/>.
+/// </summary>
+public readonly record struct ParsedToolSettingsKey(
+    ToolSettingsKeyKind Kind,
+    string PluginKey,
+    string? FunctionName = null,
+    string? PermissionId = null);
+
+/// <summary>
 /// Creates stable exact keys for persisted plugin and function settings.
 /// Each typed segment is JSON Pointer escaped, so plugin and function names can never collide.
 /// </summary>
@@ -134,4 +153,75 @@ public static class ToolSettingsKey
             .Replace("~", "~0", StringComparison.Ordinal)
             .Replace("/", "~1", StringComparison.Ordinal)
             .Replace(":", "~2", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Reverses <see cref="Escape"/> in a single pass so escaped sequences like <c>~01</c> decode cleanly to <c>~1</c>.
+    /// </summary>
+    public static string Unescape(string value)
+    {
+        if (!value.Contains('~')) return value;
+
+        var builder = new System.Text.StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (value[i] == '~' && i + 1 < value.Length)
+            {
+                var replacement = value[i + 1] switch
+                {
+                    '0' => '~',
+                    '1' => '/',
+                    '2' => ':',
+                    _ => '\0'
+                };
+                if (replacement != '\0')
+                {
+                    builder.Append(replacement);
+                    i++;
+                    continue;
+                }
+            }
+
+            builder.Append(value[i]);
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// Attempts to parse a persisted <see cref="ToolSettingsKey"/> back into its plugin, function, and permission identifiers.
+    /// </summary>
+    public static bool TryParse(string key, out ParsedToolSettingsKey parsed)
+    {
+        parsed = default;
+        if (string.IsNullOrEmpty(key)) return false;
+
+        if (key.StartsWith("p:", StringComparison.Ordinal))
+        {
+            var segment = key[2..];
+            if (segment.Length == 0 || segment.Contains('/')) return false;
+
+            parsed = new ParsedToolSettingsKey(ToolSettingsKeyKind.Plugin, Unescape(segment));
+            return true;
+        }
+
+        if (!key.StartsWith("f:", StringComparison.Ordinal)) return false;
+
+        var body = key[2..];
+        var parts = body.Split('/');
+        switch (parts.Length)
+        {
+            case 2 when parts[0].Length > 0 && parts[1].Length > 0:
+                parsed = new ParsedToolSettingsKey(ToolSettingsKeyKind.Function, Unescape(parts[0]), Unescape(parts[1]));
+                return true;
+            case 4 when parts[0].Length > 0 && parts[1].Length > 0 && parts[2] == "permission" && parts[3].Length > 0:
+                parsed = new ParsedToolSettingsKey(
+                    ToolSettingsKeyKind.Permission,
+                    Unescape(parts[0]),
+                    Unescape(parts[1]),
+                    Unescape(parts[3]));
+                return true;
+            default:
+                return false;
+        }
+    }
 }

@@ -1,0 +1,6 @@
+﻿<ComboBox
+  x:Class="Everywhere.Views.WebSearchEngineQuickSettingsControl" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:configuration="clr-namespace:Everywhere.Configuration"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" HorizontalAlignment="Stretch"
+  shadui:ControlAssist.Label="{I18N {x:Static LocaleKey.WebSearchEngineSettings_SelectedProvider_Header}}"
+  ItemTemplate="{StaticResource {x:Type configuration:IWebSearchEngineProvider}}"/>

@@ -4,7 +4,7 @@ namespace Everywhere.Views.Pages;
 
 public partial class ChatPluginPage : ReactiveUserControl<ChatPluginPageViewModel>, IMainViewNavigationTopLevelItem
 {
-    public int Index => 2;
+    public int Index => 4;
 
     public TablerIconKind Icon => TablerIconKind.Tool;
 

@@ -1,107 +1,111 @@
 ﻿<UserControl
   x:Class="Everywhere.Views.Pages.ChatPluginPage" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:in="clr-namespace:Everywhere.Interactions"
-  xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:p="clr-namespace:Everywhere.Chat.Plugins"
-  xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters"
-  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self"
-  x:DataType="vm:ChatPluginPageViewModel">
+  xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters" xmlns:vm="clr-namespace:Everywhere.ViewModels"
+  x:Name="Self" Margin="0,20,0,0"
+  x:DataType="vm:ChatPluginPageViewModel" ClipToBounds="False">
   <UserControl.Resources>
-    <vc:LogLevelToBrushConverter
-      x:Key="LogLevelToBrushConverter"
-      CriticalBrush="{DynamicResource ErrorColor60}"
-      DefaultBrush="{DynamicResource ForegroundColor}"
-      ErrorBrush="{DynamicResource ErrorColor60}"
-      WarningBrush="{DynamicResource WarningColor}"/>
+    <DataTemplate
+      x:Key="McpToolFunctionRowTemplate" x:DataType="v:ToolFunctionPresentation">
+      <Border
+        Padding="14,10"
+        Background="{DynamicResource LightCardBackgroundColor}">
+        <DockPanel HorizontalSpacing="12">
+          <ListBox
+            DockPanel.Dock="Right" Padding="3"
+            VerticalAlignment="Center"
+            Background="{DynamicResource SelectionColor}"
+            BorderBrush="{DynamicResource BorderColor60}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource FullCornerRadius}"
+            IsEnabled="{Binding CanEdit}"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+            SelectedIndex="{Binding SelectedPolicyIndex, Mode=TwoWay}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel
+                  Orientation="Horizontal" Spacing="2"/>
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemContainerTheme>
+              <ControlTheme
+                BasedOn="{StaticResource TabListBoxItemTheme}"
+                TargetType="ListBoxItem">
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}"/>
+                <Setter Property="Padding" Value="10,4"/>
+                <Setter Property="Margin" Value="0"/>
+                <Setter Property="MinHeight" Value="24"/>
+                <Setter Property="FontWeight" Value="Medium"/>
+              </ControlTheme>
+            </ListBox.ItemContainerTheme>
+
+            <ListBoxItem>
+              <TextBlock
+                Classes="Caption" VerticalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpToolPolicy_Disabled}}"/>
+            </ListBoxItem>
+            <ListBoxItem IsVisible="{Binding UsesApprovalPolicyOptions}">
+              <TextBlock
+                Classes="Caption" VerticalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpToolPolicy_RequireApproval}}"/>
+            </ListBoxItem>
+            <ListBoxItem IsVisible="{Binding UsesApprovalPolicyOptions}">
+              <TextBlock
+                Classes="Caption" VerticalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpToolPolicy_BypassApproval}}"/>
+            </ListBoxItem>
+            <ListBoxItem IsVisible="{Binding !UsesApprovalPolicyOptions}">
+              <TextBlock
+                Classes="Caption" VerticalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpToolPolicy_Enabled}}"/>
+            </ListBoxItem>
+          </ListBox>
+
+          <TablerIcon
+            DockPanel.Dock="Left" VerticalAlignment="Center"
+            IsVisible="{Binding Function.Icon, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Kind="{Binding Function.Icon}"
+            Size="{DynamicResource FontSizeXl}"/>
+
+          <StackPanel
+            VerticalAlignment="Center" Spacing="4">
+            <StackPanel
+              Orientation="Horizontal" Spacing="6">
+              <TextBlock
+                VerticalAlignment="Center"
+                Text="{Binding Function.HeaderKey^}"
+                TextWrapping="Wrap"/>
+              <shadui:Badge
+                HorizontalAlignment="Left" VerticalAlignment="Center"
+                Background="{DynamicResource WarningColor60}"
+                Content="{I18N {x:Static LocaleKey.ExperimentalBadge_Content}}"
+                Foreground="{DynamicResource BadgeForegroundColor}"
+                IsVisible="{Binding Function.IsExperimental}"
+                ToolTip.Tip="{I18N {x:Static LocaleKey.ExperimentalBadge_ToolTip}}"/>
+            </StackPanel>
+
+            <TextBlock
+              Classes="Muted Caption"
+              IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              MaxLines="2"
+              Text="{Binding Function.DescriptionKey^}"
+              TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
+
+            <ItemsControl
+              Classes="ChatFunctionPermissions" Margin="0,2,0,0"
+              IsVisible="{Binding HasPermissions}"
+              ItemsSource="{Binding Function.Permissions, Converter={x:Static vc:ChatFunctionPermissionsConverters.ToList}}"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.Styles>
-    <Style Selector="ListBox.PluginListBox">
-      <Setter Property="Padding" Value="0"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Style Selector="^ ListBoxItem">
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      </Style>
-      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-      <Setter Property="ItemTemplate">
-        <DataTemplate x:DataType="v:ToolPluginPresentation">
-          <Grid
-            ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-            <TablerIcon
-              Grid.Column="0" Margin="0,0,8,0"
-              Kind="{Binding Plugin.Icon}"
-              Size="{DynamicResource FontSizeXl}"/>
-            <StackPanel
-              Grid.Column="1" VerticalAlignment="Center"
-              Spacing="4">
-              <TextBlock
-                Text="{Binding Plugin.HeaderKey^}"
-                TextTrimming="CharacterEllipsis">
-                <Interaction.Behaviors>
-                  <shadui:TextTrimmedToolTipBehavior/>
-                </Interaction.Behaviors>
-              </TextBlock>
-              <TextBlock
-                Classes="Muted Caption"
-                IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                MaxLines="2"
-                Text="{Binding Plugin.DescriptionKey^}"
-                TextTrimming="CharacterEllipsis">
-                <Interaction.Behaviors>
-                  <shadui:TextTrimmedToolTipBehavior/>
-                </Interaction.Behaviors>
-              </TextBlock>
-            </StackPanel>
-
-            <TablerIcon
-              Grid.Column="2"
-              Foreground="{DynamicResource WarningColor}"
-              IsFilled="True"
-              IsVisible="{Binding !!Plugin.Warnings.Count}"
-              Kind="AlertTriangle"
-              Size="{DynamicResource FontSizeL}"
-              ToolTip.Placement="Top"
-              ToolTip.Tip="{Binding Plugin.Warnings[0].MessageKey^}"/>
-
-            <v:ConditionalContentControl
-              Grid.Column="3"
-              Condition="{Binding Plugin, Converter={x:Static vc:CommonConverters.TypeEquals}, ConverterParameter={x:Type p:McpChatPlugin}}">
-              <v:ConditionalContentControl.TrueContent>
-                <DataTemplate x:DataType="v:ToolPluginPresentation">
-                  <Panel>
-                    <Border
-                      Width="8" Height="8"
-                      Background="Gray" CornerRadius="8"
-                      IsVisible="{Binding !IsRunning, FallbackValue={x:False}}"
-                      ToolTip.Placement="Top"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_PluginStatus_NotRunning_ToolTip}}"/>
-                    <Border
-                      Width="8" Height="8"
-                      Background="Green" CornerRadius="8"
-                      IsVisible="{Binding IsRunning, FallbackValue={x:False}}"
-                      ToolTip.Placement="Top"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_PluginStatus_Running_ToolTip}}"/>
-                  </Panel>
-                </DataTemplate>
-              </v:ConditionalContentControl.TrueContent>
-            </v:ConditionalContentControl>
-
-            <ToggleSwitch
-              Grid.Column="4" Margin="0,0,4,0"
-              IsChecked="{Binding IsEnabled}"/>
-          </Grid>
-        </DataTemplate>
-      </Setter>
-      <Setter Property="Interaction.Behaviors">
-        <BehaviorCollectionTemplate>
-          <BehaviorCollection>
-            <shadui:SwallowBringIntoViewEventBehavior/>
-          </BehaviorCollection>
-        </BehaviorCollectionTemplate>
-      </Setter>
-    </Style>
-
     <Style Selector="ItemsControl.ChatFunctionPermissions">
       <Setter Property="ItemsPanel">
         <ItemsPanelTemplate>
@@ -131,425 +135,683 @@
         </DataTemplate>
       </Setter>
     </Style>
+
+    <Style Selector="Button.RevokeRule:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}"/>
+    </Style>
+
+    <Style Selector="Expander.ToolCard">
+      <Setter Property="Padding" Value="16,12"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="{DynamicResource SettingsItemBackgroundColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderColor30}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource 3XlCornerRadius}"/>
+      <Setter Property="shadui:ExpanderAssist.HeaderHoverBackground" Value="{DynamicResource SettingsItemHoverBackgroundColor}"/>
+    </Style>
+
+    <Style Selector="Button.BuiltInPluginCard">
+      <Setter Property="Padding" Value="18,16"/>
+      <Setter Property="Background" Value="{DynamicResource SettingsItemBackgroundColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderColor30}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource 3XlCornerRadius}"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Top"/>
+      <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource SettingsItemHoverBackgroundColor}"/>
+      <Setter Property="shadui:ButtonAssist.PressedBackground" Value="{DynamicResource SettingsItemBackgroundColor}"/>
+      <Style Selector="^:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+      </Style>
+    </Style>
+
+    <Style Selector="Button.ApprovalModeOption">
+      <Setter Property="Padding" Value="12,10"/>
+      <Setter Property="Background" Value="{DynamicResource TransparentColor}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Top"/>
+      <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource GhostHoverColor50}"/>
+      <Style Selector="^:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+      </Style>
+      <Style Selector="^.Selected">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+        <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource PrimaryColor25}"/>
+      </Style>
+      <Style Selector="^.Dangerous.Selected">
+        <Setter Property="Background" Value="{DynamicResource WarningColor10}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}"/>
+        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+        <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource WarningColor20}"/>
+      </Style>
+    </Style>
   </UserControl.Styles>
 
-  <shadui:NavigationView
-    Padding="24,0,24,20" HeaderMaxWidth="1000"
-    PageTransition="{x:Null}"
-    PaneWidth="320" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-    SelectedItem="{Binding SelectedPlugin, Mode=TwoWay}">
-    <shadui:NavigationView.PaneHeader>
-      <DockPanel
-        Height="36" Margin="0,14,0,8">
-        <TextBlock
-          Classes="h1" DockPanel.Dock="Left"
-          VerticalAlignment="Center"
-          Text="{I18N {x:Static LocaleKey.ChatPluginPage_Title}}"/>
+  <DockPanel VerticalSpacing="16">
+    <!--  Top Docked Header & Segmented Tab Bar  -->
+    <StackPanel
+      DockPanel.Dock="Top" MaxWidth="1000"
+      Spacing="12">
+      <TextBlock
+        Classes="h1" VerticalAlignment="Center"
+        Text="{I18N {x:Static LocaleKey.ChatPluginPage_Title}}"/>
 
-        <shadui:ControlGroup
-          HorizontalAlignment="Right" VerticalAlignment="Center"
-          IsVisible="{Binding #McpTabItem.IsSelected}"
-          Orientation="Horizontal">
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Plus}"
-            Command="{Binding AddMcpPluginCommand}"
-            Content="{I18N {x:Static LocaleKey.ChatPluginPage_AddMcpPluginButton_Content}}"/>
-
-          <Button
-            Classes="Secondary"
-            Command="{Binding ImportMcpPluginCommand}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_ImportMcpPluginButton_ToolTip}}">
-            <TablerIcon
-              Kind="FileImport"
-              Size="{DynamicResource FontSizeL}"/>
-          </Button>
-        </shadui:ControlGroup>
-      </DockPanel>
-    </shadui:NavigationView.PaneHeader>
-
-    <shadui:NavigationView.PaneContent>
-      <TabControl>
-        <TabItem>
-          <TabItem.Header>
+      <ListBox
+        Padding="4" HorizontalAlignment="Left"
+        Background="{DynamicResource LightCardBackgroundColor}"
+        BorderBrush="{DynamicResource BorderColor30}"
+        BorderThickness="1"
+        CornerRadius="{DynamicResource 2XlCornerRadius}"
+        ItemsSource="{Binding Tabs}"
+        SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
             <StackPanel
-              Orientation="Horizontal" Spacing="4">
-              <TablerIcon
-                Kind="Box"
-                Size="{DynamicResource FontSizeL}"/>
-              <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_TabItem_BuiltIn_Header}}"/>
-            </StackPanel>
-          </TabItem.Header>
-
-          <ListBox
-            Classes="PluginListBox"
-            ItemsSource="{Binding ToolSettings.BuiltInPlugins}"
-            SelectedItem="{Binding SelectedBuiltInPlugin}"/>
-        </TabItem>
-
-        <TabItem x:Name="McpTabItem">
-          <TabItem.Header>
+              Orientation="Horizontal" Spacing="4"/>
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChatPluginPageViewModel+TabItem">
             <StackPanel
-              Orientation="Horizontal" Spacing="4">
+              Margin="8,4" VerticalAlignment="Center"
+              Orientation="Horizontal" Spacing="8">
               <TablerIcon
-                Foreground="{Binding #McpTabItem.Foreground}"
-                Kind="Mcp"
+                VerticalAlignment="Center"
+                Kind="{Binding Icon}"
                 Size="{DynamicResource FontSizeL}"/>
-              <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_TabItem_MCP_Header}}"/>
-            </StackPanel>
-          </TabItem.Header>
-
-          <ListBox
-            Classes="PluginListBox"
-            ItemsSource="{Binding ToolSettings.McpPlugins}"
-            SelectedItem="{Binding SelectedMcpPluginPresentation}"/>
-        </TabItem>
-      </TabControl>
-    </shadui:NavigationView.PaneContent>
-
-    <shadui:NavigationView.Header>
-      <!--  Border is 36 height to fix header height changing issue  -->
-      <Border
-        Height="36" Margin="0,14,0,14">
-        <StackPanel
-          HorizontalAlignment="Right" VerticalAlignment="Center"
-          IsVisible="{Binding SelectedMcpPlugin, Converter={x:Static ObjectConverters.IsNotNull}}"
-          Orientation="Horizontal" Spacing="6">
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Kind=PlayerPlay, IsFilled=True}"
-            shadui:ButtonAssist.ShowProgress="{Binding IsBusy}"
-            Command="{Binding StartMcpPluginCommand}"
-            CommandParameter="{Binding SelectedMcpPlugin}"
-            Content="{I18N {x:Static LocaleKey.ChatPluginPage_StartMcpPluginButton_Content}}"
-            Foreground="{DynamicResource SuccessColor}"
-            IsVisible="{Binding !SelectedMcpPlugin?.IsRunning, TargetNullValue={x:False}}"/>
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Kind=Square, IsFilled=True}"
-            shadui:ButtonAssist.ShowProgress="{Binding IsBusy}"
-            Command="{Binding StopMcpPluginCommand}"
-            CommandParameter="{Binding SelectedMcpPlugin}"
-            Content="{I18N {x:Static LocaleKey.ChatPluginPage_StopMcpPluginButton_Content}}"
-            Foreground="{DynamicResource WarningColor}"
-            IsVisible="{Binding SelectedMcpPlugin?.IsRunning, TargetNullValue={x:False}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Kind=Edit}"
-            Command="{Binding EditMcpPluginCommand}"
-            CommandParameter="{Binding SelectedMcpPlugin}"
-            Content="{I18N {x:Static LocaleKey.ChatPluginPage_EditMcpPluginButton_Content}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Kind=Trash}"
-            Command="{Binding RemoveMcpPluginCommand}"
-            CommandParameter="{Binding SelectedMcpPlugin}"
-            Content="{I18N {x:Static LocaleKey.ChatPluginPage_RemoveMcpPluginButton_Content}}"
-            Foreground="{DynamicResource DestructiveColor}"/>
-        </StackPanel>
-      </Border>
-    </shadui:NavigationView.Header>
-
-    <shadui:NavigationView.ContentTemplate>
-      <DataTemplate x:DataType="v:ToolPluginPresentation">
-        <Grid
-          MaxWidth="1000" Margin="0,12,0,0"
-          ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,*"
-          RowSpacing="8">
-          <Image
-            Grid.Row="0" Grid.Column="0"
-            Width="64" Height="64"
-            md:AsyncImageLoader.SizeToContent="Manual"
-            md:AsyncImageLoader.Source="{Binding Plugin.BeautifulIcon}"
-            IsVisible="{Binding Plugin.BeautifulIcon, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Stretch="Uniform"/>
-          <TablerIcon
-            Grid.Row="0" Grid.Column="0"
-            VerticalAlignment="Top"
-            IsVisible="{Binding Plugin.BeautifulIcon, Converter={x:Static ObjectConverters.IsNull}}"
-            Kind="{Binding Plugin.Icon, FallbackValue=Hammer}"
-            Size="64"/>
-
-          <StackPanel
-            Grid.Row="0" Grid.Column="1"
-            Margin="12,0,0,0" Orientation="Vertical"
-            Spacing="2">
-            <TextBlock
-              Classes="h3"
-              Text="{Binding Plugin.HeaderKey^, FallbackValue={x:Null}}"
-              TextTrimming="CharacterEllipsis"/>
-
-            <ScrollViewer
-              MaxHeight="80" HorizontalScrollBarVisibility="Disabled">
               <TextBlock
-                Classes="Muted"
-                Text="{Binding Plugin.DescriptionKey^, FallbackValue={x:Null}}"
-                TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
-            </ScrollViewer>
+                VerticalAlignment="Center" FontWeight="Medium"
+                Text="{Binding HeaderKey^}"/>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+        <ListBox.ItemContainerTheme>
+          <ControlTheme
+            BasedOn="{StaticResource TabListBoxItemTheme}"
+            TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
+            <Setter Property="Padding" Value="4,2"/>
+          </ControlTheme>
+        </ListBox.ItemContainerTheme>
+      </ListBox>
+    </StackPanel>
+
+    <!--  Scrollable Tab Content Area  -->
+    <ScrollViewer
+      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <v:LazyIndexedContentControl
+        MaxWidth="1000" Margin="0,0,16,24"
+        ContentDataBinding="{Binding}"
+        ItemIndex="{Binding SelectedTabIndex}">
+        <!--  Tab 0: Built-in Capabilities  -->
+        <DataTemplate x:DataType="vm:ChatPluginPageViewModel">
+          <StackPanel Spacing="12">
+            <TextBlock
+              Classes="Muted Caption"
+              Text="{I18N {x:Static LocaleKey.ChatPluginPage_Section_Capabilities_Description}}"
+              TextWrapping="Wrap"/>
+
+            <ItemsControl ItemsSource="{Binding ToolSettings.BuiltInPlugins}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <v:MasonryPanel
+                    ColumnSpacing="12" MaxColumns="2"
+                    MinColumnWidth="360" RowSpacing="12"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="v:ToolPluginPresentation">
+                  <Button
+                    x:Name="CardButton" Classes="BuiltInPluginCard NoScale"
+                    Command="{Binding #Self.ViewModel.ShowPluginDetailCommand}"
+                    CommandParameter="{Binding}">
+                    <StackPanel Spacing="12">
+                      <DockPanel HorizontalSpacing="14">
+                        <v:ChatPluginIcon
+                          DockPanel.Dock="Left" VerticalAlignment="Top"
+                          BeautifulIcon="{Binding Plugin.BeautifulIcon}"
+                          Icon="{Binding Plugin.Icon, TargetNullValue=Hammer}"
+                          IsEngaged="{Binding #CardButton.IsPointerOver}"
+                          Size="38"/>
+
+                        <StackPanel
+                          DockPanel.Dock="Right" VerticalAlignment="Top"
+                          Orientation="Horizontal" Spacing="6">
+                          <ToggleSwitch
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                            IsEnabled="{Binding CanEdit}">
+                            <Interaction.Behaviors>
+                              <in:StopInteractionBubblingBehavior StopOnSelf="True"/>
+                            </Interaction.Behaviors>
+                          </ToggleSwitch>
+                          <TablerIcon
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource MutedColor}"
+                            Kind="ChevronRight"
+                            Size="{DynamicResource FontSizeL}"/>
+                        </StackPanel>
+
+                        <StackPanel
+                          VerticalAlignment="Center" Spacing="4">
+                          <StackPanel
+                            Orientation="Horizontal" Spacing="6">
+                            <TextBlock
+                              VerticalAlignment="Center" FontWeight="SemiBold"
+                              Text="{Binding Plugin.HeaderKey^}"
+                              TextTrimming="CharacterEllipsis">
+                              <Interaction.Behaviors>
+                                <shadui:TextTrimmedToolTipBehavior/>
+                              </Interaction.Behaviors>
+                            </TextBlock>
+                            <TablerIcon
+                              VerticalAlignment="Center"
+                              Foreground="{DynamicResource WarningColor}"
+                              IsFilled="True"
+                              IsVisible="{Binding !!Plugin.Warnings.Count}"
+                              Kind="AlertTriangle"
+                              Size="{DynamicResource FontSizeM}"
+                              ToolTip.Placement="Top"
+                              ToolTip.Tip="{Binding Plugin.Warnings[0].MessageKey^}"/>
+                          </StackPanel>
+
+                          <TextBlock
+                            Classes="Muted Caption" MaxLines="4"
+                            Text="{Binding Plugin.DescriptionKey^}"
+                            TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </DockPanel>
+
+                      <Border
+                        Padding="0,10,0,0"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="0,1,0,0"
+                        IsVisible="{Binding HasQuickSettings}">
+                        <v:ChatPluginQuickSettingsHost Plugin="{Binding Plugin}"/>
+                      </Border>
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
+        </DataTemplate>
 
-          <ItemsControl
-            Grid.Row="1" Grid.Column="0"
-            Grid.ColumnSpan="2" Margin="0"
-            HorizontalAlignment="Stretch"
-            IsVisible="{Binding !!Plugin.Warnings.Count}"
-            ItemsSource="{Binding Plugin.Warnings}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="8"/>
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="p:ChatPluginWarning">
-                <shadui:Toast
-                  Title="{Binding MessageKey^, FallbackValue={x:Null}}"
-                  Padding="12,6" HorizontalAlignment="Stretch"
-                  ActionButtonContent="{Binding ActionButtonContentKey^, FallbackValue={x:Null}}"
-                  CanDismiss="False" CanDismissByClicking="False"
-                  Command="{Binding Command}"
-                  Notification="Warning"/>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+        <!--  Tab 1: Permissions & Approval  -->
+        <DataTemplate x:DataType="vm:ChatPluginPageViewModel">
+          <StackPanel Spacing="12">
+            <TextBlock
+              Classes="Muted Caption"
+              Text="{I18N {x:Static LocaleKey.ChatPluginPage_Section_Permissions_Description}}"
+              TextWrapping="Wrap"/>
 
-          <TabControl
-            Grid.Row="2" Grid.Column="0"
-            Grid.ColumnSpan="2"
-            ItemsSource="{Binding #Self.ViewModel.ContentTabItems}">
-            <TabControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ChatPluginPageViewModel+IContentTabItem">
-                <TextBlock Text="{Binding Header^}"/>
-              </DataTemplate>
-            </TabControl.ItemTemplate>
+            <!--  Default Approval Mode Card  -->
+            <Border
+              Padding="16"
+              Background="{DynamicResource SettingsItemBackgroundColor}"
+              BorderBrush="{DynamicResource BorderColor30}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource 3XlCornerRadius}">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_ApprovalMode_Header}}"/>
+                  <TextBlock
+                    Classes="Muted Caption"
+                    Text="{I18N {x:Static LocaleKey.ChatPluginPage_ApprovalMode_Description}}"
+                    TextWrapping="Wrap"/>
+                </StackPanel>
 
-            <TabControl.DataTemplates>
-              <DataTemplate x:DataType="vm:ChatPluginPageViewModel+SettingsTabItem">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <v:SettingsItemsControl ItemsSource="{Binding SettingsItems, FallbackValue={x:Null}}"/>
-                </ScrollViewer>
-              </DataTemplate>
+                <ItemsControl ItemsSource="{Binding ApprovalModeOptions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid
+                        ColumnSpacing="8" Columns="3"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
 
-              <DataTemplate x:DataType="vm:ChatPluginPageViewModel+FunctionsTabItem">
-                <Grid RowDefinitions="Auto,*">
-                  <Border
-                    Grid.Row="0" Margin="0,0,0,8"
-                    Padding="16,12"
-                    Background="{DynamicResource LightCardBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource 2XlCornerRadius}"
-                    IsVisible="{Binding Plugin.Plugin, Converter={x:Static vc:CommonConverters.TypeEquals}, ConverterParameter={x:Type p:McpChatPlugin}}">
-                    <Grid
-                      ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                      <StackPanel>
-                        <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpBypassApproval_Header}}"/>
-                        <TextBlock
-                          Classes="Muted Caption"
-                          Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpBypassApproval_Description}}"
-                          TextWrapping="Wrap"/>
-                      </StackPanel>
-                      <ToggleSwitch
-                        Grid.Column="1" VerticalAlignment="Center"
-                        IsChecked="{Binding Plugin.BypassesApproval, Mode=TwoWay}"
-                        IsEnabled="{Binding Plugin.CanEditBypassesApproval}"/>
-                    </Grid>
-                  </Border>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolApprovalModeOption">
+                      <Button
+                        Classes="ApprovalModeOption"
+                        Classes.Dangerous="{Binding IsDangerous}"
+                        Command="{Binding #Self.ViewModel.SelectApprovalModeCommand}"
+                        CommandParameter="{Binding}">
+                        <Classes.Selected>
+                          <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
+                            <Binding Path="."/>
+                            <Binding Path="#Self.ViewModel.SelectedApprovalOption"/>
+                          </MultiBinding>
+                        </Classes.Selected>
 
-                  <DataGrid
-                    Grid.Row="1"
-                    Background="{DynamicResource LightCardBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CanUserReorderColumns="False"
-                    CanUserResizeColumns="True" CanUserSortColumns="True"
-                    CornerRadius="{DynamicResource 2XlCornerRadius}"
-                    GridLinesVisibility="Horizontal"
-                    ItemsSource="{Binding Plugin.Functions}">
-                    <DataGrid.Columns>
-                      <DataGridTemplateColumn Width="*">
-                        <DataTemplate x:DataType="v:ToolFunctionPresentation">
-                          <DockPanel HorizontalSpacing="12">
+                        <StackPanel Spacing="6">
+                          <DockPanel HorizontalSpacing="8">
                             <TablerIcon
                               DockPanel.Dock="Left" VerticalAlignment="Center"
-                              IsVisible="{Binding Function.Icon, Converter={x:Static ObjectConverters.IsNotNull}}"
-                              Kind="{Binding Function.Icon}"
-                              Size="22"/>
-
-                            <StackPanel>
-                              <StackPanel
-                                Orientation="Horizontal" Spacing="6">
-                                <TextBlock
-                                  VerticalAlignment="Center"
-                                  Text="{Binding Function.HeaderKey^}"
-                                  TextWrapping="Wrap"/>
-                                <shadui:Badge
-                                  HorizontalAlignment="Left" VerticalAlignment="Center"
-                                  Background="{DynamicResource WarningColor60}"
-                                  Content="{I18N {x:Static LocaleKey.ExperimentalBadge_Content}}"
-                                  Foreground="{DynamicResource BadgeForegroundColor}"
-                                  IsVisible="{Binding Function.IsExperimental}"
-                                  ToolTip.Tip="{I18N {x:Static LocaleKey.ExperimentalBadge_ToolTip}}"/>
-                              </StackPanel>
-
-                              <ScrollViewer
-                                MaxHeight="100" VerticalScrollBarVisibility="Hidden">
-                                <TextBlock
-                                  Classes="Muted Caption"
-                                  Text="{Binding Function.DescriptionKey^}"
-                                  TextWrapping="Wrap"/>
-                              </ScrollViewer>
-
-                              <ItemsControl
-                                Classes="ChatFunctionPermissions" Margin="0,2,0,0"
-                                ItemsSource="{Binding Function.Permissions, Converter={x:Static vc:ChatFunctionPermissionsConverters.ToList}}"/>
-                            </StackPanel>
+                              Kind="{Binding Icon}"
+                              Size="{DynamicResource FontSizeL}"/>
+                            <TextBlock
+                              VerticalAlignment="Center" FontWeight="SemiBold"
+                              Text="{Binding NameKey^}"
+                              TextTrimming="CharacterEllipsis">
+                              <Interaction.Behaviors>
+                                <shadui:TextTrimmedToolTipBehavior/>
+                              </Interaction.Behaviors>
+                            </TextBlock>
                           </DockPanel>
-                        </DataTemplate>
-                      </DataGridTemplateColumn>
+                          <TextBlock
+                            Classes="Muted Caption"
+                            Text="{Binding DescriptionKey^}"
+                            TextWrapping="Wrap"/>
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
 
-                      <DataGridTemplateColumn
-                        CanUserResize="False" CanUserSort="False"
-                        Header="{I18N {x:Static LocaleKey.ChatPluginPage_FunctionsTabItem_EnabledDataGridTemplateColumn_Header}}"
-                        IsReadOnly="False">
-                        <DataTemplate x:DataType="v:ToolFunctionPresentation">
+            <!--  Plugin-Declared Permission Settings (e.g., Approved Directory Whitelist)  -->
+            <v:SettingsItemsControl
+              Margin="0"
+              IsVisible="{Binding HasPermissionSettingsItems}"
+              ItemsSource="{Binding PermissionSettingsItems}"/>
+
+            <!--  Remembered Always-Allow Rules Card  -->
+            <Border
+              Padding="16"
+              Background="{DynamicResource SettingsItemBackgroundColor}"
+              BorderBrush="{DynamicResource BorderColor30}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource 3XlCornerRadius}">
+              <StackPanel Spacing="12">
+                <DockPanel HorizontalSpacing="12">
+                  <Button
+                    Classes="Ghost" DockPanel.Dock="Right"
+                    Height="30" Padding="10,4"
+                    VerticalAlignment="Center"
+                    shadui:ButtonAssist.HoverBackground="{DynamicResource DestructiveColor10}"
+                    Command="{Binding ClearAllBypassRulesCommand}"
+                    Content="{I18N {x:Static LocaleKey.ChatPluginPage_BypassRules_ClearAll}}"
+                    Foreground="{DynamicResource DestructiveColor}"
+                    IsVisible="{Binding HasApprovedBypassRules}"/>
+
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_BypassRules_Header}}"/>
+                    <TextBlock
+                      Classes="Muted Caption"
+                      Text="{I18N {x:Static LocaleKey.ChatPluginPage_BypassRules_Description}}"
+                      TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DockPanel>
+
+                <TextBlock
+                  Classes="Muted Caption"
+                  IsVisible="{Binding !HasApprovedBypassRules}"
+                  Text="{I18N {x:Static LocaleKey.ChatPluginPage_BypassRules_Empty}}"/>
+
+                <ItemsControl
+                  IsVisible="{Binding HasApprovedBypassRules}"
+                  ItemsSource="{Binding ApprovedBypassRules}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <shadui:ControlGroup
+                        BorderBrush="{DynamicResource BorderColor60}"
+                        CornerRadius="{DynamicResource 2XlCornerRadius}"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ApprovedBypassRulePresentation">
+                      <Border
+                        Padding="14,10"
+                        Background="{DynamicResource SelectionColor}">
+                        <DockPanel HorizontalSpacing="12">
+                          <v:ChatPluginIcon
+                            DockPanel.Dock="Left" VerticalAlignment="Center"
+                            BeautifulIcon="{Binding BeautifulIcon}"
+                            Icon="{Binding Icon, FallbackValue=ShieldQuestion}"
+                            Size="20"/>
+
+                          <Button
+                            Classes="Ghost Compact RevokeRule" DockPanel.Dock="Right"
+                            Width="28" Height="28"
+                            Padding="0" VerticalAlignment="Center"
+                            shadui:ButtonAssist.HoverBackground="{DynamicResource DestructiveColor10}"
+                            Command="{Binding #Self.ViewModel.RevokeBypassRuleCommand}"
+                            CommandParameter="{Binding}"
+                            Foreground="{DynamicResource MutedColor}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_BypassRules_Revoke_ToolTip}}">
+                            <TablerIcon
+                              Kind="Trash"
+                              Size="{DynamicResource FontSizeM}"/>
+                          </Button>
+
+                          <Grid
+                            VerticalAlignment="Center" ColumnDefinitions="Auto,Auto,Auto,*"
+                            ColumnSpacing="6">
+                            <TextBlock
+                              Grid.Column="0" VerticalAlignment="Center"
+                              Classes.Muted="{Binding HasHierarchy}"
+                              Text="{Binding SourceKey^}"
+                              TextTrimming="CharacterEllipsis">
+                              <Interaction.Behaviors>
+                                <shadui:TextTrimmedToolTipBehavior/>
+                              </Interaction.Behaviors>
+                            </TextBlock>
+
+                            <TablerIcon
+                              Grid.Column="1" VerticalAlignment="Center"
+                              Foreground="{DynamicResource MutedColor}"
+                              IsVisible="{Binding HasHierarchy}"
+                              Kind="ChevronRight" Size="14"/>
+
+                            <TextBlock
+                              Grid.Column="2" VerticalAlignment="Center"
+                              FontWeight="Medium"
+                              IsVisible="{Binding HasHierarchy}"
+                              Text="{Binding TargetKey^}"
+                              TextTrimming="CharacterEllipsis">
+                              <Interaction.Behaviors>
+                                <shadui:TextTrimmedToolTipBehavior/>
+                              </Interaction.Behaviors>
+                            </TextBlock>
+
+                            <Border
+                              Grid.Column="3" Margin="2,0,0,0"
+                              Padding="6,1" HorizontalAlignment="Left"
+                              VerticalAlignment="Center"
+                              Background="{DynamicResource CardBackgroundColor}"
+                              BorderBrush="{DynamicResource BorderColor30}"
+                              BorderThickness="1"
+                              CornerRadius="{DynamicResource MdCornerRadius}"
+                              IsVisible="{Binding DisplayScopeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                              <TextBlock
+                                Classes="Muted Caption"
+                                FontFamily="{StaticResource MonospaceFontFamily}"
+                                Text="{Binding DisplayScopeText}"
+                                TextTrimming="CharacterEllipsis">
+                                <Interaction.Behaviors>
+                                  <shadui:TextTrimmedToolTipBehavior/>
+                                </Interaction.Behaviors>
+                              </TextBlock>
+                            </Border>
+                          </Grid>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </DataTemplate>
+
+        <!--  Tab 2: MCP Servers  -->
+        <DataTemplate x:DataType="vm:ChatPluginPageViewModel">
+          <StackPanel Spacing="12">
+            <DockPanel HorizontalSpacing="12">
+              <shadui:ControlGroup
+                DockPanel.Dock="Right" VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <Button
+                  Classes="Secondary"
+                  shadui:ButtonAssist.Icon="{TablerIconContent Plus}"
+                  Command="{Binding AddMcpPluginCommand}"
+                  Content="{I18N {x:Static LocaleKey.ChatPluginPage_AddMcpPluginButton_Content}}"/>
+
+                <Button
+                  Classes="Secondary"
+                  Command="{Binding ImportMcpPluginCommand}"
+                  ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_ImportMcpPluginButton_ToolTip}}">
+                  <TablerIcon
+                    Kind="FileImport"
+                    Size="{DynamicResource FontSizeL}"/>
+                </Button>
+              </shadui:ControlGroup>
+
+              <TextBlock
+                Classes="Muted Caption" VerticalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_Section_Mcp_Description}}"
+                TextWrapping="Wrap"/>
+            </DockPanel>
+
+            <Border
+              Padding="20,16"
+              Background="{DynamicResource SettingsItemBackgroundColor}"
+              BorderBrush="{DynamicResource BorderColor30}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource 3XlCornerRadius}"
+              IsVisible="{Binding !HasMcpPlugins}">
+              <TextBlock
+                Classes="Muted"
+                Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpEmptyState_Description}}"
+                TextAlignment="Center" TextWrapping="Wrap"/>
+            </Border>
+
+            <ItemsControl
+              IsVisible="{Binding HasMcpPlugins}"
+              ItemsSource="{Binding ToolSettings.McpPlugins}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="8"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="v:ToolPluginPresentation">
+                  <Expander
+                    x:Name="McpExpander" Classes="ToolCard">
+                    <Expander.Header>
+                      <DockPanel
+                        MinHeight="44" HorizontalSpacing="12">
+                        <StackPanel
+                          DockPanel.Dock="Right" VerticalAlignment="Center"
+                          Orientation="Horizontal" Spacing="2">
+                          <Button
+                            Classes="Ghost Compact" Width="32"
+                            Height="32" Padding="0"
+                            Command="{Binding #Self.ViewModel.StartMcpPluginCommand}"
+                            CommandParameter="{Binding McpPlugin}"
+                            Foreground="{DynamicResource SuccessColor}"
+                            IsVisible="{Binding !IsRunning}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_StartMcpPluginButton_Content}}">
+                            <TablerIcon
+                              IsFilled="True" Kind="PlayerPlay"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </Button>
+                          <Button
+                            Classes="Ghost Compact" Width="32"
+                            Height="32" Padding="0"
+                            Command="{Binding #Self.ViewModel.StopMcpPluginCommand}"
+                            CommandParameter="{Binding McpPlugin}"
+                            Foreground="{DynamicResource WarningColor}"
+                            IsVisible="{Binding IsRunning}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_StopMcpPluginButton_Content}}">
+                            <TablerIcon
+                              IsFilled="True" Kind="Square"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </Button>
+                          <Button
+                            Classes="Ghost Compact" Width="32"
+                            Height="32" Padding="0"
+                            Command="{Binding #Self.ViewModel.ShowMcpLogsCommand}"
+                            CommandParameter="{Binding McpPlugin}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_TabItem_Logs_Header}}">
+                            <TablerIcon
+                              Kind="FileText"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </Button>
+                          <Button
+                            Classes="Ghost Compact" Width="32"
+                            Height="32" Padding="0"
+                            Command="{Binding #Self.ViewModel.EditMcpPluginCommand}"
+                            CommandParameter="{Binding McpPlugin}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_EditMcpPluginButton_Content}}">
+                            <TablerIcon
+                              Kind="Edit"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </Button>
+                          <Button
+                            Classes="Ghost Compact" Width="32"
+                            Height="32" Padding="0"
+                            Command="{Binding #Self.ViewModel.RemoveMcpPluginCommand}"
+                            CommandParameter="{Binding McpPlugin}"
+                            Foreground="{DynamicResource DestructiveColor}"
+                            ToolTip.Placement="Top"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_RemoveMcpPluginButton_Content}}">
+                            <TablerIcon
+                              Kind="Trash"
+                              Size="{DynamicResource FontSizeL}"/>
+                          </Button>
+
                           <ToggleSwitch
-                            HorizontalAlignment="Center"
+                            Margin="8,0,0,0" VerticalAlignment="Center"
                             IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                             IsEnabled="{Binding CanEdit}"/>
-                        </DataTemplate>
-                      </DataGridTemplateColumn>
+                        </StackPanel>
 
-                      <DataGridTemplateColumn
-                        CanUserResize="False" CanUserSort="False"
-                        Header="{I18N {x:Static LocaleKey.ChatPluginPage_FunctionsTabItem_BypassApprovalDataGridTemplateColumn_Header}}"
-                        IsReadOnly="False">
-                        <DataTemplate x:DataType="v:ToolFunctionPresentation">
-                          <ToggleSwitch
-                            HorizontalAlignment="Center"
-                            IsChecked="{Binding BypassesApproval, Mode=TwoWay}"
-                            IsEnabled="{Binding CanEditBypassesApproval}"/>
-                        </DataTemplate>
-                      </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                  </DataGrid>
+                        <v:ChatPluginIcon
+                          DockPanel.Dock="Left" VerticalAlignment="Center"
+                          BeautifulIcon="{Binding Plugin.BeautifulIcon}"
+                          Icon="{Binding Plugin.Icon, FallbackValue=Mcp}"
+                          Size="32"/>
 
-                  <StackPanel
-                    Grid.Row="1" HorizontalAlignment="Center"
-                    VerticalAlignment="Center" Spacing="16">
-                    <StackPanel.IsVisible>
-                      <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding
-                          Converter="{x:Static vc:CommonConverters.TypeEquals}"
-                          ConverterParameter="{x:Type p:McpChatPlugin}"
-                          Path="Plugin.Plugin"/>
-                        <Binding Path="!Plugin.Functions.Count"/>
-                      </MultiBinding>
-                    </StackPanel.IsVisible>
+                        <StackPanel
+                          VerticalAlignment="Center" Spacing="3">
+                          <DockPanel HorizontalSpacing="6">
+                            <TablerIcon
+                              DockPanel.Dock="Right" VerticalAlignment="Center"
+                              Foreground="{DynamicResource WarningColor}"
+                              IsFilled="True"
+                              IsVisible="{Binding !!Plugin.Warnings.Count}"
+                              Kind="AlertTriangle"
+                              Size="{DynamicResource FontSizeL}"
+                              ToolTip.Placement="Top"
+                              ToolTip.Tip="{Binding Plugin.Warnings[0].MessageKey^}"/>
 
-                    <Image
-                      Height="128" HorizontalAlignment="Center"
-                      Source="avares://Everywhere.Core/Assets/Images/EmptyList.png" Stretch="Uniform"/>
-                    <TextBlock
-                      Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction}}"
-                      TextAlignment="Center" TextWrapping="Wrap"/>
-                  </StackPanel>
-                </Grid>
-              </DataTemplate>
+                            <TextBlock
+                              VerticalAlignment="Center" FontWeight="Medium"
+                              Text="{Binding Plugin.HeaderKey^}"
+                              TextTrimming="CharacterEllipsis">
+                              <Interaction.Behaviors>
+                                <shadui:TextTrimmedToolTipBehavior/>
+                              </Interaction.Behaviors>
+                            </TextBlock>
+                          </DockPanel>
 
-              <DataTemplate x:DataType="vm:ChatPluginPageViewModel+LogsTabItem">
-                <shadui:SmoothBorder
-                  Background="{DynamicResource CardBackgroundColor}"
-                  BorderBrush="{DynamicResource BorderColor}"
-                  BorderThickness="1" ClipToBounds="True"
-                  CornerRadius="{DynamicResource 2XlCornerRadius}">
-                  <DockPanel LastChildFill="True">
-                    <Border
-                      DockPanel.Dock="Top" Padding="6,4"
-                      Background="{DynamicResource LightCardBackgroundColor}">
-                      <Grid ColumnDefinitions="Auto,Auto,*">
-                        <ToggleSwitch
-                          Grid.Column="0" Margin="8,0"
-                          VerticalAlignment="Center"
-                          IsChecked="{Binding ShowTimestamp}"/>
-                        <TextBlock
-                          Grid.Column="1" VerticalAlignment="Center"
-                          Text="{I18N {x:Static LocaleKey.ChatPluginPage_ShowTimestampTextBlock_Text}}"/>
-                        <Button
-                          Classes="Ghost Compact" Grid.Column="2"
-                          Width="32" HorizontalAlignment="Right"
-                          shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
-                          Command="{Binding #Self.ViewModel.CopyLogsCommand}"
-                          CommandParameter="{Binding LogEntries}"
-                          IsEnabled="{Binding !!LogEntries.Count}"
-                          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_CopyLogsButton_ToolTip}}">
-                          <Interaction.Behaviors>
-                            <in:CopiedButtonBehavior/>
-                          </Interaction.Behaviors>
-                        </Button>
-                      </Grid>
-                    </Border>
+                          <StackPanel
+                            Orientation="Horizontal" Spacing="6">
+                            <Panel VerticalAlignment="Center">
+                              <Border
+                                Width="8" Height="8"
+                                Background="{DynamicResource MutedColor}"
+                                CornerRadius="8"
+                                IsVisible="{Binding !IsRunning}"
+                                ToolTip.Placement="Top"
+                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_PluginStatus_NotRunning_ToolTip}}"/>
+                              <Border
+                                Width="8" Height="8"
+                                Background="{DynamicResource SuccessColor}"
+                                CornerRadius="8"
+                                IsVisible="{Binding IsRunning}"
+                                ToolTip.Placement="Top"
+                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginPage_PluginStatus_Running_ToolTip}}"/>
+                            </Panel>
 
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                      <Interaction.Behaviors>
-                        <in:AutoScrollBehavior/>
-                      </Interaction.Behaviors>
+                            <TextBlock
+                              Classes="Muted Caption" VerticalAlignment="Center"
+                              Text="{Binding ToolSummaryKey^}"/>
+                          </StackPanel>
+                        </StackPanel>
+                      </DockPanel>
+                    </Expander.Header>
 
+                    <StackPanel
+                      Margin="0,8,0,0" Spacing="10">
                       <ItemsControl
-                        Grid.IsSharedSizeScope="True"
-                        ItemsSource="{Binding LogEntries, FallbackValue={x:Null}}">
-                        <ItemsControl.Styles>
-                          <Style Selector="ContentPresenter:pointerover">
-                            <Setter Property="Background" Value="{DynamicResource SecondaryColor50}"/>
-                          </Style>
-                        </ItemsControl.Styles>
-
+                        IsVisible="{Binding !!Plugin.Warnings.Count}"
+                        ItemsSource="{Binding Plugin.Warnings}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="6"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="p:McpChatPlugin+LogEntry">
-                            <Grid
-                              Margin="8,2" Background="Transparent"
-                              ColumnSpacing="4">
-                              <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                  Width="Auto" SharedSizeGroup="Timestamp"/>
-                                <ColumnDefinition Width="*"/>
-                              </Grid.ColumnDefinitions>
-
-                              <TextBlock
-                                Classes="Muted" Grid.Column="0"
-                                Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
-                                IsVisible="{ReflectionBinding DataContext.ShowTimestamp, RelativeSource={RelativeSource FindAncestor, AncestorType=ItemsControl}, FallbackValue={x:Null}}"
-                                Text="{Binding Timestamp, StringFormat='[{0:yyyy-MM-dd HH:mm:ss}]'}"/>
-                              <SelectableTextBlock
-                                Grid.Column="1"
-                                Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
-                                Text="{Binding Message}"
-                                TextWrapping="Wrap"/>
-                            </Grid>
+                          <DataTemplate x:DataType="p:ChatPluginWarning">
+                            <shadui:Toast
+                              Title="{Binding MessageKey^, FallbackValue={x:Null}}"
+                              Padding="12,6" HorizontalAlignment="Stretch"
+                              ActionButtonContent="{Binding ActionButtonContentKey^, FallbackValue={x:Null}}"
+                              CanDismiss="False" CanDismissByClicking="False"
+                              Command="{Binding Command}"
+                              Notification="Warning"/>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
                       </ItemsControl>
-                    </ScrollViewer>
-                  </DockPanel>
-                </shadui:SmoothBorder>
-              </DataTemplate>
-            </TabControl.DataTemplates>
-          </TabControl>
-        </Grid>
-      </DataTemplate>
-    </shadui:NavigationView.ContentTemplate>
 
-    <shadui:NavigationView.EmptyContent>
-      <StackPanel
-        HorizontalAlignment="Center" VerticalAlignment="Center"
-        Spacing="16">
-        <Image
-          Height="128" HorizontalAlignment="Center"
-          Source="avares://Everywhere.Core/Assets/Images/EmptyList.png" Stretch="Uniform"/>
-        <TextBlock
-          Text="{I18N {x:Static LocaleKey.ChatPluginPage_EmptyContent_SelectInstruction}}"
-          TextAlignment="Center" TextWrapping="Wrap"/>
-      </StackPanel>
-    </shadui:NavigationView.EmptyContent>
-  </shadui:NavigationView>
+                      <Border
+                        Padding="14,10"
+                        Background="{DynamicResource LightCardBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 2XlCornerRadius}">
+                        <DockPanel HorizontalSpacing="12">
+                          <ToggleSwitch
+                            DockPanel.Dock="Right" VerticalAlignment="Center"
+                            IsChecked="{Binding BypassesApproval, Mode=TwoWay}"
+                            IsEnabled="{Binding CanEditBypassesApproval}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpBypassApproval_Header}}"/>
+                            <TextBlock
+                              Classes="Muted Caption"
+                              Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpBypassApproval_Description}}"
+                              TextWrapping="Wrap"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+
+                      <ItemsControl
+                        IsVisible="{Binding !!Functions.Count}"
+                        ItemTemplate="{StaticResource McpToolFunctionRowTemplate}"
+                        ItemsSource="{Binding Functions}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <shadui:ControlGroup
+                              BorderBrush="{DynamicResource BorderColor60}"
+                              CornerRadius="{DynamicResource 2XlCornerRadius}"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                      </ItemsControl>
+
+                      <TextBlock
+                        Classes="Muted Caption" Margin="4"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding !Functions.Count}"
+                        Text="{I18N {x:Static LocaleKey.ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction}}"/>
+                    </StackPanel>
+                  </Expander>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DataTemplate>
+      </v:LazyIndexedContentControl>
+    </ScrollViewer>
+  </DockPanel>
 </UserControl>

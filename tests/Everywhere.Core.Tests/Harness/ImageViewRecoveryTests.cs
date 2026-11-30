@@ -268,34 +268,12 @@ public sealed class ImageViewRecoveryTests
             CancellationToken.None);
         var textViewImage = textScope.Plugins.Single().Functions.Single(f => f.Name == "view_image");
 
-        var disabledRulesets = new ToolRulesetsPipeline(
-        [
-            new ObservableToolRulesets
-            {
-                [ToolSettingsKey.ForFunction(essential, essential.GetChatFunctions().Single(f => f.Name == "view_image"))] = false
-            }
-        ]);
-        var disabledVisionScope = await manager.CreateScopeAsync(
-            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text | Modalities.Image },
-            root,
-            root.Data.RootNode,
-            disabledRulesets,
-            CancellationToken.None);
-        var disabledTextScope = await manager.CreateScopeAsync(
-            new AdvancedAssistantConfiguration { InputModalities = Modalities.Text },
-            root,
-            root.Data.RootNode,
-            disabledRulesets,
-            CancellationToken.None);
-
         using (Assert.EnterMultipleScope())
         {
             Assert.That(HasPromptProperty(visionViewImage), Is.False);
             Assert.That(HasPromptProperty(textViewImage), Is.True);
             Assert.That(visionScope.Declarations.Single(d => d.Name == "view_image").JsonSchema.GetRawText(), Does.Not.Contain("\"prompt\""));
             Assert.That(textScope.Declarations.Single(d => d.Name == "view_image").JsonSchema.GetRawText(), Does.Contain("\"prompt\""));
-            Assert.That(disabledVisionScope.Plugins.Single().Functions.Any(f => f.Name == "view_image"), Is.False);
-            Assert.That(disabledTextScope.Plugins.Single().Functions.Any(f => f.Name == "view_image"), Is.False);
         }
 
         static bool HasPromptProperty(ChatFunction function) =>

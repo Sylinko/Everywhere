@@ -28,7 +28,8 @@ public sealed partial class EverythingPlugin : BuiltInChatPlugin
 
     public override TablerIconKind? Icon => TablerIconKind.FolderSearch;
 
-    public override string BeautifulIcon => "avares://Everywhere/Assets/Icons/Everything.svg";
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; } =
+        new ChatPluginBeautifulIcon.Image("avares://Everywhere/Assets/Icons/Everything.svg");
 
     private readonly SemaphoreSlim _asyncLock = new(1, 1);
     private readonly INativeHelper _nativeHelper;

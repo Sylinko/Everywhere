@@ -20,11 +20,11 @@ public class CustomAssistantToolSettingsView(IChatPluginManager manager, Setting
             nameof(ToolSettings),
             control => control.ToolSettings);
 
-    public static readonly DirectProperty<CustomAssistantToolSettingsView, bool> IsFollowingGlobalProperty =
+    public static readonly DirectProperty<CustomAssistantToolSettingsView, bool> IsCustomizingToolsProperty =
         AvaloniaProperty.RegisterDirect<CustomAssistantToolSettingsView, bool>(
-            nameof(IsFollowingGlobal),
-            control => control.IsFollowingGlobal,
-            (control, value) => control.IsFollowingGlobal = value);
+            nameof(IsCustomizingTools),
+            control => control.IsCustomizingTools,
+            (control, value) => control.IsCustomizingTools = value);
 
     public CustomAssistant? Assistant
     {
@@ -38,15 +38,15 @@ public class CustomAssistantToolSettingsView(IChatPluginManager manager, Setting
         private set => SetAndRaise(ToolSettingsProperty, ref field, value);
     }
 
-    public bool IsFollowingGlobal
+    public bool IsCustomizingTools
     {
-        get => Assistant?.ToolEnablementRulesets is null;
+        get => Assistant?.ToolEnablementRulesets is not null;
         set
         {
             var assistant = Assistant;
-            if (assistant is null || value == IsFollowingGlobal) return;
+            if (assistant is null || value == IsCustomizingTools) return;
 
-            assistant.ToolEnablementRulesets = value ? null : new ObservableToolRulesets();
+            assistant.ToolEnablementRulesets = value ? new ObservableToolRulesets() : null;
         }
     }
 
@@ -78,17 +78,22 @@ public class CustomAssistantToolSettingsView(IChatPluginManager manager, Setting
 
     private void RebuildPresentation(CustomAssistant? oldAssistant, CustomAssistant? newAssistant)
     {
-        ReleasePresentation(oldAssistant);
-        if (newAssistant is null) return;
+        var oldCustomizing = oldAssistant?.ToolEnablementRulesets is not null;
+        var newCustomizing = newAssistant?.ToolEnablementRulesets is not null;
 
-        newAssistant.PropertyChanged += HandleAssistantPropertyChanged;
-        ToolSettings = new ToolSettingsPresentation(
-            manager,
-            ToolSettingsContext.CreateAssistant(settings.Plugin.ToolEnablementRulesets, newAssistant.ToolEnablementRulesets));
-        RaisePropertyChanged(
-            IsFollowingGlobalProperty,
-            oldAssistant?.ToolEnablementRulesets is null,
-            newAssistant.ToolEnablementRulesets is null);
+        ReleasePresentation(oldAssistant);
+        if (newAssistant is not null)
+        {
+            newAssistant.PropertyChanged += HandleAssistantPropertyChanged;
+            ToolSettings = new ToolSettingsPresentation(
+                manager,
+                ToolSettingsContext.CreateAssistant(settings.Plugin.ToolEnablementRulesets, newAssistant.ToolEnablementRulesets));
+        }
+
+        if (oldCustomizing != newCustomizing)
+        {
+            RaisePropertyChanged(IsCustomizingToolsProperty, oldCustomizing, newCustomizing);
+        }
     }
 
     private void ReleasePresentation(CustomAssistant? assistant)
@@ -103,6 +108,6 @@ public class CustomAssistantToolSettingsView(IChatPluginManager manager, Setting
         if (e.PropertyName != nameof(CustomAssistant.ToolEnablementRulesets)) return;
 
         ToolSettings?.Context.SetAssistantOverrides(Assistant?.ToolEnablementRulesets);
-        RaisePropertyChanged(IsFollowingGlobalProperty, !IsFollowingGlobal, IsFollowingGlobal);
+        RaisePropertyChanged(IsCustomizingToolsProperty, !IsCustomizingTools, IsCustomizingTools);
     }
 }

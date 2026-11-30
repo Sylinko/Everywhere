@@ -142,14 +142,17 @@
     <data name="AssistantPromptSelector_NewPrompt" xml:space="preserve">
         <value>Criar Prompt</value>
     </data>
-    <data name="AssistantToolSettings_FollowGlobal_Header" xml:space="preserve">
-        <value>Seguir Configurações Globais de Ferramentas</value>
+    <data name="AssistantToolSettings_AllowToolCall_Description" xml:space="preserve">
+        <value>Permitir que este assistente chame ferramentas (como pesquisa na web, acesso a arquivos ou comandos de terminal) para concluir tarefas.</value>
     </data>
-    <data name="AssistantToolSettings_FollowingGlobal_Content" xml:space="preserve">
-        <value>O assistente atualmente segue as configurações globais da ferramenta. Desative o interruptor acima para configurar individualmente.</value>
+    <data name="AssistantToolSettings_AllowToolCall_Header" xml:space="preserve">
+        <value>Permitir chamadas de ferramentas</value>
     </data>
-    <data name="AssistantToolSettings_ToolCallDisabled_Content" xml:space="preserve">
-        <value>Este assistente teve a chamada da ferramenta desativada. Ative acima para configurar as ferramentas disponíveis.</value>
+    <data name="AssistantToolSettings_CustomizeTools_Description" xml:space="preserve">
+        <value>Segue as configurações globais de ferramentas por padrão. Se não tiver certeza da finalidade, deixe desativado.</value>
+    </data>
+    <data name="AssistantToolSettings_CustomizeTools_Header" xml:space="preserve">
+        <value>Personalizar ferramentas acessíveis</value>
     </data>
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>Configurações Avançadas</value>
@@ -509,13 +512,13 @@
         <value>Pacote Office</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_Description" xml:space="preserve">
-        <value>Permite a execução de scripts no terminal, possibilitando interação direta com o sistema. No entanto, pode ser arriscado, com chances de exclusão acidental de arquivos ou falhas no sistema.</value>
+        <value>Permite que o assistente execute comandos no shell, compile projetos e automatize tarefas do sistema em um terminal interativo.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_DenyMessage" xml:space="preserve">
         <value>Usuário recusou a execução do script</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_Description" xml:space="preserve">
-        <value>Invoca o terminal do sistema para executar scripts.</value>
+        <value>Executa comandos ou scripts no shell em um terminal interativo. É um recurso essencial para fluxos complexos, mas os comandos afetam diretamente o sistema—revise com atenção antes de aprovar.</value>
     </data>
     <data name="BuiltInChatPlugin_Terminal_ExecuteScript_ErrorMessage" xml:space="preserve">
         <value>Falha ao executar o script: {0}</value>
@@ -710,7 +713,7 @@
         <value>Ferramentas</value>
     </data>
     <data name="ChatCustomAssistantSelector_ToolCall_ToolTip" xml:space="preserve">
-        <value>Usar ferramentas para aprimorar a capacidade do assistente</value>
+        <value>Permitir chamadas de ferramentas</value>
     </data>
     <data name="ChatErrorDetails_AssistantApi" xml:space="preserve">
         <value>Identificador da API do assistente</value>
@@ -1084,6 +1087,12 @@
     <data name="ChatPluginConsentRequest_MCP_Header" xml:space="preserve">
         <value>“{0}” é uma ferramenta MCP, certifique-se de que ela vem de uma fonte confiável. O Everywhere não pode confirmar as permissões necessárias e não se responsabiliza por suas consequências.</value>
     </data>
+    <data name="ChatPluginDetail_Settings_Header" xml:space="preserve">
+        <value>Configuração</value>
+    </data>
+    <data name="ChatPluginDetail_Tools_Header" xml:space="preserve">
+        <value>Ferramentas incluídas</value>
+    </data>
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_HasMoreReferencesTextBlock_Text" xml:space="preserve">
         <value>Mais</value>
     </data>
@@ -1141,6 +1150,30 @@
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Adicionar</value>
     </data>
+    <data name="ChatPluginPage_ApprovalMode_Description" xml:space="preserve">
+        <value>Escolha como o Everywhere lida por padrão com solicitações de permissão de ferramentas.</value>
+    </data>
+    <data name="ChatPluginPage_ApprovalMode_Header" xml:space="preserve">
+        <value>Modo de aprovação padrão</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_AllTools" xml:space="preserve">
+        <value>Todas as ferramentas</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_ClearAll" xml:space="preserve">
+        <value>Redefinir tudo</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Description" xml:space="preserve">
+        <value>Isenções permanentes salvas ao aprovar ferramentas ou confiar em um servidor MCP. Revogue qualquer regra a qualquer momento.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
+        <value>Nenhuma regra de &quot;Permitir sempre&quot; salva ainda.</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
+        <value>Regras salvas de &quot;Permitir sempre&quot;</value>
+    </data>
+    <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
+        <value>Revogar regra</value>
+    </data>
     <data name="ChatPluginPage_CopyLogsButton_ToolTip" xml:space="preserve">
         <value>Copiar todos os logs para a área de transferência</value>
     </data>
@@ -1163,13 +1196,37 @@
         <value>Importar de JSON</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Description" xml:space="preserve">
-        <value>Se você confia neste servidor MCP, ativando esta opção, todas as ferramentas listadas não solicitarão mais aprovação ao serem executadas.</value>
+        <value>Quando ativado, todas as ferramentas abaixo serão executadas sem solicitar aprovação. Ative apenas se confiar na origem e no comportamento do servidor.</value>
     </data>
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
-        <value>Todas as ferramentas ignoram aprovação</value>
+        <value>Confiar neste servidor MCP</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
+        <value>Sem aprovação</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Disabled" xml:space="preserve">
+        <value>Desativado</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_Enabled" xml:space="preserve">
+        <value>Ativado</value>
+    </data>
+    <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
+        <value>Requer aprovação</value>
+    </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>Nenhum servidor MCP configurado ainda. Adicione um manualmente ou importe uma configuração JSON padrão mcpServers.</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · Registros</value>
     </data>
     <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
         <value>Execute para obter a lista de ferramentas</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
+        <value>{0} ferramentas, {1} ativadas</value>
+    </data>
+    <data name="ChatPluginPage_McpToolSummary_Empty" xml:space="preserve">
+        <value>0 ferramentas</value>
     </data>
     <data name="ChatPluginPage_PluginStatus_NotRunning_ToolTip" xml:space="preserve">
         <value>Não está em execução</value>
@@ -1182,6 +1239,15 @@
     </data>
     <data name="ChatPluginPage_ResolveRuntimeDependencyButton_Content" xml:space="preserve">
         <value>Resolver</value>
+    </data>
+    <data name="ChatPluginPage_Section_Capabilities_Description" xml:space="preserve">
+        <value>Gerencie as ferramentas integradas do assistente. Clique em qualquer cartão para ver os detalhes e ajustar as configurações.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Mcp_Description" xml:space="preserve">
+        <value>Gerencie servidores MCP, acompanhe status e logs em execução e configure as ferramentas expostas.</value>
+    </data>
+    <data name="ChatPluginPage_Section_Permissions_Description" xml:space="preserve">
+        <value>Controle a aprovação padrão de ferramentas, caminhos confiáveis do sistema de arquivos e isenções permanentes.</value>
     </data>
     <data name="ChatPluginPage_SelectToViewDetails" xml:space="preserve">
         <value>Selecione um item à esquerda para ver os detalhes</value>
@@ -1209,6 +1275,15 @@
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Configurações</value>
+    </data>
+    <data name="ChatPluginPage_Tab_BuiltIn_Header" xml:space="preserve">
+        <value>Ferramentas integradas</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Mcp_Header" xml:space="preserve">
+        <value>Servidores MCP</value>
+    </data>
+    <data name="ChatPluginPage_Tab_Permissions_Header" xml:space="preserve">
+        <value>Permissões e aprovação</value>
     </data>
     <data name="ChatPluginPage_Title" xml:space="preserve">
         <value>Ferramentas</value>
@@ -4925,6 +5000,9 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
     </data>
     <data name="WebSearchEngineProvider_Bocha" xml:space="preserve">
         <value>Bocha</value>
+    </data>
+    <data name="WebSearchEngineProvider_ConfigurationIncomplete_ValidationError" xml:space="preserve">
+        <value>A configuração está incompleta. Clique neste cartão para configurar.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
         <value>Caso não tenha certeza do que se trata, mantenha o valor padrão. Deve começar com “http(s)://”.</value>

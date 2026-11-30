@@ -21,7 +21,8 @@ namespace Everywhere.Configuration.Migrations;
 /// </remarks>
 public sealed class _20260702120000_0_8_1_canary_20260702_12(
     IDbContextFactory<PromptDbContext> dbFactory,
-    ILogger<_20260702120000_0_8_1_canary_20260702_12> logger) : SettingsMigration
+    ILogger<_20260702120000_0_8_1_canary_20260702_12> logger
+) : SettingsMigration
 {
     private const string LegacySystemPromptPropertyName = "SystemPrompt";
     private const string SystemPromptIdPropertyName = "SystemPromptId";
