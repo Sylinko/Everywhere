@@ -475,20 +475,13 @@
                         <Button
                           Classes="Ghost Compact NoPadding" Grid.Column="4"
                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                          HorizontalContentAlignment="Stretch">
+                          Command="{Binding $parent[v:ChatCustomAssistantSelector].OpenAssistantToolSettingsCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Placement="Right"
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatCustomAssistantSelector_MoreSettingsButton_Content}}">
                           <TablerIcon
-                            Margin="6" Kind="ChevronRight"
+                            Margin="6" Kind="Settings"
                             Size="{DynamicResource FontSizeL}"/>
-
-                          <Button.Flyout>
-                            <Flyout
-                              HorizontalOffset="2" Placement="Right">
-                              <v:CustomAssistantToolSettingsView
-                                Margin="6"
-                                Assistant="{Binding}"
-                                Theme="{StaticResource AssistantToolSettingsCompactTheme}"/>
-                            </Flyout>
-                          </Button.Flyout>
                         </Button>
                       </Grid>
 
@@ -590,7 +583,8 @@
                                 Classes="Ghost LargeIcon" Margin="-6,0,-6,-4"
                                 Padding="6,4" HorizontalContentAlignment="Stretch"
                                 shadui:ButtonAssist.Icon="{TablerIconContent Settings}"
-                                Command="{Binding $parent[v:ChatCustomAssistantSelector].OpenSettingsCommand}"
+                                Command="{Binding $parent[v:ChatCustomAssistantSelector].OpenAssistantAdvancedSettingsCommand}"
+                                CommandParameter="{Binding}"
                                 Content="{I18N {x:Static LocaleKey.ChatCustomAssistantSelector_MoreSettingsButton_Content}}"/>
                             </StackPanel>
                           </Flyout>

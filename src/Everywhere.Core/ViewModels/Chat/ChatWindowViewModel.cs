@@ -864,7 +864,8 @@ public sealed partial class ChatWindowViewModel :
     [RelayCommand]
     private static void OpenPluginSettings()
     {
-        WeakReferenceMessenger.Default.Send<ApplicationMessage>(new ShowWindowMessage(ShowWindowMessage.MainWindow, "ChatPluginPage"));
+        WeakReferenceMessenger.Default.Send<ApplicationMessage>(
+            new ShowWindowMessage(ShowWindowMessage.MainWindow, MainViewNavigateMessage.ChatPluginPageRoute));
     }
 
     [RelayCommand]
