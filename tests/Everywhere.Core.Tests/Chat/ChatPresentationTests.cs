@@ -1240,7 +1240,7 @@ public class ChatPresentationTests
             var presentation = context.Presentation;
             var owner = (AssistantChatMessage)targets[^1].Node.Message;
             owner.IsBusy = true;
-            var transient = context.Data.StartActivity(TablerIconKind.Wifi2, new DirectLocaleKey("Retry"), true, owner: owner);
+            var transient = context.Data.StartActivity(TablerIconKind.AccessPoint, new DirectLocaleKey("Retry"), true, owner: owner);
             var retained = context.Data.StartActivity(TablerIconKind.Server, new DirectLocaleKey("Startup"), false, owner: owner);
             Assert.That(retained, Is.InstanceOf<ChatBusyActivity>());
             var first = targets[0];

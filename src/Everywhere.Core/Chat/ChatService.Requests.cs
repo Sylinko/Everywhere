@@ -267,7 +267,7 @@ public sealed partial class ChatService
         if (activity is null)
         {
             return data.StartActivity(
-                TablerIconKind.Wifi2,
+                TablerIconKind.AccessPoint,
                 header,
                 true,
                 failed.Failure.Exception.FriendlyMessageKey,

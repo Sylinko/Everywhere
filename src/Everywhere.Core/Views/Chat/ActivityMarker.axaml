@@ -14,7 +14,8 @@
             x:Name="PART_HeaderBorder" DockPanel.Dock="Top"
             Margin="-4,-2" Padding="4,2"
             Background="Transparent"
-            CornerRadius="{DynamicResource MdCornerRadius}">
+            CornerRadius="{DynamicResource MdCornerRadius}"
+            UseLayoutRounding="False">
             <Border.Transitions>
               <Transitions>
                 <BrushTransition
