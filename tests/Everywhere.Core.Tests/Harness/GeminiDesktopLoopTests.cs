@@ -315,9 +315,8 @@ public sealed class GeminiDesktopLoopTests
                 var blocks = reply.GetProperty("result");
                 Assert.That(
                     blocks.EnumerateArray().Select(block => block.GetProperty("type").GetString()),
-                    Is.EqualTo(new[] { "text", "image", "text", "text" }));
+                    Is.EqualTo(new[] { "text", "image", "text" }));
                 Assert.That(blocks[1].GetProperty("data").GetString(), Is.EqualTo(McpTestServer.Image));
-                Assert.That(blocks[3].GetProperty("text").GetString(), Does.Contain("score"));
                 Assert.That(reply.GetRawText(), Does.Not.Contain("private-marker"));
                 Assert.That(reply.GetProperty("is_error").GetBoolean(), Is.True);
 
@@ -330,6 +329,7 @@ public sealed class GeminiDesktopLoopTests
                 var resultRecord = callSpan.Items.Single().Results.Single();
                 var rich = (ToolContentResult)resultRecord.Result!;
                 Assert.That(rich.ProtocolMetadata?.GetRawText(), Does.Contain("private-marker"));
+                Assert.That(rich.StructuredContent?.GetProperty("score").GetInt32(), Is.EqualTo(42));
                 Assert.That(resultRecord.Files, Has.Length.EqualTo(1));
                 Assert.That(File.Exists(resultRecord.Files[0].Attachment.FilePath), Is.True);
 

@@ -116,6 +116,14 @@ public static class ToolResultCapture
                     blocks.Add(await CaptureMcpBlockAsync(block));
                 }
 
+                // Only project structuredContent as a fallback when content carries no text blocks,
+                // avoiding duplicate tokens on standard MCP tools that mirror JSON in TextContent.
+                if (!blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.Text) &&
+                    mcp.StructuredContent is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } structured)
+                {
+                    blocks.Add(new ToolContentBlock.Text(structured.GetRawText()));
+                }
+
                 value = new ToolContentResult
                 {
                     Blocks = [.. blocks],
