@@ -46,6 +46,9 @@
     <data name="ActionChatMessage_Header_WebSearching" xml:space="preserve">
         <value>網路搜尋</value>
     </data>
+    <data name="ActivityMarker_CancelButton_ToolTip" xml:space="preserve">
+        <value>停止此項</value>
+    </data>
     <data name="AdvancedAssistantConfigurator_InvalidEndpoint" xml:space="preserve">
         <value>必須是 http:// 或 https:// 開頭的有效 URL</value>
     </data>
@@ -157,9 +160,6 @@
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>高級設定</value>
     </data>
-    <data name="Assistant_AnthropicOptions_Description" xml:space="preserve">
-        <value>配置 Anthropic Messages API 的參數。</value>
-    </data>
     <data name="Assistant_AnthropicOptions_Header" xml:space="preserve">
         <value>Anthropic Messages 設定</value>
     </data>
@@ -193,14 +193,8 @@
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
     </data>
-    <data name="Assistant_GoogleInteractionsOptions_Description" xml:space="preserve">
-        <value>配置 Google Gemini Interactions API 的參數。</value>
-    </data>
     <data name="Assistant_GoogleInteractionsOptions_Header" xml:space="preserve">
         <value>Google Interactions 設定</value>
-    </data>
-    <data name="Assistant_GoogleOptions_Description" xml:space="preserve">
-        <value>配置 Google Gemini API 的參數。</value>
     </data>
     <data name="Assistant_GoogleOptions_Header" xml:space="preserve">
         <value>Google Gemini 設定</value>
@@ -211,9 +205,6 @@
     <data name="Assistant_InputModalities_Header" xml:space="preserve">
         <value>輸入模態</value>
     </data>
-    <data name="Assistant_MistralOptions_Description" xml:space="preserve">
-        <value>Mistral AI 模型的配置選項</value>
-    </data>
     <data name="Assistant_MistralOptions_Header" xml:space="preserve">
         <value>Mistral 選項</value>
     </data>
@@ -223,14 +214,8 @@
     <data name="Assistant_ModelId_Header" xml:space="preserve">
         <value>模型 ID</value>
     </data>
-    <data name="Assistant_OpenAIOptions_Description" xml:space="preserve">
-        <value>配置 OpenAI Chat Completions API 的參數。</value>
-    </data>
     <data name="Assistant_OpenAIOptions_Header" xml:space="preserve">
         <value>OpenAI Chat Completions 設定</value>
-    </data>
-    <data name="Assistant_OpenAIResponsesOptions_Description" xml:space="preserve">
-        <value>配置 OpenAI Responses API 的參數。</value>
     </data>
     <data name="Assistant_OpenAIResponsesOptions_Header" xml:space="preserve">
         <value>OpenAI Responses 設定</value>
@@ -252,6 +237,9 @@
     </data>
     <data name="Assistant_ReasoningEffort_Header" xml:space="preserve">
         <value>推理強度 (reasoning_effort)</value>
+    </data>
+    <data name="Assistant_RequestHeaders_Header" xml:space="preserve">
+        <value>附加 HTTP 請求標頭</value>
     </data>
     <data name="Assistant_RequestMaxRetries_Description" xml:space="preserve">
         <value>請求遇到可恢復錯誤時的最大重試次數。0 表示關閉，-1 表示持續重試，直到手動停止。</value>
@@ -319,6 +307,12 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
+    <data name="BackgroundJobNotification_Completed" xml:space="preserve">
+        <value>背景工作已完成</value>
+    </data>
+    <data name="BackgroundJobNotification_Failed" xml:space="preserve">
+        <value>背景工作失敗</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_AskUserQuestion_Description" xml:space="preserve">
         <value>允許助手以單選、多選或自由輸入的形式提問，以便更好地理解當前任務。</value>
     </data>
@@ -333,6 +327,12 @@
     </data>
     <data name="BuiltInChatPlugin_Essential_Header" xml:space="preserve">
         <value>基本功能</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Description" xml:space="preserve">
+        <value>列出、檢視即時輸出或停止目前工作階段中執行的背景工作。</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Header" xml:space="preserve">
+        <value>管理背景工作</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ManageTodoList_Clear" xml:space="preserve">
         <value>清空了待辦清單</value>
@@ -667,6 +667,12 @@
     <data name="ChatAttachment_RemoveButton_ToolTip" xml:space="preserve">
         <value>移除</value>
     </data>
+    <data name="ChatBusySubmissionMode_Queue" xml:space="preserve">
+        <value>排隊</value>
+    </data>
+    <data name="ChatBusySubmissionMode_Steer" xml:space="preserve">
+        <value>儘快發送</value>
+    </data>
     <data name="ChatContextManager_LoadChatContextFailedToast_Content" xml:space="preserve">
         <value>載入聊天失敗: {0}</value>
     </data>
@@ -805,6 +811,9 @@
     <data name="ChatFunctionPermissions_FileRead" xml:space="preserve">
         <value>讀取檔案</value>
     </data>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>完全存取</value>
+    </data>
     <data name="ChatFunctionPermissions_NetworkAccess" xml:space="preserve">
         <value>存取網路</value>
     </data>
@@ -816,9 +825,6 @@
     </data>
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>讀取螢幕</value>
-    </data>
-    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
-        <value>完全存取</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>封存</value>
@@ -934,17 +940,14 @@
     <data name="ChatInputArea_ImageButton_ToolTip" xml:space="preserve">
         <value>允許存取以感知您的螢幕</value>
     </data>
+    <data name="ChatInputArea_NewLine_ToolTip" xml:space="preserve">
+        <value>換行</value>
+    </data>
     <data name="ChatInputArea_PlaceholderText" xml:space="preserve">
         <value>詢問 Everywhere，或只是聊天</value>
     </data>
     <data name="ChatInputArea_PlaceholderText_StrategyArgumentHint" xml:space="preserve">
         <value>(可選) {0}</value>
-    </data>
-    <data name="ChatInputArea_SendButton_ToolTip" xml:space="preserve">
-        <value>發送</value>
-    </data>
-    <data name="ChatInputArea_NewLine_ToolTip" xml:space="preserve">
-        <value>換行</value>
     </data>
     <data name="ChatInputArea_Queue_ToolTip" xml:space="preserve">
         <value>加入排隊</value>
@@ -952,17 +955,26 @@
     <data name="ChatInputArea_ResumeButton_ToolTip" xml:space="preserve">
         <value>繼續對話</value>
     </data>
+    <data name="ChatInputArea_SendButton_ToolTip" xml:space="preserve">
+        <value>發送</value>
+    </data>
+    <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
+        <value>設置</value>
+    </data>
     <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
         <value>立即引導</value>
     </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>繼續輸入以補充或排隊…</value>
     </data>
-    <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
-        <value>設置</value>
-    </data>
     <data name="ChatInputArea_WebSearchButton_ToolTip" xml:space="preserve">
         <value>使用網絡搜索提高助手回答的時效性</value>
+    </data>
+    <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
+        <value>排隊</value>
+    </data>
+    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
+        <value>引導</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>管理</value>
@@ -1120,6 +1132,9 @@
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
         <value>這個 MCP 伺服器需要 {0}，但 Everywhere 沒有找到它。</value>
     </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>無法開啟 Docker 安裝指南</value>
+    </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>添加 MCP 伺服器（帶 * 的為必填項）</value>
     </data>
@@ -1143,9 +1158,6 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>您確定要移除 “{0}” 嗎？</value>
-    </data>
-    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
-        <value>無法開啟 Docker 安裝指南</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>新增</value>
@@ -1201,6 +1213,15 @@
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
         <value>信任此 MCP 伺服器</value>
     </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>尚未新增 MCP 伺服器，可手動新增或直接匯入標準 mcpServers JSON 設定。</value>
+    </data>
+    <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
+        <value>運行以獲取工具列表</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · 執行日誌</value>
+    </data>
     <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
         <value>無需核准</value>
     </data>
@@ -1212,15 +1233,6 @@
     </data>
     <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
         <value>需要核准</value>
-    </data>
-    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
-        <value>尚未新增 MCP 伺服器，可手動新增或直接匯入標準 mcpServers JSON 設定。</value>
-    </data>
-    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
-        <value>{0} · 執行日誌</value>
-    </data>
-    <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
-        <value>運行以獲取工具列表</value>
     </data>
     <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
         <value>{0} 個工具，已開啟 {1} 個</value>
@@ -1294,6 +1306,9 @@
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(多選)</value>
     </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
+        <value>背景執行中</value>
+    </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>已完成 {0} 項活動</value>
     </data>
@@ -1326,6 +1341,12 @@
     </data>
     <data name="ChatRequest_Stopped" xml:space="preserve">
         <value>已停止</value>
+    </data>
+    <data name="ChatSendKeyMode_CtrlEnter" xml:space="preserve">
+        <value>Ctrl+Enter</value>
+    </data>
+    <data name="ChatSendKeyMode_Enter" xml:space="preserve">
+        <value>Enter</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>請在左下角選擇一個助手。如果沒有，請在設定中配置。</value>
@@ -1597,6 +1618,12 @@
     <data name="ChatWindowSettings_AutomaticallyGenerateTitle_Header" xml:space="preserve">
         <value>自動總結標題</value>
     </data>
+    <data name="ChatWindowSettings_BusySubmissionMode_Description" xml:space="preserve">
+        <value>選擇當助手正在回覆時傳送的訊息是預設進入排隊，還是立即引導目前回合。</value>
+    </data>
+    <data name="ChatWindowSettings_BusySubmissionMode_Header" xml:space="preserve">
+        <value>忙碌時預設傳送方式</value>
+    </data>
     <data name="ChatWindowSettings_EnableVisualContextAnimation_Description" xml:space="preserve">
         <value>分析上下文時，使用掃描動畫高亮顯示被處理的元素。</value>
     </data>
@@ -1626,6 +1653,12 @@
     </data>
     <data name="ChatWindowSettings_IsAutomaticLinkPreviewEnabled_Header" xml:space="preserve">
         <value>載入連結圖示和預覽</value>
+    </data>
+    <data name="ChatWindowSettings_SendKeyMode_Description" xml:space="preserve">
+        <value>選擇在聊天輸入框中用於發送訊息的快捷鍵。</value>
+    </data>
+    <data name="ChatWindowSettings_SendKeyMode_Header" xml:space="preserve">
+        <value>發送訊息</value>
     </data>
     <data name="ChatWindowSettings_ShowChatStatistics_Description" xml:space="preserve">
         <value>啟用後，使用數據將顯示在聊天窗口的每輪聊天結束時。</value>
@@ -1815,6 +1848,27 @@
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>當前助手的模型未出現在最新目錄中，請求可能會失敗</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ClearButton" xml:space="preserve">
+        <value>清空</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_Delete_ToolTip" xml:space="preserve">
+        <value>移除此待傳訊息</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
+        <value>已暫停</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
+        <value>繼續傳送</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
+        <value>切換排隊 / 引導模式</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
+        <value>待處理訊息</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
+        <value>撤回至輸入框繼續編輯</value>
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>滾動至底部</value>
@@ -2727,23 +2781,23 @@
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>你的 AI 助手已準備好在桌面各處工作，連接每個應用的上下文。</value>
     </data>
-    <data name="HomePage_Support_Message" xml:space="preserve">
-        <value>如果 Everywhere 對你有幫助，歡迎在 GitHub 點個 Star 或贊助我們，支持持續開發。非常感謝！</value>
-    </data>
-    <data name="HomePage_Support_StarButton" xml:space="preserve">
-        <value>前往 Star</value>
-    </data>
-    <data name="HomePage_Support_SponsorButton" xml:space="preserve">
-        <value>贊助</value>
-    </data>
-    <data name="HomePage_Support_GitHubSponsors" xml:space="preserve">
-        <value>GitHub Sponsors</value>
-    </data>
     <data name="HomePage_Support_Afdian" xml:space="preserve">
         <value>愛發電</value>
     </data>
     <data name="HomePage_Support_DismissToolTip" xml:space="preserve">
         <value>不再顯示</value>
+    </data>
+    <data name="HomePage_Support_GitHubSponsors" xml:space="preserve">
+        <value>GitHub Sponsors</value>
+    </data>
+    <data name="HomePage_Support_Message" xml:space="preserve">
+        <value>如果 Everywhere 對你有幫助，歡迎在 GitHub 點個 Star 或贊助我們，支持持續開發。非常感謝！</value>
+    </data>
+    <data name="HomePage_Support_SponsorButton" xml:space="preserve">
+        <value>贊助</value>
+    </data>
+    <data name="HomePage_Support_StarButton" xml:space="preserve">
+        <value>前往 Star</value>
     </data>
     <data name="HomePage_ThisMonth" xml:space="preserve">
         <value>本月 {0} 次</value>
@@ -2858,6 +2912,21 @@
     </data>
     <data name="HostsStatusControl_Unavailable_ToolTip" xml:space="preserve">
         <value>此功能暫時無法連接。你可以嘗試重新連接。</value>
+    </data>
+    <data name="HttpHeaderEditor_InvalidName" xml:space="preserve">
+        <value>不能用作請求標頭</value>
+    </data>
+    <data name="HttpHeaderEditor_InvalidValue" xml:space="preserve">
+        <value>標頭值無效</value>
+    </data>
+    <data name="HttpHeaderEditor_Name" xml:space="preserve">
+        <value>名稱</value>
+    </data>
+    <data name="HttpHeaderEditor_NoSpaces" xml:space="preserve">
+        <value>不能包含空格</value>
+    </data>
+    <data name="HttpHeaderEditor_Value" xml:space="preserve">
+        <value>值</value>
     </data>
     <data name="HttpTransportMode_AutoDetect" xml:space="preserve">
         <value>自動檢測</value>
@@ -3128,11 +3197,11 @@
     <data name="McpTransportConfigurationForm_ValueTextBox_PlaceholderText" xml:space="preserve">
         <value>* 值</value>
     </data>
-    <data name="McpTransportConfigurationForm_WorkingDirectoryTextBox_Label" xml:space="preserve">
-        <value>工作目錄</value>
-    </data>
     <data name="McpTransportConfigurationForm_VerifyingStatus_Text" xml:space="preserve">
         <value>正在驗證 MCP 服務連線…</value>
+    </data>
+    <data name="McpTransportConfigurationForm_WorkingDirectoryTextBox_Label" xml:space="preserve">
+        <value>工作目錄</value>
     </data>
     <data name="McpTransportConfiguration_DefaultName" xml:space="preserve">
         <value>MCP 伺服器</value>
@@ -3262,6 +3331,343 @@
     </data>
     <data name="OfficialWebSearchEngineProvider_Topic_Header" xml:space="preserve">
         <value>限定領域</value>
+    </data>
+    <data name="Oobe_Back" xml:space="preserve">
+        <value>上一步</value>
+    </data>
+    <data name="Oobe_ConfigurationChanged" xml:space="preserve">
+        <value>測試期間設定已變更，請重新測試連線。</value>
+    </data>
+    <data name="Oobe_Configure_CapAudio" xml:space="preserve">
+        <value>音訊</value>
+    </data>
+    <data name="Oobe_Configure_CapPdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Oobe_Configure_CapTools" xml:space="preserve">
+        <value>工具呼叫</value>
+    </data>
+    <data name="Oobe_Configure_CapVideo" xml:space="preserve">
+        <value>影片</value>
+    </data>
+    <data name="Oobe_Configure_CapVision" xml:space="preserve">
+        <value>視覺</value>
+    </data>
+    <data name="Oobe_Configure_ContextLabel" xml:space="preserve">
+        <value>上下文視窗</value>
+    </data>
+    <data name="Oobe_Configure_ContextPlaceholder" xml:space="preserve">
+        <value>例如：1048576</value>
+    </data>
+    <data name="Oobe_Configure_Description" xml:space="preserve">
+        <value>挑選常用模型並快速測試，之後隨時可在對話中自由切換。</value>
+    </data>
+    <data name="Oobe_Configure_ModalitiesLabel" xml:space="preserve">
+        <value>模態與功能</value>
+    </data>
+    <data name="Oobe_Configure_ModelIdPlaceholder" xml:space="preserve">
+        <value>輸入模型 ID（例如 gpt-6-luna）</value>
+    </data>
+    <data name="Oobe_Configure_OutputLabel" xml:space="preserve">
+        <value>最大輸出</value>
+    </data>
+    <data name="Oobe_Configure_OutputPlaceholder" xml:space="preserve">
+        <value>例如：131072</value>
+    </data>
+    <data name="Oobe_Configure_OwnTitle" xml:space="preserve">
+        <value>設定模型連線</value>
+    </data>
+    <data name="Oobe_Configure_SelectModelPlaceholder" xml:space="preserve">
+        <value>↑↑ 請先選擇模型供應商</value>
+    </data>
+    <data name="Oobe_Configure_SelectProviderFirstPlaceholder" xml:space="preserve">
+        <value>請先選擇模型提供者</value>
+    </data>
+    <data name="Oobe_Configure_SwitchToCloud" xml:space="preserve">
+        <value>不想手動設定？改用 Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Configure_TabBuiltIn" xml:space="preserve">
+        <value>直連主流平台</value>
+    </data>
+    <data name="Oobe_Configure_TabCustomProtocol" xml:space="preserve">
+        <value>自訂協定連線</value>
+    </data>
+    <data name="Oobe_Configure_Title" xml:space="preserve">
+        <value>挑選你的主力模型</value>
+    </data>
+    <data name="Oobe_Continue" xml:space="preserve">
+        <value>繼續</value>
+    </data>
+    <data name="Oobe_Finish_Description" xml:space="preserve">
+        <value>Everywhere 已準備就緒。確認以下基本偏好設定，即可隨時開始使用。</value>
+    </data>
+    <data name="Oobe_Finish_DiagnosticDescription" xml:space="preserve">
+        <value>僅收集當機記錄與效能資料以改善使用體驗，絕不包含任何對話或螢幕內容。</value>
+    </data>
+    <data name="Oobe_Finish_DiagnosticTitle" xml:space="preserve">
+        <value>傳送匿名診斷資料</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Large" xml:space="preserve">
+        <value>大</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Medium" xml:space="preserve">
+        <value>中</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Small" xml:space="preserve">
+        <value>小</value>
+    </data>
+    <data name="Oobe_Finish_Title" xml:space="preserve">
+        <value>一切就緒</value>
+    </data>
+    <data name="Oobe_Intro_Description" xml:space="preserve">
+        <value>隨時待命的 AI 情境感知助理</value>
+    </data>
+    <data name="Oobe_Intro_FeatureChoiceDesc" xml:space="preserve">
+        <value>使用 Everywhere Cloud、自己的 API，或本機模型。</value>
+    </data>
+    <data name="Oobe_Intro_FeatureChoiceTitle" xml:space="preserve">
+        <value>模型不設限</value>
+    </data>
+    <data name="Oobe_Intro_FeatureInstantDesc" xml:space="preserve">
+        <value>無需切換應用程式，提問、翻譯、改寫都能隨手完成。</value>
+    </data>
+    <data name="Oobe_Intro_FeatureInstantTitle" xml:space="preserve">
+        <value>隨時喚起，即刻回應</value>
+    </data>
+    <data name="Oobe_Intro_FeatureVisualDesc" xml:space="preserve">
+        <value>無需反覆複製貼上，讓 AI 理解目前的視窗和選取的內容。</value>
+    </data>
+    <data name="Oobe_Intro_FeatureVisualTitle" xml:space="preserve">
+        <value>理解眼前的內容</value>
+    </data>
+    <data name="Oobe_Intro_Title" xml:space="preserve">
+        <value>認識 Everywhere</value>
+    </data>
+    <data name="Oobe_InvalidConfiguration" xml:space="preserve">
+        <value>請先填寫完整的模型設定資訊。</value>
+    </data>
+    <data name="Oobe_LoginFailed" xml:space="preserve">
+        <value>登入失敗，請重試。</value>
+    </data>
+    <data name="Oobe_LoginRequired" xml:space="preserve">
+        <value>請先登入 Everywhere 帳號。</value>
+    </data>
+    <data name="Oobe_Login_Description" xml:space="preserve">
+        <value>完成登入即可啟用雲端模型，新使用者還可獲得免費體驗額度。</value>
+    </data>
+    <data name="Oobe_Login_SignIn" xml:space="preserve">
+        <value>前往瀏覽器登入</value>
+    </data>
+    <data name="Oobe_Login_SignedIn" xml:space="preserve">
+        <value>已登入</value>
+    </data>
+    <data name="Oobe_Login_Title" xml:space="preserve">
+        <value>連線至 Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Next" xml:space="preserve">
+        <value>下一步</value>
+    </data>
+    <data name="Oobe_Personalize_Description" xml:space="preserve">
+        <value>選擇常用情境、語氣與詳細程度，右側的即時預覽會同步呈現效果。</value>
+    </data>
+    <data name="Oobe_Personalize_ScenarioRequired" xml:space="preserve">
+        <value>請至少選擇 1 個常用情境後再繼續。</value>
+    </data>
+    <data name="Oobe_Personalize_Title" xml:space="preserve">
+        <value>設定助理偏好</value>
+    </data>
+    <data name="Oobe_Preview_DetailedAddendum" xml:space="preserve">
+        <value>+ 同時附上逐步推理依據、邊界情況說明，以及具體的後續建議。</value>
+    </data>
+    <data name="Oobe_Preview_GreetingWrap" xml:space="preserve">
+        <value>你好，{0}：{1}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_CompareOptionsWrap" xml:space="preserve">
+        <value>{0}
+
+方案 A：改動較少，適合快速落地
+方案 B：邊界較穩健，適合長期維護</value>
+    </data>
+    <data name="Oobe_Preview_Organization_ConclusionFirstWrap" xml:space="preserve">
+        <value>結論：優先鎖定主路徑，再收斂邊界分支。
+
+{0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_ExamplesFirstWrap" xml:space="preserve">
+        <value>範例：先列出典型輸入與預期結果的對照，再說明原理。
+
+{0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_KeyPointsWrap" xml:space="preserve">
+        <value>{0}
+
+• 重點一：先明確核心目標
+• 重點二：精簡多餘的分支與細節</value>
+    </data>
+    <data name="Oobe_Preview_Organization_NaturalWrap" xml:space="preserve">
+        <value>順著這個思路直觀地聊聊——{0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_StepByStepWrap" xml:space="preserve">
+        <value>{0}
+
+1. 確認目前的情境與限制條件
+2. 沿著主路徑完成核心調整
+3. 檢查關鍵邊界與最終結果</value>
+    </data>
+    <data name="Oobe_Preview_Persona_LearningWrap" xml:space="preserve">
+        <value>用直觀的思路拆解核心概念，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProductWrap" xml:space="preserve">
+        <value>結合使用者價值與業務推進節奏，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProfessionalWrap" xml:space="preserve">
+        <value>從實際落地與風險控管的角度來看，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProgrammingWrap" xml:space="preserve">
+        <value>從程式碼結構與可維護性著手，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ResearchWrap" xml:space="preserve">
+        <value>先區分已驗證的依據與合理推論，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_TranslationWrap" xml:space="preserve">
+        <value>兼顧原意準確與自然語感，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_WritingWrap" xml:space="preserve">
+        <value>著重表達清晰度與行文節奏，{0}</value>
+    </data>
+    <data name="Oobe_Preview_Question_CodeReview" xml:space="preserve">
+        <value>幫我檢查這項變更，看看是否有生命週期資源洩漏或不易察覺的回歸問題。</value>
+    </data>
+    <data name="Oobe_Preview_Question_DataAnalysis" xml:space="preserve">
+        <value>幫我總結這組第三季延遲分位數資料中的異常趨勢。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Default" xml:space="preserve">
+        <value>幫我整理目前螢幕上顯示的重點內容。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Learning" xml:space="preserve">
+        <value>用直觀的思考模型解釋這裡的事件冒泡機制。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Product" xml:space="preserve">
+        <value>把這些使用者回饋整理成 3 項明確且可執行的產品優先事項。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Programming" xml:space="preserve">
+        <value>幫我簡化這段非同步狀態轉換邏輯，同時確保取消訊號不會被忽略。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Research" xml:space="preserve">
+        <value>簡要比較這兩篇論文在架構取捨上的主要差異。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
+        <value>把這段更新記錄翻譯成自然道地的中文，並保留常見技術術語。</value>
+    </data>
+    <data name="Oobe_Preview_Question_Troubleshooting" xml:space="preserve">
+        <value>服務在 30 秒後逾時，最快要怎麼判斷是網路問題還是下游阻塞？</value>
+    </data>
+    <data name="Oobe_Preview_Question_Writing" xml:space="preserve">
+        <value>幫我潤飾這段版本說明，讓讀者一看到第一句就能掌握核心亮點。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_ConciseDirect_Concise" xml:space="preserve">
+        <value>已完成。核心瓶頸已排除，可直接依照以下結論繼續處理。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_ConciseDirect_Rich" xml:space="preserve">
+        <value>直接說結論：合併重複分支、提早檢查取消權杖，並確保 UI 執行緒上的狀態更新一致同步。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Creative_Concise" xml:space="preserve">
+        <value>換個更吸引人的開場：先亮出結果，再展開背後的巧思。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Creative_Rich" xml:space="preserve">
+        <value>試著直接從最精彩的瞬間切入——刪去冗長鋪陳，凸顯核心對比，讓重點一眼呈現。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_DetailedWrap" xml:space="preserve">
+        <value>{0}
+
+{1}</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Formal_Concise" xml:space="preserve">
+        <value>分析摘要已完成。核心發現與建議措施如下。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Formal_Rich" xml:space="preserve">
+        <value>以下為結構化評估結果：先列出關鍵觀察，再附上建議的驗證與最佳化步驟。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Friendly_Concise" xml:space="preserve">
+        <value>沒問題！我幫你整理了一套順手又可靠的調整方案。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Friendly_Rich" xml:space="preserve">
+        <value>很高興能一起釐清這個問題！目前整體已經很穩定，只要微調一個小地方，使用體驗就會順暢許多。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Professional_Concise" xml:space="preserve">
+        <value>核心結論：明確定義契約，並將副作用集中在邊界層處理。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Professional_Rich" xml:space="preserve">
+        <value>我根據目前的上下文整理出實用的拆解方案，既保留清晰的架構重點，也兼顧關鍵邊界條件。</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Socratic_Concise" xml:space="preserve">
+        <value>先確認界線：由呼叫端還是子工作負責釋放這個生命週期會比較安全？</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Socratic_Rich" xml:space="preserve">
+        <value>我們可以從所有權界線開始看：如果目前的步驟持有取消範圍，視窗提早關閉時會觸發哪些連鎖清理？我們一起推敲看看。</value>
+    </data>
+    <data name="Oobe_SavePreferences" xml:space="preserve">
+        <value>儲存並繼續</value>
+    </data>
+    <data name="Oobe_SetUpLater" xml:space="preserve">
+        <value>稍後設定</value>
+    </data>
+    <data name="Oobe_Shortcut_Description" xml:space="preserve">
+        <value>在任何應用程式中按下快捷鍵，即可隨時喚起。</value>
+    </data>
+    <data name="Oobe_Shortcut_Disabled" xml:space="preserve">
+        <value>請按下有效的快捷鍵組合以確認，或點擊下方的「不啟用快捷鍵」略過。</value>
+    </data>
+    <data name="Oobe_Shortcut_Skip" xml:space="preserve">
+        <value>不啟用快捷鍵</value>
+    </data>
+    <data name="Oobe_Shortcut_Title" xml:space="preserve">
+        <value>設定喚起快捷鍵</value>
+    </data>
+    <data name="Oobe_Source_Cloud" xml:space="preserve">
+        <value>Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Source_CloudDescription" xml:space="preserve">
+        <value>登入即可享有免費體驗額度，無需設定即可直連主流模型，並可依需求訂閱。</value>
+    </data>
+    <data name="Oobe_Source_Description" xml:space="preserve">
+        <value>開箱即用，或串接你自己的模型服務。隨時可在設定中變更。</value>
+    </data>
+    <data name="Oobe_Source_Own" xml:space="preserve">
+        <value>自備 API／本機模型</value>
+    </data>
+    <data name="Oobe_Source_Title" xml:space="preserve">
+        <value>為 Everywhere 啟用 AI</value>
+    </data>
+    <data name="Oobe_Start" xml:space="preserve">
+        <value>開始設定</value>
+    </data>
+    <data name="Oobe_StartUsing" xml:space="preserve">
+        <value>開始使用 Everywhere</value>
+    </data>
+    <data name="Oobe_TestConnection" xml:space="preserve">
+        <value>測試連線</value>
+    </data>
+    <data name="Oobe_TextSelection_ActionPreviewFormat" xml:space="preserve">
+        <value>{0} · 「{1}」</value>
+    </data>
+    <data name="Oobe_TextSelection_DemoHighlight" xml:space="preserve">
+        <value>只要用滑鼠選取這句話</value>
+    </data>
+    <data name="Oobe_TextSelection_DemoParagraph" xml:space="preserve">
+        <value>Everywhere 能即時理解你正在瀏覽的螢幕內容。只要用滑鼠選取這句話，不必截圖或切換視窗，浮動工具列就會立即出現，隨時為你提供協助。</value>
+    </data>
+    <data name="Oobe_TextSelection_Description" xml:space="preserve">
+        <value>選取任意文字即可叫出浮動工具列，翻譯、摘要一步完成。</value>
+    </data>
+    <data name="Oobe_TextSelection_PreviewReplyFormat" xml:space="preserve">
+        <value>已根據選取的文字直接完成「{0}」示範處理——實際使用時，你可以直接複製、取代原文或繼續追問。</value>
+    </data>
+    <data name="Oobe_TextSelection_Skip" xml:space="preserve">
+        <value>不啟用選取文字</value>
+    </data>
+    <data name="Oobe_TextSelection_Title" xml:space="preserve">
+        <value>選取文字，隨選隨用</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Description" xml:space="preserve">
         <value>當提供商要求回傳推理狀態時，在後續 OpenAI 兼容聊天消息中包含 assistant 的 reasoning_content。</value>
@@ -3397,6 +3803,9 @@
     </data>
     <data name="PromptCreate_LivePreviewTitle" xml:space="preserve">
         <value>即時預覽</value>
+    </data>
+    <data name="PromptCreate_MorePreferences" xml:space="preserve">
+        <value>更多偏好設定</value>
     </data>
     <data name="PromptCreate_OrganizationLabel" xml:space="preserve">
         <value>組織方式</value>
@@ -4410,14 +4819,14 @@
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
         <value>官網下載</value>
     </data>
+    <data name="TerminalView_ErrorToolTip_Tip" xml:space="preserve">
+        <value>命令於 {0} 開始執行，{1} 秒後失敗，退出代碼為 {2}</value>
+    </data>
     <data name="TerminalView_Signal" xml:space="preserve">
         <value>程序因訊號 {0} 終止</value>
     </data>
     <data name="TerminalView_Stopped" xml:space="preserve">
         <value>命令已停止</value>
-    </data>
-    <data name="TerminalView_ErrorToolTip_Tip" xml:space="preserve">
-        <value>命令於 {0} 開始執行，{1} 秒後失敗，退出代碼為 {2}</value>
     </data>
     <data name="TerminalView_SuccessToolTip_Tip" xml:space="preserve">
         <value>命令於 {0} 開始執行，{1} 秒後成功完成</value>
@@ -4644,6 +5053,12 @@
     <data name="TextSelectionToolbarActions_Unnamed" xml:space="preserve">
         <value>未命名工具</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>不用把文字複製到聊天視窗，就能在目前的應用程式中處理選取的文字。</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>工具列會顯示在選取的文字旁。</value>
+    </data>
     <data name="TextSelectionToolbar_ChatInputArea_PlaceholderText" xml:space="preserve">
         <value>向助手詢問所選文字...</value>
     </data>
@@ -4670,12 +5085,6 @@
     </data>
     <data name="ThemeMode_System" xml:space="preserve">
         <value>跟隨系統</value>
-    </data>
-    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
-        <value>不用把文字複製到聊天視窗，就能在目前的應用程式中處理選取的文字。</value>
-    </data>
-    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
-        <value>工具列會顯示在選取的文字旁。</value>
     </data>
     <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
         <value>以後都幫我審批</value>
@@ -5148,414 +5557,5 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>如果不加入，將只會發送必要數據。請放心，此選擇不會影響核心功能。</value>
-    </data>
-    <data name="BackgroundJobNotification_Completed" xml:space="preserve">
-        <value>背景工作已完成</value>
-    </data>
-    <data name="BackgroundJobNotification_Failed" xml:space="preserve">
-        <value>背景工作失敗</value>
-    </data>
-    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Description" xml:space="preserve">
-        <value>列出、檢視即時輸出或停止目前工作階段中執行的背景工作。</value>
-    </data>
-    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Header" xml:space="preserve">
-        <value>管理背景工作</value>
-    </data>
-    <data name="ChatBusySubmissionMode_Queue" xml:space="preserve">
-        <value>排隊</value>
-    </data>
-    <data name="ChatBusySubmissionMode_Steer" xml:space="preserve">
-        <value>儘快發送</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
-        <value>排隊</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>引導</value>
-    </data>
-    <data name="ChatWindowSettings_BusySubmissionMode_Description" xml:space="preserve">
-        <value>選擇當助手正在回覆時傳送的訊息是預設進入排隊，還是立即引導目前回合。</value>
-    </data>
-    <data name="ChatWindowSettings_BusySubmissionMode_Header" xml:space="preserve">
-        <value>忙碌時預設傳送方式</value>
-    </data>
-    <data name="ChatSendKeyMode_Enter" xml:space="preserve">
-        <value>Enter</value>
-    </data>
-    <data name="ChatSendKeyMode_CtrlEnter" xml:space="preserve">
-        <value>Ctrl+Enter</value>
-    </data>
-    <data name="ChatWindowSettings_SendKeyMode_Description" xml:space="preserve">
-        <value>選擇在聊天輸入框中用於發送訊息的快捷鍵。</value>
-    </data>
-    <data name="ChatWindowSettings_SendKeyMode_Header" xml:space="preserve">
-        <value>發送訊息</value>
-    </data>
-    <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
-        <value>背景執行中</value>
-    </data>
-    <data name="ActivityMarker_CancelButton_ToolTip" xml:space="preserve">
-        <value>停止此項</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ClearButton" xml:space="preserve">
-        <value>清空</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_Delete_ToolTip" xml:space="preserve">
-        <value>移除此待傳訊息</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
-        <value>已暫停</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
-        <value>繼續傳送</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>切換排隊 / 引導模式</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>待處理訊息</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
-        <value>撤回至輸入框繼續編輯</value>
-    </data>
-    <data name="PromptCreate_MorePreferences" xml:space="preserve">
-        <value>更多偏好設定</value>
-    </data>
-    <data name="Oobe_Continue" xml:space="preserve">
-        <value>繼續</value>
-    </data>
-    <data name="Oobe_Next" xml:space="preserve">
-        <value>下一步</value>
-    </data>
-    <data name="Oobe_Start" xml:space="preserve">
-        <value>開始設定</value>
-    </data>
-    <data name="Oobe_Back" xml:space="preserve">
-        <value>上一步</value>
-    </data>
-    <data name="Oobe_SetUpLater" xml:space="preserve">
-        <value>稍後設定</value>
-    </data>
-    <data name="Oobe_Intro_Title" xml:space="preserve">
-        <value>認識 Everywhere</value>
-    </data>
-    <data name="Oobe_Intro_Description" xml:space="preserve">
-        <value>隨時待命的 AI 情境感知助理</value>
-    </data>
-    <data name="Oobe_Intro_FeatureVisualTitle" xml:space="preserve">
-        <value>理解眼前的內容</value>
-    </data>
-    <data name="Oobe_Intro_FeatureVisualDesc" xml:space="preserve">
-        <value>無需反覆複製貼上，讓 AI 理解目前的視窗和選取的內容。</value>
-    </data>
-    <data name="Oobe_Intro_FeatureInstantTitle" xml:space="preserve">
-        <value>隨時喚起，即刻回應</value>
-    </data>
-    <data name="Oobe_Intro_FeatureInstantDesc" xml:space="preserve">
-        <value>無需切換應用程式，提問、翻譯、改寫都能隨手完成。</value>
-    </data>
-    <data name="Oobe_Intro_FeatureChoiceTitle" xml:space="preserve">
-        <value>模型不設限</value>
-    </data>
-    <data name="Oobe_Intro_FeatureChoiceDesc" xml:space="preserve">
-        <value>使用 Everywhere Cloud、自己的 API，或本機模型。</value>
-    </data>
-    <data name="Oobe_Source_Title" xml:space="preserve">
-        <value>為 Everywhere 啟用 AI</value>
-    </data>
-    <data name="Oobe_Source_Description" xml:space="preserve">
-        <value>開箱即用，或串接你自己的模型服務。隨時可在設定中變更。</value>
-    </data>
-    <data name="Oobe_Source_Cloud" xml:space="preserve">
-        <value>Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_Source_CloudDescription" xml:space="preserve">
-        <value>登入即可享有免費體驗額度，無需設定即可直連主流模型，並可依需求訂閱。</value>
-    </data>
-    <data name="Oobe_Source_Own" xml:space="preserve">
-        <value>自備 API／本機模型</value>
-    </data>
-    <data name="Oobe_Login_Title" xml:space="preserve">
-        <value>連線至 Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_Login_Description" xml:space="preserve">
-        <value>完成登入即可啟用雲端模型，新使用者還可獲得免費體驗額度。</value>
-    </data>
-    <data name="Oobe_Login_SignIn" xml:space="preserve">
-        <value>前往瀏覽器登入</value>
-    </data>
-    <data name="Oobe_Login_SignedIn" xml:space="preserve">
-        <value>已登入</value>
-    </data>
-    <data name="Oobe_Configure_Title" xml:space="preserve">
-        <value>挑選你的主力模型</value>
-    </data>
-    <data name="Oobe_Configure_Description" xml:space="preserve">
-        <value>挑選常用模型並快速測試，之後隨時可在對話中自由切換。</value>
-    </data>
-    <data name="Oobe_Configure_OwnTitle" xml:space="preserve">
-        <value>設定模型連線</value>
-    </data>
-    <data name="Oobe_Configure_TabBuiltIn" xml:space="preserve">
-        <value>直連主流平台</value>
-    </data>
-    <data name="Oobe_Configure_TabCustomProtocol" xml:space="preserve">
-        <value>自訂協定連線</value>
-    </data>
-    <data name="Oobe_Configure_SwitchToCloud" xml:space="preserve">
-        <value>不想手動設定？改用 Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_TestConnection" xml:space="preserve">
-        <value>測試連線</value>
-    </data>
-    <data name="Oobe_Configure_SelectModelPlaceholder" xml:space="preserve">
-        <value>↑↑ 請先選擇模型供應商</value>
-    </data>
-    <data name="Oobe_Configure_ContextLabel" xml:space="preserve">
-        <value>上下文視窗</value>
-    </data>
-    <data name="Oobe_Configure_OutputLabel" xml:space="preserve">
-        <value>最大輸出</value>
-    </data>
-    <data name="Oobe_Configure_CapVision" xml:space="preserve">
-        <value>視覺</value>
-    </data>
-    <data name="Oobe_Configure_CapPdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Oobe_Configure_CapAudio" xml:space="preserve">
-        <value>音訊</value>
-    </data>
-    <data name="Oobe_Configure_CapVideo" xml:space="preserve">
-        <value>影片</value>
-    </data>
-    <data name="Oobe_Configure_CapTools" xml:space="preserve">
-        <value>工具呼叫</value>
-    </data>
-    <data name="Oobe_Configure_SelectProviderFirstPlaceholder" xml:space="preserve">
-        <value>請先選擇模型提供者</value>
-    </data>
-    <data name="Oobe_Configure_ModelIdPlaceholder" xml:space="preserve">
-        <value>輸入模型 ID（例如 gpt-6-luna）</value>
-    </data>
-    <data name="Oobe_Configure_ContextPlaceholder" xml:space="preserve">
-        <value>例如：1048576</value>
-    </data>
-    <data name="Oobe_Configure_OutputPlaceholder" xml:space="preserve">
-        <value>例如：131072</value>
-    </data>
-    <data name="Oobe_Configure_ModalitiesLabel" xml:space="preserve">
-        <value>模態與功能</value>
-    </data>
-    <data name="Oobe_Personalize_Title" xml:space="preserve">
-        <value>設定助理偏好</value>
-    </data>
-    <data name="Oobe_Personalize_Description" xml:space="preserve">
-        <value>選擇常用情境、語氣與詳細程度，右側的即時預覽會同步呈現效果。</value>
-    </data>
-    <data name="Oobe_SavePreferences" xml:space="preserve">
-        <value>儲存並繼續</value>
-    </data>
-    <data name="Oobe_Personalize_ScenarioRequired" xml:space="preserve">
-        <value>請至少選擇 1 個常用情境後再繼續。</value>
-    </data>
-    <data name="Oobe_Shortcut_Title" xml:space="preserve">
-        <value>設定喚起快捷鍵</value>
-    </data>
-    <data name="Oobe_Shortcut_Description" xml:space="preserve">
-        <value>在任何應用程式中按下快捷鍵，即可隨時喚起。</value>
-    </data>
-    <data name="Oobe_Shortcut_Skip" xml:space="preserve">
-        <value>不啟用快捷鍵</value>
-    </data>
-    <data name="Oobe_Shortcut_Disabled" xml:space="preserve">
-        <value>請按下有效的快捷鍵組合以確認，或點擊下方的「不啟用快捷鍵」略過。</value>
-    </data>
-    <data name="Oobe_TextSelection_Title" xml:space="preserve">
-        <value>選取文字，隨選隨用</value>
-    </data>
-    <data name="Oobe_TextSelection_Description" xml:space="preserve">
-        <value>選取任意文字即可叫出浮動工具列，翻譯、摘要一步完成。</value>
-    </data>
-    <data name="Oobe_TextSelection_Skip" xml:space="preserve">
-        <value>不啟用選取文字</value>
-    </data>
-    <data name="Oobe_TextSelection_DemoParagraph" xml:space="preserve">
-        <value>Everywhere 能即時理解你正在瀏覽的螢幕內容。只要用滑鼠選取這句話，不必截圖或切換視窗，浮動工具列就會立即出現，隨時為你提供協助。</value>
-    </data>
-    <data name="Oobe_TextSelection_DemoHighlight" xml:space="preserve">
-        <value>只要用滑鼠選取這句話</value>
-    </data>
-    <data name="Oobe_TextSelection_ActionPreviewFormat" xml:space="preserve">
-        <value>{0} · 「{1}」</value>
-    </data>
-    <data name="Oobe_TextSelection_PreviewReplyFormat" xml:space="preserve">
-        <value>已根據選取的文字直接完成「{0}」示範處理——實際使用時，你可以直接複製、取代原文或繼續追問。</value>
-    </data>
-    <data name="Oobe_Finish_Title" xml:space="preserve">
-        <value>一切就緒</value>
-    </data>
-    <data name="Oobe_Finish_Description" xml:space="preserve">
-        <value>Everywhere 已準備就緒。確認以下基本偏好設定，即可隨時開始使用。</value>
-    </data>
-    <data name="Oobe_StartUsing" xml:space="preserve">
-        <value>開始使用 Everywhere</value>
-    </data>
-    <data name="Oobe_Finish_DiagnosticTitle" xml:space="preserve">
-        <value>傳送匿名診斷資料</value>
-    </data>
-    <data name="Oobe_Finish_DiagnosticDescription" xml:space="preserve">
-        <value>僅收集當機記錄與效能資料以改善使用體驗，絕不包含任何對話或螢幕內容。</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Small" xml:space="preserve">
-        <value>小</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Medium" xml:space="preserve">
-        <value>中</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Large" xml:space="preserve">
-        <value>大</value>
-    </data>
-    <data name="Oobe_InvalidConfiguration" xml:space="preserve">
-        <value>請先填寫完整的模型設定資訊。</value>
-    </data>
-    <data name="Oobe_LoginRequired" xml:space="preserve">
-        <value>請先登入 Everywhere 帳號。</value>
-    </data>
-    <data name="Oobe_ConfigurationChanged" xml:space="preserve">
-        <value>測試期間設定已變更，請重新測試連線。</value>
-    </data>
-    <data name="Oobe_LoginFailed" xml:space="preserve">
-        <value>登入失敗，請重試。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Default" xml:space="preserve">
-        <value>幫我整理目前螢幕上顯示的重點內容。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Programming" xml:space="preserve">
-        <value>幫我簡化這段非同步狀態轉換邏輯，同時確保取消訊號不會被忽略。</value>
-    </data>
-    <data name="Oobe_Preview_Question_CodeReview" xml:space="preserve">
-        <value>幫我檢查這項變更，看看是否有生命週期資源洩漏或不易察覺的回歸問題。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Writing" xml:space="preserve">
-        <value>幫我潤飾這段版本說明，讓讀者一看到第一句就能掌握核心亮點。</value>
-    </data>
-    <data name="Oobe_Preview_Question_DataAnalysis" xml:space="preserve">
-        <value>幫我總結這組第三季延遲分位數資料中的異常趨勢。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Learning" xml:space="preserve">
-        <value>用直觀的思考模型解釋這裡的事件冒泡機制。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>把這段更新記錄翻譯成自然道地的中文，並保留常見技術術語。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Product" xml:space="preserve">
-        <value>把這些使用者回饋整理成 3 項明確且可執行的產品優先事項。</value>
-    </data>
-    <data name="Oobe_Preview_Question_Troubleshooting" xml:space="preserve">
-        <value>服務在 30 秒後逾時，最快要怎麼判斷是網路問題還是下游阻塞？</value>
-    </data>
-    <data name="Oobe_Preview_Question_Research" xml:space="preserve">
-        <value>簡要比較這兩篇論文在架構取捨上的主要差異。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_ConciseDirect_Concise" xml:space="preserve">
-        <value>已完成。核心瓶頸已排除，可直接依照以下結論繼續處理。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_ConciseDirect_Rich" xml:space="preserve">
-        <value>直接說結論：合併重複分支、提早檢查取消權杖，並確保 UI 執行緒上的狀態更新一致同步。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Socratic_Concise" xml:space="preserve">
-        <value>先確認界線：由呼叫端還是子工作負責釋放這個生命週期會比較安全？</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Socratic_Rich" xml:space="preserve">
-        <value>我們可以從所有權界線開始看：如果目前的步驟持有取消範圍，視窗提早關閉時會觸發哪些連鎖清理？我們一起推敲看看。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Formal_Concise" xml:space="preserve">
-        <value>分析摘要已完成。核心發現與建議措施如下。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Formal_Rich" xml:space="preserve">
-        <value>以下為結構化評估結果：先列出關鍵觀察，再附上建議的驗證與最佳化步驟。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Creative_Concise" xml:space="preserve">
-        <value>換個更吸引人的開場：先亮出結果，再展開背後的巧思。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Creative_Rich" xml:space="preserve">
-        <value>試著直接從最精彩的瞬間切入——刪去冗長鋪陳，凸顯核心對比，讓重點一眼呈現。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Friendly_Concise" xml:space="preserve">
-        <value>沒問題！我幫你整理了一套順手又可靠的調整方案。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Friendly_Rich" xml:space="preserve">
-        <value>很高興能一起釐清這個問題！目前整體已經很穩定，只要微調一個小地方，使用體驗就會順暢許多。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Professional_Concise" xml:space="preserve">
-        <value>核心結論：明確定義契約，並將副作用集中在邊界層處理。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Professional_Rich" xml:space="preserve">
-        <value>我根據目前的上下文整理出實用的拆解方案，既保留清晰的架構重點，也兼顧關鍵邊界條件。</value>
-    </data>
-    <data name="Oobe_Preview_Reply_DetailedWrap" xml:space="preserve">
-        <value>{0}
-
-{1}</value>
-    </data>
-    <data name="Oobe_Preview_DetailedAddendum" xml:space="preserve">
-        <value>+ 同時附上逐步推理依據、邊界情況說明，以及具體的後續建議。</value>
-    </data>
-    <data name="Oobe_Preview_GreetingWrap" xml:space="preserve">
-        <value>你好，{0}：{1}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProfessionalWrap" xml:space="preserve">
-        <value>從實際落地與風險控管的角度來看，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProgrammingWrap" xml:space="preserve">
-        <value>從程式碼結構與可維護性著手，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_WritingWrap" xml:space="preserve">
-        <value>著重表達清晰度與行文節奏，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_TranslationWrap" xml:space="preserve">
-        <value>兼顧原意準確與自然語感，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ResearchWrap" xml:space="preserve">
-        <value>先區分已驗證的依據與合理推論，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_LearningWrap" xml:space="preserve">
-        <value>用直觀的思路拆解核心概念，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProductWrap" xml:space="preserve">
-        <value>結合使用者價值與業務推進節奏，{0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_ConclusionFirstWrap" xml:space="preserve">
-        <value>結論：優先鎖定主路徑，再收斂邊界分支。
-
-{0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_StepByStepWrap" xml:space="preserve">
-        <value>{0}
-
-1. 確認目前的情境與限制條件
-2. 沿著主路徑完成核心調整
-3. 檢查關鍵邊界與最終結果</value>
-    </data>
-    <data name="Oobe_Preview_Organization_KeyPointsWrap" xml:space="preserve">
-        <value>{0}
-
-• 重點一：先明確核心目標
-• 重點二：精簡多餘的分支與細節</value>
-    </data>
-    <data name="Oobe_Preview_Organization_CompareOptionsWrap" xml:space="preserve">
-        <value>{0}
-
-方案 A：改動較少，適合快速落地
-方案 B：邊界較穩健，適合長期維護</value>
-    </data>
-    <data name="Oobe_Preview_Organization_ExamplesFirstWrap" xml:space="preserve">
-        <value>範例：先列出典型輸入與預期結果的對照，再說明原理。
-
-{0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_NaturalWrap" xml:space="preserve">
-        <value>順著這個思路直觀地聊聊——{0}</value>
     </data>
 </root>

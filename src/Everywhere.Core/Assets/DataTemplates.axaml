@@ -1,10 +1,10 @@
 <ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:aai="clr-namespace:Everywhere.AI;assembly=Everywhere.Abstractions" xmlns:ac="clr-namespace:Everywhere.Configuration;assembly=Everywhere.Abstractions"
-  xmlns:ai="clr-namespace:Everywhere.AI" xmlns:c="clr-namespace:Everywhere.Configuration"
-  xmlns:common="clr-namespace:Everywhere.Common" xmlns:interop="clr-namespace:Everywhere.Interop"
-  xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views">
+  xmlns:c="clr-namespace:Everywhere.Configuration" xmlns:common="clr-namespace:Everywhere.Common"
+  xmlns:interop="clr-namespace:Everywhere.Interop" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+  xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="clr-namespace:Everywhere.Views">
   <DataTemplate
     x:Key="{x:Type aai:ModelProviderTemplate}"
     x:DataType="aai:ModelProviderTemplate">
@@ -45,35 +45,26 @@
     <TextBlock Text="{Binding Name}"/>
   </DataTemplate>
 
-  <DataTemplate x:Key="{x:Type interop:KeyboardShortcut}">
-    <DataTemplate.DataType>
-      <x:Type
-        x:TypeArguments="interop:KeyboardShortcut" TypeName="ac:SettingsTemplatedItem"/>
-    </DataTemplate.DataType>
-
+  <DataTemplate
+    x:Key="{x:Type ac:SettingsTemplatedItem(interop:KeyboardShortcut)}"
+    x:DataType="{x:Type ac:SettingsTemplatedItem(interop:KeyboardShortcut)}">
     <v:KeyboardShortcutInputBox
       MinWidth="160" MinHeight="32"
       HorizontalAlignment="Left"
       Shortcut="{Binding Value, Mode=TwoWay}"/>
   </DataTemplate>
 
-  <DataTemplate x:Key="{x:Type c:CompositeKeyboardShortcut}">
-    <DataTemplate.DataType>
-      <x:Type
-        x:TypeArguments="c:CompositeKeyboardShortcut" TypeName="ac:SettingsTemplatedItem"/>
-    </DataTemplate.DataType>
-
+  <DataTemplate
+    x:Key="{x:Type ac:SettingsTemplatedItem(c:CompositeKeyboardShortcut)}"
+    x:DataType="{x:Type ac:SettingsTemplatedItem(c:CompositeKeyboardShortcut)}">
     <v:CompositeKeyboardShortcutInputBox
       MinHeight="32" HorizontalAlignment="Right"
       Shortcut="{Binding Value, Mode=TwoWay}"/>
   </DataTemplate>
 
-  <DataTemplate x:Key="{x:Type common:ColoredIcon}">
-    <DataTemplate.DataType>
-      <x:Type
-        x:TypeArguments="common:ColoredIcon" TypeName="ac:SettingsTemplatedItem"/>
-    </DataTemplate.DataType>
-
+  <DataTemplate
+    x:Key="{x:Type ac:SettingsTemplatedItem(common:ColoredIcon)}"
+    x:DataType="{x:Type ac:SettingsTemplatedItem(common:ColoredIcon)}">
     <Button
       HorizontalAlignment="Left" CornerRadius="20">
       <v:IconPresenter
@@ -91,6 +82,12 @@
         </Flyout>
       </Button.Flyout>
     </Button>
+  </DataTemplate>
+
+  <DataTemplate
+    x:Key="{x:Type ac:SettingsTemplatedItem(c:ObservableHttpHeaderCollection)}"
+    x:DataType="{x:Type ac:SettingsTemplatedItem(c:ObservableHttpHeaderCollection)}">
+    <v:HttpHeaderEditor Headers="{Binding Value, Mode=TwoWay}"/>
   </DataTemplate>
 
   <DataTemplate

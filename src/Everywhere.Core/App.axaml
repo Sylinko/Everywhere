@@ -51,6 +51,7 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/DebugFeaturesControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/FontFamilyPicker.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/FileSystemSettingsControl.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HttpHeaderEditor.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/KeyboardShortcutInputBox.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ManageApiKeyForm.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/McpImportForm.axaml"/>

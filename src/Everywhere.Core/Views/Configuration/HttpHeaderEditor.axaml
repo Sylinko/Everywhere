@@ -1,0 +1,23 @@
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views">
+  <Design.PreviewWith>
+    <v:HttpHeaderEditor/>
+  </Design.PreviewWith>
+
+  <ControlTheme
+    x:Key="{x:Type v:HttpHeaderEditor}"
+    TargetType="v:HttpHeaderEditor">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!--  Show validation messages at their fields rather than repeating the collection error below the list.  -->
+        <shadui:DataList
+          x:Name="PART_List"
+          AddCommand="{Binding AddRowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+          ItemsSource="{Binding Rows, RelativeSource={RelativeSource TemplatedParent}}"
+          RemoveCommand="{Binding RemoveRowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

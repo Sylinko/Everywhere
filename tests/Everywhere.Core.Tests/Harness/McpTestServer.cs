@@ -16,6 +16,8 @@ internal sealed class McpTestServer : HttpMessageHandler
 
     public ConcurrentQueue<(string Server, string Method)> Requests { get; } = new();
 
+    public Action<HttpRequestMessage>? InspectRequest { get; init; }
+
     public Func<string, JsonElement, CancellationToken, Task<HttpResponseMessage>>? ToolListOverride { get; set; }
 
     public Func<string, JsonElement, JsonElement, CancellationToken, Task<HttpResponseMessage>>? ToolCallOverride { get; set; }
@@ -26,6 +28,8 @@ internal sealed class McpTestServer : HttpMessageHandler
         {
             return new HttpResponseMessage(HttpStatusCode.MethodNotAllowed);
         }
+
+        InspectRequest?.Invoke(request);
 
         using var doc = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
         var message = doc.RootElement;

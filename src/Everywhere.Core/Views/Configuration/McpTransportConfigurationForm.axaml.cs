@@ -13,6 +13,7 @@ namespace Everywhere.Views;
 
 [TemplatePart("PART_PrimaryButton", typeof(Button))]
 [TemplatePart("PART_CancelButton", typeof(Button))]
+[TemplatePart("PART_HeaderEditor", typeof(HttpHeaderEditor))]
 public class McpTransportConfigurationForm : TemplatedControl
 {
     public static readonly StyledProperty<string?> TitleProperty =
@@ -118,6 +119,7 @@ public class McpTransportConfigurationForm : TemplatedControl
     private McpTransportConfiguration _configuration;
     private Button? _primaryButton;
     private Button? _cancelButton;
+    private HttpHeaderEditor? _headerEditor;
     private CancellationTokenSource? _verifyCts;
 
     public McpTransportConfigurationForm()
@@ -142,6 +144,7 @@ public class McpTransportConfigurationForm : TemplatedControl
         base.OnApplyTemplate(e);
         _primaryButton = e.NameScope.Find<Button>("PART_PrimaryButton");
         _cancelButton = e.NameScope.Find<Button>("PART_CancelButton");
+        _headerEditor = e.NameScope.Find<HttpHeaderEditor>("PART_HeaderEditor");
 
         if (_primaryButton is not null) _primaryButton.Click += HandlePrimaryClick;
         if (_cancelButton is not null) _cancelButton.Click += HandleCancelClick;
@@ -174,7 +177,20 @@ public class McpTransportConfigurationForm : TemplatedControl
 
     private async Task SubmitAsync()
     {
-        if (IsVerifying || !Configuration.Validate()) return;
+        if (IsVerifying)
+        {
+            return;
+        }
+
+        if (Configuration is HttpMcpTransportConfiguration && _headerEditor?.TryCommitPendingEdits() == false)
+        {
+            return;
+        }
+
+        if (!Configuration.Validate())
+        {
+            return;
+        }
 
         if (VerifyAndApplyAsync is not { } verifyAndApply)
         {

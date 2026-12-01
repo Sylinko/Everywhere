@@ -29,12 +29,12 @@ public sealed class SettingsEngineTests
             """
             {
               "Version": "0.8.0",
-              "SystemAssistant": { "TitleGeneration": { "Specializations": "title-generation" } },
+              "SystemAssistant": { "TitleGeneration": { "AutoSelect": false, "Specializations": "title-generation" } },
               "Plugin": {
                 "McpChatPlugins": [
                   { "Id": "11111111-1111-1111-1111-111111111111", "Stdio": null, "Http": { "Name": "test", "Endpoint": "https://example.com", "Headers": {}, "TransportMode": 0 } },
                   { "Id": "11111111-1111-1111-1111-111111111111", "Stdio": { "Name": "overridden", "Command": "test", "Arguments": [], "EnvironmentVariables": {} }, "Http": null },
-                  { "Id": "22222222-2222-2222-2222-222222222222", "Stdio": null, "Http": { "Name": "remote", "Endpoint": "https://example.com", "Headers": {}, "TransportMode": 0 } },
+                  { "Id": "22222222-2222-2222-2222-222222222222", "Stdio": null, "Http": { "Name": "remote", "Endpoint": "https://example.com", "Headers": { "X-Legacy": "legacy-val" }, "TransportMode": 0 } },
                   { "Id": "33333333-3333-3333-3333-333333333333", "Stdio": null, "Http": null }
                 ],
                 "WebSearchEngine": { "Providers": { "Official": { "Settings": { "Depth": "UltraFast" } } } }
@@ -84,6 +84,7 @@ public sealed class SettingsEngineTests
             engine.Settings.Plugin.McpChatPlugins[Guid.Parse("11111111-1111-1111-1111-111111111111")];
         var http = (HttpMcpTransportConfiguration)
             engine.Settings.Plugin.McpChatPlugins[Guid.Parse("22222222-2222-2222-2222-222222222222")];
+        Assert.That(http.Headers.Select(static kv => (kv.Key, kv.Value)), Is.EqualTo(new[] { ("X-Legacy", "legacy-val") }));
         stdio.Name = "updated";
         stdio.Arguments.Add("second");
         stdio.EnvironmentVariables.Add(new ObservableKeyValuePair<string, string?>("KEY", "value"));
@@ -100,6 +101,7 @@ public sealed class SettingsEngineTests
             Assert.That(updatedStdio["Arguments"]!.AsArray().Select(static node => node!.GetValue<string>()),
                 Is.EqualTo(new[] { "second" }));
             Assert.That(updatedStdio["EnvironmentVariables"]!["KEY"]!.GetValue<string>(), Is.EqualTo("value"));
+            Assert.That(updatedHttp["Headers"]!["X-Legacy"]!.GetValue<string>(), Is.EqualTo("legacy-val"));
             Assert.That(updatedHttp["Headers"]!["Authorization"]!.GetValue<string>(), Is.EqualTo("token"));
             Assert.That(updatedPlugins.ContainsKey("22222222-2222-2222-2222-222222222222"), Is.True);
             Assert.That(engine.Diagnostics, Is.Empty);
@@ -1305,6 +1307,102 @@ public sealed class SettingsEngineTests
 
         Assert.That(store.Diagnostics.Any(d => d.Kind == SettingsEngineDiagnosticKind.WriteFailure), Is.True);
         Assert.That(Directory.GetFiles(directory.Path), Is.Empty);
+    }
+
+    [Test]
+    public async Task RequestHeaders_SourceGeneratedSerialization_RoundTripsOnAssistantAndMcpConfiguration()
+    {
+        var assistantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var mcpId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        using var file = TestSettingsFile(
+            $$"""
+            {
+              "Version": "99.0.0",
+              "Model": {
+                "CustomAssistants": [
+                  {
+                    "Id": "{{assistantId}}",
+                    "Name": "Header Assistant",
+                    "RequestHeaders": {
+                      "X-Initial": "v1"
+                    },
+                    "Configuration": {
+                      "$type": "advanced",
+                      "Schema": "OpenAI",
+                      "Endpoint": "https://example.com/v1",
+                      "ModelId": "gpt-4o"
+                    }
+                  }
+                ]
+              },
+              "Plugin": {
+                "McpChatPlugins": {
+                  "{{mcpId}}": {
+                    "$type": "sse",
+                    "Name": "remote",
+                    "Endpoint": "https://mcp.example.com",
+                    "Headers": {
+                      "Authorization": "Bearer initial",
+                      "authorization": "duplicate",
+                      "Bad Name": "keep me"
+                    },
+                    "TransportMode": 0
+                  }
+                }
+              }
+            }
+            """);
+
+        await using var serviceProvider = new ServiceCollection().BuildServiceProvider();
+        var engine = new SettingsEngine(new Settings(serviceProvider), file.Path, serviceProvider, NullLoggerFactory.Instance);
+        await engine.InitializeAsync(default);
+
+        var assistant = engine.Settings.Model.CustomAssistants.Single();
+        var mcp = (HttpMcpTransportConfiguration)engine.Settings.Plugin.McpChatPlugins[mcpId];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(assistant.RequestHeaders.Select(static kv => (kv.Key, kv.Value)), Is.EqualTo(new[] { ("X-Initial", "v1") }));
+            Assert.That(mcp.Headers, Has.Count.EqualTo(3));
+            Assert.That(mcp.Headers.GetEffectiveHeaders().Keys, Is.EquivalentTo(new[] { "Authorization" }));
+            Assert.That(mcp.Headers.FirstErrorKey, Is.Not.Null);
+            Assert.That(mcp.GetErrors(nameof(mcp.Headers)), Is.Empty);
+            Assert.That(mcp.Validate(), Is.True);
+            Assert.That(engine.Diagnostics, Is.Empty);
+        }
+
+        // Adding, editing, and removing RequestHeaders must persist cleanly without reflection metadata.
+        var added = new ObservableKeyValuePair<string, string>(string.Empty, string.Empty);
+        assistant.RequestHeaders.Add(added);
+        added.Key = "X-Custom";
+        added.Value = "v2";
+        assistant.RequestHeaders[0].Value = "v1-updated";
+        assistant.RequestHeaders.RemoveAt(0);
+        mcp.Headers.Add(new ObservableKeyValuePair<string, string>("X-New", "new"));
+
+        await engine.Storage.FlushAsync();
+        var diskRoot = Require(JsonNode.Parse(await File.ReadAllTextAsync(file.Path))).AsObject();
+        var diskHeaders = diskRoot["Model"]!["CustomAssistants"]![0]!["RequestHeaders"]!.AsObject();
+        var diskMcpHeaders = diskRoot["Plugin"]!["McpChatPlugins"]![mcpId.ToString()]!["Headers"]!.AsObject();
+
+        // Also verify standalone McpTransportConfiguration source-generated serializer context used when cloning/editing MCP forms.
+        var mcpJson = JsonSerializer.Serialize<McpTransportConfiguration>(
+            mcp,
+            McpTransportConfigurationJsonSerializerContext.Default.McpTransportConfiguration);
+        var roundTrippedMcp = (HttpMcpTransportConfiguration?)JsonSerializer.Deserialize(
+            mcpJson,
+            McpTransportConfigurationJsonSerializerContext.Default.McpTransportConfiguration);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(diskHeaders.ContainsKey("X-Initial"), Is.False);
+            Assert.That(diskHeaders["X-Custom"]!.GetValue<string>(), Is.EqualTo("v2"));
+            Assert.That(engine.Diagnostics, Is.Empty);
+            Assert.That(roundTrippedMcp, Is.Not.Null);
+            Assert.That(diskMcpHeaders["Bad Name"]!.GetValue<string>(), Is.EqualTo("keep me"));
+            Assert.That(diskMcpHeaders["authorization"]!.GetValue<string>(), Is.EqualTo("duplicate"));
+            Assert.That(roundTrippedMcp!.Headers.Select(static kv => (kv.Key, kv.Value)),
+                Is.EqualTo(mcp.Headers.Select(static kv => (kv.Key, kv.Value))));
+        }
     }
 
     private static DeepObserverPath ObservedPath(params DeepObserverPathSegment[] segments) => new(segments);

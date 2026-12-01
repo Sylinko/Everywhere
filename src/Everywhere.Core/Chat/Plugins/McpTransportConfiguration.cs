@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,7 +8,6 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Microsoft.Extensions.Configuration;
 using ModelContextProtocol.Client;
-using ZLinq;
 
 namespace Everywhere.Chat.Plugins;
 
@@ -26,9 +26,8 @@ public abstract partial class McpTransportConfiguration : ObservableValidator
     public partial string? Description { get; set; }
 
     /// <summary>
-    /// Validates the entire configuration. returns true if valid.
+    /// Validates the configuration properties required to start the transport.
     /// </summary>
-    /// <returns></returns>
     public bool Validate()
     {
         ValidateAllProperties();
@@ -179,41 +178,19 @@ public sealed partial class StdioMcpTransportConfiguration : McpTransportConfigu
 
 public sealed partial class HttpMcpTransportConfiguration : McpTransportConfiguration
 {
-    public HttpMcpTransportConfiguration()
-    {
-        Headers.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SerializableHeaders));
-    }
-
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [CustomValidation(typeof(HttpMcpTransportConfiguration), nameof(ValidateUrl))]
     [CustomValidation(typeof(McpTransportConfiguration), nameof(ValidateRequired))]
     public partial string Endpoint { get; set; } = string.Empty;
 
-    [JsonPropertyName("Headers")]
-    [ConfigurationKeyName("Headers")]
-    public IReadOnlyDictionary<string, string>? SerializableHeaders
+    [AllowNull]
+    public ObservableHttpHeaderCollection Headers
     {
-        get => Headers.AsValueEnumerable().DistinctBy(kvp => kvp.Key).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-        set
-        {
-            if (value is null)
-            {
-                Headers.Clear();
-            }
-            else
-            {
-                Headers.Reset(value.Select(kvp => new ObservableKeyValuePair<string, string>(kvp.Key, kvp.Value)));
-            }
-        }
-    }
-
-    [JsonIgnore]
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [NotifyPropertyChangedFor(nameof(SerializableHeaders))]
-    [CustomValidation(typeof(HttpMcpTransportConfiguration), nameof(ValidateHeaders))]
-    public partial ObservableCollection<ObservableKeyValuePair<string, string>> Headers { get; set; } = [];
+        get;
+        // Settings may explicitly contain JSON null.
+        set => SetProperty(ref field, value ?? []);
+    } = [];
 
     [ObservableProperty]
     public partial HttpTransportMode TransportMode { get; set; }
@@ -224,38 +201,6 @@ public sealed partial class HttpMcpTransportConfiguration : McpTransportConfigur
     public static ValidationResult? ValidateUrl(string? value) => new UrlAttribute().IsValid(value)
         ? ValidationResult.Success
         : new ValidationResult(LocaleKey.ValidationErrorMessage_Url.I18N());
-
-    [RelayCommand]
-    private void AddEmptyHeader() => Headers.Add(new ObservableKeyValuePair<string, string>(string.Empty, string.Empty));
-
-    [RelayCommand]
-    private void RemoveHeader(int index) => Headers.SafeRemoveAt(index);
-
-    public static ValidationResult? ValidateHeaders(ObservableCollection<ObservableKeyValuePair<string, string>>? headers)
-    {
-        if (headers is null) return ValidationResult.Success;
-
-        var keys = new HashSet<string?>();
-        foreach (var kvp in headers.AsValueEnumerable())
-        {
-            if (string.IsNullOrWhiteSpace(kvp.Key))
-            {
-                return new ValidationResult(LocaleKey.ValidationErrorMessage_NullKey.I18N());
-            }
-
-            if (string.IsNullOrWhiteSpace(kvp.Value))
-            {
-                return new ValidationResult(LocaleKey.ValidationErrorMessage_NullValue.I18N());
-            }
-
-            if (!keys.Add(kvp.Key))
-            {
-                return new ValidationResult(LocaleKey.ValidationErrorMessage_DuplicateKey.I18N());
-            }
-        }
-
-        return ValidationResult.Success;
-    }
 }
 
 [JsonSerializable(typeof(McpTransportConfiguration))]

@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -127,12 +128,12 @@ public sealed partial class TextSelectionSettings(IServiceProvider serviceProvid
     /// <summary>
     /// Gets or sets the assistant selection strategy used for selection toolbar actions.
     /// </summary>
+    [AllowNull]
     [SettingsItemIgnore]
     public HybridAssistant Assistant
     {
         get;
-        // Guard against deserializing null from malformed settings JSON.
-        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        // Settings may explicitly contain JSON null.
         set => SetProperty(ref field, value ?? new AutoHybridAssistant());
     } = new AutoHybridAssistant();
 

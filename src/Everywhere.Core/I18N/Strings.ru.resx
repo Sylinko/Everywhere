@@ -46,6 +46,9 @@
     <data name="ActionChatMessage_Header_WebSearching" xml:space="preserve">
         <value>Поиск в Интернете</value>
     </data>
+    <data name="ActivityMarker_CancelButton_ToolTip" xml:space="preserve">
+        <value>Остановить это действие</value>
+    </data>
     <data name="AdvancedAssistantConfigurator_InvalidEndpoint" xml:space="preserve">
         <value>Должен быть действительный URL, начинающийся с http:// или https://</value>
     </data>
@@ -157,9 +160,6 @@
     <data name="Assistant_AdvancedSettings" xml:space="preserve">
         <value>Расширенные настройки</value>
     </data>
-    <data name="Assistant_AnthropicOptions_Description" xml:space="preserve">
-        <value>Настройте параметры API Anthropic Messages.</value>
-    </data>
     <data name="Assistant_AnthropicOptions_Header" xml:space="preserve">
         <value>Настройки Anthropic Messages</value>
     </data>
@@ -193,14 +193,8 @@
     <data name="Assistant_FrequencyPenalty_Header" xml:space="preserve">
         <value>frequency_penalty</value>
     </data>
-    <data name="Assistant_GoogleInteractionsOptions_Description" xml:space="preserve">
-        <value>Настройте параметры API Google Gemini Interactions.</value>
-    </data>
     <data name="Assistant_GoogleInteractionsOptions_Header" xml:space="preserve">
         <value>Настройки Google Interactions</value>
-    </data>
-    <data name="Assistant_GoogleOptions_Description" xml:space="preserve">
-        <value>Настройте параметры API Google Gemini.</value>
     </data>
     <data name="Assistant_GoogleOptions_Header" xml:space="preserve">
         <value>Настройки Google Gemini</value>
@@ -211,9 +205,6 @@
     <data name="Assistant_InputModalities_Header" xml:space="preserve">
         <value>Входные Модальности</value>
     </data>
-    <data name="Assistant_MistralOptions_Description" xml:space="preserve">
-        <value>Настройки конфигурации модели AI Mistral</value>
-    </data>
     <data name="Assistant_MistralOptions_Header" xml:space="preserve">
         <value>Настройки Mistral</value>
     </data>
@@ -223,14 +214,8 @@
     <data name="Assistant_ModelId_Header" xml:space="preserve">
         <value>ID модели</value>
     </data>
-    <data name="Assistant_OpenAIOptions_Description" xml:space="preserve">
-        <value>Настройте параметры API OpenAI Chat Completions.</value>
-    </data>
     <data name="Assistant_OpenAIOptions_Header" xml:space="preserve">
         <value>Настройки OpenAI Chat Completions</value>
-    </data>
-    <data name="Assistant_OpenAIResponsesOptions_Description" xml:space="preserve">
-        <value>Настройте параметры API OpenAI Responses.</value>
     </data>
     <data name="Assistant_OpenAIResponsesOptions_Header" xml:space="preserve">
         <value>Настройки OpenAI Responses</value>
@@ -252,6 +237,9 @@
     </data>
     <data name="Assistant_ReasoningEffort_Header" xml:space="preserve">
         <value>Интенсивность рассуждений (reasoning_effort)</value>
+    </data>
+    <data name="Assistant_RequestHeaders_Header" xml:space="preserve">
+        <value>Дополнительные заголовки HTTP-запроса</value>
     </data>
     <data name="Assistant_RequestMaxRetries_Description" xml:space="preserve">
         <value>Максимум повторов при устранимых ошибках. 0 отключает повторы; -1 повторяет до остановки.</value>
@@ -319,6 +307,12 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
+    <data name="BackgroundJobNotification_Completed" xml:space="preserve">
+        <value>Фоновая задача завершена</value>
+    </data>
+    <data name="BackgroundJobNotification_Failed" xml:space="preserve">
+        <value>Ошибка фоновой задачи</value>
+    </data>
     <data name="BuiltInChatPlugin_Essential_AskUserQuestion_Description" xml:space="preserve">
         <value>Позволяет ассистенту задавать вопросы в виде одиночного выбора, множественного выбора или свободного ввода, чтобы лучше понимать текущую задачу.</value>
     </data>
@@ -333,6 +327,12 @@
     </data>
     <data name="BuiltInChatPlugin_Essential_Header" xml:space="preserve">
         <value>Основные функции</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Description" xml:space="preserve">
+        <value>Просматривайте список, живой вывод или останавливайте фоновые задачи этой сессии.</value>
+    </data>
+    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Header" xml:space="preserve">
+        <value>Управление фоновыми задачами</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_ManageTodoList_Clear" xml:space="preserve">
         <value>Список задач очищен</value>
@@ -667,6 +667,12 @@
     <data name="ChatAttachment_RemoveButton_ToolTip" xml:space="preserve">
         <value>Удалить</value>
     </data>
+    <data name="ChatBusySubmissionMode_Queue" xml:space="preserve">
+        <value>Очередь</value>
+    </data>
+    <data name="ChatBusySubmissionMode_Steer" xml:space="preserve">
+        <value>Отправить сразу</value>
+    </data>
     <data name="ChatContextManager_LoadChatContextFailedToast_Content" xml:space="preserve">
         <value>Не удалось загрузить чат: {0}</value>
     </data>
@@ -805,6 +811,9 @@
     <data name="ChatFunctionPermissions_FileRead" xml:space="preserve">
         <value>Чтение файла</value>
     </data>
+    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
+        <value>Полный доступ</value>
+    </data>
     <data name="ChatFunctionPermissions_NetworkAccess" xml:space="preserve">
         <value>Доступ к сети</value>
     </data>
@@ -816,9 +825,6 @@
     </data>
     <data name="ChatFunctionPermissions_ScreenRead" xml:space="preserve">
         <value>Чтение экрана</value>
-    </data>
-    <data name="ChatFunctionPermissions_FullAccess" xml:space="preserve">
-        <value>Полный доступ</value>
     </data>
     <data name="ChatHistory_Archive_Header" xml:space="preserve">
         <value>Архивировать</value>
@@ -934,17 +940,14 @@
     <data name="ChatInputArea_ImageButton_ToolTip" xml:space="preserve">
         <value>Разрешить доступ для анализа экрана</value>
     </data>
+    <data name="ChatInputArea_NewLine_ToolTip" xml:space="preserve">
+        <value>Новая строка</value>
+    </data>
     <data name="ChatInputArea_PlaceholderText" xml:space="preserve">
         <value>Спросите Everywhere или просто общайтесь</value>
     </data>
     <data name="ChatInputArea_PlaceholderText_StrategyArgumentHint" xml:space="preserve">
         <value>(необязательно) {0}</value>
-    </data>
-    <data name="ChatInputArea_SendButton_ToolTip" xml:space="preserve">
-        <value>Отправить</value>
-    </data>
-    <data name="ChatInputArea_NewLine_ToolTip" xml:space="preserve">
-        <value>Новая строка</value>
     </data>
     <data name="ChatInputArea_Queue_ToolTip" xml:space="preserve">
         <value>Добавить в очередь</value>
@@ -952,17 +955,26 @@
     <data name="ChatInputArea_ResumeButton_ToolTip" xml:space="preserve">
         <value>Продолжить диалог</value>
     </data>
+    <data name="ChatInputArea_SendButton_ToolTip" xml:space="preserve">
+        <value>Отправить</value>
+    </data>
+    <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
+        <value>Настройки</value>
+    </data>
     <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
         <value>Направить сейчас</value>
     </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>Введите сообщение для уточнения или очереди…</value>
     </data>
-    <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
-        <value>Настройки</value>
-    </data>
     <data name="ChatInputArea_WebSearchButton_ToolTip" xml:space="preserve">
         <value>Используйте веб-поиск для повышения актуальности ответов ассистента</value>
+    </data>
+    <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
+        <value>Очередь</value>
+    </data>
+    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
+        <value>Направить</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Управление</value>
@@ -1120,6 +1132,9 @@
     <data name="ChatPluginManager_McpPluginMissingRuntime_Warning" xml:space="preserve">
         <value>Серверу MCP требуется {0}, но Everywhere не удалось найти этот компонент.</value>
     </data>
+    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
+        <value>Не удалось открыть инструкцию по установке Docker</value>
+    </data>
     <data name="ChatPluginPageViewModel_AddMcpPlugin_DialogTitle" xml:space="preserve">
         <value>Добавить сервер MCP (поля с * обязательны для заполнения)</value>
     </data>
@@ -1143,9 +1158,6 @@
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
         <value>Вы уверены, что хотите удалить “{0}”?</value>
-    </data>
-    <data name="ChatPluginManager_OpenDockerGuideFailed_Title" xml:space="preserve">
-        <value>Не удалось открыть инструкцию по установке Docker</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Добавить</value>
@@ -1201,6 +1213,15 @@
     <data name="ChatPluginPage_McpBypassApproval_Header" xml:space="preserve">
         <value>Доверять этому серверу MCP</value>
     </data>
+    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
+        <value>Серверы MCP ещё не настроены. Добавьте сервер вручную или импортируйте стандартную конфигурацию mcpServers JSON.</value>
+    </data>
+    <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
+        <value>Запустите, чтобы получить список инструментов</value>
+    </data>
+    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
+        <value>{0} · Журнал</value>
+    </data>
     <data name="ChatPluginPage_McpToolPolicy_BypassApproval" xml:space="preserve">
         <value>Без одобрения</value>
     </data>
@@ -1212,15 +1233,6 @@
     </data>
     <data name="ChatPluginPage_McpToolPolicy_RequireApproval" xml:space="preserve">
         <value>Требуется одобрение</value>
-    </data>
-    <data name="ChatPluginPage_McpEmptyState_Description" xml:space="preserve">
-        <value>Серверы MCP ещё не настроены. Добавьте сервер вручную или импортируйте стандартную конфигурацию mcpServers JSON.</value>
-    </data>
-    <data name="ChatPluginPage_McpLogs_DialogTitleFormat" xml:space="preserve">
-        <value>{0} · Журнал</value>
-    </data>
-    <data name="ChatPluginPage_McpFunctionsEmptyContent_EmptyListInstruction" xml:space="preserve">
-        <value>Запустите, чтобы получить список инструментов</value>
     </data>
     <data name="ChatPluginPage_McpToolSummary" xml:space="preserve">
         <value>{0} инстр., включено {1}</value>
@@ -1294,6 +1306,9 @@
     <data name="ChatPlugin_MultiSelectHint" xml:space="preserve">
         <value>(Мультивыбор)</value>
     </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
+        <value>Выполняется в фоне</value>
+    </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>Завершено {0} действий</value>
     </data>
@@ -1326,6 +1341,12 @@
     </data>
     <data name="ChatRequest_Stopped" xml:space="preserve">
         <value>Остановлено</value>
+    </data>
+    <data name="ChatSendKeyMode_CtrlEnter" xml:space="preserve">
+        <value>Ctrl+Enter</value>
+    </data>
+    <data name="ChatSendKeyMode_Enter" xml:space="preserve">
+        <value>Enter</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Пожалуйста, выберите ассистента в левом нижнем углу. Если его нет, настройте в параметрах.</value>
@@ -1597,6 +1618,12 @@
     <data name="ChatWindowSettings_AutomaticallyGenerateTitle_Header" xml:space="preserve">
         <value>Автоматическая генерация заголовка</value>
     </data>
+    <data name="ChatWindowSettings_BusySubmissionMode_Description" xml:space="preserve">
+        <value>Выберите, должны ли сообщения, отправленные во время ответа, вставать в очередь или направлять текущий ход.</value>
+    </data>
+    <data name="ChatWindowSettings_BusySubmissionMode_Header" xml:space="preserve">
+        <value>Отправка сообщений во время ответа</value>
+    </data>
     <data name="ChatWindowSettings_EnableVisualContextAnimation_Description" xml:space="preserve">
         <value>При анализе контекста используйте анимацию сканирования для выделения обрабатываемых элементов.</value>
     </data>
@@ -1626,6 +1653,12 @@
     </data>
     <data name="ChatWindowSettings_IsAutomaticLinkPreviewEnabled_Header" xml:space="preserve">
         <value>Загружать значки сайтов и предпросмотр ссылок</value>
+    </data>
+    <data name="ChatWindowSettings_SendKeyMode_Description" xml:space="preserve">
+        <value>Выберите клавишу для отправки сообщения в поле ввода чата.</value>
+    </data>
+    <data name="ChatWindowSettings_SendKeyMode_Header" xml:space="preserve">
+        <value>Отправка сообщения</value>
     </data>
     <data name="ChatWindowSettings_ShowChatStatistics_Description" xml:space="preserve">
         <value>Когда включено, данные об использовании будут отображаться в конце каждого раунда разговора в окне чата.</value>
@@ -1815,6 +1848,27 @@
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>Модель текущего ассистента отсутствует в последнем каталоге. Запросы могут завершиться ошибкой.</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ClearButton" xml:space="preserve">
+        <value>Очистить</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_Delete_ToolTip" xml:space="preserve">
+        <value>Удалить сообщение</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
+        <value>Приостановлено</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
+        <value>Продолжить</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
+        <value>Переключить Очередь / Направить</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
+        <value>Ожидающие сообщения</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
+        <value>Вернуть в поле ввода</value>
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Прокрутить вниз</value>
@@ -2727,23 +2781,23 @@
     <data name="HomePage_Subtitle" xml:space="preserve">
         <value>Ваш AI помощник готов работать на рабочем столе, связывая контекст каждого приложения.</value>
     </data>
-    <data name="HomePage_Support_Message" xml:space="preserve">
-        <value>Если Everywhere оказался вам полезен, поставьте звезду на GitHub или поддержите нас спонсорством, чтобы мы могли продолжать разработку. Большое спасибо!</value>
-    </data>
-    <data name="HomePage_Support_StarButton" xml:space="preserve">
-        <value>Поставить звезду</value>
-    </data>
-    <data name="HomePage_Support_SponsorButton" xml:space="preserve">
-        <value>Поддержать</value>
-    </data>
-    <data name="HomePage_Support_GitHubSponsors" xml:space="preserve">
-        <value>GitHub Sponsors</value>
-    </data>
     <data name="HomePage_Support_Afdian" xml:space="preserve">
         <value>Afdian</value>
     </data>
     <data name="HomePage_Support_DismissToolTip" xml:space="preserve">
         <value>Скрыть</value>
+    </data>
+    <data name="HomePage_Support_GitHubSponsors" xml:space="preserve">
+        <value>GitHub Sponsors</value>
+    </data>
+    <data name="HomePage_Support_Message" xml:space="preserve">
+        <value>Если Everywhere оказался вам полезен, поставьте звезду на GitHub или поддержите нас спонсорством, чтобы мы могли продолжать разработку. Большое спасибо!</value>
+    </data>
+    <data name="HomePage_Support_SponsorButton" xml:space="preserve">
+        <value>Поддержать</value>
+    </data>
+    <data name="HomePage_Support_StarButton" xml:space="preserve">
+        <value>Поставить звезду</value>
     </data>
     <data name="HomePage_ThisMonth" xml:space="preserve">
         <value>В этом месяце {0} раз</value>
@@ -2858,6 +2912,21 @@
     </data>
     <data name="HostsStatusControl_Unavailable_ToolTip" xml:space="preserve">
         <value>Эта функция временно недоступна. Попробуйте переподключиться.</value>
+    </data>
+    <data name="HttpHeaderEditor_InvalidName" xml:space="preserve">
+        <value>Недопустимое имя заголовка запроса</value>
+    </data>
+    <data name="HttpHeaderEditor_InvalidValue" xml:space="preserve">
+        <value>Недопустимое значение заголовка</value>
+    </data>
+    <data name="HttpHeaderEditor_Name" xml:space="preserve">
+        <value>Имя</value>
+    </data>
+    <data name="HttpHeaderEditor_NoSpaces" xml:space="preserve">
+        <value>Пробелы не допускаются</value>
+    </data>
+    <data name="HttpHeaderEditor_Value" xml:space="preserve">
+        <value>Значение</value>
     </data>
     <data name="HttpTransportMode_AutoDetect" xml:space="preserve">
         <value>Автоопределение</value>
@@ -3128,11 +3197,11 @@
     <data name="McpTransportConfigurationForm_ValueTextBox_PlaceholderText" xml:space="preserve">
         <value>* Значение</value>
     </data>
-    <data name="McpTransportConfigurationForm_WorkingDirectoryTextBox_Label" xml:space="preserve">
-        <value>Рабочая директория</value>
-    </data>
     <data name="McpTransportConfigurationForm_VerifyingStatus_Text" xml:space="preserve">
         <value>Проверка подключения к MCP-серверу...</value>
+    </data>
+    <data name="McpTransportConfigurationForm_WorkingDirectoryTextBox_Label" xml:space="preserve">
+        <value>Рабочая директория</value>
     </data>
     <data name="McpTransportConfiguration_DefaultName" xml:space="preserve">
         <value>MCP Сервер</value>
@@ -3262,6 +3331,343 @@
     </data>
     <data name="OfficialWebSearchEngineProvider_Topic_Header" xml:space="preserve">
         <value>Тематика</value>
+    </data>
+    <data name="Oobe_Back" xml:space="preserve">
+        <value>Назад</value>
+    </data>
+    <data name="Oobe_ConfigurationChanged" xml:space="preserve">
+        <value>Во время проверки конфигурация изменилась. Проверьте подключение ещё раз.</value>
+    </data>
+    <data name="Oobe_Configure_CapAudio" xml:space="preserve">
+        <value>Аудио</value>
+    </data>
+    <data name="Oobe_Configure_CapPdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Oobe_Configure_CapTools" xml:space="preserve">
+        <value>Вызов инструментов</value>
+    </data>
+    <data name="Oobe_Configure_CapVideo" xml:space="preserve">
+        <value>Видео</value>
+    </data>
+    <data name="Oobe_Configure_CapVision" xml:space="preserve">
+        <value>Зрение</value>
+    </data>
+    <data name="Oobe_Configure_ContextLabel" xml:space="preserve">
+        <value>Контекстное окно</value>
+    </data>
+    <data name="Oobe_Configure_ContextPlaceholder" xml:space="preserve">
+        <value>Например: 1048576</value>
+    </data>
+    <data name="Oobe_Configure_Description" xml:space="preserve">
+        <value>Выберите часто используемую модель и проверьте подключение. Позже вы сможете переключаться между моделями прямо в чате.</value>
+    </data>
+    <data name="Oobe_Configure_ModalitiesLabel" xml:space="preserve">
+        <value>Модальности и возможности</value>
+    </data>
+    <data name="Oobe_Configure_ModelIdPlaceholder" xml:space="preserve">
+        <value>Введите ID модели (например, gpt-6-luna)</value>
+    </data>
+    <data name="Oobe_Configure_OutputLabel" xml:space="preserve">
+        <value>Максимальный объём ответа</value>
+    </data>
+    <data name="Oobe_Configure_OutputPlaceholder" xml:space="preserve">
+        <value>Например: 131072</value>
+    </data>
+    <data name="Oobe_Configure_OwnTitle" xml:space="preserve">
+        <value>Настройка подключения к модели</value>
+    </data>
+    <data name="Oobe_Configure_SelectModelPlaceholder" xml:space="preserve">
+        <value>↑↑ Сначала выберите поставщика моделей</value>
+    </data>
+    <data name="Oobe_Configure_SelectProviderFirstPlaceholder" xml:space="preserve">
+        <value>Сначала выберите поставщика модели</value>
+    </data>
+    <data name="Oobe_Configure_SwitchToCloud" xml:space="preserve">
+        <value>Не хотите настраивать вручную? Перейдите на Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Configure_TabBuiltIn" xml:space="preserve">
+        <value>Прямое подключение к популярным платформам</value>
+    </data>
+    <data name="Oobe_Configure_TabCustomProtocol" xml:space="preserve">
+        <value>Подключение по собственному протоколу</value>
+    </data>
+    <data name="Oobe_Configure_Title" xml:space="preserve">
+        <value>Выберите основную модель</value>
+    </data>
+    <data name="Oobe_Continue" xml:space="preserve">
+        <value>Продолжить</value>
+    </data>
+    <data name="Oobe_Finish_Description" xml:space="preserve">
+        <value>Everywhere готов к работе. Подтвердите основные настройки ниже — и можно начинать.</value>
+    </data>
+    <data name="Oobe_Finish_DiagnosticDescription" xml:space="preserve">
+        <value>Для улучшения приложения собираются только журналы сбоев и данные о производительности. Содержимое переписок и экрана не собирается.</value>
+    </data>
+    <data name="Oobe_Finish_DiagnosticTitle" xml:space="preserve">
+        <value>Отправлять анонимные диагностические данные</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Large" xml:space="preserve">
+        <value>Большой</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Medium" xml:space="preserve">
+        <value>Средний</value>
+    </data>
+    <data name="Oobe_Finish_FontSize_Small" xml:space="preserve">
+        <value>Маленький</value>
+    </data>
+    <data name="Oobe_Finish_Title" xml:space="preserve">
+        <value>Всё готово</value>
+    </data>
+    <data name="Oobe_Intro_Description" xml:space="preserve">
+        <value>Ваш ИИ-помощник с контекстным пониманием всегда под рукой</value>
+    </data>
+    <data name="Oobe_Intro_FeatureChoiceDesc" xml:space="preserve">
+        <value>Используйте Everywhere Cloud, собственный API или локальную модель.</value>
+    </data>
+    <data name="Oobe_Intro_FeatureChoiceTitle" xml:space="preserve">
+        <value>Свобода выбора модели</value>
+    </data>
+    <data name="Oobe_Intro_FeatureInstantDesc" xml:space="preserve">
+        <value>Не переключаясь между приложениями, задавайте вопросы, переводите и редактируйте текст.</value>
+    </data>
+    <data name="Oobe_Intro_FeatureInstantTitle" xml:space="preserve">
+        <value>Мгновенный вызов и быстрый ответ</value>
+    </data>
+    <data name="Oobe_Intro_FeatureVisualDesc" xml:space="preserve">
+        <value>Не нужно копировать и вставлять — ИИ понимает содержимое текущего окна и выделенный текст.</value>
+    </data>
+    <data name="Oobe_Intro_FeatureVisualTitle" xml:space="preserve">
+        <value>Понимает, что у вас на экране</value>
+    </data>
+    <data name="Oobe_Intro_Title" xml:space="preserve">
+        <value>Познакомьтесь с Everywhere</value>
+    </data>
+    <data name="Oobe_InvalidConfiguration" xml:space="preserve">
+        <value>Сначала заполните все данные конфигурации модели.</value>
+    </data>
+    <data name="Oobe_LoginFailed" xml:space="preserve">
+        <value>Не удалось войти. Повторите попытку.</value>
+    </data>
+    <data name="Oobe_LoginRequired" xml:space="preserve">
+        <value>Сначала войдите в аккаунт Everywhere.</value>
+    </data>
+    <data name="Oobe_Login_Description" xml:space="preserve">
+        <value>Войдите, чтобы включить облачные модели. Новым пользователям предоставляется бесплатный пробный лимит.</value>
+    </data>
+    <data name="Oobe_Login_SignIn" xml:space="preserve">
+        <value>Войти в браузере</value>
+    </data>
+    <data name="Oobe_Login_SignedIn" xml:space="preserve">
+        <value>Вход выполнен</value>
+    </data>
+    <data name="Oobe_Login_Title" xml:space="preserve">
+        <value>Подключение к Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Next" xml:space="preserve">
+        <value>Далее</value>
+    </data>
+    <data name="Oobe_Personalize_Description" xml:space="preserve">
+        <value>Выберите типичные сценарии, тон и уровень подробности. Предварительный просмотр справа будет обновляться в реальном времени.</value>
+    </data>
+    <data name="Oobe_Personalize_ScenarioRequired" xml:space="preserve">
+        <value>Выберите хотя бы один типичный сценарий, чтобы продолжить.</value>
+    </data>
+    <data name="Oobe_Personalize_Title" xml:space="preserve">
+        <value>Настройте предпочтения ассистента</value>
+    </data>
+    <data name="Oobe_Preview_DetailedAddendum" xml:space="preserve">
+        <value>+ Также приведены пошаговое обоснование, разбор граничных случаев и конкретные рекомендации по дальнейшим действиям.</value>
+    </data>
+    <data name="Oobe_Preview_GreetingWrap" xml:space="preserve">
+        <value>Здравствуйте, {0}! {1}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_CompareOptionsWrap" xml:space="preserve">
+        <value>{0}
+
+Вариант A: меньше изменений, быстрее внедрить
+Вариант B: надёжнее на границах, проще поддерживать в долгосрочной перспективе</value>
+    </data>
+    <data name="Oobe_Preview_Organization_ConclusionFirstWrap" xml:space="preserve">
+        <value>Вывод: сначала определим основной сценарий, затем уточним граничные случаи.
+
+{0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_ExamplesFirstWrap" xml:space="preserve">
+        <value>Пример: сначала сопоставим типичные входные данные с ожидаемыми результатами, а затем разберём принцип работы.
+
+{0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_KeyPointsWrap" xml:space="preserve">
+        <value>{0}
+
+• Главное: сначала определим ключевую цель
+• Также: сократим лишние варианты и детали</value>
+    </data>
+    <data name="Oobe_Preview_Organization_NaturalWrap" xml:space="preserve">
+        <value>Давайте наглядно разберём эту мысль — {0}</value>
+    </data>
+    <data name="Oobe_Preview_Organization_StepByStepWrap" xml:space="preserve">
+        <value>{0}
+
+1. Уточним контекст и ограничения
+2. Выполним основные изменения по главному сценарию
+3. Проверим граничные случаи и итоговый результат</value>
+    </data>
+    <data name="Oobe_Preview_Persona_LearningWrap" xml:space="preserve">
+        <value>Разберём ключевые понятия простым и наглядным способом, {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProductWrap" xml:space="preserve">
+        <value>С учётом пользы для пользователей и темпов развития бизнеса, {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProfessionalWrap" xml:space="preserve">
+        <value>С точки зрения практического внедрения и управления рисками: {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ProgrammingWrap" xml:space="preserve">
+        <value>Начнём со структуры кода и его удобства в сопровождении: {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_ResearchWrap" xml:space="preserve">
+        <value>Сначала отделим проверенные данные от обоснованных предположений: {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_TranslationWrap" xml:space="preserve">
+        <value>Сохраняя точность смысла и естественность звучания: {0}</value>
+    </data>
+    <data name="Oobe_Preview_Persona_WritingWrap" xml:space="preserve">
+        <value>Сосредоточимся на ясности формулировок и ритме текста: {0}</value>
+    </data>
+    <data name="Oobe_Preview_Question_CodeReview" xml:space="preserve">
+        <value>Проверь эти изменения: нет ли утечки ресурсов из-за жизненного цикла или скрытых регрессий?</value>
+    </data>
+    <data name="Oobe_Preview_Question_DataAnalysis" xml:space="preserve">
+        <value>Подведи итоги аномальных тенденций в данных о перцентилях задержки за третий квартал.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Default" xml:space="preserve">
+        <value>Помоги выделить главное на текущем экране.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Learning" xml:space="preserve">
+        <value>Объясни механизм всплытия событий на наглядной мысленной модели.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Product" xml:space="preserve">
+        <value>Сведи эти отзывы пользователей к трём чётким и выполнимым приоритетам продукта.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Programming" xml:space="preserve">
+        <value>Помоги упростить эту логику обработки асинхронных состояний, не потеряв сигнал отмены.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Research" xml:space="preserve">
+        <value>Кратко сравни основные различия в архитектурных компромиссах этих двух статей.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
+        <value>Переведи этот журнал изменений на естественный русский, сохранив распространённые технические термины.</value>
+    </data>
+    <data name="Oobe_Preview_Question_Troubleshooting" xml:space="preserve">
+        <value>Сервис завершился по тайм-ауту через 30 секунд. Как быстрее всего определить, проблема в сети или блокировке на нижележащем сервисе?</value>
+    </data>
+    <data name="Oobe_Preview_Question_Writing" xml:space="preserve">
+        <value>Отредактируй этот текст о выпуске, чтобы главные преимущества сразу привлекали внимание.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_ConciseDirect_Concise" xml:space="preserve">
+        <value>Готово. Основное узкое место устранено — можно приступать к реализации рекомендаций ниже.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_ConciseDirect_Rich" xml:space="preserve">
+        <value>Коротко: объедините повторяющиеся ветви, заранее проверяйте токен отмены и синхронно обновляйте состояние в UI-потоке.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Creative_Concise" xml:space="preserve">
+        <value>Начните эффектнее: сперва покажите результат, а затем раскройте, как он достигнут.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Creative_Rich" xml:space="preserve">
+        <value>Представьте, что история начинается с самого яркого момента: уберите затянутое вступление, усильте контраст и сразу выведите главное на первый план.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_DetailedWrap" xml:space="preserve">
+        <value>{0}
+
+{1}</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Formal_Concise" xml:space="preserve">
+        <value>Краткий анализ готов. Основные выводы и рекомендуемые меры приведены ниже.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Formal_Rich" xml:space="preserve">
+        <value>Ниже приведена структурированная оценка: сначала ключевые наблюдения, затем рекомендуемые шаги по проверке и оптимизации.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Friendly_Concise" xml:space="preserve">
+        <value>Конечно! Я подготовил удобный и надёжный план изменений.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Friendly_Rich" xml:space="preserve">
+        <value>Рад помочь разобраться! В целом всё уже хорошо — достаточно слегка подправить один момент, и работать станет заметно удобнее.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Professional_Concise" xml:space="preserve">
+        <value>Главный вывод: сохраняйте чёткие контракты, а побочные эффекты обрабатывайте на уровне границ системы.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Professional_Rich" xml:space="preserve">
+        <value>На основе текущего контекста я подготовил практичный план: он сохраняет ясную структуру и учитывает важные граничные условия.</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Socratic_Concise" xml:space="preserve">
+        <value>Сначала определим границы: кому безопаснее освобождать этот ресурс жизненного цикла — вызывающему коду или дочерней задаче?</value>
+    </data>
+    <data name="Oobe_Preview_Reply_Socratic_Rich" xml:space="preserve">
+        <value>Давайте разберём границы владения: если текущий этап отвечает за отмену, как будет происходить цепочка очистки при преждевременном закрытии окна? Выведем это вместе.</value>
+    </data>
+    <data name="Oobe_SavePreferences" xml:space="preserve">
+        <value>Сохранить и продолжить</value>
+    </data>
+    <data name="Oobe_SetUpLater" xml:space="preserve">
+        <value>Настроить позже</value>
+    </data>
+    <data name="Oobe_Shortcut_Description" xml:space="preserve">
+        <value>Нажмите сочетание клавиш, чтобы вызвать ассистента из любого приложения.</value>
+    </data>
+    <data name="Oobe_Shortcut_Disabled" xml:space="preserve">
+        <value>Нажмите подходящее сочетание клавиш, чтобы подтвердить его, или нажмите ниже «Не включать горячие клавиши», чтобы пропустить этот шаг.</value>
+    </data>
+    <data name="Oobe_Shortcut_Skip" xml:space="preserve">
+        <value>Не включать сочетание клавиш</value>
+    </data>
+    <data name="Oobe_Shortcut_Title" xml:space="preserve">
+        <value>Настройте сочетание клавиш</value>
+    </data>
+    <data name="Oobe_Source_Cloud" xml:space="preserve">
+        <value>Everywhere Cloud</value>
+    </data>
+    <data name="Oobe_Source_CloudDescription" xml:space="preserve">
+        <value>Войдите, чтобы получить бесплатный пробный лимит и пользоваться популярными моделями без настройки. Подписка — по желанию.</value>
+    </data>
+    <data name="Oobe_Source_Description" xml:space="preserve">
+        <value>Начните сразу или подключите собственную модель. Вы всегда сможете изменить выбор в настройках.</value>
+    </data>
+    <data name="Oobe_Source_Own" xml:space="preserve">
+        <value>Собственный API / локальная модель</value>
+    </data>
+    <data name="Oobe_Source_Title" xml:space="preserve">
+        <value>Подключите ИИ в Everywhere</value>
+    </data>
+    <data name="Oobe_Start" xml:space="preserve">
+        <value>Начать настройку</value>
+    </data>
+    <data name="Oobe_StartUsing" xml:space="preserve">
+        <value>Начать работу с Everywhere</value>
+    </data>
+    <data name="Oobe_TestConnection" xml:space="preserve">
+        <value>Проверить подключение</value>
+    </data>
+    <data name="Oobe_TextSelection_ActionPreviewFormat" xml:space="preserve">
+        <value>{0} · «{1}»</value>
+    </data>
+    <data name="Oobe_TextSelection_DemoHighlight" xml:space="preserve">
+        <value>Просто выделите это предложение мышью</value>
+    </data>
+    <data name="Oobe_TextSelection_DemoParagraph" xml:space="preserve">
+        <value>Everywhere мгновенно понимает контекст того, что отображается на экране. Просто выделите это предложение мышью — плавающая панель инструментов сразу появится, и вам не придётся делать снимок экрана или переключать окна.</value>
+    </data>
+    <data name="Oobe_TextSelection_Description" xml:space="preserve">
+        <value>Выделите любой текст, чтобы открыть плавающую панель инструментов и сразу перевести или кратко пересказать его.</value>
+    </data>
+    <data name="Oobe_TextSelection_PreviewReplyFormat" xml:space="preserve">
+        <value>Демонстрация «{0}» выполнена прямо здесь на основе выделенного текста. В реальной работе результат можно сразу скопировать, заменить им исходный текст или задать дополнительный вопрос.</value>
+    </data>
+    <data name="Oobe_TextSelection_Skip" xml:space="preserve">
+        <value>Не включать выделение текста</value>
+    </data>
+    <data name="Oobe_TextSelection_Title" xml:space="preserve">
+        <value>Выделяйте текст и оставайтесь в потоке</value>
     </data>
     <data name="OpenAIOptions_IncludeReasoningContent_Description" xml:space="preserve">
         <value>Включите reasoning_content ассистента в последующие сообщения чата OpenAI, когда поставщик запрашивает возврат состояния размышлений.</value>
@@ -3397,6 +3803,9 @@
     </data>
     <data name="PromptCreate_LivePreviewTitle" xml:space="preserve">
         <value>Живой предварительный просмотр</value>
+    </data>
+    <data name="PromptCreate_MorePreferences" xml:space="preserve">
+        <value>Дополнительные настройки</value>
     </data>
     <data name="PromptCreate_OrganizationLabel" xml:space="preserve">
         <value>Организация</value>
@@ -4407,14 +4816,14 @@
     <data name="TerminalUpdate_Website_OpenDownload" xml:space="preserve">
         <value>Скачать с официального сайта</value>
     </data>
+    <data name="TerminalView_ErrorToolTip_Tip" xml:space="preserve">
+        <value>Команда начата в {0}, завершилась с ошибкой через {1} секунд, код выхода {2}</value>
+    </data>
     <data name="TerminalView_Signal" xml:space="preserve">
         <value>Завершено сигналом {0}</value>
     </data>
     <data name="TerminalView_Stopped" xml:space="preserve">
         <value>Команда остановлена</value>
-    </data>
-    <data name="TerminalView_ErrorToolTip_Tip" xml:space="preserve">
-        <value>Команда начата в {0}, завершилась с ошибкой через {1} секунд, код выхода {2}</value>
     </data>
     <data name="TerminalView_SuccessToolTip_Tip" xml:space="preserve">
         <value>Команда начата в {0}, успешно завершена через {1} секунд</value>
@@ -4641,6 +5050,12 @@
     <data name="TextSelectionToolbarActions_Unnamed" xml:space="preserve">
         <value>Инструмент без названия</value>
     </data>
+    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
+        <value>С выделенным текстом можно работать прямо в приложении, не копируя его в чат.</value>
+    </data>
+    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
+        <value>Рядом с выделенным текстом появляется панель инструментов.</value>
+    </data>
     <data name="TextSelectionToolbar_ChatInputArea_PlaceholderText" xml:space="preserve">
         <value>Спросите ассистента о выделенном тексте...</value>
     </data>
@@ -4667,12 +5082,6 @@
     </data>
     <data name="ThemeMode_System" xml:space="preserve">
         <value>Следовать за системой</value>
-    </data>
-    <data name="TextSelectionToolbarPreview_Introduction" xml:space="preserve">
-        <value>С выделенным текстом можно работать прямо в приложении, не копируя его в чат.</value>
-    </data>
-    <data name="TextSelectionToolbarPreview_SelectedText" xml:space="preserve">
-        <value>Рядом с выделенным текстом появляется панель инструментов.</value>
     </data>
     <data name="ToolApproval_AlwaysAuto" xml:space="preserve">
         <value>Всегда одобрять за меня</value>
@@ -5145,414 +5554,5 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Если вы не присоединитесь, будут отправляться только необходимые данные. Пожалуйста, будьте уверены, что этот выбор не повлияет на основные функции.</value>
-    </data>
-    <data name="BackgroundJobNotification_Completed" xml:space="preserve">
-        <value>Фоновая задача завершена</value>
-    </data>
-    <data name="BackgroundJobNotification_Failed" xml:space="preserve">
-        <value>Ошибка фоновой задачи</value>
-    </data>
-    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Description" xml:space="preserve">
-        <value>Просматривайте список, живой вывод или останавливайте фоновые задачи этой сессии.</value>
-    </data>
-    <data name="BuiltInChatPlugin_Essential_ManageBackgroundJobs_Header" xml:space="preserve">
-        <value>Управление фоновыми задачами</value>
-    </data>
-    <data name="ChatBusySubmissionMode_Queue" xml:space="preserve">
-        <value>Очередь</value>
-    </data>
-    <data name="ChatBusySubmissionMode_Steer" xml:space="preserve">
-        <value>Отправить сразу</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
-        <value>Очередь</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>Направить</value>
-    </data>
-    <data name="ChatWindowSettings_BusySubmissionMode_Description" xml:space="preserve">
-        <value>Выберите, должны ли сообщения, отправленные во время ответа, вставать в очередь или направлять текущий ход.</value>
-    </data>
-    <data name="ChatWindowSettings_BusySubmissionMode_Header" xml:space="preserve">
-        <value>Отправка сообщений во время ответа</value>
-    </data>
-    <data name="ChatSendKeyMode_Enter" xml:space="preserve">
-        <value>Enter</value>
-    </data>
-    <data name="ChatSendKeyMode_CtrlEnter" xml:space="preserve">
-        <value>Ctrl+Enter</value>
-    </data>
-    <data name="ChatWindowSettings_SendKeyMode_Description" xml:space="preserve">
-        <value>Выберите клавишу для отправки сообщения в поле ввода чата.</value>
-    </data>
-    <data name="ChatWindowSettings_SendKeyMode_Header" xml:space="preserve">
-        <value>Отправка сообщения</value>
-    </data>
-    <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
-        <value>Выполняется в фоне</value>
-    </data>
-    <data name="ActivityMarker_CancelButton_ToolTip" xml:space="preserve">
-        <value>Остановить это действие</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ClearButton" xml:space="preserve">
-        <value>Очистить</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_Delete_ToolTip" xml:space="preserve">
-        <value>Удалить сообщение</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
-        <value>Приостановлено</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
-        <value>Продолжить</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>Переключить Очередь / Направить</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>Ожидающие сообщения</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
-        <value>Вернуть в поле ввода</value>
-    </data>
-    <data name="PromptCreate_MorePreferences" xml:space="preserve">
-        <value>Дополнительные настройки</value>
-    </data>
-    <data name="Oobe_Continue" xml:space="preserve">
-        <value>Продолжить</value>
-    </data>
-    <data name="Oobe_Next" xml:space="preserve">
-        <value>Далее</value>
-    </data>
-    <data name="Oobe_Start" xml:space="preserve">
-        <value>Начать настройку</value>
-    </data>
-    <data name="Oobe_Back" xml:space="preserve">
-        <value>Назад</value>
-    </data>
-    <data name="Oobe_SetUpLater" xml:space="preserve">
-        <value>Настроить позже</value>
-    </data>
-    <data name="Oobe_Intro_Title" xml:space="preserve">
-        <value>Познакомьтесь с Everywhere</value>
-    </data>
-    <data name="Oobe_Intro_Description" xml:space="preserve">
-        <value>Ваш ИИ-помощник с контекстным пониманием всегда под рукой</value>
-    </data>
-    <data name="Oobe_Intro_FeatureVisualTitle" xml:space="preserve">
-        <value>Понимает, что у вас на экране</value>
-    </data>
-    <data name="Oobe_Intro_FeatureVisualDesc" xml:space="preserve">
-        <value>Не нужно копировать и вставлять — ИИ понимает содержимое текущего окна и выделенный текст.</value>
-    </data>
-    <data name="Oobe_Intro_FeatureInstantTitle" xml:space="preserve">
-        <value>Мгновенный вызов и быстрый ответ</value>
-    </data>
-    <data name="Oobe_Intro_FeatureInstantDesc" xml:space="preserve">
-        <value>Не переключаясь между приложениями, задавайте вопросы, переводите и редактируйте текст.</value>
-    </data>
-    <data name="Oobe_Intro_FeatureChoiceTitle" xml:space="preserve">
-        <value>Свобода выбора модели</value>
-    </data>
-    <data name="Oobe_Intro_FeatureChoiceDesc" xml:space="preserve">
-        <value>Используйте Everywhere Cloud, собственный API или локальную модель.</value>
-    </data>
-    <data name="Oobe_Source_Title" xml:space="preserve">
-        <value>Подключите ИИ в Everywhere</value>
-    </data>
-    <data name="Oobe_Source_Description" xml:space="preserve">
-        <value>Начните сразу или подключите собственную модель. Вы всегда сможете изменить выбор в настройках.</value>
-    </data>
-    <data name="Oobe_Source_Cloud" xml:space="preserve">
-        <value>Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_Source_CloudDescription" xml:space="preserve">
-        <value>Войдите, чтобы получить бесплатный пробный лимит и пользоваться популярными моделями без настройки. Подписка — по желанию.</value>
-    </data>
-    <data name="Oobe_Source_Own" xml:space="preserve">
-        <value>Собственный API / локальная модель</value>
-    </data>
-    <data name="Oobe_Login_Title" xml:space="preserve">
-        <value>Подключение к Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_Login_Description" xml:space="preserve">
-        <value>Войдите, чтобы включить облачные модели. Новым пользователям предоставляется бесплатный пробный лимит.</value>
-    </data>
-    <data name="Oobe_Login_SignIn" xml:space="preserve">
-        <value>Войти в браузере</value>
-    </data>
-    <data name="Oobe_Login_SignedIn" xml:space="preserve">
-        <value>Вход выполнен</value>
-    </data>
-    <data name="Oobe_Configure_Title" xml:space="preserve">
-        <value>Выберите основную модель</value>
-    </data>
-    <data name="Oobe_Configure_Description" xml:space="preserve">
-        <value>Выберите часто используемую модель и проверьте подключение. Позже вы сможете переключаться между моделями прямо в чате.</value>
-    </data>
-    <data name="Oobe_Configure_OwnTitle" xml:space="preserve">
-        <value>Настройка подключения к модели</value>
-    </data>
-    <data name="Oobe_Configure_TabBuiltIn" xml:space="preserve">
-        <value>Прямое подключение к популярным платформам</value>
-    </data>
-    <data name="Oobe_Configure_TabCustomProtocol" xml:space="preserve">
-        <value>Подключение по собственному протоколу</value>
-    </data>
-    <data name="Oobe_Configure_SwitchToCloud" xml:space="preserve">
-        <value>Не хотите настраивать вручную? Перейдите на Everywhere Cloud</value>
-    </data>
-    <data name="Oobe_TestConnection" xml:space="preserve">
-        <value>Проверить подключение</value>
-    </data>
-    <data name="Oobe_Configure_SelectModelPlaceholder" xml:space="preserve">
-        <value>↑↑ Сначала выберите поставщика моделей</value>
-    </data>
-    <data name="Oobe_Configure_ContextLabel" xml:space="preserve">
-        <value>Контекстное окно</value>
-    </data>
-    <data name="Oobe_Configure_OutputLabel" xml:space="preserve">
-        <value>Максимальный объём ответа</value>
-    </data>
-    <data name="Oobe_Configure_CapVision" xml:space="preserve">
-        <value>Зрение</value>
-    </data>
-    <data name="Oobe_Configure_CapPdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Oobe_Configure_CapAudio" xml:space="preserve">
-        <value>Аудио</value>
-    </data>
-    <data name="Oobe_Configure_CapVideo" xml:space="preserve">
-        <value>Видео</value>
-    </data>
-    <data name="Oobe_Configure_CapTools" xml:space="preserve">
-        <value>Вызов инструментов</value>
-    </data>
-    <data name="Oobe_Configure_SelectProviderFirstPlaceholder" xml:space="preserve">
-        <value>Сначала выберите поставщика модели</value>
-    </data>
-    <data name="Oobe_Configure_ModelIdPlaceholder" xml:space="preserve">
-        <value>Введите ID модели (например, gpt-6-luna)</value>
-    </data>
-    <data name="Oobe_Configure_ContextPlaceholder" xml:space="preserve">
-        <value>Например: 1048576</value>
-    </data>
-    <data name="Oobe_Configure_OutputPlaceholder" xml:space="preserve">
-        <value>Например: 131072</value>
-    </data>
-    <data name="Oobe_Configure_ModalitiesLabel" xml:space="preserve">
-        <value>Модальности и возможности</value>
-    </data>
-    <data name="Oobe_Personalize_Title" xml:space="preserve">
-        <value>Настройте предпочтения ассистента</value>
-    </data>
-    <data name="Oobe_Personalize_Description" xml:space="preserve">
-        <value>Выберите типичные сценарии, тон и уровень подробности. Предварительный просмотр справа будет обновляться в реальном времени.</value>
-    </data>
-    <data name="Oobe_SavePreferences" xml:space="preserve">
-        <value>Сохранить и продолжить</value>
-    </data>
-    <data name="Oobe_Personalize_ScenarioRequired" xml:space="preserve">
-        <value>Выберите хотя бы один типичный сценарий, чтобы продолжить.</value>
-    </data>
-    <data name="Oobe_Shortcut_Title" xml:space="preserve">
-        <value>Настройте сочетание клавиш</value>
-    </data>
-    <data name="Oobe_Shortcut_Description" xml:space="preserve">
-        <value>Нажмите сочетание клавиш, чтобы вызвать ассистента из любого приложения.</value>
-    </data>
-    <data name="Oobe_Shortcut_Skip" xml:space="preserve">
-        <value>Не включать сочетание клавиш</value>
-    </data>
-    <data name="Oobe_Shortcut_Disabled" xml:space="preserve">
-        <value>Нажмите подходящее сочетание клавиш, чтобы подтвердить его, или нажмите ниже «Не включать горячие клавиши», чтобы пропустить этот шаг.</value>
-    </data>
-    <data name="Oobe_TextSelection_Title" xml:space="preserve">
-        <value>Выделяйте текст и оставайтесь в потоке</value>
-    </data>
-    <data name="Oobe_TextSelection_Description" xml:space="preserve">
-        <value>Выделите любой текст, чтобы открыть плавающую панель инструментов и сразу перевести или кратко пересказать его.</value>
-    </data>
-    <data name="Oobe_TextSelection_Skip" xml:space="preserve">
-        <value>Не включать выделение текста</value>
-    </data>
-    <data name="Oobe_TextSelection_DemoParagraph" xml:space="preserve">
-        <value>Everywhere мгновенно понимает контекст того, что отображается на экране. Просто выделите это предложение мышью — плавающая панель инструментов сразу появится, и вам не придётся делать снимок экрана или переключать окна.</value>
-    </data>
-    <data name="Oobe_TextSelection_DemoHighlight" xml:space="preserve">
-        <value>Просто выделите это предложение мышью</value>
-    </data>
-    <data name="Oobe_TextSelection_ActionPreviewFormat" xml:space="preserve">
-        <value>{0} · «{1}»</value>
-    </data>
-    <data name="Oobe_TextSelection_PreviewReplyFormat" xml:space="preserve">
-        <value>Демонстрация «{0}» выполнена прямо здесь на основе выделенного текста. В реальной работе результат можно сразу скопировать, заменить им исходный текст или задать дополнительный вопрос.</value>
-    </data>
-    <data name="Oobe_Finish_Title" xml:space="preserve">
-        <value>Всё готово</value>
-    </data>
-    <data name="Oobe_Finish_Description" xml:space="preserve">
-        <value>Everywhere готов к работе. Подтвердите основные настройки ниже — и можно начинать.</value>
-    </data>
-    <data name="Oobe_StartUsing" xml:space="preserve">
-        <value>Начать работу с Everywhere</value>
-    </data>
-    <data name="Oobe_Finish_DiagnosticTitle" xml:space="preserve">
-        <value>Отправлять анонимные диагностические данные</value>
-    </data>
-    <data name="Oobe_Finish_DiagnosticDescription" xml:space="preserve">
-        <value>Для улучшения приложения собираются только журналы сбоев и данные о производительности. Содержимое переписок и экрана не собирается.</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Small" xml:space="preserve">
-        <value>Маленький</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Medium" xml:space="preserve">
-        <value>Средний</value>
-    </data>
-    <data name="Oobe_Finish_FontSize_Large" xml:space="preserve">
-        <value>Большой</value>
-    </data>
-    <data name="Oobe_InvalidConfiguration" xml:space="preserve">
-        <value>Сначала заполните все данные конфигурации модели.</value>
-    </data>
-    <data name="Oobe_LoginRequired" xml:space="preserve">
-        <value>Сначала войдите в аккаунт Everywhere.</value>
-    </data>
-    <data name="Oobe_ConfigurationChanged" xml:space="preserve">
-        <value>Во время проверки конфигурация изменилась. Проверьте подключение ещё раз.</value>
-    </data>
-    <data name="Oobe_LoginFailed" xml:space="preserve">
-        <value>Не удалось войти. Повторите попытку.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Default" xml:space="preserve">
-        <value>Помоги выделить главное на текущем экране.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Programming" xml:space="preserve">
-        <value>Помоги упростить эту логику обработки асинхронных состояний, не потеряв сигнал отмены.</value>
-    </data>
-    <data name="Oobe_Preview_Question_CodeReview" xml:space="preserve">
-        <value>Проверь эти изменения: нет ли утечки ресурсов из-за жизненного цикла или скрытых регрессий?</value>
-    </data>
-    <data name="Oobe_Preview_Question_Writing" xml:space="preserve">
-        <value>Отредактируй этот текст о выпуске, чтобы главные преимущества сразу привлекали внимание.</value>
-    </data>
-    <data name="Oobe_Preview_Question_DataAnalysis" xml:space="preserve">
-        <value>Подведи итоги аномальных тенденций в данных о перцентилях задержки за третий квартал.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Learning" xml:space="preserve">
-        <value>Объясни механизм всплытия событий на наглядной мысленной модели.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Translation" xml:space="preserve">
-        <value>Переведи этот журнал изменений на естественный русский, сохранив распространённые технические термины.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Product" xml:space="preserve">
-        <value>Сведи эти отзывы пользователей к трём чётким и выполнимым приоритетам продукта.</value>
-    </data>
-    <data name="Oobe_Preview_Question_Troubleshooting" xml:space="preserve">
-        <value>Сервис завершился по тайм-ауту через 30 секунд. Как быстрее всего определить, проблема в сети или блокировке на нижележащем сервисе?</value>
-    </data>
-    <data name="Oobe_Preview_Question_Research" xml:space="preserve">
-        <value>Кратко сравни основные различия в архитектурных компромиссах этих двух статей.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_ConciseDirect_Concise" xml:space="preserve">
-        <value>Готово. Основное узкое место устранено — можно приступать к реализации рекомендаций ниже.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_ConciseDirect_Rich" xml:space="preserve">
-        <value>Коротко: объедините повторяющиеся ветви, заранее проверяйте токен отмены и синхронно обновляйте состояние в UI-потоке.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Socratic_Concise" xml:space="preserve">
-        <value>Сначала определим границы: кому безопаснее освобождать этот ресурс жизненного цикла — вызывающему коду или дочерней задаче?</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Socratic_Rich" xml:space="preserve">
-        <value>Давайте разберём границы владения: если текущий этап отвечает за отмену, как будет происходить цепочка очистки при преждевременном закрытии окна? Выведем это вместе.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Formal_Concise" xml:space="preserve">
-        <value>Краткий анализ готов. Основные выводы и рекомендуемые меры приведены ниже.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Formal_Rich" xml:space="preserve">
-        <value>Ниже приведена структурированная оценка: сначала ключевые наблюдения, затем рекомендуемые шаги по проверке и оптимизации.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Creative_Concise" xml:space="preserve">
-        <value>Начните эффектнее: сперва покажите результат, а затем раскройте, как он достигнут.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Creative_Rich" xml:space="preserve">
-        <value>Представьте, что история начинается с самого яркого момента: уберите затянутое вступление, усильте контраст и сразу выведите главное на первый план.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Friendly_Concise" xml:space="preserve">
-        <value>Конечно! Я подготовил удобный и надёжный план изменений.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Friendly_Rich" xml:space="preserve">
-        <value>Рад помочь разобраться! В целом всё уже хорошо — достаточно слегка подправить один момент, и работать станет заметно удобнее.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Professional_Concise" xml:space="preserve">
-        <value>Главный вывод: сохраняйте чёткие контракты, а побочные эффекты обрабатывайте на уровне границ системы.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_Professional_Rich" xml:space="preserve">
-        <value>На основе текущего контекста я подготовил практичный план: он сохраняет ясную структуру и учитывает важные граничные условия.</value>
-    </data>
-    <data name="Oobe_Preview_Reply_DetailedWrap" xml:space="preserve">
-        <value>{0}
-
-{1}</value>
-    </data>
-    <data name="Oobe_Preview_DetailedAddendum" xml:space="preserve">
-        <value>+ Также приведены пошаговое обоснование, разбор граничных случаев и конкретные рекомендации по дальнейшим действиям.</value>
-    </data>
-    <data name="Oobe_Preview_GreetingWrap" xml:space="preserve">
-        <value>Здравствуйте, {0}! {1}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProfessionalWrap" xml:space="preserve">
-        <value>С точки зрения практического внедрения и управления рисками: {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProgrammingWrap" xml:space="preserve">
-        <value>Начнём со структуры кода и его удобства в сопровождении: {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_WritingWrap" xml:space="preserve">
-        <value>Сосредоточимся на ясности формулировок и ритме текста: {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_TranslationWrap" xml:space="preserve">
-        <value>Сохраняя точность смысла и естественность звучания: {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ResearchWrap" xml:space="preserve">
-        <value>Сначала отделим проверенные данные от обоснованных предположений: {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_LearningWrap" xml:space="preserve">
-        <value>Разберём ключевые понятия простым и наглядным способом, {0}</value>
-    </data>
-    <data name="Oobe_Preview_Persona_ProductWrap" xml:space="preserve">
-        <value>С учётом пользы для пользователей и темпов развития бизнеса, {0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_ConclusionFirstWrap" xml:space="preserve">
-        <value>Вывод: сначала определим основной сценарий, затем уточним граничные случаи.
-
-{0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_StepByStepWrap" xml:space="preserve">
-        <value>{0}
-
-1. Уточним контекст и ограничения
-2. Выполним основные изменения по главному сценарию
-3. Проверим граничные случаи и итоговый результат</value>
-    </data>
-    <data name="Oobe_Preview_Organization_KeyPointsWrap" xml:space="preserve">
-        <value>{0}
-
-• Главное: сначала определим ключевую цель
-• Также: сократим лишние варианты и детали</value>
-    </data>
-    <data name="Oobe_Preview_Organization_CompareOptionsWrap" xml:space="preserve">
-        <value>{0}
-
-Вариант A: меньше изменений, быстрее внедрить
-Вариант B: надёжнее на границах, проще поддерживать в долгосрочной перспективе</value>
-    </data>
-    <data name="Oobe_Preview_Organization_ExamplesFirstWrap" xml:space="preserve">
-        <value>Пример: сначала сопоставим типичные входные данные с ожидаемыми результатами, а затем разберём принцип работы.
-
-{0}</value>
-    </data>
-    <data name="Oobe_Preview_Organization_NaturalWrap" xml:space="preserve">
-        <value>Давайте наглядно разберём эту мысль — {0}</value>
     </data>
 </root>

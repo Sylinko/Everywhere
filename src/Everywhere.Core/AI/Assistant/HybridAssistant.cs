@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Configuration;
 
@@ -38,11 +39,11 @@ public sealed class ManualHybridAssistant : HybridAssistant
     /// <summary>
     /// Gets or sets the dedicated assistant configuration used by this slot.
     /// </summary>
+    [AllowNull]
     public Assistant Assistant
     {
         get;
-        // Guard against deserializing null from malformed settings JSON.
-        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        // Settings may explicitly contain JSON null.
         set => SetProperty(ref field, value ?? new Assistant());
     } = new();
 }

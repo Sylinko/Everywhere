@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -11,13 +12,14 @@ namespace Everywhere.AI;
 [GeneratedSettingsItems]
 public partial class Assistant : ObservableValidator
 {
+    [AllowNull]
     [SettingsItemIgnore]
     public AssistantConfiguration Configuration
     {
         get => _configuration;
         set
         {
-            // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+            // Settings may explicitly contain JSON null.
             value ??= new OfficialAssistantConfiguration();
             if (ReferenceEquals(_configuration, value)) return;
 
@@ -48,54 +50,67 @@ public partial class Assistant : ObservableValidator
     [DefaultValue(20)]
     public partial int RequestTimeoutSeconds { get; set; } = 20;
 
-    /// <summary>Maximum retries for eligible request failures; -1 allows unlimited retries.</summary>
+    /// <summary>
+    /// Maximum retries for eligible request failures; -1 allows unlimited retries.
+    /// </summary>
     [ObservableProperty]
     [DynamicLocaleKey(LocaleKey.Assistant_RequestMaxRetries_Header, LocaleKey.Assistant_RequestMaxRetries_Description)]
     [SettingsIntegerItem(Min = -1, IsSliderVisible = false, Group = LocaleKey.Assistant_AdvancedSettings, Index = 1)]
     [DefaultValue(5)]
     public partial int RequestMaxRetries { get; set; } = 5;
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_OpenAIOptions_Header,
-        LocaleKey.Assistant_OpenAIOptions_Description)]
+    [AllowNull]
+    [DynamicLocaleKey(LocaleKey.Assistant_RequestHeaders_Header)]
+    [SettingsTemplatedItem(
+        Classes = ["FullWidth"],
+        Group = LocaleKey.Assistant_AdvancedSettings,
+        Index = 2,
+        Modifier = nameof(BindRequestHeadersVisibility))]
+    public ObservableHttpHeaderCollection RequestHeaders
+    {
+        get;
+        // Settings may explicitly contain JSON null.
+        set => SetProperty(ref field, value ?? []);
+    } = [];
+
+    [DynamicLocaleKey(LocaleKey.Assistant_OpenAIOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public OpenAIOptions OpenAIOptions { get; } = new();
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_OpenAIResponsesOptions_Header,
-        LocaleKey.Assistant_OpenAIResponsesOptions_Description)]
+    [DynamicLocaleKey(LocaleKey.Assistant_OpenAIResponsesOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public OpenAIResponsesOptions OpenAIResponsesOptions { get; } = new();
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_AnthropicOptions_Header,
-        LocaleKey.Assistant_AnthropicOptions_Description)]
+    [DynamicLocaleKey(LocaleKey.Assistant_AnthropicOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public AnthropicOptions AnthropicOptions { get; } = new();
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_GoogleOptions_Header,
-        LocaleKey.Assistant_GoogleOptions_Description)]
+    [DynamicLocaleKey(LocaleKey.Assistant_GoogleOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public GoogleOptions GoogleOptions { get; } = new();
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_GoogleInteractionsOptions_Header,
-        LocaleKey.Assistant_GoogleInteractionsOptions_Description)]
+    [DynamicLocaleKey(LocaleKey.Assistant_GoogleInteractionsOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public GoogleInteractionsOptions GoogleInteractionsOptions { get; } = new();
 
-    [DynamicLocaleKey(
-        LocaleKey.Assistant_MistralOptions_Header,
-        LocaleKey.Assistant_MistralOptions_Description)]
+    [DynamicLocaleKey(LocaleKey.Assistant_MistralOptions_Header)]
     [SettingsItem(Group = LocaleKey.Assistant_AdvancedSettings, Index = int.MaxValue, Modifier = nameof(BindSchemaOptionsVisibility))]
     [SettingsItems(IsExpanded = false)]
     public MistralOptions MistralOptions { get; } = new();
+
+    protected SettingsTemplatedItem BindRequestHeadersVisibility(SettingsTemplatedItem item)
+    {
+        item[!SettingsItem.IsVisibleProperty] = CompiledBinding.Create(
+            (Assistant x) => x.Configuration,
+            source: this,
+            converter: new FuncValueConverter<AssistantConfiguration?, bool>(static config => config is not OfficialAssistantConfiguration));
+        return item;
+    }
 
     protected SettingsTemplatedItem BindSchemaOptionsVisibility(SettingsTemplatedItem item)
     {

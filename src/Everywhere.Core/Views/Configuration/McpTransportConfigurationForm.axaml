@@ -202,45 +202,9 @@
                     <TextBlock
                       Classes="Caption"
                       Text="{I18N {x:Static LocaleKey.McpTransportConfigurationForm_HeadersDataList_Label}}"/>
-                    <shadui:DataList
-                      AddCommand="{Binding HttpConfiguration.AddEmptyHeaderCommand, RelativeSource={RelativeSource TemplatedParent}}"
-                      ItemsSource="{Binding HttpConfiguration.Headers, RelativeSource={RelativeSource TemplatedParent}}"
-                      RemoveCommand="{Binding HttpConfiguration.RemoveHeaderCommand, RelativeSource={RelativeSource TemplatedParent}}"
-                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                      <shadui:DataList.ItemTemplate>
-                        <DataTemplate>
-                          <DataTemplate.DataType>
-                            <x:Type
-                              x:TypeArguments="sys:String,sys:String" TypeName="common:ObservableKeyValuePair"/>
-                          </DataTemplate.DataType>
-                          <Grid
-                            ColumnDefinitions="*,4*" ColumnSpacing="4">
-                            <Interaction.Behaviors>
-                              <KeyGestureTrigger
-                                Gesture="Enter" MarkAsHandled="True">
-                                <InvokeCommandAction
-                                  Command="{Binding $parent[v:McpTransportConfigurationForm].HttpConfiguration.AddEmptyHeaderCommand}"
-                                  CommandParameter="{Binding $parent[shadui:DataListItem], Converter={x:Static vc:CommonConverters.IndexFromContainer}}"/>
-                              </KeyGestureTrigger>
-                            </Interaction.Behaviors>
-
-                            <TextBox
-                              Grid.Column="0" AcceptsReturn="False"
-                              PlaceholderText="{I18N {x:Static LocaleKey.McpTransportConfigurationForm_KeyTextBox_PlaceholderText}}"
-                              Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                              <Interaction.Behaviors>
-                                <AutoFocusBehavior/>
-                              </Interaction.Behaviors>
-                            </TextBox>
-                            <TextBox
-                              Grid.Column="1" MaxLines="3"
-                              PlaceholderText="{I18N {x:Static LocaleKey.McpTransportConfigurationForm_ValueTextBox_PlaceholderText}}"
-                              Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                              TextWrapping="Wrap"/>
-                          </Grid>
-                        </DataTemplate>
-                      </shadui:DataList.ItemTemplate>
-                    </shadui:DataList>
+                    <v:HttpHeaderEditor
+                      x:Name="PART_HeaderEditor"
+                      Headers="{Binding HttpConfiguration.Headers, RelativeSource={RelativeSource TemplatedParent}}"/>
                   </StackPanel>
                 </TabItem>
               </TabControl>

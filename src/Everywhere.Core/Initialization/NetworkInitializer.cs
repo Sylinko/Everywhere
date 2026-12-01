@@ -89,6 +89,11 @@ public sealed class NetworkInitializer : IAsyncInitializer, IDisposable
 public static class NetworkExtension
 {
     /// <summary>
+    /// Gets the <see cref="HttpRequestOptionsKey{TValue}"/> for the custom user agent option.
+    /// </summary>
+    public static HttpRequestOptionsKey<bool> CustomUserAgentOptionKey => new("Everywhere.CustomUserAgent");
+
+    /// <summary>
     /// Configures network services with proxy settings from the application settings.
     /// This method registers a singleton <see cref="DynamicWebProxy"/> to handle proxying HTTP requests.
     /// It also configures the default <see cref="HttpClient"/> to use this dynamic proxy.
@@ -170,8 +175,11 @@ public static class NetworkExtension
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            request.Headers.Remove("User-Agent");
-            request.Headers.Add("User-Agent", $"Chrome/142.0.0.0 Safari/537.36 Everywhere/{App.Version}");
+            if (!request.Options.TryGetValue(CustomUserAgentOptionKey, out var hasCustomUserAgent) || !hasCustomUserAgent)
+            {
+                request.Headers.Remove("User-Agent");
+                request.Headers.Add("User-Agent", $"Chrome/142.0.0.0 Safari/537.36 Everywhere/{App.Version}");
+            }
 
             return base.SendAsync(request, cancellationToken);
         }

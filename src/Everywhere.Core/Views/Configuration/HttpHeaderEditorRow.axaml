@@ -1,0 +1,26 @@
+﻿<UserControl
+  x:Class="Everywhere.Views.HttpHeaderEditorRow" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:i18N="clr-namespace:Everywhere.I18N;assembly=Everywhere.I18N.Abstractions">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="i18N:IDynamicLocaleKey">
+      <TextBlock>
+        <TextBlock.Text>
+          <I18N Key="{Binding}"/>
+        </TextBlock.Text>
+      </TextBlock>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid
+    ColumnDefinitions="2*,3*" ColumnSpacing="4">
+    <TextBox
+      x:Name="NameBox" Grid.Column="0"
+      VerticalAlignment="Top"
+      PlaceholderText="{I18N {x:Static LocaleKey.HttpHeaderEditor_Name}}"/>
+    <TextBox
+      x:Name="ValueBox" Grid.Column="1"
+      VerticalAlignment="Top" MaxLines="3"
+      PlaceholderText="{I18N {x:Static LocaleKey.HttpHeaderEditor_Value}}"
+      TextWrapping="Wrap"/>
+  </Grid>
+</UserControl>

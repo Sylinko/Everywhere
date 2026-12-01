@@ -251,10 +251,15 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
                 }
                 break;
             }
-            case ItemKind.Templated when attribute is not null:
+            case ItemKind.Templated when attribute is not null && GetTemplateExpression(attribute) is { } valueType:
             {
-                var template = GetTemplateExpression(attribute) ?? $"typeof({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})";
-                creation = $"global::Everywhere.Configuration.SettingsTemplatedItem.Create({template})";
+                creation = $"global::Everywhere.Configuration.SettingsTemplatedItem.Create({valueType})";
+                break;
+            }
+            case ItemKind.Templated:
+            {
+                creation =
+                    $"global::Everywhere.Configuration.SettingsTemplatedItem.Create<{type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>()";
                 break;
             }
             case ItemKind.Unknown:
@@ -268,7 +273,7 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
                     context.ReportDiagnostic(
                         Diagnostic.Create(Diagnostics.UnsupportedSettingsItemType, location, metadata.Name, type.ToDisplayString()));
                     creation =
-                        $"global::Everywhere.Configuration.SettingsTemplatedItem.Create(typeof({type.ToDisplayString(NullableFlowState.NotNull)}))";
+                        $"global::Everywhere.Configuration.SettingsTemplatedItem.Create<{type.ToDisplayString(NullableFlowState.NotNull)}>()";
                 }
                 break;
             }

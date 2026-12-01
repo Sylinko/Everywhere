@@ -858,11 +858,7 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
                     Name = sse.Name,
                     Endpoint = new Uri(sse.Endpoint, UriKind.Absolute),
                     ConnectionTimeout = _httpStartupTimeout,
-                    AdditionalHeaders = sse.Headers
-                        .AsValueEnumerable()
-                        .Where(kv => !kv.Key.IsNullOrWhiteSpace() && !kv.Value.IsNullOrWhiteSpace())
-                        .DistinctBy(kv => kv.Key)
-                        .ToDictionary(kv => kv.Key, kv => kv.Value),
+                    AdditionalHeaders = new Dictionary<string, string>(sse.Headers.GetEffectiveHeaders(), StringComparer.OrdinalIgnoreCase),
                     TransportMode = sse.TransportMode
                 },
                 _httpClientFactory.CreateClient(McpServiceExtensions.McpClientName),

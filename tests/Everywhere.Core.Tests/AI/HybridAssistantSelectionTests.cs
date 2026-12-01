@@ -48,7 +48,7 @@ public sealed class HybridAssistantSelectionTests
             var serviceProvider = Substitute.For<IServiceProvider>();
             var migrator = new SettingsMigrator(
                 tempFile,
-                [new _20261129180000_0_9_1_canary_20261130_31()],
+                [new _20261129180000_0_9_1_canary_20261201_31()],
                 Substitute.For<ILogger>(),
                 root =>
                 {
@@ -120,7 +120,7 @@ public sealed class HybridAssistantSelectionTests
 
             var migrator = new SettingsMigrator(
                 tempFile,
-                [new _20261129180000_0_9_1_canary_20261130_31()],
+                [new _20261129180000_0_9_1_canary_20261201_31()],
                 Substitute.For<ILogger>());
 
             migrator.Migrate();

@@ -119,7 +119,7 @@ public sealed class ProxySettingsMigrationTests
         {
             var migrator = new SettingsMigrator(
                 filePath,
-                [new _20261129180000_0_9_1_canary_20261130_31()],
+                [new _20261129180000_0_9_1_canary_20261201_31()],
                 Substitute.For<ILogger>(),
                 root =>
                 {

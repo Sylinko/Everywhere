@@ -1,5 +1,6 @@
 ﻿using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -307,7 +308,7 @@ public class SettingsDoubleItem : SettingsItem
             double value;
             try
             {
-                value = Convert.ToDouble(Value);
+                value = Convert.ToDouble(Value, CultureInfo.CurrentCulture);
             }
             catch
             {
@@ -316,11 +317,11 @@ public class SettingsDoubleItem : SettingsItem
 
             var step = Step > 0 ? Step : 0.1; // default to 1 decimal places if step is not set
             var decimalPlaces = (int)Math.Ceiling(-Math.Log10(step));
-            return value.ToString($"F{decimalPlaces}");
+            return value.ToString($"F{decimalPlaces}", CultureInfo.CurrentCulture);
         }
         set
         {
-            if (double.TryParse(value, out var result))
+            if (double.TryParse(value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var result))
             {
                 Value = Math.Clamp(result, MinValue, MaxValue);
             }
@@ -458,17 +459,32 @@ public abstract class SettingsTemplatedItem(IDataTemplate? dataTemplate) : Setti
     /// <summary>
     /// Creates a SettingsTypedItem for the given property type. If no DataTemplate is found, returns an EmptySettingsTypedItem.
     /// </summary>
-    /// <param name="propertyType"></param>
-    /// <returns></returns>
-    public static SettingsTemplatedItem Create(Type propertyType)
+    public static SettingsTemplatedItem Create<TValue>()
     {
-        if (Application.Current?.Resources.TryGetResource(propertyType, null, out var resource) is not true ||
+        var typedItem = typeof(SettingsTemplatedItem<TValue>);
+        if (Application.Current?.Resources.TryGetResource(typedItem, null, out var resource) is not true ||
             resource is not IDataTemplate dataTemplate)
         {
             return new EmptySettingsTemplatedItem();
         }
 
-        var typedItem = typeof(SettingsTemplatedItem<>).MakeGenericType(propertyType);
+        return new SettingsTemplatedItem<TValue>(dataTemplate);
+    }
+
+    /// <summary>
+    /// Creates a SettingsTypedItem for the given property type. If no DataTemplate is found, returns an EmptySettingsTypedItem.
+    /// </summary>
+    /// <param name="valueType">The type of the value to be held by the settings item.</param>
+    /// <returns></returns>
+    public static SettingsTemplatedItem Create(Type valueType)
+    {
+        var typedItem = typeof(SettingsTemplatedItem<>).MakeGenericType(valueType);
+        if (Application.Current?.Resources.TryGetResource(typedItem, null, out var resource) is not true ||
+            resource is not IDataTemplate dataTemplate)
+        {
+            return new EmptySettingsTemplatedItem();
+        }
+
         var constructor = typedItem.GetConstructor([typeof(IDataTemplate)]);
         return (SettingsTemplatedItem?)constructor?.Invoke([dataTemplate]) ?? new EmptySettingsTemplatedItem();
     }
@@ -486,8 +502,8 @@ public sealed class EmptySettingsTemplatedItem() : SettingsTemplatedItem(null)
 /// A settings item that holds a value of a specific data template.
 /// TType is used for DataTemplate selection.
 /// </summary>
-/// <typeparam name="TType"></typeparam>
-public sealed class SettingsTemplatedItem<TType>(IDataTemplate? dataTemplate) : SettingsTemplatedItem(dataTemplate);
+/// <typeparam name="TValue"></typeparam>
+public sealed class SettingsTemplatedItem<TValue>(IDataTemplate? dataTemplate) : SettingsTemplatedItem(dataTemplate);
 
 /// <summary>
 /// A settings item that contains a custom control.

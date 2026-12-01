@@ -3,6 +3,7 @@ using Everywhere.AI;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Initialization;
 using Microsoft.Extensions.Logging;
 
 namespace Everywhere.Harness;
@@ -23,12 +24,14 @@ public sealed class ModelSessionFactory(
         ModelSchemaOptions? schemaOptions;
         TimeSpan timeout;
         int maxRetries;
+        KeyValuePair<string, string>[] requestHeaders;
 
         lock (sourceConfiguration)
         {
             configuration = AssistantSnapshotMapper.Copy(sourceConfiguration);
             maxRetries = assistant.RequestMaxRetries;
             timeout = TimeSpan.FromSeconds(Math.Clamp(assistant.RequestTimeoutSeconds, 1, 24 * 60 * 60));
+            requestHeaders = configuration is OfficialAssistantConfiguration ? [] : [.. assistant.RequestHeaders.GetEffectiveHeaders()];
             schemaOptions = configuration.Schema switch
             {
                 ModelProviderSchema.OpenAI => AssistantSnapshotMapper.Copy(assistant.OpenAIOptions),
@@ -49,7 +52,7 @@ public sealed class ModelSessionFactory(
         var connection = configuration switch
         {
             OfficialAssistantConfiguration => ResolveOfficialConnection(configuration, timeout, maxRetries),
-            _ => ResolveUserConnection(configuration, timeout, maxRetries)
+            _ => ResolveUserConnection(configuration, timeout, maxRetries, requestHeaders)
         };
 
         try
@@ -101,7 +104,8 @@ public sealed class ModelSessionFactory(
     {
         var schema = configuration.Schema;
         var endpoint = schema.NormalizeEndpoint(CloudConstants.AIGatewayBaseUrl) ??
-            throw new HandledChatException.InvalidConfiguration.InvalidEndpoint(new InvalidOperationException("AI Gateway base URL is not configured."));
+            throw new HandledChatException.InvalidConfiguration.InvalidEndpoint(
+                new InvalidOperationException("AI Gateway base URL is not configured."));
 
         var httpClient = httpClientFactory.CreateClient(nameof(ICloudClient));
         httpClient.Timeout = timeout;
@@ -109,7 +113,12 @@ public sealed class ModelSessionFactory(
         return new ModelConnection(schema, endpoint, ApiKey: null, httpClient, EnrichOfficialExceptionEvidence, maxRetries);
     }
 
-    private ModelConnection ResolveUserConnection(AssistantConfiguration configuration, TimeSpan timeout, int maxRetries)
+    private ModelConnection ResolveUserConnection(
+        AssistantConfiguration configuration,
+        TimeSpan timeout,
+        int maxRetries,
+        KeyValuePair<string, string>[] requestHeaders
+    )
     {
         if (!Uri.TryCreate(configuration.Endpoint, UriKind.Absolute, out _))
         {
@@ -121,7 +130,21 @@ public sealed class ModelSessionFactory(
 
         var apiKey = ApiKey.GetKey(configuration.ApiKey);
 
-        var httpClient = httpClientFactory.CreateClient();
+        HttpClient httpClient;
+        if (requestHeaders.Length > 0 && httpClientFactory is IHttpMessageHandlerFactory handlerFactory)
+        {
+            httpClient = new HttpClient(new CustomRequestHeadersHandler(requestHeaders, handlerFactory.CreateHandler()), disposeHandler: true);
+        }
+        else
+        {
+            httpClient = httpClientFactory.CreateClient();
+            foreach (var header in requestHeaders)
+            {
+                httpClient.DefaultRequestHeaders.Remove(header.Key);
+                httpClient.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);
+            }
+        }
+
         httpClient.Timeout = timeout;
 
         return new ModelConnection(configuration.Schema, endpoint, apiKey, httpClient, null, maxRetries);
@@ -199,4 +222,35 @@ public sealed class ModelSessionFactory(
 
         _ => null
     };
+
+    private sealed class CustomRequestHeadersHandler(
+        KeyValuePair<string, string>[] headers,
+        HttpMessageHandler innerHandler
+    ) : DelegatingHandler(innerHandler)
+    {
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ApplyHeaders(request);
+            return base.Send(request, cancellationToken);
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ApplyHeaders(request);
+            return base.SendAsync(request, cancellationToken);
+        }
+
+        private void ApplyHeaders(HttpRequestMessage request)
+        {
+            foreach (var header in headers)
+            {
+                request.Headers.Remove(header.Key);
+                request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                if (string.Equals(header.Key, "User-Agent", StringComparison.OrdinalIgnoreCase))
+                {
+                    request.Options.Set(NetworkExtension.CustomUserAgentOptionKey, true);
+                }
+            }
+        }
+    }
 }
