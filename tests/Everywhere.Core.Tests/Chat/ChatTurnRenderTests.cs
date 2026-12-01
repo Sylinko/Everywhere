@@ -52,8 +52,11 @@ public sealed partial class ChatTurnRenderTests
             AssertAtBottom(scroll);
             AssertReadingTurn(items);
 
-            scroll.Offset = scroll.Offset.WithY(scroll.Offset.Y - 200);
-            SettleLayout(window);
+            for (var tick = 0; tick < 8 && scroll.Offset.Y >= scroll.ScrollBarMaximum.Y - 100; tick++)
+            {
+                window.MouseWheel(new Point(250, 300), new Vector(0, 1));
+                SettleLayout(window);
+            }
             Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 100));
 
             items.ChatContext = second;
@@ -234,6 +237,10 @@ public sealed partial class ChatTurnRenderTests
         await HiddenWindow_WhenReadingBranchIsRemoved_FallsBackToLatestAndKeepsNavigationUsable();
         await Navigation_WhenUserScrollsDuringPreparation_CancelsTheJump();
         await HiddenWindow_WhenTailStreamsOrContextChanges_ResumesOnlyTheCurrentTail();
+        await TailFollowing_WhenEqualHeightReflowOccurs_KeepsFollowingUntilUpwardInput();
+        await TailFollowing_WhenDownwardInputTouchGestureOrScrollBarEndScrollAtBottom_KeepsFollowing();
+        await TailFollowing_WhenNewUserTurnAppendsWithViewportGrowthAtBottom_StaysPinned();
+        await TailFollowing_WhenAtHistoryWindowEdge_LoadsLaterTurnsWithoutJumping();
     }
 
     private static async Task Timeline_WhenFailedToolHasNoOtherDetails_ShowsLocalizedError()

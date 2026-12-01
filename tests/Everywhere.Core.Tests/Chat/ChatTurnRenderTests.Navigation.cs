@@ -1,14 +1,19 @@
 ﻿using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Everywhere.Chat;
+using Everywhere.I18N;
 using Everywhere.ViewModels;
 using Everywhere.Views;
 using LiveMarkdown.Avalonia;
 using NSubstitute;
+using Tabler.Avalonia;
 using Pointer = Avalonia.Input.Pointer;
 
 namespace Everywhere.Core.Tests.Chat;
@@ -61,6 +66,8 @@ public sealed partial class ChatTurnRenderTests
         {
             window.Show();
             await WaitForNavigationAsync(window, items);
+            window.MouseWheel(new Point(200, 250), new Vector(0, 1));
+            SettleLayout(window);
             scroll.Offset = default;
             SettleLayout(window);
             window.MouseWheel(new Point(200, 250), new Vector(0, 1));
@@ -371,6 +378,305 @@ public sealed partial class ChatTurnRenderTests
             AssertAtBottom(scroll);
             Assert.That(items.ItemsView.Cast<ChatPresentationRow>(), Is.EqualTo(replacement.Presentation.Rows));
             Assert.That(replacement.Presentation.IsAtLatest, Is.True);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task TailFollowing_WhenEqualHeightReflowOccurs_KeepsFollowingUntilUpwardInput()
+    {
+        await using var context = CreateHistory(12);
+        var activeAssistant = new AssistantChatMessage { IsBusy = true };
+        var activeSpan = new AssistantChatMessageTextSpan("## Active reply\n\nLine 1\n\nLine 2\n");
+        var tool = new FunctionCallChatMessage(TablerIconKind.Database, new DirectLocaleKey("Inspect index")) { IsBusy = true };
+        tool.DisplaySink.AppendProgress(new DirectLocaleKey("Scanning entries"));
+        tool.DisplaySink.AppendText("Entry 1: ok\nEntry 2: ok\nEntry 3: ok\nEntry 4: ok");
+        activeAssistant.AddSpan(activeSpan);
+        activeAssistant.AddSpan(new AssistantChatMessageFunctionCallSpan(tool));
+        context.Data.StartTurn(new UserChatMessage("Stream a reply", []));
+        context.Data.Append(activeAssistant);
+        await context.Presentation.PrepareInitialWindowAsync();
+        var output = context.Presentation.Rows.OfType<AssistantTextOutputPresentationRow>().Last();
+        var group = context.Presentation.Rows.OfType<ActivityGroupPresentationRow>().Last();
+        group.Items.OfType<FunctionCallActivityItemPresentationRow>().Single().IsExpanded = true;
+        group.IsExpanded = false;
+
+        var header = new Border { Height = 240 };
+        var items = new ChatMessageItemsControl { ChatContext = context };
+        var scroll = new ScrollViewer
+        {
+            Content = new StackPanel
+            {
+                Children = { header, items }
+            }
+        };
+        var window = CreateNavigationWindow(items, scroll);
+        try
+        {
+            window.Show();
+            await WaitForNavigationAsync(window, items);
+            AssertAtBottom(scroll);
+
+            // Measure the exact height delta produced by expanding the last row, then collapse it again.
+            group.IsExpanded = false;
+            SettleLayout(window);
+            var collapsedExtent = scroll.Extent.Height;
+            group.IsExpanded = true;
+            SettleLayout(window);
+            var delta = scroll.Extent.Height - collapsedExtent;
+            Assert.That(delta, Is.GreaterThan(20));
+
+            group.IsExpanded = false;
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // Shorten content above by delta and grow the last row by the exact same amount in one layout pass.
+            var beforeExtent = scroll.Extent.Height;
+            var beforeOffset = scroll.Offset.Y;
+            header.Height -= delta;
+            group.IsExpanded = true;
+            SettleLayout(window);
+
+            // Total extent stayed equal and the viewport remains at the bottom, even after an anchor shift.
+            Assert.That(scroll.Extent.Height, Is.EqualTo(beforeExtent).Within(1));
+            Assert.That(scroll.Offset.Y, Is.LessThan(beforeOffset + 1));
+            AssertAtBottom(scroll);
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nFurther streamed output after equal-height reflow.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // Real upward wheel input pauses tail following even when subsequent reflow touches bottom.
+            window.MouseWheel(new Point(250, 300), new Vector(0, 1));
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y));
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nOutput while user reads history.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+
+            // Reflowing geometry back down without user input must not silently resume following.
+            window.Height = 1100;
+            SettleLayout(window);
+            activeSpan.ContentMarkdownBuilder.Append("\n\nMore output after non-input reflow.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            window.Height = 620;
+            SettleLayout(window);
+            activeSpan.ContentMarkdownBuilder.Append("\n\nEven more output that overflows again.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task TailFollowing_WhenDownwardInputTouchGestureOrScrollBarEndScrollAtBottom_KeepsFollowing()
+    {
+        await using var context = CreateHistory(12);
+        var activeAssistant = new AssistantChatMessage { IsBusy = true };
+        var activeSpan = new AssistantChatMessageTextSpan("## Active reply\n\nInitial text.");
+        activeAssistant.AddSpan(activeSpan);
+        context.Data.StartTurn(new UserChatMessage("Continue streaming", []));
+        context.Data.Append(activeAssistant);
+        await context.Presentation.PrepareInitialWindowAsync();
+        var output = context.Presentation.Rows.OfType<AssistantTextOutputPresentationRow>().Last();
+
+        var innerScroll = new ScrollViewer
+        {
+            Height = 80,
+            Content = new Border { Height = 300 }
+        };
+        var items = new ChatMessageItemsControl { ChatContext = context };
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Visible,
+            Content = new StackPanel
+            {
+                Children = { items, innerScroll }
+            }
+        };
+        var window = CreateNavigationWindow(items, scroll);
+        try
+        {
+            window.Show();
+            await WaitForNavigationAsync(window, items);
+            AssertAtBottom(scroll);
+
+            // 1. Downward wheel while already at the bottom must keep following.
+            window.MouseWheel(new Point(250, 300), new Vector(0, -1));
+            SettleLayout(window);
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after downward wheel at tail.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // 2. Inner ScrollViewer consuming its own wheel must not break outer tail following.
+            innerScroll.Offset = new Vector(0, 120);
+            SettleLayout(window);
+            var innerOrigin = innerScroll.TranslatePoint(new Point(40, 40), window)
+                ?? throw new AssertionException("Expected the inner ScrollViewer inside the viewport.");
+            window.MouseWheel(innerOrigin, new Vector(0, 1));
+            SettleLayout(window);
+            Assert.That(innerScroll.Offset.Y, Is.LessThan(120));
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after inner ScrollViewer wheel.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // 3. Real routed ScrollGestureEventArgs: leave tail upward, verify paused, then return downward to resume.
+            var gestureSource = items.GetVisualDescendants().OfType<ChatPresentationRowPresenter>().Last();
+            gestureSource.RaiseEvent(new ScrollGestureEventArgs(1, new Vector(0, -140)) { RoutedEvent = InputElement.ScrollGestureEvent });
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after upward touch gesture.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+
+            gestureSource.RaiseEvent(new ScrollGestureEventArgs(2, new Vector(0, 5000)) { RoutedEvent = InputElement.ScrollGestureEvent });
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after downward touch gesture returned to tail.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // 4. Vertical ScrollBar drag back to maximum followed by EndScroll (same value) must resume and keep following.
+            window.MouseWheel(new Point(250, 300), new Vector(0, 1));
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y));
+
+            var scrollBar = scroll.GetVisualDescendants().OfType<ScrollBar>()
+                .Single(bar => bar is { Orientation: Orientation.Vertical, IsEffectivelyVisible: true } &&
+                               ReferenceEquals(bar.FindAncestorOfType<ScrollViewer>(), scroll));
+            var thumb = scrollBar.GetVisualDescendants().OfType<Thumb>().FirstOrDefault(control => control.IsVisible)
+                ?? throw new AssertionException("Expected a visible vertical ScrollBar thumb.");
+            var thumbStart = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)
+                ?? throw new AssertionException("Expected the thumb position inside the window.");
+            var barBottom = scrollBar.TranslatePoint(new Point(scrollBar.Bounds.Width / 2, scrollBar.Bounds.Height - 2), window)
+                ?? throw new AssertionException("Expected the ScrollBar bounds inside the window.");
+            window.MouseDown(thumbStart, MouseButton.Left);
+            window.MouseMove(barBottom);
+            window.MouseUp(barBottom, MouseButton.Left);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after ScrollBar ThumbTrack + EndScroll.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // 5. Keyboard PageUp pauses following; PageDown back to tail resumes following.
+            scroll.Focus();
+            scroll.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.PageUp });
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after PageUp.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            Assert.That(scroll.Offset.Y, Is.LessThan(scroll.ScrollBarMaximum.Y - 10));
+
+            for (var step = 0; step < 8 && scroll.Offset.Y < scroll.ScrollBarMaximum.Y - 0.5; step++)
+            {
+                scroll.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.PageDown });
+                SettleLayout(window);
+            }
+            AssertAtBottom(scroll);
+
+            activeSpan.ContentMarkdownBuilder.Append("\n\nAppend after PageDown returned to tail.");
+            await WaitForMarkdownAsync(output, activeSpan.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task TailFollowing_WhenNewUserTurnAppendsWithViewportGrowthAtBottom_StaysPinned()
+    {
+        await using var context = CreateHistory(10);
+        await context.Presentation.PrepareInitialWindowAsync();
+
+        var items = new ChatMessageItemsControl { ChatContext = context };
+        var scroll = new ScrollViewer { Content = items };
+        var window = CreateNavigationWindow(items, scroll);
+        try
+        {
+            window.Show();
+            await WaitForNavigationAsync(window, items);
+            AssertAtBottom(scroll);
+
+            // Simulate user scrolling downward/releasing thumb while resting at the bottom after the prior turn.
+            window.MouseWheel(new Point(250, 300), new Vector(0, -1));
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            // Simulate composer collapsing slightly on submit while a multi-line user turn + streaming reply arrive.
+            window.Height = 680;
+            context.Data.StartTurn(new UserChatMessage("Line 1\nLine 2\nLine 3\nLine 4", []));
+            var reply = new AssistantChatMessage { IsBusy = true };
+            var span = new AssistantChatMessageTextSpan("## New turn reply\n\nFirst chunk.");
+            reply.AddSpan(span);
+            context.Data.Append(reply);
+            Dispatcher.UIThread.RunJobs();
+            var output = context.Presentation.Rows.OfType<AssistantTextOutputPresentationRow>().Last();
+            await WaitForMarkdownAsync(output, span.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+
+            span.ContentMarkdownBuilder.Append("\n\nSecond chunk.\n\nThird chunk with enough lines to exceed the initial slot height.\n\nFourth chunk.");
+            await WaitForMarkdownAsync(output, span.ContentMarkdownBuilder.Version);
+            SettleLayout(window);
+            AssertAtBottom(scroll);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task TailFollowing_WhenAtHistoryWindowEdge_LoadsLaterTurnsWithoutJumping()
+    {
+        await using var context = CreateHistory(32);
+        await context.Presentation.PrepareInitialWindowAsync();
+        var items = new ChatMessageItemsControl { ChatContext = context };
+        var scroll = new ScrollViewer { Content = items };
+        var window = CreateNavigationWindow(items, scroll);
+        try
+        {
+            window.Show();
+            await WaitForNavigationAsync(window, items);
+
+            await items.RevealTurnAsync(context.Data.SelectedTurns[12].UserNode);
+            await WaitForNavigationAsync(window, items);
+            Assert.That(context.Presentation.HasLaterTurns, Is.True);
+            var beforeCount = context.Presentation.Rows.OfType<ChatMessagePresentationRow>().Count();
+
+            scroll.Focus();
+            for (var step = 0; step < 12 && context.Presentation.Rows.OfType<ChatMessagePresentationRow>().Count() == beforeCount; step++)
+            {
+                scroll.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.PageDown });
+                SettleLayout(window);
+            }
+            await WaitForViewportAsync(window, () =>
+                context.Presentation.Rows.OfType<ChatMessagePresentationRow>().Count() > beforeCount);
+
+            // Paging down one batch must not jump straight to the latest turn.
+            Assert.That(context.Presentation.HasLaterTurns, Is.True);
+            Assert.That(context.Presentation.IsAtLatest, Is.False);
         }
         finally
         {

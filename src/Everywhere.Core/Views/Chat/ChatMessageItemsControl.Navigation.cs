@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -19,7 +20,10 @@ public sealed partial class ChatMessageItemsControl
     private bool CanLoadEdges => CanUseViewport && _navigationTarget is null && _windowCancellation is null;
 
     private ScrollViewer? _observedScrollViewer;
-    private ScrollBar? _observedScrollBar;
+    private ScrollContentPresenter? _observedScrollPresenter;
+    private Control? _observedScrollContent;
+    private readonly List<ScrollBar> _observedScrollBars = [];
+    private RoutedEventArgs? _outerScrollEvent;
     private double _lastScrollOffset;
     private ChatTextSearchViewModel? _subscribedTextSearch;
     private CancellationTokenSource? _windowCancellation;
@@ -315,16 +319,7 @@ public sealed partial class ChatMessageItemsControl
             return;
         }
 
-        if (_observedScrollBar is null && _observedScrollViewer is { } scrollViewer)
-        {
-            _observedScrollBar = scrollViewer.GetVisualDescendants().OfType<ScrollBar>()
-                .FirstOrDefault(bar => bar.Orientation == Orientation.Vertical && IsOuterScrollInput(bar));
-            if (_observedScrollBar is not null)
-            {
-                _lastScrollOffset = scrollViewer.Offset.Y;
-                _observedScrollBar.Scroll += HandleScrollBar;
-            }
-        }
+        SyncScrollViewerParts();
 
         // Attachment can precede effective visibility. The first usable layout resumes the
         // existing intent; prepared navigation is positioned here, before rendering.
@@ -553,100 +548,244 @@ public sealed partial class ChatMessageItemsControl
         var scrollViewer = this.FindAncestorOfType<ScrollViewer>();
         if (ReferenceEquals(scrollViewer, _observedScrollViewer))
         {
+            SyncScrollViewerParts();
             return;
         }
         DisconnectScrollViewer();
         _observedScrollViewer = scrollViewer;
-        if (scrollViewer is not null)
+        if (scrollViewer is null)
         {
-            scrollViewer.ScrollChanged += HandleScrollViewerScrollChanged;
-            scrollViewer.AddHandler(PointerWheelChangedEvent, HandleScrollWheel, RoutingStrategies.Tunnel);
-            scrollViewer.AddHandler(ScrollGestureEvent, HandleScrollGesture, RoutingStrategies.Tunnel);
-            scrollViewer.AddHandler(KeyDownEvent, HandleScrollKey, RoutingStrategies.Tunnel);
+            return;
         }
+
+        scrollViewer.ScrollChanged += HandleScrollViewerScrollChanged;
+        scrollViewer.AddHandler(PointerWheelChangedEvent, HandleScrollViewerWheel, RoutingStrategies.Bubble, handledEventsToo: true);
+        scrollViewer.AddHandler(ScrollGestureEvent, HandleScrollViewerGesture, RoutingStrategies.Bubble, handledEventsToo: true);
+        scrollViewer.AddHandler(KeyDownEvent, HandleScrollViewerKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+        SyncScrollViewerParts();
     }
 
-    private void DisconnectScrollViewer()
+    private void SyncScrollViewerParts()
     {
         if (_observedScrollViewer is not { } scrollViewer)
         {
             return;
         }
-        scrollViewer.ScrollChanged -= HandleScrollViewerScrollChanged;
-        scrollViewer.RemoveHandler(PointerWheelChangedEvent, HandleScrollWheel);
-        scrollViewer.RemoveHandler(ScrollGestureEvent, HandleScrollGesture);
-        scrollViewer.RemoveHandler(KeyDownEvent, HandleScrollKey);
-        if (_observedScrollBar is not null)
+
+        _observedScrollPresenter = this.GetVisualAncestors()
+            .TakeWhile(visual => !ReferenceEquals(visual, scrollViewer))
+            .OfType<ScrollContentPresenter>()
+            .FirstOrDefault() ?? scrollViewer.Presenter as ScrollContentPresenter;
+
+        var scrollContent = _observedScrollPresenter?.Child;
+        if (!ReferenceEquals(scrollContent, _observedScrollContent))
         {
-            _observedScrollBar.Scroll -= HandleScrollBar;
-            _observedScrollBar = null;
+            if (_observedScrollContent is not null)
+            {
+                _observedScrollContent.RemoveHandler(PointerWheelChangedEvent, HandleScrollContentWheel);
+                _observedScrollContent.RemoveHandler(ScrollGestureEvent, HandleScrollContentGesture);
+                _observedScrollContent.RemoveHandler(KeyDownEvent, HandleScrollContentKeyDown);
+            }
+            _observedScrollContent = scrollContent;
+            if (_observedScrollContent is not null)
+            {
+                _observedScrollContent.AddHandler(PointerWheelChangedEvent, HandleScrollContentWheel, RoutingStrategies.Bubble);
+                _observedScrollContent.AddHandler(ScrollGestureEvent, HandleScrollContentGesture, RoutingStrategies.Bubble);
+                _observedScrollContent.AddHandler(KeyDownEvent, HandleScrollContentKeyDown, RoutingStrategies.Bubble);
+            }
         }
-        _observedScrollViewer = null;
-    }
 
-    private bool IsOuterScrollInput(object? source)
-    {
-        return source is Visual visual && ReferenceEquals(
-            visual as ScrollViewer ?? visual.FindAncestorOfType<ScrollViewer>(), _observedScrollViewer);
-    }
-
-    private void HandleScrollWheel(object? sender, PointerWheelEventArgs e)
-    {
-        if (IsOuterScrollInput(e.Source) && e.Delta.Y != 0)
-        {
-            BeginUserScroll(-Math.Sign(e.Delta.Y));
-        }
-    }
-
-    private void HandleScrollGesture(object? sender, ScrollGestureEventArgs e)
-    {
-        if (IsOuterScrollInput(e.Source) && e.Delta.Y != 0)
-        {
-            BeginUserScroll(Math.Sign(e.Delta.Y));
-        }
-    }
-
-    private void HandleScrollKey(object? sender, KeyEventArgs e)
-    {
-        if (!ReferenceEquals(e.Source, _observedScrollViewer))
+        if (_observedScrollBars.Count > 0)
         {
             return;
         }
-        var direction = e.Key switch
+
+        foreach (var scrollBar in scrollViewer.GetVisualDescendants().OfType<ScrollBar>())
         {
-            Key.Up or Key.PageUp or Key.Home => -1,
-            Key.Down or Key.PageDown or Key.End => 1,
-            _ => 0
-        };
+            if (scrollBar.Orientation != Orientation.Vertical ||
+                !ReferenceEquals(scrollBar.FindAncestorOfType<ScrollViewer>(), scrollViewer))
+            {
+                continue;
+            }
+            scrollBar.Scroll += HandleScrollBar;
+            _observedScrollBars.Add(scrollBar);
+        }
+        if (_observedScrollBars.Count > 0)
+        {
+            _lastScrollOffset = scrollViewer.Offset.Y;
+        }
+    }
+
+    private void DisconnectScrollViewer()
+    {
+        if (_observedScrollContent is not null)
+        {
+            _observedScrollContent.RemoveHandler(PointerWheelChangedEvent, HandleScrollContentWheel);
+            _observedScrollContent.RemoveHandler(ScrollGestureEvent, HandleScrollContentGesture);
+            _observedScrollContent.RemoveHandler(KeyDownEvent, HandleScrollContentKeyDown);
+            _observedScrollContent = null;
+        }
+        _observedScrollPresenter = null;
+        _outerScrollEvent = null;
+
+        if (_observedScrollViewer is not { } scrollViewer)
+        {
+            return;
+        }
+        scrollViewer.ScrollChanged -= HandleScrollViewerScrollChanged;
+        scrollViewer.RemoveHandler(PointerWheelChangedEvent, HandleScrollViewerWheel);
+        scrollViewer.RemoveHandler(ScrollGestureEvent, HandleScrollViewerGesture);
+        scrollViewer.RemoveHandler(KeyDownEvent, HandleScrollViewerKeyDown);
+        foreach (var scrollBar in _observedScrollBars)
+        {
+            scrollBar.Scroll -= HandleScrollBar;
+        }
+        _observedScrollBars.Clear();
+        _observedScrollViewer = null;
+    }
+
+    private static bool IsAtBottom(ScrollViewer scrollViewer)
+    {
+        var maximum = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        return scrollViewer.Offset.Y >= maximum - ScrollStateTolerance;
+    }
+
+    private void HandleScrollContentWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (e.Delta.Y != 0)
+        {
+            _outerScrollEvent = e;
+        }
+    }
+
+    private void HandleScrollContentGesture(object? sender, ScrollGestureEventArgs e)
+    {
+        if (e.Delta.Y != 0)
+        {
+            _outerScrollEvent = e;
+        }
+    }
+
+    private void HandleScrollContentKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.PageUp or Key.PageDown)
+        {
+            _outerScrollEvent = e;
+        }
+    }
+
+    private void HandleScrollViewerWheel(object? sender, PointerWheelEventArgs e)
+    {
+        var reachedOuter = ReferenceEquals(_outerScrollEvent, e) ||
+                           ReferenceEquals(e.Source, _observedScrollViewer) ||
+                           ReferenceEquals(e.Source, _observedScrollPresenter);
+        _outerScrollEvent = null;
+        if (reachedOuter && e.Delta.Y != 0 && _observedScrollViewer is { } scrollViewer)
+        {
+            HandleOuterUserScroll(-Math.Sign(e.Delta.Y), IsAtBottom(scrollViewer));
+        }
+    }
+
+    private void HandleScrollViewerGesture(object? sender, ScrollGestureEventArgs e)
+    {
+        var reachedOuter = ReferenceEquals(_outerScrollEvent, e) ||
+                           ReferenceEquals(e.Source, _observedScrollViewer) ||
+                           ReferenceEquals(e.Source, _observedScrollPresenter);
+        _outerScrollEvent = null;
+        if (reachedOuter && e.Delta.Y != 0 && _observedScrollViewer is { } scrollViewer)
+        {
+            HandleOuterUserScroll(Math.Sign(e.Delta.Y), IsAtBottom(scrollViewer));
+        }
+    }
+
+    private void HandleScrollViewerKeyDown(object? sender, KeyEventArgs e)
+    {
+        var reachedOuterContent = ReferenceEquals(_outerScrollEvent, e);
+        _outerScrollEvent = null;
+        if (_observedScrollViewer is not { } scrollViewer)
+        {
+            return;
+        }
+
+        var direction = 0;
+        if (ReferenceEquals(e.Source, scrollViewer))
+        {
+            direction = e.Key switch
+            {
+                Key.Up or Key.PageUp or Key.Home => -1,
+                Key.Down or Key.PageDown or Key.End => 1,
+                _ => 0
+            };
+        }
+        else if (reachedOuterContent)
+        {
+            direction = e.Key switch
+            {
+                Key.PageUp => -1,
+                Key.PageDown => 1,
+                _ => 0
+            };
+        }
+
         if (direction != 0)
         {
-            BeginUserScroll(direction);
+            HandleOuterUserScroll(direction, IsAtBottom(scrollViewer));
         }
     }
 
     private void HandleScrollBar(object? sender, ScrollEventArgs e)
     {
-        if (ReferenceEquals(sender, _observedScrollBar))
-        {
-            BeginUserScroll(Math.Sign(e.NewValue - _lastScrollOffset));
-            _lastScrollOffset = e.NewValue;
-        }
-    }
-
-    private void BeginUserScroll(int direction)
-    {
-        if (!CanUseViewport)
+        if (sender is not ScrollBar scrollBar || !_observedScrollBars.Contains(scrollBar) ||
+            _observedScrollViewer is not { } scrollViewer)
         {
             return;
         }
+
+        var delta = e.NewValue - _lastScrollOffset;
+        _lastScrollOffset = e.NewValue;
+        var direction = e.ScrollEventType switch
+        {
+            ScrollEventType.SmallDecrement or ScrollEventType.LargeDecrement => -1,
+            ScrollEventType.SmallIncrement or ScrollEventType.LargeIncrement => 1,
+            _ => Math.Abs(delta) > ScrollStateTolerance ? Math.Sign(delta) : 0
+        };
+        if (direction == 0)
+        {
+            return;
+        }
+
+        var maximum = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        HandleOuterUserScroll(direction, e.NewValue >= maximum - ScrollStateTolerance);
+    }
+
+    private void HandleOuterUserScroll(int direction, bool isAtBottom)
+    {
+        if (!CanUseViewport || direction == 0 || _observedScrollViewer is not { } scrollViewer)
+        {
+            return;
+        }
+
         // Ordinary repeated scrolling does not cancel an edge prefetch. It does supersede a jump
         // waiting for Markdown or layout, including a search surface that has not registered yet.
         if (_navigationTarget is not null)
         {
             EndNavigation();
         }
-        _isTailPinned = false;
+
         _verticalScrollDirection = direction;
+        if (direction < 0)
+        {
+            var maximum = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+            if (maximum > ScrollStateTolerance || ChatContext?.Presentation.HasEarlierTurns == true)
+            {
+                _isTailPinned = false;
+            }
+        }
+        else if (!_isTailPinned && isAtBottom && ChatContext?.Presentation.IsAtLatest == true)
+        {
+            _isTailPinned = true;
+        }
+
         RequestEdgeCheck();
     }
 
@@ -663,21 +802,7 @@ public sealed partial class ChatMessageItemsControl
             return;
         }
 
-        var maximum = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
-        var isAtEnd = scrollViewer.Offset.Y >= maximum - ScrollStateTolerance;
-        var hasGeometryChanged = Math.Abs(e.ExtentDelta.Y) > ScrollStateTolerance || Math.Abs(e.ViewportDelta.Y) > ScrollStateTolerance;
-        if (!hasGeometryChanged && Math.Abs(e.OffsetDelta.Y) > ScrollStateTolerance)
-        {
-            if (!isAtEnd)
-            {
-                _isTailPinned = false;
-            }
-            else if (_verticalScrollDirection > 0 && ChatContext?.Presentation.IsAtLatest == true)
-            {
-                _isTailPinned = true;
-            }
-        }
-        if (_isTailPinned && hasGeometryChanged && !isAtEnd)
+        if (_isTailPinned && !IsAtBottom(scrollViewer))
         {
             RequestPosition();
         }
