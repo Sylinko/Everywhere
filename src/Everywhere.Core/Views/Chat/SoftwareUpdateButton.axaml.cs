@@ -163,7 +163,7 @@ public sealed class SoftwareUpdateButton : Button
 
         if (updater.CurrentOperation is { IsActive: true }) return;
 
-        if (updater.TerminalUpdateHandler is not null)
+        if (!updater.CanInstallInApp)
         {
             WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
             WeakReferenceMessenger.Default.Send<ApplicationMessage>(new ShowTerminalUpdateGuidanceMessage());

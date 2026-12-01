@@ -122,6 +122,7 @@ public static class Program
                 .AddSingleton<ILinkFileOperations, LinkFileOperations>()
                 .AddSingleton<IWindowHelper, WindowHelper>()
                 .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
+                .AddSingleton<IUpdateReleaseSource, WindowsUpdateReleaseSource>()
                 .AddSingleton<IPlatformUpdateHandler, WindowsUpdateHandler>()
                 .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
                 .AddSettings()

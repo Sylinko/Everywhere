@@ -27,13 +27,12 @@ public sealed class SoftwareUpdaterLifecycleTests
     {
         using var folder = new IsolatedUpdateFolder();
         using var services = new ServiceCollection().BuildServiceProvider();
-        var platform = Substitute.For<IPlatformUpdateHandler, ITerminalUpdateHandler>();
+        var releaseSource = Substitute.For<IUpdateReleaseSource>();
         var target = CreateTarget();
-        ((ITerminalUpdateHandler)platform).GetReleasesAsync(UpdateChannel.Stable, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TerminalUpdateRelease>>([
-                new(target, new Uri("https://example.invalid/release"), "Release notes") ]));
+        releaseSource.GetReleaseAsync(UpdateChannel.Stable, null, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(target));
         var downloader = Substitute.For<IFileDownloadService>();
-        using var updater = CreateUpdater(services, platform, downloader);
+        using var updater = CreateUpdater(services, null, downloader, releaseSource: releaseSource);
         using var stop = new CancellationTokenSource();
         updater.RunAutomaticCheckInBackground(TimeSpan.FromMilliseconds(50), stop.Token);
         for (var index = 0; index < 100 && updater.LatestUpdate is null; index++) await Task.Delay(20);
@@ -48,13 +47,12 @@ public sealed class SoftwareUpdaterLifecycleTests
     {
         using var folder = new IsolatedUpdateFolder();
         using var services = new ServiceCollection().BuildServiceProvider();
-        var platform = Substitute.For<IPlatformUpdateHandler, ITerminalUpdateHandler>();
+        var releaseSource = Substitute.For<IUpdateReleaseSource>();
         var target = CreateTarget();
-        ((ITerminalUpdateHandler)platform).GetReleasesAsync(UpdateChannel.Stable, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<TerminalUpdateRelease>>([
-                new(target, new Uri("https://example.invalid/release"), "Release notes") ]));
+        releaseSource.GetReleaseAsync(UpdateChannel.Stable, null, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(target));
         var downloader = Substitute.For<IFileDownloadService>();
-        using var updater = CreateUpdater(services, platform, downloader);
+        using var updater = CreateUpdater(services, null, downloader, releaseSource: releaseSource);
 
         await updater.CheckForUpdatesAsync(true);
 
@@ -67,15 +65,14 @@ public sealed class SoftwareUpdaterLifecycleTests
     public async Task TerminalPlatform_WhenRecoveringOrInstalling_DoesNotOwnPackages()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
-        var platform = Substitute.For<IPlatformUpdateHandler, ITerminalUpdateHandler>();
+        var releaseSource = Substitute.For<IUpdateReleaseSource>();
         var downloader = Substitute.For<IFileDownloadService>();
-        using var updater = CreateUpdater(services, platform, downloader);
+        using var updater = CreateUpdater(services, null, downloader, releaseSource: releaseSource);
         await updater.RecoverCachedPackageAsync();
         Assert.That(updater.ReadyUpdate, Is.Null);
-        Assert.That(updater.TerminalUpdateHandler, Is.SameAs(platform));
+        Assert.That(updater.CanInstallInApp, Is.False);
         Assert.Throws<InvalidOperationException>(() => updater.PerformUpdateAsync(CreateTarget()));
         Assert.That(downloader.ReceivedCalls(), Is.Empty);
-        await platform.DidNotReceive().ExecuteUpdateAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [AvaloniaTest]
@@ -182,6 +179,36 @@ public sealed class SoftwareUpdaterLifecycleTests
     }
 
     [AvaloniaTest]
+    public async Task Handoff_WhenUserDeclinesElevation_KeepsReadyPackageForRetry()
+    {
+        using var folder = new IsolatedUpdateFolder();
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var target = CreateTarget();
+        var platform = Substitute.For<IPlatformUpdateHandler>();
+        var downloader = Substitute.For<IFileDownloadService>();
+        var packagePath = Path.Combine(RuntimeConstants.WritableFolderPath, "updates", target.Asset.Name);
+        platform.ExecuteUpdateAsync(packagePath, CancellationToken.None)
+            .Returns(Task.FromCanceled(new CancellationToken(canceled: true)), Task.CompletedTask);
+        await WriteCachedPackageAsync(target);
+        using var updater = CreateUpdater(services, platform, downloader);
+
+        await updater.PerformUpdateAsync(target);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(updater.CurrentOperation?.Stage, Is.EqualTo(SoftwareUpdateOperationStage.Canceled));
+            Assert.That(updater.ReadyUpdate?.HasSamePackageIdentity(target), Is.True);
+            Assert.That(File.Exists(packagePath), Is.True);
+        }
+
+        await updater.PerformUpdateAsync(target);
+
+        Assert.That(updater.CurrentOperation?.Stage, Is.EqualTo(SoftwareUpdateOperationStage.Completed));
+        await platform.Received(2).ExecuteUpdateAsync(packagePath, CancellationToken.None);
+        Assert.That(downloader.ReceivedCalls(), Is.Empty);
+    }
+
+    [AvaloniaTest]
     public async Task Recovery_WhenPackageDigestIsInvalid_DoesNotExposeReadyAction()
     {
         using var folder = new IsolatedUpdateFolder();
@@ -205,7 +232,7 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var updater = CreateUpdater(services, Substitute.For<IPlatformUpdateHandler>(), Substitute.For<IFileDownloadService>());
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new OfflineHandler()));
-        using var viewModel = new ChangeLogViewModel(updater, factory, NullLogger<ChangeLogViewModel>.Instance);
+        using var viewModel = new ChangeLogViewModel(updater, new TestDownloadServiceReleaseSource(factory), NullLogger<ChangeLogViewModel>.Instance);
         var window = new Window { Content = new ToastHost() };
         window.Show();
         try
@@ -233,8 +260,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         var stable = CreateTarget();
         var canary = CreateTarget("99.0.1-canary.1");
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(canary.Asset.Name, canary.Asset.Digest, canary.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(canary)));
         var downloader = Substitute.For<IFileDownloadService>();
@@ -296,34 +321,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         await platform.Received(1).ExecuteUpdateAsync(Arg.Any<string>(), CancellationToken.None);
     }
 
-    [AvaloniaTest]
-    public async Task ExactRelease_WhenChannelChangesDuringRequest_ReturnsOriginalSnapshot()
-    {
-        using var folder = new IsolatedUpdateFolder();
-        using var services = new ServiceCollection().BuildServiceProvider();
-        var settings = new Settings(services);
-        settings.Common.UpdateChannel = UpdateChannel.Stable;
-        var target = CreateTarget();
-        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
-        var factory = Substitute.For<IHttpClientFactory>();
-        factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target, async token =>
-        {
-            started.TrySetResult();
-            await finish.Task.WaitAsync(token);
-        })));
-        using var updater = CreateUpdater(services, platform, Substitute.For<IFileDownloadService>(), factory, settings);
-        var request = updater.ResolveUpdateAsync(UpdateChannel.Stable, target.Tag);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        settings.Common.UpdateChannel = UpdateChannel.Canary;
-        finish.TrySetResult();
-        Assert.That((await request).Tag, Is.EqualTo(target.Tag));
-        Assert.That(factory.ReceivedCalls().Count(), Is.EqualTo(1));
-    }
-
 #if DEBUG
     [AvaloniaTest]
     public async Task ChannelChange_InDebug_DoesNotStartWork()
@@ -334,11 +331,9 @@ public sealed class SoftwareUpdaterLifecycleTests
         settings.Common.UpdateChannel = UpdateChannel.Stable;
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
-        using var updater = new SoftwareUpdater(settings, platform, factory, Substitute.For<IFileDownloadService>(),
+        using var updater = new SoftwareUpdater(settings, new TestDownloadServiceReleaseSource(factory), platform, Substitute.For<IFileDownloadService>(),
             Substitute.For<INativeHelper>(), NullLogger<SoftwareUpdater>.Instance);
 
         updater.RunAutomaticCheckInBackground(TimeSpan.FromMilliseconds(1));
@@ -365,8 +360,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var requests = 0;
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target, _ =>
@@ -404,8 +397,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var stop = new CancellationTokenSource();
         var target = CreateTarget() with { PublishedAt = DateTimeOffset.UtcNow.AddMinutes(isMetered ? -120 : -10) };
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var downloader = Substitute.For<IFileDownloadService>();
@@ -413,7 +404,7 @@ public sealed class SoftwareUpdaterLifecycleTests
         native.IsLowDataModeActive.Returns(isMetered);
         var settings = new Settings(services);
         settings.Common.UpdateChannel = UpdateChannel.Stable;
-        using var updater = new SoftwareUpdater(settings, platform, factory, downloader, native, NullLogger<SoftwareUpdater>.Instance);
+        using var updater = new SoftwareUpdater(settings, new TestDownloadServiceReleaseSource(factory), platform, downloader, native, NullLogger<SoftwareUpdater>.Instance);
         updater.RunAutomaticCheckInBackground(TimeSpan.FromMilliseconds(50), stop.Token);
         await updater.CheckForUpdatesAsync(true);
         await Task.Delay(160);
@@ -431,8 +422,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         settings.Common.UpdateChannel = UpdateChannel.Stable;
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(_ => new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -477,8 +466,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var confirming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var requests = 0;
         var factory = Substitute.For<IHttpClientFactory>();
@@ -512,8 +499,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         var firstTarget = CreateTarget();
         var latest = firstTarget;
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(_ => new UpdateAssetMetadata(latest.Asset.Name, latest.Asset.Digest, latest.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(latest)));
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -563,8 +548,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -601,8 +584,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var downloader = Substitute.For<IFileDownloadService>();
@@ -632,8 +613,6 @@ public sealed class SoftwareUpdaterLifecycleTests
         using var services = new ServiceCollection().BuildServiceProvider();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(_ => new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var downloader = Substitute.For<IFileDownloadService>();
@@ -689,44 +668,178 @@ public sealed class SoftwareUpdaterLifecycleTests
     }
 
     [AvaloniaTest]
-    public async Task AutomaticStop_WhenDownloadIsActive_CancelsUnderOwnershipLockAndAllowsCompletion()
+    public async Task AutomaticRestart_WhenPreviousCancellationIsPending_ReleasesGateAndKeepsNewLoopRunning()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        using var shutdown = new CancellationTokenSource();
+        using var nextShutdown = new CancellationTokenSource();
+        var releaseSource = Substitute.For<IUpdateReleaseSource>();
+        var queryStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var nextQueryStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var query = new TaskCompletionSource<SoftwareUpdateMetadata>(TaskCreationOptions.RunContinuationsAsynchronously);
+        releaseSource.GetReleaseAsync(UpdateChannel.Stable, null, Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                var queryToken = call.Arg<CancellationToken>();
+                if (queryStarted.TrySetResult(queryToken))
+                {
+                    return await query.Task;
+                }
+
+                nextQueryStarted.SetResult(queryToken);
+                await Task.Delay(Timeout.InfiniteTimeSpan, queryToken);
+                return CreateTarget();
+            });
+        using var updater = CreateUpdater(services, null, Substitute.For<IFileDownloadService>(), releaseSource: releaseSource);
+        updater.RunAutomaticCheckInBackground(TimeSpan.FromHours(4), shutdown.Token);
+
+        var timeout = TimeSpan.FromSeconds(5);
+        var token = await queryStarted.Task.WaitAsync(timeout);
+        var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var releaseCallback = new ManualResetEventSlim();
+        using var registration = token.Register(() =>
+        {
+            callbackStarted.SetResult();
+            releaseCallback.Wait();
+        });
+        var cancellation = Task.Run(shutdown.Cancel);
+        try
+        {
+            // Reproduce shutdown overlapping loop cleanup, then restart before the old cancellation finishes.
+            await callbackStarted.Task.WaitAsync(timeout);
+            var target = CreateTarget();
+            query.SetResult(target);
+            Assert.That(SpinWait.SpinUntil(() => Volatile.Read(ref AutomaticLoopSource(updater)) is null, timeout), Is.True);
+
+            var gate = Gate(updater);
+            var canEnter = gate.TryEnter(timeout);
+            if (canEnter)
+            {
+                gate.Exit();
+            }
+
+            Assert.That(canEnter, Is.True, "The shutdown callback must be able to acquire the updater gate.");
+
+            updater.RunAutomaticCheckInBackground(TimeSpan.FromHours(4), nextShutdown.Token);
+            var nextToken = await nextQueryStarted.Task.WaitAsync(timeout);
+            releaseCallback.Set();
+            await cancellation.WaitAsync(timeout);
+
+            Assert.That(nextToken.IsCancellationRequested, Is.False);
+            nextShutdown.Cancel();
+            Assert.That(nextToken.IsCancellationRequested, Is.True);
+        }
+        finally
+        {
+            releaseCallback.Set();
+            await cancellation.WaitAsync(timeout);
+            nextShutdown.Cancel();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task AutomaticStop_WhenWriterIsStillClosing_RetainsOwnerUntilCleanupCompletes()
     {
         using var folder = new IsolatedUpdateFolder();
         using var services = new ServiceCollection().BuildServiceProvider();
         using var cancellation = new CancellationTokenSource();
         var target = CreateTarget();
         var platform = Substitute.For<IPlatformUpdateHandler>();
-        platform.SelectAsset(Arg.Any<IEnumerable<UpdateAssetMetadata>>(), Arg.Any<string>())
-            .Returns(new UpdateAssetMetadata(target.Asset.Name, target.Asset.Digest, target.Asset.Size));
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target)));
         var downloader = Substitute.For<IFileDownloadService>();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cancellationObserved = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancellationObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseWriter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var updater = CreateUpdater(services, platform, downloader, factory);
         downloader.DownloadAsync(Arg.Any<FileDownloadRequest>(), Arg.Any<IProgress<double>>(), Arg.Any<CancellationToken>())
             .Returns(async call =>
             {
                 var token = call.Arg<CancellationToken>();
-                using var registration = token.Register(() => cancellationObserved.TrySetResult(Gate(updater).IsHeldByCurrentThread));
+                using var registration = token.Register(() => cancellationObserved.TrySetResult());
                 started.TrySetResult();
-                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                await releaseWriter.Task;
+                token.ThrowIfCancellationRequested();
                 return call.Arg<FileDownloadRequest>().DestinationPath;
             });
         updater.RunAutomaticCheckInBackground(TimeSpan.FromHours(4), cancellation.Token);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var workflow = GetOperationTask(updater);
 
-        cancellation.Cancel();
+        try
+        {
+            cancellation.Cancel();
+            await cancellationObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(workflow.IsCompleted, Is.False);
+            Assert.Throws<InvalidOperationException>(() => updater.PerformUpdateAsync(target));
+            Assert.That(downloader.ReceivedCalls().Count(), Is.EqualTo(1));
+        }
+        finally
+        {
+            cancellation.Cancel();
+            releaseWriter.TrySetResult();
+            await workflow.WaitAsync(TimeSpan.FromSeconds(5));
+        }
 
-        Assert.That(await cancellationObserved.Task.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
-        await workflow.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.That(updater.CurrentOperation?.Stage, Is.EqualTo(SoftwareUpdateOperationStage.Canceled));
         Assert.That(downloader.ReceivedCalls().Count(), Is.EqualTo(1));
+        await platform.DidNotReceive().ExecuteUpdateAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [AvaloniaTest]
+    public async Task ManualDownload_WhenAutomaticLoopStops_ContinuesUntilUpdaterIsDisposed()
+    {
+        using var folder = new IsolatedUpdateFolder();
+        using var services = new ServiceCollection().BuildServiceProvider();
+        using var stopAutomatic = new CancellationTokenSource();
+        var target = CreateTarget();
+        var platform = Substitute.For<IPlatformUpdateHandler>();
+        var queryStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new ReleaseHandler(target, token =>
+        {
+            queryStarted.TrySetResult();
+            return Task.Delay(Timeout.InfiniteTimeSpan, token);
+        })));
+        var downloader = Substitute.For<IFileDownloadService>();
+        var downloadStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        downloader.DownloadAsync(Arg.Any<FileDownloadRequest>(), Arg.Any<IProgress<double>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                var token = call.Arg<CancellationToken>();
+                downloadStarted.SetResult(token);
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                return call.Arg<FileDownloadRequest>().DestinationPath;
+            });
+        using var updater = CreateUpdater(services, platform, downloader, factory);
+        var workflow = updater.PerformUpdateAsync(target);
+        try
+        {
+            var token = await downloadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            updater.RunAutomaticCheckInBackground(TimeSpan.FromHours(4), stopAutomatic.Token);
+            await queryStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            stopAutomatic.Cancel();
+
+            Assert.That(token.IsCancellationRequested, Is.False);
+            Assert.That(updater.PerformUpdateAsync(target), Is.SameAs(workflow));
+            Assert.That(downloader.ReceivedCalls().Count(), Is.EqualTo(1));
+        }
+        finally
+        {
+            updater.Dispose();
+            await workflow.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.That(updater.CurrentOperation?.Stage, Is.EqualTo(SoftwareUpdateOperationStage.Canceled));
+        await platform.DidNotReceive().ExecuteUpdateAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
     }
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_automaticRetryAt")]
     private static extern ref DateTimeOffset AutomaticRetryAt(SoftwareUpdater updater);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_automaticLoopSource")]
+    private static extern ref CancellationTokenSource? AutomaticLoopSource(SoftwareUpdater updater);
 #endif
 
     private static Task GetOperationTask(SoftwareUpdater updater)
@@ -744,11 +857,13 @@ public sealed class SoftwareUpdaterLifecycleTests
     private static extern ref Task? OperationTask(SoftwareUpdater updater);
 
     private static SoftwareUpdater CreateUpdater(
-        IServiceProvider services, IPlatformUpdateHandler platform, IFileDownloadService downloader, IHttpClientFactory? factory = null, Settings? settings = null)
+        IServiceProvider services, IPlatformUpdateHandler? platform, IFileDownloadService downloader, IHttpClientFactory? factory = null,
+        Settings? settings = null, IUpdateReleaseSource? releaseSource = null)
     {
         settings ??= new Settings(services);
         if (settings.Common.UpdateChannel == UpdateChannel.Unknown) settings.Common.UpdateChannel = UpdateChannel.Stable;
-        return new SoftwareUpdater(settings, platform, factory ?? Substitute.For<IHttpClientFactory>(), downloader,
+        return new SoftwareUpdater(settings, releaseSource ?? new TestDownloadServiceReleaseSource(factory ?? Substitute.For<IHttpClientFactory>()),
+            platform, downloader,
             Substitute.For<INativeHelper>(), NullLogger<SoftwareUpdater>.Instance);
     }
 

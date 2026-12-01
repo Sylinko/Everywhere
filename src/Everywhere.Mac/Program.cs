@@ -190,6 +190,7 @@ public static class Program
                 .AddSingleton<ILinkFileOperations, LinkFileOperations>()
                 .AddSingleton<IWindowHelper, WindowHelper>()
                 .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
+                .AddSingleton<IUpdateReleaseSource, MacUpdateReleaseSource>()
                 .AddSingleton<IPlatformUpdateHandler, MacUpdateHandler>()
                 .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
                 .AddSettings()

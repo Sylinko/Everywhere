@@ -6,26 +6,12 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Everywhere.Common;
-using Everywhere.Interop;
 using Serilog;
 
 namespace Everywhere.Windows.Common;
 
-public sealed partial class WindowsUpdateHandler(INativeHelper nativeHelper) : IPlatformUpdateHandler
+public sealed partial class WindowsUpdateHandler : IPlatformUpdateHandler
 {
-    public string OsIdentifier => "Windows-x64";
-
-    public UpdateAssetMetadata? SelectAsset(IEnumerable<UpdateAssetMetadata> assets, string versionString)
-    {
-        var assetNameSuffix = nativeHelper.IsInstalled ? $"-{OsIdentifier}-Setup-v{versionString}.exe" : $"-{OsIdentifier}-v{versionString}.zip";
-        return assets.FirstOrDefault(a => a.Name.EndsWith(assetNameSuffix, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public string GetDownloadType()
-    {
-        return nativeHelper.IsInstalled ? "setup" : "zip";
-    }
-
     public Task ExecuteUpdateAsync(string assetPath, CancellationToken cancellationToken)
     {
         if (Application.Current is not App app)
@@ -40,17 +26,20 @@ public sealed partial class WindowsUpdateHandler(INativeHelper nativeHelper) : I
 
         try
         {
-            using var process = Process.Start(new ProcessStartInfo(assetPath)
-            {
-                Arguments = "/SILENT /CLOSEAPPLICATIONS /LAUNCH",
-                UseShellExecute = true
-            }) ?? throw new InvalidOperationException("Failed to start the setup installer.");
+            using var process = Process.Start(
+                new ProcessStartInfo(assetPath)
+                {
+                    // Keep progress and terminal errors visible after Main exits; Store installs suppress them separately.
+                    Arguments = "/SILENT /SP- /NORESTART /CLOSEAPPLICATIONS /APPUPDATE /LAUNCH",
+                    UseShellExecute = true,
+                    // Inno's outer loader can start without elevation. Ask the shell for consent here.
+                    Verb = "runas"
+                }) ?? throw new InvalidOperationException("Failed to start the setup installer.");
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            // User declined the UAC prompt; keep the running application and ready package intact.
             Log.Information("User cancelled elevation for installer {InstallerPath}.", assetPath);
-            return Task.CompletedTask;
+            throw new OperationCanceledException("Installer elevation was cancelled.", ex);
         }
 
         app.Shutdown();
@@ -91,7 +80,8 @@ public sealed partial class WindowsUpdateHandler(INativeHelper nativeHelper) : I
         string zipPath,
         string executablePath,
         int parentProcessId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var applicationDirectory = Path.GetDirectoryName(executablePath) ??
             throw new InvalidOperationException("The application directory is unavailable.");

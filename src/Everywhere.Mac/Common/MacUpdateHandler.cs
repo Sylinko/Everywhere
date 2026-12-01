@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Avalonia.Threading;
 using Everywhere.Common;
@@ -7,19 +6,6 @@ namespace Everywhere.Mac.Common;
 
 public sealed partial class MacUpdateHandler : IPlatformUpdateHandler
 {
-    public string OsIdentifier => RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "macOS-arm64" : "macOS-x64";
-
-    public UpdateAssetMetadata? SelectAsset(IEnumerable<UpdateAssetMetadata> assets, string versionString)
-    {
-        var assetNameSuffix = $"-{OsIdentifier}-v{versionString}.pkg";
-        return assets.FirstOrDefault(a => a.Name.EndsWith(assetNameSuffix, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public string GetDownloadType()
-    {
-        return "pkg";
-    }
-
     /// <inheritdoc />
     public async Task ExecuteUpdateAsync(string assetPath, CancellationToken cancellationToken)
     {
@@ -51,6 +37,9 @@ public sealed partial class MacUpdateHandler : IPlatformUpdateHandler
         return false;
     }
 
-    [GeneratedRegex(@"-v(?<version>\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?)\.pkg$", RegexOptions.IgnoreCase | RegexOptions.Compiled, "zh-CN")]
+    [GeneratedRegex(
+        @"-v(?<version>\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?)\.pkg$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled,
+        "zh-CN")]
     private static partial Regex VersionRegex();
 }

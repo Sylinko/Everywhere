@@ -58,22 +58,24 @@ en.PreviousUninstallWaitFailed=Setup could not confirm whether the previous vers
 zh.PreviousUninstallWaitFailed=无法确认旧版本是否已卸载完成（错误代码 %1）。点击“重试”继续等待，点击“忽略”继续安装，或点击“中止”退出安装。选择“忽略”时，旧卸载程序可能仍在运行。
 en.InstallWillCloseEverywhere=Everywhere will close when installation starts.
 zh.InstallWillCloseEverywhere=安装开始时将关闭 Everywhere。
-en.PreviousInstallationInUse=Everywhere is still running. Please exit Everywhere, then choose Retry. Choose Continue to try to force it to close and continue installing. Unsaved changes may be lost. Choose Cancel to stop Setup.
-zh.PreviousInstallationInUse=Everywhere 仍在运行。请先退出 Everywhere，再点击“重试”。点击“继续”将尝试强制关闭 Everywhere 并继续安装，未保存的内容可能丢失。点击“取消”退出安装。
+en.InstallationInUse=Everywhere is still running.
+zh.InstallationInUse=Everywhere 仍在运行。
+en.ForceClosePrompt=Exit Everywhere and choose Retry, or force it to close and continue installing. Forcing it to close may lose unsaved changes.
+zh.ForceClosePrompt=请退出 Everywhere 后重试，或强制关闭并继续安装。强制关闭可能丢失未保存的内容。
+en.RetryManualExit=Exit Everywhere and choose Retry, or cancel installation.
+zh.RetryManualExit=请退出 Everywhere 后重试，或取消安装。
 en.RetryExit=Retry
 zh.RetryExit=重试
-en.ContinueExit=Continue
-zh.ContinueExit=继续
+en.ForceCloseExit=Force close and continue
+zh.ForceCloseExit=强制关闭并继续
 en.CancelExit=Cancel
 zh.CancelExit=取消
-en.SilentInstallationInUse=Everywhere is still running and could not be closed automatically. The new version was not installed. Please exit Everywhere and try again.
-zh.SilentInstallationInUse=Everywhere 仍在运行且未能自动关闭，新版本尚未安装。请先退出 Everywhere 后重试。
-en.SilentInstallationCheckFailed=Setup could not check whether Everywhere is still running (Windows error %1). The new version was not installed. Please exit Everywhere and try again.
-zh.SilentInstallationCheckFailed=安装程序无法确认 Everywhere 是否仍在运行（Windows 错误 %1），新版本尚未安装。请先退出 Everywhere 后重试。
+en.InstallationCheckFailed=Setup could not check whether Everywhere is still running (Windows error %1).
+zh.InstallationCheckFailed=安装程序无法确认 Everywhere 是否仍在运行（Windows 错误 %1）。
+en.InstallationCloseFailed=Setup cannot continue. Close Everywhere manually and run the installer again. See the Setup log for details.
+zh.InstallationCloseFailed=安装无法继续。请手动关闭 Everywhere 后重新运行安装程序。详情请查看安装日志。
 en.SilentPreviousUninstallFailed=The previous version could not be uninstalled (error code %1). Setup cannot continue. See the Setup log for details.
 zh.SilentPreviousUninstallFailed=旧版本未能完成卸载（错误代码 %1），安装已中止。详情请查看安装日志。
-en.PreviousInstallationCheckFailed=Setup could not check whether Everywhere is still running (Windows error %1). Please exit Everywhere, then choose Retry. Choose Continue to try to force it to close and continue installing. Unsaved changes may be lost. Choose Cancel to stop Setup.
-zh.PreviousInstallationCheckFailed=安装程序无法确认 Everywhere 是否仍在运行（Windows 错误 %1）。请先退出 Everywhere，再点击“重试”。点击“继续”将尝试强制关闭 Everywhere 并继续安装，未保存的内容可能丢失。点击“取消”退出安装。
 en.ShortcutCreationFailed=Everywhere was installed, but some shortcuts could not be created. You can still open Everywhere from its installation folder. See the Setup log for details.
 zh.ShortcutCreationFailed=Everywhere 已安装，但有些快捷方式未能创建。您仍可从安装文件夹打开 Everywhere。详情请查看安装日志。
 
@@ -90,7 +92,9 @@ Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 const
   InstallRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{D66EA41B-8DEB-4E5A-9D32-AB4F8305F664}}_is1';
   LegacyRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Everywhere';
-  ShutdownTimeout = 10000;
+  { ApplicationShutdownRunner gives Main up to 30 seconds. Its process also needs time to start and exit. }
+  ShutdownTimeout = 30000;
+  ControllerStartupAllowance = 5000;
   WaitTimeout = 258;
   CreateSuspended = $4;
   CreateUnicodeEnvironment = $400;
@@ -664,6 +668,15 @@ begin
   end;
 end;
 
+procedure StopInstallationWithError(Message: String);
+begin
+  Log(Message);
+  { App updates have no caller left to report failure. Store installs pass
+    /SUPPRESSMSGBOXES and let the Store report the nonzero exit code instead. }
+  SuppressibleMsgBox(Message, mbError, MB_OK, IDOK);
+  WindowsExitProcess(7);
+end;
+
 function ShouldRetryPreviousUninstall(ResultCode: Integer; IsWaiting: Boolean): Boolean;
 var
   Prompt: String;
@@ -674,9 +687,7 @@ begin
     exit;
   if WizardSilent then
   begin
-    SuppressibleMsgBox(FmtMessage(ExpandConstant('{cm:SilentPreviousUninstallFailed}'), [IntToStr(ResultCode)]),
-      mbError, MB_OK, IDOK);
-    WindowsExitProcess(7);
+    StopInstallationWithError(FmtMessage(ExpandConstant('{cm:SilentPreviousUninstallFailed}'), [IntToStr(ResultCode)]));
   end;
   if IsWaiting then
     Prompt := ExpandConstant('{cm:PreviousUninstallWaitFailed}')
@@ -830,17 +841,11 @@ begin
   end;
 end;
 
-procedure EndInstallationProcesses(Directory: String; IsEverything: Boolean);
+procedure EndInstallationProcesses(const Processes: TRunningProcesses);
 var
-  Processes: TRunningProcesses;
   Index: Integer;
   Process: NativeInt;
 begin
-  if not FindInstallationProcesses(Directory, IsEverything, Processes) then
-  begin
-    Log('Could not enumerate processes for termination: ' + Directory);
-    exit;
-  end;
   for Index := 0 to GetArrayLength(Processes) - 1 do
   begin
     Process := WindowsOpenProcess($101001, False, Processes[Index].Id);
@@ -852,6 +857,7 @@ begin
         was reused after enumeration. Never terminate by executable name alone. }
       if IsSameFile(ReadProcessPath(Process), Processes[Index].Path) then
       begin
+        Log(Format('Force-closing %s (PID %d).', [Processes[Index].Path, Processes[Index].Id]));
         if not WindowsTerminateProcess(Process, 2) then
           Log(Format('Could not terminate %s: %d.', [Processes[Index].Path, DLLGetLastError]))
         else if WindowsWaitForSingleObject(Process, 2000) <> 0 then
@@ -869,22 +875,18 @@ var
 begin
   while WindowsGetTickCount64() < Deadline do
   begin
-    if not FindInstallationProcesses(Directory, False, Processes) then
+    if FindInstallationProcesses(Directory, False, Processes) and (GetArrayLength(Processes) = 0) then
       break;
-    if GetArrayLength(Processes) = 0 then
-      break;
-    Sleep(50);
+    Sleep(250);
     PumpMessages();
   end;
 end;
 
-procedure RequestCooperativeExit(Directory: String; IsDesktopUser: Boolean);
+procedure WaitForApplicationExit(Directory: String; ShouldRequestShutdown: Boolean; IsDesktopUser: Boolean);
 var
   ResultCode: Integer;
   Deadline: Int64;
 begin
-  if not FileExists(AddBackslash(Directory) + '{#AppExeName}') then
-    exit;
   if IsUninstaller then
   begin
     UninstallProgressForm.StatusLabel.Caption := ExpandConstant('{cm:ClosingEverywhere}');
@@ -898,8 +900,13 @@ begin
   end;
   try
     Deadline := WindowsGetTickCount64() + ShutdownTimeout;
-    RunController(AddBackslash(Directory) + '{#AppExeName}', '--hosts-control shutdown', IsDesktopUser, ShutdownTimeout, ResultCode);
-    Log(Format('Cooperative shutdown returned code %d.', [ResultCode]));
+    Log('Waiting for running processes to exit: ' + Directory);
+    if ShouldRequestShutdown and FileExists(AddBackslash(Directory) + '{#AppExeName}') then
+    begin
+      RunController(AddBackslash(Directory) + '{#AppExeName}', '--hosts-control shutdown', IsDesktopUser,
+        ShutdownTimeout + ControllerStartupAllowance, ResultCode);
+      Log(Format('Cooperative shutdown returned code %d.', [ResultCode]));
+    end;
     WaitUntilInstallationProcessesExit(Directory, Deadline);
   finally
     if not IsUninstaller then
@@ -907,56 +914,81 @@ begin
   end;
 end;
 
-function EnsureInstallationClosed(Directory: String; CanRequestShutdown: Boolean; IsDesktopUser: Boolean): String;
+function CheckInstallationClosed(Directory: String; var Processes: TRunningProcesses): String;
+var
+  LastError: Integer;
+begin
+  if not FindInstallationProcesses(Directory, False, Processes) then
+  begin
+    LastError := DLLGetLastError;
+    Result := FmtMessage(ExpandConstant('{cm:InstallationCheckFailed}'), [IntToStr(LastError)]);
+  end
+  else if GetArrayLength(Processes) > 0 then
+    Result := ExpandConstant('{cm:InstallationInUse}')
+  else
+    Result := '';
+end;
+
+procedure EnsureInstallationClosed(Directory: String; CanRequestShutdown: Boolean; IsDesktopUser: Boolean);
 var
   Processes: TRunningProcesses;
+  Problem: String;
+  CanClose: Boolean;
+  CanForceClose: Boolean;
   Response: Integer;
-  HasInspected: Boolean;
-  LastError: Integer;
-  Prompt: String;
 begin
-  Result := '';
-  repeat
-    HasInspected := FindInstallationProcesses(Directory, False, Processes);
-    LastError := DLLGetLastError;
-    if HasInspected and (GetArrayLength(Processes) = 0) then
-      exit;
-    if HasInspected and CanRequestShutdown and (not HasCommandLineParameter('/NOCLOSEAPPLICATIONS')) then
-    begin
-      RequestCooperativeExit(Directory, IsDesktopUser);
-      HasInspected := FindInstallationProcesses(Directory, False, Processes);
-      LastError := DLLGetLastError;
-      if HasInspected and (GetArrayLength(Processes) = 0) then
-        exit;
-    end;
-    if not HasInspected then
-      Log(Format('Could not inspect running processes for %s: Windows error %d.', [Directory, LastError]));
+  Problem := CheckInstallationClosed(Directory, Processes);
+  if Problem = '' then
+    exit;
+
+  CanClose := not HasCommandLineParameter('/NOCLOSEAPPLICATIONS');
+  CanForceClose := CanClose and not HasCommandLineParameter('/NOFORCECLOSEAPPLICATIONS');
+  if CanClose and (GetArrayLength(Processes) > 0) then
+  begin
+    { Main requests its own shutdown after the elevated Setup process starts.
+      Only a separately launched installer needs to send the shutdown RPC. }
+    WaitForApplicationExit(Directory, CanRequestShutdown and not HasCommandLineParameter('/APPUPDATE'), IsDesktopUser);
+    Problem := CheckInstallationClosed(Directory, Processes);
+  end;
+
+  while Problem <> '' do
+  begin
+    Log(Directory + ': ' + Problem);
     if WizardSilent then
     begin
-      if HasInspected then
-        Result := ExpandConstant('{cm:SilentInstallationInUse}')
-      else
-        Result := FmtMessage(ExpandConstant('{cm:SilentInstallationCheckFailed}'), [IntToStr(LastError)]);
-      exit;
+      if CanForceClose and (GetArrayLength(Processes) > 0) then
+      begin
+        Log('Shutdown timed out; force-closing remaining processes in ' + Directory);
+        EndInstallationProcesses(Processes);
+        Problem := CheckInstallationClosed(Directory, Processes);
+        if Problem = '' then
+          exit;
+        Log(Directory + ': ' + Problem);
+      end;
+      StopInstallationWithError(Problem + ' ' + ExpandConstant('{cm:InstallationCloseFailed}') + #13#10#13#10 + Directory);
     end;
-    if HasInspected then
-      Prompt := ExpandConstant('{cm:PreviousInstallationInUse}')
-    else
-      Prompt := FmtMessage(ExpandConstant('{cm:PreviousInstallationCheckFailed}'), [IntToStr(LastError)]);
-    Response := SuppressibleTaskDialogMsgBox(ExpandConstant('{cm:ClosingEverywhere}'),
-      Prompt + #13#10#13#10 + Directory,
-      mbConfirmation, MB_YESNOCANCEL, [ExpandConstant('{cm:RetryExit}'),
-      ExpandConstant('{cm:ContinueExit}'), ExpandConstant('{cm:CancelExit}')], 0, IDCANCEL);
-    if Response = IDNO then
+
+    if CanForceClose and (GetArrayLength(Processes) > 0) then
     begin
-      { Continue means best-effort termination, not ignoring an uninstall error.
-        Any remaining file locks are handled by subsequent file operations. }
-      EndInstallationProcesses(Directory, False);
-      exit;
+      Response := SuppressibleTaskDialogMsgBox(ExpandConstant('{cm:ClosingEverywhere}'),
+        Problem + ' ' + ExpandConstant('{cm:ForceClosePrompt}') + #13#10#13#10 + Directory,
+        mbConfirmation, MB_YESNOCANCEL, [ExpandConstant('{cm:RetryExit}'),
+        ExpandConstant('{cm:ForceCloseExit}'), ExpandConstant('{cm:CancelExit}')], 0, IDCANCEL);
+      if Response = IDNO then
+        EndInstallationProcesses(Processes)
+      else if Response <> IDYES then
+        WindowsExitProcess(2);
+    end
+    else
+    begin
+      Response := SuppressibleMsgBox(Problem + ' ' + ExpandConstant('{cm:RetryManualExit}') + #13#10#13#10 + Directory,
+        mbConfirmation, MB_RETRYCANCEL, IDCANCEL);
+      if Response <> IDRETRY then
+        WindowsExitProcess(2);
     end;
-    if Response <> IDYES then
-      WindowsExitProcess(2);
-  until False;
+
+    Problem := CheckInstallationClosed(Directory, Processes);
+  end;
 end;
 
 function RunPreviousUninstaller(Uninstaller: String; IsDesktopUser: Boolean; IsUpgrade: Boolean): Boolean;
@@ -1582,6 +1614,7 @@ var
   CanRequestShutdown: Boolean;
   HasRemoved: Boolean;
   HasProcessedDirectory: Boolean;
+  LegacyProcesses: TRunningProcesses;
 begin
   Result := '';
   if HasPreparedInstallation then
@@ -1611,13 +1644,14 @@ begin
             OwnerIndex := OtherIndex;
           CanRequestShutdown := CanRequestShutdown or (PreviousInstallations[OtherIndex].ShutdownProtocolVersion = 1);
         end;
-      Result := EnsureInstallationClosed(Directory, CanRequestShutdown,
+      EnsureInstallationClosed(Directory, CanRequestShutdown,
         (DesktopUserToken <> 0) or PreviousInstallations[OwnerIndex].IsDesktopUser);
-      if Result <> '' then
-        exit;
       if PreviousInstallations[OwnerIndex].LayoutVersion < 2 then
       begin
-        EndInstallationProcesses(Directory, True);
+        if not HasCommandLineParameter('/NOCLOSEAPPLICATIONS') and
+           not HasCommandLineParameter('/NOFORCECLOSEAPPLICATIONS') and
+           FindInstallationProcesses(Directory, True, LegacyProcesses) then
+          EndInstallationProcesses(LegacyProcesses);
         WizardForm.CancelButton.Enabled := False;
         try
           MigrateLegacyInstallation(Directory);
@@ -1715,11 +1749,12 @@ begin
     exit;
   { Uninstall shares best-effort resource cleanup with Setup. File-in-use errors
     remain the native uninstaller's responsibility, not a second dialog flow. }
-  if FileExists(ExpandConstant('{app}\{#AppExeName}')) and
+  if not HasCommandLineParameter('/NOCLOSEAPPLICATIONS') and
+     FileExists(ExpandConstant('{app}\{#AppExeName}')) and
      FindInstallationProcesses(ExpandConstant('{app}'), False, Processes) and
      (GetArrayLength(Processes) > 0) then
   begin
-    RequestCooperativeExit(ExpandConstant('{app}'), DesktopUserToken <> 0);
+    WaitForApplicationExit(ExpandConstant('{app}'), True, DesktopUserToken <> 0);
   end;
   CleanupPreviousShortcuts(ExpandConstant('{app}'), ExpandConstant('{uninstallexe}'));
   if not CleanupOwnedTasks(ExpandConstant('{app}\{#AppExeName}'), ErrorDetail) then
