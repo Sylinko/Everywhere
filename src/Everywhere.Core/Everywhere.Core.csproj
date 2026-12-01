@@ -4,7 +4,8 @@
     <RootNamespace>Everywhere</RootNamespace>
     <EverywhereI18NNamespace>Everywhere.Core.I18N</EverywhereI18NNamespace>
     <IsDeploymentTarget>true</IsDeploymentTarget>
-    <NoWarn>$(NoWarn);SCME0001</NoWarn>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);SCME0001;CS1591</NoWarn>
     <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
   </PropertyGroup>
 

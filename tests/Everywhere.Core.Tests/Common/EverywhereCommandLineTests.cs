@@ -60,7 +60,7 @@ public sealed class EverywhereCommandLineTests
 
         Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--unknown"]));
         Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--rpc-endpoint", "   "]));
-        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--isolated"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--dev-host"]));
     }
 
     [TestCase("--hosts-control=start", HostsControlOperation.Start)]
@@ -102,19 +102,19 @@ public sealed class EverywhereCommandLineTests
     }
 
     [Test]
-    public void Parse_MainApp_OrthogonalIsolationHeadlessDevModsSafeModeAutorunAndCallback()
+    public void Parse_MainApp_OrthogonalDevHostHeadlessDevModsSafeModeAutorunAndCallback()
     {
         var headlessOnly = (MainAppLaunchCommand)EverywhereCommandLine.Parse(["--headless"]);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(headlessOnly.TestHost.IsHeadless, Is.True);
-            Assert.That(headlessOnly.TestHost.IsIsolated, Is.False);
-            Assert.That(headlessOnly.TestHost.ControlPipeName, Is.Null);
+            Assert.That(headlessOnly.DevHost.IsHeadless, Is.True);
+            Assert.That(headlessOnly.DevHost.IsDevHost, Is.False);
+            Assert.That(headlessOnly.DevHost.ControlPipeName, Is.Null);
             Assert.That(headlessOnly.RequestedModLaunchMode, Is.Null);
             Assert.That(headlessOnly.IsAutorun, Is.False);
         }
 
-        var pipeImpliesIsolation = (MainAppLaunchCommand)EverywhereCommandLine.Parse(
+        var pipeImpliesDevHost = (MainAppLaunchCommand)EverywhereCommandLine.Parse(
         [
             "--control-pipe", "everywhere.test.pipe",
             "--dev-mod", "mods/a.zip",
@@ -125,13 +125,13 @@ public sealed class EverywhereCommandLineTests
         ]);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(pipeImpliesIsolation.TestHost.IsIsolated, Is.True);
-            Assert.That(pipeImpliesIsolation.TestHost.IsHeadless, Is.False);
-            Assert.That(pipeImpliesIsolation.TestHost.OnlyDevMods, Is.True);
-            Assert.That(pipeImpliesIsolation.TestHost.ControlPipeName, Is.EqualTo("everywhere.test.pipe"));
-            Assert.That(pipeImpliesIsolation.TestHost.DevModPaths, Has.Count.EqualTo(2));
-            Assert.That(pipeImpliesIsolation.TestHost.DevModPaths[0], Is.EqualTo(Path.GetFullPath("mods/a.zip")));
-            Assert.That(pipeImpliesIsolation.TestHost.DevModPaths[1], Is.EqualTo(Path.GetFullPath("mods/b")));
+            Assert.That(pipeImpliesDevHost.DevHost.IsDevHost, Is.True);
+            Assert.That(pipeImpliesDevHost.DevHost.IsHeadless, Is.False);
+            Assert.That(pipeImpliesDevHost.DevHost.OnlyDevMods, Is.True);
+            Assert.That(pipeImpliesDevHost.DevHost.ControlPipeName, Is.EqualTo("everywhere.test.pipe"));
+            Assert.That(pipeImpliesDevHost.DevHost.DevModPaths, Has.Count.EqualTo(2));
+            Assert.That(pipeImpliesDevHost.DevHost.DevModPaths[0], Is.EqualTo(Path.GetFullPath("mods/a.zip")));
+            Assert.That(pipeImpliesDevHost.DevHost.DevModPaths[1], Is.EqualTo(Path.GetFullPath("mods/b")));
         }
 
         var mainWithCallback = (MainAppLaunchCommand)EverywhereCommandLine.Parse(

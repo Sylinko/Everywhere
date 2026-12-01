@@ -8,8 +8,8 @@ public sealed class RuntimeConstantsTests
     [Test]
     public void EnsureSessionFolderPath_ValidCategoryAndSessionId_CreatesExpectedDirectoryUnderUserFolder()
     {
-        var path = RuntimeConstants.EnsureSessionFolderPath("mod-host", "session-123");
-        var expected = Path.GetFullPath(Path.Combine(RuntimeConstants.UserFolderPath, "sessions", "mod-host", "session-123"));
+        var path = RuntimeConstants.EnsureSessionFolderPath("mod-dev-host", "session-123");
+        var expected = Path.GetFullPath(Path.Combine(RuntimeConstants.UserFolderPath, "sessions", "mod-dev-host", "session-123"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -27,7 +27,7 @@ public sealed class RuntimeConstantsTests
     public void EnsureSessionFolderPath_InvalidSegment_ThrowsArgumentException(string invalidSegment)
     {
         Assert.That(
-            () => RuntimeConstants.EnsureSessionFolderPath("mod-host", invalidSegment),
+            () => RuntimeConstants.EnsureSessionFolderPath("mod-dev-host", invalidSegment),
             Throws.InstanceOf<ArgumentException>());
         Assert.That(
             () => RuntimeConstants.EnsureSessionFolderPath(invalidSegment, "session-123"),

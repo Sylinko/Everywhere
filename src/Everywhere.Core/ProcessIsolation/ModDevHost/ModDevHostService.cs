@@ -8,63 +8,63 @@ using Everywhere.CommandLine;
 using Everywhere.Common;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
-using Everywhere.Modding.TestHost;
+using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Everywhere.ProcessIsolation.ModTestHost;
+namespace Everywhere.ProcessIsolation.ModDevHost;
 
 /// <summary>
-/// Launches and controls isolated Everywhere test host instances over <see cref="IModTestHostRpc"/>.
+/// Launches and controls isolated Everywhere dev host instances over <see cref="IModDevHostRpc"/>.
 /// </summary>
-public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
+public sealed class ModDevHostService : IModDevHostService, IAsyncDisposable
 {
     private const int MaximumFrameBytes = 32 * 1024 * 1024;
     private const int MaxCapturedOutputLines = 200;
 
     private readonly IWatchdogManager? _watchdogManager;
-    private readonly ILogger<ModTestHostService> _logger;
-    private readonly ConcurrentDictionary<string, ModTestHostSession> _sessions = new(StringComparer.Ordinal);
+    private readonly ILogger<ModDevHostService> _logger;
+    private readonly ConcurrentDictionary<string, ModDevHostSession> _sessions = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Initializes a new <see cref="ModTestHostService"/> instance.
+    /// Initializes a new <see cref="ModDevHostService"/> instance.
     /// </summary>
-    public ModTestHostService(
+    public ModDevHostService(
         IWatchdogManager? watchdogManager = null,
-        ILogger<ModTestHostService>? logger = null
+        ILogger<ModDevHostService>? logger = null
     )
     {
         _watchdogManager = watchdogManager;
-        _logger = logger ?? NullLogger<ModTestHostService>.Instance;
+        _logger = logger ?? NullLogger<ModDevHostService>.Instance;
     }
 
     /// <inheritdoc />
-    public IReadOnlyCollection<IModTestHostSession> Sessions => _sessions.Values.ToArray();
+    public IReadOnlyCollection<IModDevHostSession> Sessions => _sessions.Values.ToArray();
 
     /// <inheritdoc />
-    public async Task<IModTestHostSession> LaunchAsync(
-        ModTestHostLaunchOptions? options = null,
+    public async Task<IModDevHostSession> LaunchAsync(
+        ModDevHostLaunchOptions? options = null,
         CancellationToken cancellationToken = default
     )
     {
-        var effective = options ?? new ModTestHostLaunchOptions();
+        var effective = options ?? new ModDevHostLaunchOptions();
         var explicitSessionId = string.IsNullOrWhiteSpace(effective.SessionId) ? null : effective.SessionId.Trim();
         var hasExplicitSessionId = explicitSessionId is not null;
         var sessionId = explicitSessionId ?? $"run-{Guid.NewGuid():N}"[..12];
 
         if (hasExplicitSessionId && _sessions.ContainsKey(sessionId))
         {
-            throw new InvalidOperationException($"An isolated mod test host session with ID '{sessionId}' is already running.");
+            throw new InvalidOperationException($"An isolated mod dev host session with ID '{sessionId}' is already running.");
         }
 
-        var pipeName = $"everywhere.modtesthost.{Environment.ProcessId}.{Guid.NewGuid():N}";
+        var pipeName = $"everywhere.moddevhost.{Environment.ProcessId}.{Guid.NewGuid():N}";
         var explicitProfileDir = string.IsNullOrWhiteSpace(effective.ProfileDirectory) ? null : effective.ProfileDirectory.Trim();
         var ownsProfileDir = !hasExplicitSessionId && explicitProfileDir is null;
         var profileDir = explicitProfileDir is not null ?
             Path.GetFullPath(explicitProfileDir) :
-            RuntimeConstants.EnsureSessionFolderPath("mod-host", sessionId);
+            RuntimeConstants.EnsureSessionFolderPath("mod-dev-host", sessionId);
 
         var dataDir = Path.Combine(profileDir, "data");
         var userDir = Path.Combine(profileDir, "user");
@@ -73,7 +73,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
         Directory.CreateDirectory(userDir);
         Directory.CreateDirectory(logsDir);
 
-        var logFilePath = Entrance.GetIsolatedLogFilePath(dataDir);
+        var logFilePath = Entrance.GetDevHostLogFilePath(dataDir);
         var processLogPath = Path.Combine(logsDir, "process.log");
 
         var executablePath = ResolveHostExecutablePath(effective.HostExecutablePath);
@@ -98,7 +98,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             startInfo.ArgumentList.Add(entryAssembly);
         }
 
-        startInfo.ArgumentList.Add(EverywhereCommandLine.IsolatedOption);
+        startInfo.ArgumentList.Add(EverywhereCommandLine.DevHostOption);
         startInfo.ArgumentList.Add(EverywhereCommandLine.ControlPipeOption);
         startInfo.ArgumentList.Add(pipeName);
 
@@ -127,7 +127,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             EnableRaisingEvents = true
         };
 
-        var session = new ModTestHostSession(
+        var session = new ModDevHostSession(
             sessionId,
             pipeName,
             effective.IsHeadless,
@@ -142,7 +142,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
         {
             if (!process.Start())
             {
-                throw new InvalidOperationException($"Failed to start isolated test host '{executablePath}'.");
+                throw new InvalidOperationException($"Failed to start isolated dev host '{executablePath}'.");
             }
 
             session.BeginOutputCapture();
@@ -156,14 +156,14 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogDebug(ex, "Watchdog registration skipped for test host session {SessionId}.", sessionId);
+                    _logger.LogDebug(ex, "Watchdog registration skipped for dev host session {SessionId}.", sessionId);
                 }
             }
 
             await session.ConnectAndWaitReadyAsync(effective.StartupTimeout, cancellationToken).ConfigureAwait(false);
             _sessions[sessionId] = session;
             _logger.LogInformation(
-                "Launched isolated mod test host {SessionId} (PID {ProcessId}, Headless={IsHeadless}).",
+                "Launched isolated mod dev host {SessionId} (PID {ProcessId}, Headless={IsHeadless}).",
                 sessionId,
                 process.Id,
                 effective.IsHeadless);
@@ -177,7 +177,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public IModTestHostSession? TryGetSession(string sessionId) =>
+    public IModDevHostSession? TryGetSession(string sessionId) =>
         _sessions.TryGetValue(sessionId, out var session) ? session : null;
 
     /// <inheritdoc />
@@ -226,10 +226,10 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             return candidate;
         }
 
-        throw new InvalidOperationException("Could not resolve host executable path for isolated mod test host.");
+        throw new InvalidOperationException("Could not resolve host executable path for isolated mod dev host.");
     }
 
-    private sealed class ModTestHostSession : IModTestHostSession
+    private sealed class ModDevHostSession : IModDevHostSession
     {
         private readonly string _pipeName;
         private readonly bool _ownsProfileDir;
@@ -240,14 +240,14 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
 
         private NamedPipeClientStream? _pipe;
         private RpcConnection? _connection;
-        private ModTestHostRpcClient? _client;
+        private ModDevHostRpcClient? _client;
         private WatchdogRegistration? _watchdogLease;
         private StreamWriter? _processLogWriter;
         private bool _isDisposed;
         private bool _hasProcessExited;
         private int? _exitCode;
 
-        public ModTestHostSession(
+        public ModDevHostSession(
             string sessionId,
             string pipeName,
             bool isHeadless,
@@ -332,10 +332,10 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                 if (_process.HasExited)
                 {
                     throw new InvalidOperationException(
-                        $"Isolated test host exited prematurely with code {_process.ExitCode}.\n{GetProcessOutputTail()}");
+                        $"Isolated dev host exited prematurely with code {_process.ExitCode}.\n{GetProcessOutputTail()}");
                 }
 
-                var status = await client.GetStatusAsync(new GetTestHostStatusRequest(), deadlineCts.Token).ConfigureAwait(false);
+                var status = await client.GetStatusAsync(new GetDevHostStatusRequest(), deadlineCts.Token).ConfigureAwait(false);
                 if (status.IsReady)
                 {
                     return;
@@ -353,13 +353,13 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             }
         }
 
-        public async Task<ModTestHostStatus> GetStatusAsync(CancellationToken cancellationToken = default)
+        public async Task<ModDevHostStatus> GetStatusAsync(CancellationToken cancellationToken = default)
         {
             var client = RequireClient();
-            var response = await client.GetStatusAsync(new GetTestHostStatusRequest(), cancellationToken).ConfigureAwait(false);
+            var response = await client.GetStatusAsync(new GetDevHostStatusRequest(), cancellationToken).ConfigureAwait(false);
             var pid = _process.HasExited ? -1 : _process.Id;
 
-            return new ModTestHostStatus(
+            return new ModDevHostStatus(
                 SessionId,
                 pid,
                 response.IsHeadless,
@@ -370,7 +370,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                 ProcessLogPath,
                 Enum.TryParse<ModLaunchMode>(response.LaunchMode, out var mode) ? mode : ModLaunchMode.Normal,
                 response.Mods
-                    .Select(static m => new ModTestHostModInfo(
+                    .Select(static m => new ModDevHostModInfo(
                         m.Id,
                         m.Version,
                         m.SourceId,
@@ -382,107 +382,23 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                 response.Diagnostics);
         }
 
-        public Task<ModTestHostOperationOutcome> ImportOrReloadModAsync(
+        public Task<ModDevHostOperationOutcome> ImportOrReloadModAsync(
             string packageOrDirectoryPath,
             CancellationToken cancellationToken = default
         ) => ManageModCoreAsync("import", packageOrDirectoryPath, shouldCascade: false, cancellationToken);
 
-        public Task<ModTestHostOperationOutcome> SetModEnabledAsync(
+        public Task<ModDevHostOperationOutcome> SetModEnabledAsync(
             string modId,
             bool isEnabled,
             bool shouldCascade = false,
             CancellationToken cancellationToken = default
         ) => ManageModCoreAsync(isEnabled ? "enable" : "disable", modId, shouldCascade, cancellationToken);
 
-        public Task<ModTestHostOperationOutcome> UninstallModAsync(
+        public Task<ModDevHostOperationOutcome> UninstallModAsync(
             string modId,
             bool shouldCascade = false,
             CancellationToken cancellationToken = default
         ) => ManageModCoreAsync("uninstall", modId, shouldCascade, cancellationToken);
-
-        public async Task<IReadOnlyList<ModTestHostWindowInfo>> ListWindowsAsync(CancellationToken cancellationToken = default)
-        {
-            var client = RequireClient();
-            var response = await client.ListWindowsAsync(new TestHostListWindowsRequest(), cancellationToken).ConfigureAwait(false);
-            return response.Windows
-                .Select(static w => new ModTestHostWindowInfo(w.WindowId, w.Title, w.TypeName, w.IsVisible, w.IsActive, w.Width, w.Height))
-                .ToArray();
-        }
-
-        public async Task<ModTestHostNavigationOutcome> OpenPageAsync(
-            string routeOrTitle,
-            CancellationToken cancellationToken = default
-        )
-        {
-            var client = RequireClient();
-            var response = await client.OpenPageAsync(new TestHostOpenPageRequest { RouteOrTitle = routeOrTitle }, cancellationToken)
-                .ConfigureAwait(false);
-            return new ModTestHostNavigationOutcome(response.IsSuccess, response.WindowId, response.ResolvedRoute, response.Message);
-        }
-
-        public async Task<ModTestHostVisualNode?> GetVisualTreeAsync(
-            string? windowId = null,
-            int maxDepth = 10,
-            int maxNodes = 250,
-            CancellationToken cancellationToken = default
-        )
-        {
-            var client = RequireClient();
-            var response = await client.GetVisualTreeAsync(
-                    new TestHostVisualTreeRequest
-                    {
-                        WindowId = windowId,
-                        MaxDepth = maxDepth,
-                        MaxNodes = maxNodes
-                    },
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            return response.Root is null ? null : MapNode(response.Root);
-        }
-
-        public async Task<ModTestHostScreenshot> CaptureScreenshotAsync(
-            string? windowId = null,
-            CancellationToken cancellationToken = default
-        )
-        {
-            var client = RequireClient();
-            var response = await client.CaptureScreenshotAsync(
-                    new TestHostScreenshotRequest { WindowId = windowId },
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return new ModTestHostScreenshot(response.WindowId, response.Width, response.Height, response.PngBytes);
-        }
-
-        public async Task<ModTestHostInteractionOutcome> InteractUiAsync(
-            ModTestHostInteractionRequest request,
-            CancellationToken cancellationToken = default
-        )
-        {
-            ArgumentNullException.ThrowIfNull(request);
-            var client = RequireClient();
-            var actionName = request.Action switch
-            {
-                ModTestHostUiAction.Click => "click",
-                ModTestHostUiAction.InputText => "input_text",
-                _ => throw new ArgumentOutOfRangeException(nameof(request))
-            };
-
-            var response = await client.InteractUiAsync(
-                    new TestHostInteractRequest
-                    {
-                        Action = actionName,
-                        WindowId = request.WindowId,
-                        TargetName = request.TargetName,
-                        TargetText = request.TargetText,
-                        X = request.X,
-                        Y = request.Y,
-                        Text = request.Text
-                    },
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return new ModTestHostInteractionOutcome(response.IsSuccess, response.MatchedControl, response.Message);
-        }
 
         public async Task ShutdownAsync(CancellationToken cancellationToken = default)
         {
@@ -495,7 +411,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             {
                 try
                 {
-                    await _client.ShutdownAsync(new TestHostShutdownRequest(), cancellationToken).ConfigureAwait(false);
+                    await _client.ShutdownAsync(new DevHostShutdownRequest(), cancellationToken).ConfigureAwait(false);
                     using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                     waitCts.CancelAfter(TimeSpan.FromSeconds(8));
                     await _process.WaitForExitAsync(waitCts.Token).ConfigureAwait(false);
@@ -575,7 +491,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             }
         }
 
-        private async Task<ModTestHostOperationOutcome> ManageModCoreAsync(
+        private async Task<ModDevHostOperationOutcome> ManageModCoreAsync(
             string action,
             string target,
             bool shouldCascade,
@@ -584,7 +500,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
         {
             var client = RequireClient();
             var response = await client.ManageModAsync(
-                    new TestHostManageModRequest
+                    new DevHostManageModRequest
                     {
                         Action = action,
                         Target = target,
@@ -593,15 +509,15 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var status = Enum.TryParse<ModOperationStatus>(response.Status, out var parsed)
-                ? parsed
-                : ModOperationStatus.Failed;
-            return new ModTestHostOperationOutcome(response.IsSuccess, status, response.Message, response.Diagnostics);
+            var status = Enum.TryParse<ModOperationStatus>(response.Status, out var parsed) ?
+                parsed :
+                ModOperationStatus.Failed;
+            return new ModDevHostOperationOutcome(response.IsSuccess, status, response.Message, response.Diagnostics);
         }
 
-        private async Task<ModTestHostRpcClient> ConnectPipeWithRetryAsync(CancellationToken cancellationToken)
+        private async Task<ModDevHostRpcClient> ConnectPipeWithRetryAsync(CancellationToken cancellationToken)
         {
-            var identity = ModTestHostIdentity.CreateCurrent(RpcPeerNames.ModTestHostClient);
+            var identity = ModDevHostIdentity.CreateCurrent(RpcPeerNames.ModDevHostClient);
             var pipe = new NamedPipeClientStream(
                 ".",
                 _pipeName,
@@ -616,7 +532,7 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                     if (_process.HasExited)
                     {
                         throw new InvalidOperationException(
-                            $"Isolated test host exited before opening control pipe (exit code {_process.ExitCode}).\n{GetProcessOutputTail()}");
+                            $"Isolated dev host exited before opening control pipe (exit code {_process.ExitCode}).\n{GetProcessOutputTail()}");
                     }
 
                     try
@@ -653,11 +569,11 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                         },
                         cancellationToken)
                     .ConfigureAwait(false);
-                RpcHandshakeValidator.ValidateAcceptedPeer(handshake, RpcPeerNames.ModTestHostServer, identity);
+                RpcHandshakeValidator.ValidateAcceptedPeer(handshake, RpcPeerNames.ModDevHostServer, identity);
 
                 _pipe = pipe;
                 _connection = connection;
-                _client = new ModTestHostRpcClient(connection);
+                _client = new ModDevHostRpcClient(connection);
                 return _client;
             }
             catch
@@ -667,15 +583,15 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
             }
         }
 
-        private ModTestHostRpcClient RequireClient()
+        private ModDevHostRpcClient RequireClient()
         {
             if (_process.HasExited)
             {
                 throw new InvalidOperationException(
-                    $"Isolated test host exited with code {_process.ExitCode}.\n{GetProcessOutputTail()}");
+                    $"Isolated dev host exited with code {_process.ExitCode}.\n{GetProcessOutputTail()}");
             }
 
-            return _client ?? throw new InvalidOperationException("Isolated test host RPC connection is not established.");
+            return _client ?? throw new InvalidOperationException("Isolated dev host RPC connection is not established.");
         }
 
         private void CaptureOutput(string streamName, string? line)
@@ -701,17 +617,5 @@ public sealed class ModTestHostService : IModTestHostService, IAsyncDisposable
                 }
             }
         }
-
-        private static ModTestHostVisualNode MapNode(TestHostVisualNodeWire wire) => new(
-            wire.ControlType,
-            wire.Name,
-            wire.Text,
-            wire.IsVisible,
-            wire.IsEnabled,
-            wire.X,
-            wire.Y,
-            wire.Width,
-            wire.Height,
-            wire.Children.Select(MapNode).ToArray());
     }
 }

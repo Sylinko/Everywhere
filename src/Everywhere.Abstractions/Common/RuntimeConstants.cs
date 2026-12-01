@@ -147,7 +147,7 @@ public static partial class RuntimeConstants
     /// Ensures that an isolated session folder under <c>sessions/&lt;category&gt;/&lt;sessionId&gt;</c>
     /// within <see cref="UserFolderPath"/> exists and returns the full path.
     /// </summary>
-    /// <param name="category">Single-segment session category name (e.g. <c>mod-host</c>).</param>
+    /// <param name="category">Single-segment session category name (e.g. <c>mod-dev-host</c>).</param>
     /// <param name="sessionId">Single-segment session identifier.</param>
     /// <returns>The ensured full directory path.</returns>
     public static string EnsureSessionFolderPath(string category, string sessionId)

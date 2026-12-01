@@ -1,0 +1,55 @@
+<Project>
+
+  <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.props"/>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <EverywhereModToolsDirectory>$(MSBuildThisFileDirectory)../../src/Everywhere.Modding.Sdk/bin/$(Configuration)/net11.0</EverywhereModToolsDirectory>
+    <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)../../src/Everywhere.Core/Everywhere.Core.csproj</EverywhereHost>
+    <EverywhereHostVersion Condition="'$(EverywhereHostVersion)' == ''">[0.9.0-0,)</EverywhereHostVersion>
+    <EverywhereModId>everywhere.creator</EverywhereModId>
+    <EverywhereModCategory>development</EverywhereModCategory>
+    <EverywhereModDefaultEnabled>false</EverywhereModDefaultEnabled>
+    <EverywhereModEntryType>Everywhere.Mods.Creator.CreatorMod</EverywhereModEntryType>
+    <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
+    <EverywhereModIcon>Assets/Creator.svg</EverywhereModIcon>
+    <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
+    <EverywhereModRepository>https://github.com/DearVa/Everywhere</EverywhereModRepository>
+    <EverywhereModRepositoryDirectory>mods/Everywhere.Mods.Creator</EverywhereModRepositoryDirectory>
+    <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
+    <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
+    <EverywhereI18NNamespace>Everywhere.Mods.Creator.I18N</EverywhereI18NNamespace>
+    <RootNamespace>Everywhere.Mods.Creator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EverywhereModLocalization Include="en">
+      <Name>Mod Creator</Name>
+      <Description>Provides agent developer tools for provisioning the .NET SDK environment, managing isolated Mod Dev Host sessions, and testing or installing mods.</Description>
+      <Readme>README.md</Readme>
+    </EverywhereModLocalization>
+    <EverywhereModLocalization Include="zh-hans">
+      <Name>模组创作套件</Name>
+      <Description>为 AI 智能体提供模组开发工具集，支持按需准备 .NET SDK 环境、管理隔离 Mod Dev Host 会话以及在沙箱或主实例中安装测试模组。</Description>
+      <Readme>README.zh-Hans.md</Readme>
+    </EverywhereModLocalization>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="../../src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      ExcludeAssets="all"
+      GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Creator.svg"/>
+    <Content Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+
+  <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>
+</Project>

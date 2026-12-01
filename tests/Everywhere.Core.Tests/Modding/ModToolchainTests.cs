@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Everywhere.Core.Tests.Modding;
 
 /// <summary>
-/// Verifies <see cref="DotNetSdkRequirement"/>, <see cref="DotNetSdkToolchain"/>, and <see cref="ModProjectBuilder"/> diagnostics.
+/// Verifies <see cref="DotNetSdkRequirement"/> and <see cref="DotNetSdkToolchain"/> discovery and download integrity.
 /// </summary>
 public sealed class ModToolchainTests
 {
@@ -236,55 +236,6 @@ public sealed class ModToolchainTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await toolchain.EnsureSdkAsync(options));
         Assert.That(Directory.Exists(Path.Combine(_tempDir, "bad-cache", "11.0.109")), Is.False);
-    }
-
-    [Test]
-    public void ModProjectBuilder_ParsesSarifAndMsBuildDiagnostics()
-    {
-        const string sarif = """
-            {
-              "version": "2.1.0",
-              "runs": [
-                {
-                  "results": [
-                    {
-                      "ruleId": "CS1002",
-                      "level": "error",
-                      "message": { "text": "; expected" },
-                      "locations": [
-                        {
-                          "physicalLocation": {
-                            "artifactLocation": { "uri": "file:///C:/Mod/Mod.cs" },
-                            "region": { "startLine": 12, "startColumn": 28 }
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-            """;
-
-        var sarifDiags = ModProjectBuilder.ParseSarifDocument(sarif);
-        Assert.That(sarifDiags, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
-        {
-            Assert.That(sarifDiags[0].Severity, Is.EqualTo(ModDiagnosticSeverity.Error));
-            Assert.That(sarifDiags[0].Code, Is.EqualTo("CS1002"));
-            Assert.That(sarifDiags[0].Line, Is.EqualTo(12));
-            Assert.That(sarifDiags[0].Column, Is.EqualTo(28));
-        });
-
-        var textDiags = ModProjectBuilder.ParseTextDiagnostics("Views/Main.axaml(4,5): error AVLN2000: Unable to resolve control [C:\\Mod\\Mod.csproj]");
-        Assert.That(textDiags, Has.Count.EqualTo(1));
-        Assert.Multiple(() =>
-        {
-            Assert.That(textDiags[0].Severity, Is.EqualTo(ModDiagnosticSeverity.Error));
-            Assert.That(textDiags[0].Code, Is.EqualTo("AVLN2000"));
-            Assert.That(textDiags[0].FilePath, Is.EqualTo("Views/Main.axaml"));
-            Assert.That(textDiags[0].Line, Is.EqualTo(4));
-        });
     }
 
     private static DotNetSdkToolchain CreateToolchain(Func<HttpRequestMessage, HttpResponseMessage> handler)

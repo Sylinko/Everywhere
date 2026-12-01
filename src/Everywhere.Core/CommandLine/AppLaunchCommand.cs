@@ -1,5 +1,5 @@
 using Everywhere.Modding;
-using Everywhere.Modding.TestHost;
+using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Roles;
 
 namespace Everywhere.CommandLine;
@@ -29,5 +29,5 @@ public sealed record MainAppLaunchCommand(
     bool IsAutorun,
     string? CallbackUrl,
     ModLaunchMode? RequestedModLaunchMode,
-    ModTestHostRuntimeOptions TestHost
+    ModDevHostRuntimeOptions DevHost
 ) : AppLaunchCommand;

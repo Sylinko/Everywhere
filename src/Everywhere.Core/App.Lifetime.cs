@@ -287,7 +287,7 @@ public partial class App : IDisposable
                 // A failed initializer also cancels the shared token. Only an actual exit request
                 // makes cancellation expected; an independent timeout still reports startup failure.
                 Log.Logger.Fatal(exception, "Application startup or activation delivery failed.");
-                if (!_testHostOptions.IsIsolated)
+                if (!_devHostOptions.IsDevHost)
                 {
                     NativeMessageBox.Show(
                         "Application Error",
@@ -315,15 +315,15 @@ public partial class App : IDisposable
                 () =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (_testHostOptions.IsIsolated)
+                    if (_devHostOptions.IsDevHost)
                     {
-                        if (!_testHostOptions.IsHeadless && string.IsNullOrWhiteSpace(_testHostOptions.ControlPipeName))
+                        if (!_devHostOptions.IsHeadless && string.IsNullOrWhiteSpace(_devHostOptions.ControlPipeName))
                         {
                             ShowMainWindow();
                         }
 
                         serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
-                        _testHostRpcServer?.NotifyApplicationReady();
+                        _devHostRpcServer?.NotifyApplicationReady();
                         return;
                     }
 

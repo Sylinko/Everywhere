@@ -87,7 +87,7 @@ public static class Program
 
         using (Entrance.Initialize(instanceClaim))
         {
-            var modStartup = ModStartupSafety.Resolve(launchCommand.RequestedModLaunchMode, launchCommand.TestHost.IsIsolated);
+            var modStartup = ModStartupSafety.Resolve(launchCommand.RequestedModLaunchMode, launchCommand.DevHost.IsDevHost);
             if (modStartup.ShouldExit)
             {
                 return 0;

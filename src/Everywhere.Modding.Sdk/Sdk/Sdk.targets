@@ -6,7 +6,7 @@
     <_EverywhereHostPropertiesToRemove>RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishSelfContained;PublishAot;PublishTrimmed;PublishSingleFile</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);OutputPath;OutDir;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;PublishDir</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);Version;PackageVersion;AssemblyVersion;FileVersion;InformationalVersion;AssemblyName;RootNamespace</_EverywhereHostPropertiesToRemove>
-    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
+    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
   </PropertyGroup>
 
@@ -199,6 +199,8 @@
         <ModId>$(EverywhereModId)</ModId>
         <ModCategory Condition="'$(EverywhereModCategory)' != ''">$(EverywhereModCategory)</ModCategory>
         <ModCategory Condition="'$(EverywhereModCategory)' == ''">general</ModCategory>
+        <ModIsDefaultEnabled Condition="'$(EverywhereModDefaultEnabled)' != ''">$(EverywhereModDefaultEnabled)</ModIsDefaultEnabled>
+        <ModIsDefaultEnabled Condition="'$(EverywhereModDefaultEnabled)' == ''">true</ModIsDefaultEnabled>
       </_EverywherePackOutput>
     </ItemGroup>
   </Target>
