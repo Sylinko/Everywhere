@@ -646,11 +646,35 @@
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
         <value>{0} 다운로드 및 설치</value>
     </data>
+    <data name="ChangeLogView_DownloadButton_Content" xml:space="preserve">
+        <value>다운로드 및 설치</value>
+    </data>
+    <data name="ChangeLogView_DownloadingProgress_Text" xml:space="preserve">
+        <value>다운로드 중 {0}%</value>
+    </data>
+    <data name="ChangeLogView_Downloading_Text" xml:space="preserve">
+        <value>다운로드 중…</value>
+    </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>{0} 설치</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
         <value>다운로드된 {0} 설치(최신 버전을 확인할 수 없음)</value>
+    </data>
+    <data name="ChangeLogView_InstallUpdateButton_Content" xml:space="preserve">
+        <value>업데이트 설치</value>
+    </data>
+    <data name="ChangeLogView_RecheckButton_Content" xml:space="preserve">
+        <value>다시 확인</value>
+    </data>
+    <data name="ChangeLogView_RetryDownloadButton_Content" xml:space="preserve">
+        <value>다운로드 재시도</value>
+    </data>
+    <data name="ChangeLogView_RetryInstallButton_Content" xml:space="preserve">
+        <value>설치 재시도</value>
+    </data>
+    <data name="ChangeLogView_StartingInstaller_Text" xml:space="preserve">
+        <value>설치 프로그램 시작 중…</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>변경 로그</value>

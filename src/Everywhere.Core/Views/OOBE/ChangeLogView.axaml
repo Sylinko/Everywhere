@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
   x:Class="Everywhere.Views.ChangeLogView" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:common="clr-namespace:Everywhere.Common"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -80,31 +80,88 @@
           </ListBox.DataTemplates>
         </ListBox>
 
-        <StackPanel Grid.Row="2" Spacing="8">
-          <StackPanel IsVisible="{Binding IsUpdateInProgress}" Spacing="4">
-            <TextBlock Text="{Binding UpdateStatusKey^}" TextWrapping="Wrap"/>
-            <ProgressBar
-              Minimum="0" Maximum="1"
-              IsIndeterminate="{Binding IsUpdateProgressIndeterminate}"
-              Value="{Binding UpdateProgress}"/>
-            <TextBlock
-              HorizontalAlignment="Right"
-              IsVisible="{Binding !IsUpdateProgressIndeterminate}"
-              Text="{Binding UpdateProgress, StringFormat={}{0:P0}}"/>
-          </StackPanel>
-          <Button
-            HorizontalAlignment="Stretch"
-            shadui:ButtonAssist.HoverBackground="{DynamicResource SuccessColor20}"
-            shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
-            Background="{DynamicResource SuccessColor60}"
-            Command="{Binding PerformUpdateCommand}"
-            AutomationProperties.Name="{Binding UpdateButtonContentKey^}"
-            IsVisible="{Binding IsUpdateButtonVisible}">
-            <TextBlock
-              Text="{Binding UpdateButtonContentKey^}"
-              TextAlignment="Center" TextWrapping="Wrap"/>
-          </Button>
-        </StackPanel>
+        <Button
+          x:Name="UpdateButton" Grid.Row="2"
+          Height="44" Padding="0"
+          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+          VerticalContentAlignment="Stretch"
+          Classes.Active="{Binding IsUpdateInProgress}"
+          Classes.Cancellable="{Binding CanCancelUpdate}"
+          Command="{Binding PerformUpdateCommand}"
+          IsEnabled="{Binding IsUpdateButtonEnabled}"
+          IsVisible="{Binding IsUpdateButtonVisible}">
+          <Button.Styles>
+            <Style Selector="Button#UpdateButton">
+              <Setter Property="Background" Value="{DynamicResource PrimaryColor}"/>
+              <Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundColor}"/>
+              <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource PrimaryHoverColor}"/>
+              <Setter Property="AutomationProperties.Name" Value="{Binding UpdateButtonContentKey^}"/>
+              <Setter Property="ToolTip.Tip" Value="{Binding UpdateButtonToolTipKey^}"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Active">
+              <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+              <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+              <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource SecondaryColor}"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Active:disabled">
+              <Setter Property="Opacity" Value="1"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Cancellable">
+              <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource ErrorColor10}"/>
+              <Setter Property="AutomationProperties.HelpText" Value="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Cancellable:pointerover, Button#UpdateButton.Cancellable:focus-visible">
+              <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
+              <Setter Property="AutomationProperties.Name" Value="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Cancellable:focus-visible">
+              <Setter Property="Background" Value="{DynamicResource ErrorColor10}"/>
+            </Style>
+            <Style Selector="Button#UpdateButton StackPanel.CancelContent">
+              <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Cancellable:pointerover StackPanel.StatusContent, Button#UpdateButton.Cancellable:focus-visible StackPanel.StatusContent">
+              <Setter Property="IsVisible" Value="False"/>
+            </Style>
+            <Style Selector="Button#UpdateButton.Cancellable:pointerover StackPanel.CancelContent, Button#UpdateButton.Cancellable:focus-visible StackPanel.CancelContent">
+              <Setter Property="IsVisible" Value="True"/>
+            </Style>
+          </Button.Styles>
+          <Panel IsHitTestVisible="False">
+            <Border
+              x:Name="UpdateProgressFill"
+              Background="{DynamicResource PrimaryColor25}"
+              IsVisible="{Binding HasUpdateProgress}"
+              RenderTransformOrigin="0%,50%">
+              <Border.RenderTransform>
+                <ScaleTransform ScaleX="{Binding UpdateProgress}"/>
+              </Border.RenderTransform>
+            </Border>
+            <StackPanel
+              Classes="StatusContent" Margin="12,0"
+              HorizontalAlignment="Center" VerticalAlignment="Center"
+              Orientation="Horizontal" Spacing="8">
+              <shadui:Loading
+                Size="16" VerticalAlignment="Center"
+                Foreground="{Binding $parent[Button].Foreground}"
+                IsVisible="{Binding IsUpdateInProgress}"/>
+              <TablerIcon
+                Size="16" VerticalAlignment="Center"
+                IsVisible="{Binding !IsUpdateInProgress}"
+                Kind="{Binding UpdateButtonIcon}"/>
+              <TextBlock
+                x:Name="UpdateStatusText" VerticalAlignment="Center"
+                Text="{Binding UpdateButtonContentKey^}"/>
+            </StackPanel>
+            <StackPanel
+              Classes="CancelContent" Margin="12,0"
+              HorizontalAlignment="Center" VerticalAlignment="Center"
+              Orientation="Horizontal" Spacing="8">
+              <TablerIcon Kind="X" Size="16"/>
+              <TextBlock Text="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
+            </StackPanel>
+          </Panel>
+        </Button>
       </Grid>
     </shadui:NavigationView.PaneContent>
 
