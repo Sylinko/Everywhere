@@ -54,6 +54,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
         private bool _isOutputIncomplete;
         private int _promptStartLine = -1; // Final A marker line (after all commands)
         private bool _capturingFallback;
+        private bool _hasFallbackRun;
 
         public async Task ExecuteAsync()
         {
@@ -220,6 +221,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
 
                 if (_commandCount == 0)
                 {
+                    _hasFallbackRun = true;
                     var run = new TerminalRun(script, options.MaxOutputLines, options.OutputSink);
                     writer.TryWrite(run);
 
@@ -244,11 +246,13 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                     // ignore
                 }
 
+                FlushFallbackToOutputSink();
                 _activeRun?.Cancel();
                 throw;
             }
             catch (Exception ex)
             {
+                FlushFallbackToOutputSink();
                 _activeRun?.Fail(ex);
                 throw;
             }
@@ -257,6 +261,31 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                 session.Parser.EndCapture();
                 session.Parser.ShellIntegrationMarkerReceived -= HandleMarker;
             }
+        }
+
+        private void FlushFallbackToOutputSink()
+        {
+            if (_commandCount != 0 || _hasFallbackRun || options.OutputSink is not { } sink)
+            {
+                return;
+            }
+
+            _hasFallbackRun = true;
+            var rawOutput = fallbackBuffer.GetText();
+            if (string.IsNullOrWhiteSpace(rawOutput))
+            {
+                return;
+            }
+
+            var output = OutputCleaner.StripCommandEchoAndPrompt(rawOutput, script);
+            if (string.IsNullOrWhiteSpace(output))
+            {
+                return;
+            }
+
+            var buffer = new TerminalLineBuffer(options.MaxOutputLines, sink);
+            buffer.ReplaceText(output);
+            buffer.FlushToOutputSink();
         }
 
         private bool HasReachedTerminalPrompt()

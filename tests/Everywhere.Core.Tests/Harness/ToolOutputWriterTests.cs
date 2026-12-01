@@ -496,4 +496,96 @@ public sealed class ToolOutputWriterTests
                 Is.SameAs(ToolOutputSpillOptions.Default));
         }
     }
+
+    [Test]
+    public async Task ToolResultCapture_StructuredContent_UsedOnlyAsFallbackWhenNoTextBlocksAndSpilledWhenOversized()
+    {
+        var storage = Substitute.For<IBlobStorage>();
+        var spillOptions = new ToolOutputSpillOptions
+        {
+            MaxInlineTokens = 40,
+            SpillThresholdTokens = 50
+        };
+        var largeJsonElement = System.Text.Json.JsonSerializer.SerializeToElement(
+            new
+            {
+                items = Enumerable.Range(0, 40).Select(static i => $"oversized-structured-{i:D2}").ToArray()
+            });
+
+        // 1. When text blocks exist, structuredContent is retained privately on ToolContentResult
+        //    and does not duplicate or bloat model-facing history.
+        var duplicateResult = await ToolResultCapture.CaptureAsync(
+            new ToolResultRecord(
+                "mcp_tool",
+                "mcp",
+                "call-dup",
+                new CallToolResult
+                {
+                    Content = [new TextContentBlock { Text = "short summary" }],
+                    StructuredContent = largeJsonElement
+                }),
+            storage,
+            CancellationToken.None,
+            _workspaceRoot,
+            spillOptions);
+
+        var duplicateRich = (ToolContentResult)duplicateResult.Result!;
+        using var assistant = new AssistantChatMessage();
+        var toolMessage = new FunctionCallChatMessage(default, null);
+        toolMessage.AddCall(new ToolCallRecord("mcp_tool", "mcp", "call-dup", new Dictionary<string, object?>()));
+        toolMessage.AddResult(duplicateResult);
+        assistant.AddSpan(new AssistantChatMessageFunctionCallSpan(toolMessage));
+
+        var modelInput = await ChatHistoryBuilder.CaptureModelInputAsync(
+            Substitute.For<IPromptRenderer>(),
+            string.Empty,
+            [new UserChatMessage("run", []), assistant],
+            Modalities.Text,
+            null,
+            CancellationToken.None,
+            supportsToolResultBlocks: true);
+
+        var toolResultText = string.Join(
+            "\n",
+            modelInput.History
+                .SelectMany(static message => message.Contents)
+                .OfType<Microsoft.Extensions.AI.FunctionResultContent>()
+                .Select(static result => result.Result switch
+                {
+                    IReadOnlyList<Microsoft.Extensions.AI.AIContent> parts =>
+                        string.Join("\n", parts.OfType<Microsoft.Extensions.AI.TextContent>().Select(static p => p.Text)),
+                    _ => result.Result?.ToString() ?? string.Empty
+                }));
+
+        // 2. When content has no text blocks, structuredContent acts as a Codex-style fallback and is spilled when oversized.
+        var fallbackResult = await ToolResultCapture.CaptureAsync(
+            new ToolResultRecord(
+                "mcp_structured_only",
+                "mcp",
+                "call-fallback",
+                new CallToolResult
+                {
+                    Content = [],
+                    StructuredContent = largeJsonElement
+                }),
+            storage,
+            CancellationToken.None,
+            _workspaceRoot,
+            spillOptions);
+
+        var fallbackRich = (ToolContentResult)fallbackResult.Result!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(duplicateRich.Blocks, Has.Length.EqualTo(1));
+            Assert.That(duplicateRich.Blocks[0], Is.TypeOf<ToolContentBlock.Text>());
+            Assert.That(duplicateRich.StructuredContent.HasValue, Is.True);
+            Assert.That(toolResultText, Does.Contain("short summary"));
+            Assert.That(toolResultText, Does.Not.Contain("oversized-structured-"));
+            Assert.That(duplicateRich.FormatNotificationText([]), Does.Not.Contain("oversized-structured-"));
+
+            Assert.That(fallbackRich.Blocks, Has.Length.EqualTo(1));
+            Assert.That(fallbackRich.Blocks[0], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(fallbackRich.StructuredContent.HasValue, Is.True);
+        }
+    }
 }

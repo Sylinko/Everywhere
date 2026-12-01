@@ -5,7 +5,7 @@ namespace Everywhere.Harness;
 
 /// <summary>
 /// Represents ordered multimodal or structured tool output.
-/// Protocol metadata stays private; structured content and error status accompany the public blocks.
+/// Protocol metadata and non-fallback structured payloads stay preserved without duplicating model-visible text blocks.
 /// </summary>
 [MessagePackObject]
 public sealed partial class ToolContentResult
@@ -31,7 +31,7 @@ public sealed partial class ToolContentResult
     }
 
     /// <summary>
-    /// Renders text blocks and structured content for background job notifications without an appended export notice.
+    /// Renders content blocks for background job notifications without an appended export notice.
     /// </summary>
     public string FormatNotificationText(IReadOnlyList<ToolResultFile> files, string? workingDirectory = null)
     {
@@ -71,11 +71,6 @@ public sealed partial class ToolContentResult
                     break;
                 }
             }
-        }
-
-        if (StructuredContent is { } structured)
-        {
-            lines.Add(structured.GetRawText());
         }
 
         if (includeErrorNotice && IsError is true)

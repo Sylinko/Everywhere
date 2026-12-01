@@ -771,7 +771,6 @@ public static partial class ChatHistoryBuilder
                 }
             }
 
-            if (rich.StructuredContent is { } structured) parts.Add(new MEAI.TextContent(structured.GetRawText()));
             if (supportsToolResultBlocks && (parts.Count > 0 || parts.IsError)) return parts;
             if (rich.IsError is true) parts.Add(new MEAI.TextContent("The tool reported an error."));
             return string.Join("\n", parts.OfType<MEAI.TextContent>().Select(static part => part.Text));
