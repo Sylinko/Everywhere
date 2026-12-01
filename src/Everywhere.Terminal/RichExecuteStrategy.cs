@@ -223,6 +223,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                 {
                     _hasFallbackRun = true;
                     var run = new TerminalRun(script, options.MaxOutputLines, options.OutputSink);
+                    _activeRun = run;
                     writer.TryWrite(run);
 
                     // Fallback: use capture text since command send, then clean the command echo/prompt.
@@ -233,6 +234,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
 
                     run.Output.ReplaceText(output);
                     await CompleteRunAsync(run, fallbackExitCode: _hasFinishedWithoutC ? _finishedWithoutCExitCode : null);
+                    _activeRun = null;
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
