@@ -4071,6 +4071,12 @@
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>系统交互</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>分享基础的匿名活跃信息，帮助我们了解活跃使用情况与版本分布，不会识别您的身份，也不包含任何个人或对话数据。</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>分享匿名活跃信息</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>开启后，Everywhere 会定期检查更新。</value>
     </data>

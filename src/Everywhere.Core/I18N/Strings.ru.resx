@@ -4070,6 +4070,12 @@
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Системное взаимодействие</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Отправляет базовые анонимные сведения об активности, чтобы помочь нам понимать активное использование и распределение версий — без идентификации и без сбора личных данных или содержимого чатов.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Делиться анонимной активностью</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Если включено, Everywhere будет периодически проверять наличие обновлений.</value>
     </data>

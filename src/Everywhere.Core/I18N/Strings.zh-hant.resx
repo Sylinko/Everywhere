@@ -4073,6 +4073,12 @@
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>系統交互</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>分享基礎的匿名活躍資訊，幫助我們了解活躍使用情況與版本分布，不會識別您的身分，也不包含任何個人或對話資料。</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>分享匿名活躍資訊</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>開啟後，Everywhere 會定期檢查更新。</value>
     </data>

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <EverywhereI18NNamespace>Everywhere.Core.Tests.Generated.I18N</EverywhereI18NNamespace>
+    <RunSettingsFilePath Condition="'$(RunSettingsFilePath)' == ''">$(MSBuildProjectDirectory)/test.runsettings</RunSettingsFilePath>
   </PropertyGroup>
 
   <ItemGroup>

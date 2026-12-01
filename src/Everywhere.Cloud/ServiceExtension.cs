@@ -33,25 +33,6 @@ public static class ServiceExtension
                 })
                 .AddHttpMessageHandler(_ => new UserAgentHandler());
 
-            services.AddSingleton<ActivityTelemetryService>();
-            services.AddAsyncInitializer<ActivityTelemetryService>();
-            services.AddHttpClient(
-                    ActivityTelemetryService.HttpClientName,
-                    client =>
-                    {
-                        if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
-                        {
-                            client.BaseAddress = address;
-                        }
-                        client.Timeout = TimeSpan.FromSeconds(10);
-                    })
-                .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
-                {
-                    Proxy = provider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true
-                })
-                .AddHttpMessageHandler(_ => new UserAgentHandler());
-
             services.AddSingleton<OAuthCloudClient>();
             services.AddSingleton<ICloudClient>(x => x.GetRequiredService<OAuthCloudClient>());
             services.AddAsyncInitializer<OAuthCloudClient>();

@@ -14,19 +14,19 @@ namespace Everywhere.Core.Tests.Common;
 [NonParallelizable]
 public sealed class TelemetryTests
 {
-    private bool _wasNecessaryOnly;
+    private bool _wasDiagnosticDataEnabled;
 
     [SetUp]
     public void SetUp()
     {
-        _wasNecessaryOnly = Telemetry.SendOnlyNecessaryData;
-        Telemetry.SendOnlyNecessaryData = false;
+        _wasDiagnosticDataEnabled = Telemetry.IsDiagnosticDataEnabled;
+        Telemetry.IsDiagnosticDataEnabled = true;
     }
 
     [TearDown]
     public void TearDown()
     {
-        Telemetry.SendOnlyNecessaryData = _wasNecessaryOnly;
+        Telemetry.IsDiagnosticDataEnabled = _wasDiagnosticDataEnabled;
     }
 
     // Privacy changes must apply to running spans without rebuilding the provider or changing error reporting.
@@ -47,11 +47,11 @@ public sealed class TelemetryTests
 
         var running = source.StartActivity("blocked-running-span", ActivityKind.Internal, parent);
         Assert.That(running, Is.Not.Null);
-        Telemetry.SendOnlyNecessaryData = true;
+        Telemetry.IsDiagnosticDataEnabled = false;
         running.Dispose();
         source.StartActivity("blocked-new-span", ActivityKind.Internal, parent)?.Dispose();
 
-        Telemetry.SendOnlyNecessaryData = false;
+        Telemetry.IsDiagnosticDataEnabled = true;
         source.StartActivity("allowed-after-toggle", ActivityKind.Internal, parent)?.Dispose();
         var unsampled = new ActivityContext(parent.TraceId, ActivitySpanId.CreateRandom(), ActivityTraceFlags.None);
         source.StartActivity("unsampled-child", ActivityKind.Internal, unsampled)?.Dispose();
@@ -96,7 +96,7 @@ public sealed class TelemetryTests
         SentrySdk.AddBreadcrumb("allowed-breadcrumb");
         SentrySdk.Logger.LogInfo("allowed-info");
 
-        Telemetry.SendOnlyNecessaryData = true;
+        Telemetry.IsDiagnosticDataEnabled = false;
         SentrySdk.AddBreadcrumb("blocked-breadcrumb");
         SentrySdk.Logger.LogDebug("blocked-debug-log");
         SentrySdk.Logger.LogInfo("blocked-info-log");
@@ -106,7 +106,7 @@ public sealed class TelemetryTests
         SentrySdk.CaptureException(new OperationCanceledException("filtered-cancellation"));
         SentrySdk.CaptureException(new InvalidOperationException("unexpected-error"));
 
-        Telemetry.SendOnlyNecessaryData = false;
+        Telemetry.IsDiagnosticDataEnabled = true;
         SentrySdk.Logger.LogInfo("resumed-info");
         SentrySdk.AddBreadcrumb("resumed-breadcrumb");
         SentrySdk.CaptureMessage("resumed-event");
@@ -145,13 +145,13 @@ public sealed class TelemetryTests
         using var meter = new Meter("Everywhere.Tests.Metrics");
         var counter = meter.CreateCounter<int>("test.events");
 
-        Telemetry.SendOnlyNecessaryData = false;
+        Telemetry.IsDiagnosticDataEnabled = true;
         counter.Add(1, new KeyValuePair<string, object?>("phase", "before"));
 
-        Telemetry.SendOnlyNecessaryData = true;
+        Telemetry.IsDiagnosticDataEnabled = false;
         counter.Add(1, new KeyValuePair<string, object?>("phase", "suppressed"));
 
-        Telemetry.SendOnlyNecessaryData = false;
+        Telemetry.IsDiagnosticDataEnabled = true;
         counter.Add(1, new KeyValuePair<string, object?>("phase", "resumed"));
 
         await SentrySdk.FlushAsync(TimeSpan.FromSeconds(5));

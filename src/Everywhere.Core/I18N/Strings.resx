@@ -4073,6 +4073,12 @@ Scroll wheel or number keys to switch pick modes</value>
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>System interaction</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Share basic anonymous activity info to help us understand active usage and version distribution without identifying you or collecting any personal or chat data.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Share Anonymous Activity</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>When enabled, Everywhere will periodically check for updates.</value>
     </data>

@@ -4073,6 +4073,12 @@ Rotellina o tasti numerici per cambiare modalità di selezione</value>
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Interazione di Sistema</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Condivide informazioni di attività di base e anonime per aiutarci a comprendere l'utilizzo attivo e la distribuzione delle versioni, senza identificarti né raccogliere dati personali o delle chat.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Condividi attività anonima</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Se abilitato, Everywhere controllerà periodicamente la disponibilità di aggiornamenti.</value>
     </data>

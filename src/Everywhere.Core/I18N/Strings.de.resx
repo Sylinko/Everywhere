@@ -4070,6 +4070,12 @@ Scrollrad oder Zifferntasten zum Wechseln der Auswahlmodi</value>
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Systeminteraktion</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Teilt grundlegende anonyme Aktivitätsdaten, um aktive Nutzung und Versionsverteilung zu verstehen – ohne Sie zu identifizieren oder persönliche Daten oder Chatinhalte zu erfassen.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Anonyme Aktivität teilen</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Wenn aktiviert, überprüft Everywhere regelmäßig auf Updates.</value>
     </data>

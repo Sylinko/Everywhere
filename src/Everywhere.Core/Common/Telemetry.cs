@@ -12,10 +12,44 @@ namespace Everywhere.Common;
 public static partial class Telemetry
 {
     /// <summary>
-    /// Suppresses traces, metrics, new breadcrumbs, and cloud logs below Warning without disabling error reporting.
-    /// The current value is checked when spans end and new metrics, SDK logs, or breadcrumbs are captured.
+    /// Environment variable that disables all telemetry (Sentry diagnostics and anonymous activity pings)
+    /// when set to <c>1</c>, <c>true</c>, or <c>yes</c>.
     /// </summary>
-    public static bool SendOnlyNecessaryData { get; set; }
+    public const string DisableEnvironmentVariable = "EVERYWHERE_DISABLE_TELEMETRY";
+
+    /// <summary>
+    /// Standard Console Do Not Track environment variable that disables all telemetry when set to <c>1</c> or <c>true</c>.
+    /// </summary>
+    public const string DoNotTrackEnvironmentVariable = "DO_NOT_TRACK";
+
+    /// <summary>
+    /// Gets whether all telemetry (Sentry diagnostics and anonymous activity pings) is disabled by process environment variables.
+    /// </summary>
+    public static bool IsDisabledByEnvironment { get; }
+
+    /// <summary>
+    /// Gets or sets whether optional diagnostic telemetry (traces, metrics, breadcrumbs, and logs below Warning) is enabled.
+    /// Disabling this does not stop essential crash/error reporting. Independent of <see cref="IsActivityDataEnabled"/>.
+    /// </summary>
+    public static bool IsDiagnosticDataEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether anonymous daily activity telemetry pings are enabled.
+    /// Independent of <see cref="IsDiagnosticDataEnabled"/> and checked dynamically when events fire.
+    /// </summary>
+    public static bool IsActivityDataEnabled { get; set; } = true;
+
+    static Telemetry()
+    {
+        var disableTelemetry = Environment.GetEnvironmentVariable(DisableEnvironmentVariable);
+        var doNotTrack = Environment.GetEnvironmentVariable(DoNotTrackEnvironmentVariable);
+        IsDisabledByEnvironment =
+            string.Equals(disableTelemetry, "1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(disableTelemetry, "true", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(disableTelemetry, "yes", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(doNotTrack, "1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(doNotTrack, "true", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static SentryMeterListener? _sentryMeterListener;
 
@@ -32,7 +66,7 @@ public static partial class Telemetry
     /// </summary>
     public static void Initialize()
     {
-        if (string.IsNullOrEmpty(SentryDsn)) return;
+        if (string.IsNullOrEmpty(SentryDsn) || IsDisabledByEnvironment) return;
 
         var sentry = SentrySdk.Init(ConfigureSentry);
 
@@ -47,7 +81,7 @@ public static partial class Telemetry
         var traceProvider = CreateTraceProviderBuilder().AddSentryOtlpExporter(SentryDsn).Build();
 
         // Start listening to System.Diagnostics.Metrics and forwarding to Sentry.
-        // Measurements are suppressed when SendOnlyNecessaryData is true.
+        // Measurements are suppressed when IsDiagnosticDataEnabled is false.
         _sentryMeterListener = new SentryMeterListener();
 
         AppDomain.CurrentDomain.ProcessExit += delegate
@@ -80,8 +114,8 @@ public static partial class Telemetry
                     PuppeteerException) ? // No one knows why PuppeteerSharp throws so many exceptions and leave them unhandled in Task.Run
                 null :
                 evt);
-        options.SetBeforeBreadcrumb(breadcrumb => SendOnlyNecessaryData ? null : breadcrumb);
-        options.SetBeforeSendLog(log => SendOnlyNecessaryData && log.Level < SentryLogLevel.Warning ? null : log);
+        options.SetBeforeBreadcrumb(breadcrumb => IsDiagnosticDataEnabled ? breadcrumb : null);
+        options.SetBeforeSendLog(log => IsDiagnosticDataEnabled || log.Level >= SentryLogLevel.Warning ? log : null);
     }
 
     private static TracerProviderBuilder CreateTraceProviderBuilder()
@@ -110,7 +144,7 @@ public static partial class Telemetry
         /// <inheritdoc />
         public override void OnEnd(Activity activity)
         {
-            if (SendOnlyNecessaryData)
+            if (!IsDiagnosticDataEnabled)
             {
                 // Recheck at completion: the user may have opted out while this span was running.
                 activity.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;
@@ -163,7 +197,7 @@ public static partial class Telemetry
             ReadOnlySpan<KeyValuePair<string, object?>> tags,
             object? state) where T : struct
         {
-            if (SendOnlyNecessaryData) return;
+            if (!IsDiagnosticDataEnabled) return;
 
             var maxPossibleLength = tags.Length + 1;
             var buffer = ArrayPool<KeyValuePair<string, object>>.Shared.Rent(maxPossibleLength);

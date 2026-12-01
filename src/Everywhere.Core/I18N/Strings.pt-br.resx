@@ -4073,6 +4073,12 @@ Use a roda do mouse ou as teclas numéricas para alternar o modo de seleção.</
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Interação do Sistema</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Compartilha informações básicas e anônimas de atividade para nos ajudar a entender o uso ativo e a distribuição de versões, sem identificar você nem coletar dados pessoais ou de conversas.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Compartilhar atividade anônima</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Quando ativado, o Everywhere verificará atualizações periodicamente.</value>
     </data>

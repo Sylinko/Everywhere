@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Chat.Links;
 using Everywhere.Configuration;
@@ -133,6 +134,30 @@ public static class NetworkExtension
             .ConfigurePrimaryHttpMessageHandler(provider =>
                 LinkPreviewTransport.CreateHandler(provider.GetRequiredService<IWebProxy>()))
             .RemoveAllLoggers();
+
+#if !DEBUG
+        services
+            .AddSingleton<ActivityTelemetryService>()
+            .AddAsyncInitializer<ActivityTelemetryService>()
+            .AddHttpClient(
+                ActivityTelemetryService.HttpClientName,
+                client =>
+                {
+                    if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
+                    {
+                        client.BaseAddress = address;
+                    }
+
+                    client.Timeout = TimeSpan.FromSeconds(10);
+                })
+            .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
+            {
+                Proxy = provider.GetRequiredService<IWebProxy>(),
+                UseProxy = true
+            })
+            .AddHttpMessageHandler<UserAgentHandler>()
+            .RemoveAllLoggers();
+#endif
 
         return services;
     }

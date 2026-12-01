@@ -4073,6 +4073,12 @@
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>システムインタラクション</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>利用状況やバージョンの分布を把握するため、個人を特定せず個人情報やチャット内容も一切含まない基本的な匿名アクティビティ情報を共有します。</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>匿名のアクティビティを共有</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>有効にすると、Everywhere は定期的に更新を確認します。</value>
     </data>

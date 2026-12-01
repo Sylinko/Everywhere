@@ -4070,6 +4070,12 @@ Rueda de desplazamiento o teclas numéricas para cambiar modos de selección</va
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Interacción del Sistema</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Comparte información básica y anónima de actividad para ayudarnos a comprender el uso activo y la distribución de versiones, sin identificarte ni recopilar datos personales ni de chat.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Compartir actividad anónima</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Si está habilitado, Everywhere comprobará periódicamente si hay actualizaciones.</value>
     </data>

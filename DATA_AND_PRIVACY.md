@@ -28,9 +28,10 @@ Everywhere uses **Sentry** solely for stability monitoring and opt-in runtime di
 - **When `Settings → Common → Diagnostic data` is On:**
   - Unhandled exceptions and filtered error logs (`Warning` and above from `Everywhere.*`), Sentry session tracking, SDK breadcrumbs, OpenTelemetry runtime traces (`Everywhere.*`, sampled at 20% in release builds and containing structural attributes such as model IDs and token counts—never chat message contents), and `System.Diagnostics.Metrics` measurements (`SettingsBase`, `ChatService`, `ChatWindowViewModel`, `Everywhere.Terminal`) are reported over HTTPS.
 - **When `Settings → Common → Diagnostic data` is Off:**
-  - `Telemetry.SendOnlyNecessaryData` becomes `true`.
+  - `Telemetry.IsDiagnosticDataEnabled` becomes `false`.
   - **Suppressed immediately:** OpenTelemetry traces, `System.Diagnostics.Metrics` measurements, new Sentry breadcrumbs, and logs below `Warning` level.
   - **Retained for stability:** Essential crash/error reports, `Warning` and higher severity error logs, and Sentry session health.
+- **Environment Variable Master Switch:** Setting `EVERYWHERE_DISABLE_TELEMETRY=1` (or `true` / `yes`) or `DO_NOT_TRACK=1` (or `true`) disables all telemetry, including skipping Sentry initialization at startup.
 
 ---
 
@@ -44,7 +45,7 @@ To measure aggregate usage, background-only rate, and version adoption without t
   - `monthId`: first 16 lowercase hex characters of `SHA256(DeviceId + ":" + YYYY-MM)` (rotates every UTC month).
 - **Three Event Tiers & Frequency:** At most once per UTC day per event tier (`alive` on background check-in with randomized startup jitter; `active` on genuine local keyboard/pointer input in a UI window; and `engaged` on invoking the OpenTelemetry standard `gen_ai.invoke_agent` operation), plus one additional report if you upgrade to a different app version on the same UTC day (reusing the same `dayId`, `weekId`, and `monthId` so unique counts are never inflated).
 - **Allowlisted Payload Fields Only:** `schemaVersion`, `event` (`alive` | `active` | `engaged`), `dayId`, `weekId`, `monthId`, `version`, `channel` (`stable` | `canary` | `debug` | `unknown`), `distribution` (e.g., `direct`, `msstore`, `portable`), `os`, `osVersion`, `arch`, `locale`, and a coarse local install-age bucket `tenure` (`day0`, `day1`, `day2_6`, `day7_29`, `day30_plus`). The edge worker reads only the 2-letter country code (`request.cf.country`) and does not persist IP addresses, account IDs, or OAuth tokens.
-- **Opt-Out:** Set the environment variable `EVERYWHERE_DISABLE_TELEMETRY=1` (or `true` / `yes`) to disable these anonymous pings entirely.
+- **Opt-Out:** Disable **Settings → Common → Advanced → Share Anonymous Activity** at any time (takes effect immediately, independently of crash/diagnostic reporting), or set the environment variable `EVERYWHERE_DISABLE_TELEMETRY=1` (or `true` / `yes`) or `DO_NOT_TRACK=1` (or `true`) to disable all telemetry globally.
 
 ---
 

@@ -4073,6 +4073,12 @@ Molette de défilement ou touches numériques pour changer de mode de sélection
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Interaction Système</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Partage des informations d'activité basiques et anonymes pour nous aider à comprendre l'utilisation active et la répartition des versions, sans vous identifier ni collecter de données personnelles ou de discussion.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Partager l'activité anonyme</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Si activé, Everywhere vérifiera périodiquement les mises à jour.</value>
     </data>

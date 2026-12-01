@@ -7,31 +7,30 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
-using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
-namespace Everywhere.Core.Tests.Cloud;
+namespace Everywhere.Core.Tests.Common;
 
 [NonParallelizable]
 public sealed class ActivityTelemetryServiceTests
 {
-    private string? _previousDisableEnv;
+    private bool _previousIsActivityTelemetryEnabled;
 
     [SetUp]
     public void SetUp()
     {
-        _previousDisableEnv = Environment.GetEnvironmentVariable(ActivityTelemetryService.DisableEnvironmentVariable);
-        Environment.SetEnvironmentVariable(ActivityTelemetryService.DisableEnvironmentVariable, null);
+        _previousIsActivityTelemetryEnabled = Telemetry.IsActivityDataEnabled;
+        Telemetry.IsActivityDataEnabled = true;
     }
 
     [TearDown]
     public void TearDown()
     {
-        Environment.SetEnvironmentVariable(ActivityTelemetryService.DisableEnvironmentVariable, _previousDisableEnv);
+        Telemetry.IsActivityDataEnabled = _previousIsActivityTelemetryEnabled;
     }
 
     [Test]
@@ -293,9 +292,9 @@ public sealed class ActivityTelemetryServiceTests
     }
 
     [Test]
-    public async Task InvokeAgentActivity_WhenDisabledByEnvironment_SuppressesRequests()
+    public async Task InvokeAgentActivity_WhenActivityTelemetryDisabled_SuppressesAndResumesRequests()
     {
-        Environment.SetEnvironmentVariable(ActivityTelemetryService.DisableEnvironmentVariable, "1");
+        Telemetry.IsActivityDataEnabled = false;
         var state = new PersistentState(new InMemoryKeyValueStorage());
         using var server = new RecordingTelemetryHttpFactory(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
         var nativeHelper = Substitute.For<INativeHelper>();
@@ -309,7 +308,7 @@ public sealed class ActivityTelemetryServiceTests
         await service.InitializeAsync(CancellationToken.None);
 
         using var source = new ActivitySource("Everywhere.Tests.ModelSession");
-        using var activity = source.StartActivity("gen_ai.invoke_agent");
+        using var suppressed = source.StartActivity("gen_ai.invoke_agent");
         await Task.Delay(50);
 
         using (Assert.EnterMultipleScope())
@@ -317,6 +316,58 @@ public sealed class ActivityTelemetryServiceTests
             Assert.That(server.Requests, Is.Empty);
             Assert.That(state.TelemetryLastEngagedDate, Is.Null);
         }
+
+        Telemetry.IsActivityDataEnabled = true;
+        using var resumed = source.StartActivity("gen_ai.invoke_agent");
+        await WaitForCountAsync(server.Requests, 1);
+        await WaitForConditionAsync(() => state.TelemetryLastEngagedDate is not null);
+
+        Assert.That(server.Requests, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task InvokeAgentActivity_WhenSharingTurnsOffDuringClientCreation_SkipsPingUntilNextEnabledEvent()
+    {
+        var state = new PersistentState(new InMemoryKeyValueStorage());
+        using var server = new RecordingTelemetryHttpFactory(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(ActivityTelemetryService.HttpClientName).Returns(_ =>
+        {
+            if (server.CreateClientCount == 0) Telemetry.IsActivityDataEnabled = false;
+            return server.CreateClient(ActivityTelemetryService.HttpClientName);
+        });
+        using var service = new ActivityTelemetryService(
+            factory, state, Substitute.For<INativeHelper>(), NullLogger<ActivityTelemetryService>.Instance);
+        await service.InitializeAsync(CancellationToken.None);
+
+        using var source = new ActivitySource("Everywhere.Tests.ModelSession");
+        using var skipped = source.StartActivity("gen_ai.invoke_agent");
+        Assert.That(server.CreateClientCount, Is.EqualTo(1));
+        Assert.That(server.Requests, Is.Empty);
+        Assert.That(state.TelemetryLastEngagedDate, Is.Null);
+
+        Telemetry.IsActivityDataEnabled = true;
+        using var resumed = source.StartActivity("gen_ai.invoke_agent");
+        await WaitForConditionAsync(() => state.TelemetryLastEngagedDate is not null);
+        Assert.That(server.Requests, Has.Count.EqualTo(1));
+        Assert.That(state.TelemetryLastEngagedDate, Is.Not.Null);
+    }
+
+    [Test, Explicit("Select this test by name and append: -- RunConfiguration.EnvironmentVariables.DO_NOT_TRACK=1")]
+    public async Task InvokeAgentActivity_WhenProcessOptsOut_SuppressesPingDespiteEnabledSetting()
+    {
+        Assert.That(Environment.GetEnvironmentVariable(Telemetry.DoNotTrackEnvironmentVariable), Is.EqualTo("1"));
+        var state = new PersistentState(new InMemoryKeyValueStorage());
+        using var server = new RecordingTelemetryHttpFactory(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        using var service = new ActivityTelemetryService(
+            server, state, Substitute.For<INativeHelper>(), NullLogger<ActivityTelemetryService>.Instance);
+        await service.InitializeAsync(CancellationToken.None);
+
+        using var source = new ActivitySource("Everywhere.Tests.ModelSession");
+        using var activity = source.StartActivity("gen_ai.invoke_agent");
+        Assert.That(Telemetry.IsActivityDataEnabled, Is.True);
+        Assert.That(server.CreateClientCount, Is.Zero);
+        Assert.That(state.TelemetryLastEngagedDate, Is.Null);
     }
 
     [Test]

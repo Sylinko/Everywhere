@@ -1,0 +1,9 @@
+<RunSettings>
+  <RunConfiguration>
+    <!-- Telemetry snapshots these flags on first use; isolate the test host from the developer's environment. -->
+    <EnvironmentVariables>
+      <DO_NOT_TRACK>0</DO_NOT_TRACK>
+      <EVERYWHERE_DISABLE_TELEMETRY>0</EVERYWHERE_DISABLE_TELEMETRY>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

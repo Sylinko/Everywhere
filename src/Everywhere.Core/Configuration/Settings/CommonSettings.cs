@@ -106,10 +106,26 @@ public sealed partial class CommonSettings(IServiceProvider serviceProvider) : S
     [SettingsItem(Group = LocaleKey.Common_Advanced)]
     public bool DiagnosticData
     {
-        get => !Telemetry.SendOnlyNecessaryData;
+        get => Telemetry.IsDiagnosticDataEnabled;
         set
         {
-            Telemetry.SendOnlyNecessaryData = !value;
+            if (Telemetry.IsDiagnosticDataEnabled == value) return;
+            Telemetry.IsDiagnosticDataEnabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    [DynamicLocaleKey(
+        LocaleKey.SoftwareSettings_IsActivityTelemetryEnabled_Header,
+        LocaleKey.SoftwareSettings_IsActivityTelemetryEnabled_Description)]
+    [SettingsItem(Group = LocaleKey.Common_Advanced)]
+    public bool IsActivityTelemetryEnabled
+    {
+        get => Telemetry.IsActivityDataEnabled;
+        set
+        {
+            if (Telemetry.IsActivityDataEnabled == value) return;
+            Telemetry.IsActivityDataEnabled = value;
             OnPropertyChanged();
         }
     }

@@ -4073,6 +4073,12 @@
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>시스템 상호작용</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>사용자를 식별하거나 개인 정보 또는 대화 데이터를 수집하지 않고, 활성 사용 현황과 버전 분포를 파악하는 데 도움이 되는 기본 익명 활동 정보를 공유합니다.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>익명 활동 정보 공유</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>활성화하면 Everywhere가 주기적으로 업데이트를 확인합니다.</value>
     </data>

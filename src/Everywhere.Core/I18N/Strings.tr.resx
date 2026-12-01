@@ -4070,6 +4070,12 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
     <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>Sistem Etkileşimi</value>
     </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+        <value>Kimliğinizi belirlemeden veya herhangi bir kişisel ya da sohbet verisi toplamadan aktif kullanımı ve sürüm dağılımını anlamamıza yardımcı olmak için temel anonim etkinlik bilgilerini paylaşır.</value>
+    </data>
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+        <value>Anonim Etkinliği Paylaş</value>
+    </data>
     <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>Etkinleştirildiğinde Everywhere düzenli olarak güncellemeleri kontrol eder.</value>
     </data>

@@ -1,19 +1,16 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Everywhere.Common;
 using Everywhere.Configuration;
-using Everywhere.Extensions;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging;
 
-namespace Everywhere.Cloud;
+namespace Everywhere.Common;
 
 /// <summary>
 /// Sends anonymous, rotating-period three-tier telemetry pings (<c>alive</c>, <c>active</c>, and <c>engaged</c>)
@@ -30,11 +27,6 @@ public sealed partial class ActivityTelemetryService(
     /// Names the unauthenticated HTTP client used for anonymous telemetry pings.
     /// </summary>
     public const string HttpClientName = "ActivityTelemetryService.Anonymous";
-
-    /// <summary>
-    /// Environment variable that disables anonymous daily activity telemetry when set to <c>1</c>, <c>true</c>, or <c>yes</c>.
-    /// </summary>
-    public const string DisableEnvironmentVariable = "EVERYWHERE_DISABLE_TELEMETRY";
 
     /// <summary>
     /// Two-part schema version (<c>major.minor</c>) identifying the telemetry payload contract and event definitions.
@@ -59,12 +51,7 @@ public sealed partial class ActivityTelemetryService(
     // - long.MaxValue while a ping is in flight or telemetry is disabled;
     // - next UTC midnight once reported for the current UTC day and app version;
     // - DateTime.UtcNow.Ticks + FailureCooldown.Ticks after a failed attempt.
-    private readonly long[] _suppressUntilTicks =
-    [
-        ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastAliveDate),
-        ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastActiveDate),
-        ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastEngagedDate)
-    ];
+    private readonly long[] _suppressUntilTicks = new long[3];
 
     private Timer? _timer;
     private IDisposable? _keyDownSubscription;
@@ -76,21 +63,18 @@ public sealed partial class ActivityTelemetryService(
     /// <inheritdoc />
     public Task InitializeAsync(CancellationToken cancellationToken)
     {
-#if DEBUG
-        return Task.CompletedTask;
-
-        // ReSharper disable HeuristicUnreachableCode
-#pragma warning disable CS0162
-#endif
-
         cancellationToken.ThrowIfCancellationRequested();
 
         lock (_gate)
         {
             if (_isDisposed) return Task.CompletedTask;
 
-            _isDisabled = IsDisabledByEnvironment();
+            _isDisabled = Telemetry.IsDisabledByEnvironment;
             if (_isDisabled) return Task.CompletedTask;
+
+            _suppressUntilTicks[(int)TelemetryEventKind.Alive] = ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastAliveDate);
+            _suppressUntilTicks[(int)TelemetryEventKind.Active] = ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastActiveDate);
+            _suppressUntilTicks[(int)TelemetryEventKind.Engaged] = ResolveInitialSuppressUntilTicks(persistentState.TelemetryLastEngagedDate);
 
             _keyDownSubscription = InputElement.KeyDownEvent.AddClassHandler<TopLevel>(
                 HandleUserInput,
@@ -123,18 +107,6 @@ public sealed partial class ActivityTelemetryService(
         }
 
         return Task.CompletedTask;
-
-#if DEBUG
-#pragma warning restore CS0162
-#endif
-
-        static bool IsDisabledByEnvironment()
-        {
-            var value = Environment.GetEnvironmentVariable(DisableEnvironmentVariable);
-            return string.Equals(value, "1", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "true", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase);
-        }
     }
 
     /// <inheritdoc />
@@ -230,7 +202,7 @@ public sealed partial class ActivityTelemetryService(
 
     private void TrySchedulePing(TelemetryEventKind kind)
     {
-        if (_isDisposed || _isDisabled) return;
+        if (_isDisposed || _isDisabled || !Telemetry.IsActivityDataEnabled) return;
 
         var index = (int)kind;
         var utcNowTicks = DateTime.UtcNow.Ticks;
@@ -243,7 +215,7 @@ public sealed partial class ActivityTelemetryService(
 
         lock (_gate)
         {
-            if (_isDisposed || _isDisabled) return;
+            if (_isDisposed || _isDisabled || !Telemetry.IsActivityDataEnabled) return;
 
             utcNowTicks = DateTime.UtcNow.Ticks;
             if (utcNowTicks < Volatile.Read(ref _suppressUntilTicks[index])) return;
@@ -292,35 +264,6 @@ public sealed partial class ActivityTelemetryService(
         }
     }
 
-    private void CompleteInFlightPing(
-        TelemetryEventKind kind,
-        bool hasBaseAddress,
-        bool isSucceeded,
-        string dedupeKey,
-        long nextUtcMidnightTicks
-    )
-    {
-        var index = (int)kind;
-        if (!hasBaseAddress)
-        {
-            Volatile.Write(ref _suppressUntilTicks[index], long.MaxValue);
-            return;
-        }
-
-        if (!isSucceeded)
-        {
-            Volatile.Write(ref _suppressUntilTicks[index], DateTime.UtcNow.Ticks + FailureCooldown.Ticks);
-            return;
-        }
-
-        if (!_isDisposed)
-        {
-            SetPersistedDedupeKey(kind, dedupeKey);
-        }
-
-        Volatile.Write(ref _suppressUntilTicks[index], nextUtcMidnightTicks);
-    }
-
     private DateOnly EnsureFirstSeenDate(DateOnly today, string todayText)
     {
         var existing = persistentState.TelemetryFirstSeenDate;
@@ -341,19 +284,25 @@ public sealed partial class ActivityTelemetryService(
         CancellationToken cancellationToken
     )
     {
-        var isSucceeded = false;
-        var hasBaseAddress = true;
+        var suppressUntilTicks = (long?)null;
         try
         {
             using var client = httpClientFactory.CreateClient(HttpClientName);
             if (client.BaseAddress is null)
             {
-                hasBaseAddress = false;
+                suppressUntilTicks = long.MaxValue;
                 DisableBecauseUnconfigured();
                 return;
             }
 
             using var content = JsonContent.Create(payload, TelemetryJsonSerializerContext.Default.TelemetryPingPayload);
+            if (!Telemetry.IsActivityDataEnabled)
+            {
+                // A skipped ping is not a failure. The next event can report if sharing resumes.
+                suppressUntilTicks = 0;
+                return;
+            }
+
             using var response = await client.PostAsync("telemetry/v1/ping", content, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
@@ -361,7 +310,15 @@ public sealed partial class ActivityTelemetryService(
                 return;
             }
 
-            isSucceeded = true;
+            lock (_gate)
+            {
+                if (!_isDisposed)
+                {
+                    SetPersistedDedupeKey(kind, dedupeKey);
+                }
+            }
+
+            suppressUntilTicks = nextUtcMidnightTicks;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -373,10 +330,7 @@ public sealed partial class ActivityTelemetryService(
         }
         finally
         {
-            lock (_gate)
-            {
-                CompleteInFlightPing(kind, hasBaseAddress, isSucceeded, dedupeKey, nextUtcMidnightTicks);
-            }
+            Volatile.Write(ref _suppressUntilTicks[(int)kind], suppressUntilTicks ?? DateTime.UtcNow.Ticks + FailureCooldown.Ticks);
         }
     }
 
