@@ -4531,7 +4531,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>Impossibile identificare l’applicazione. Seleziona il suo file eseguibile o aggiungi manualmente il suo identificatore.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
-        <value>Scegli l’assistente usato per le azioni della barra de selezione. In modalità manuale, l’input libero continua a usare in modo predefinito l’assistente della chat corrente.</value>
+        <value>Scegli l’assistente usato per le azioni della barra di selezione. In modalità manuale, l’input libero continua a usare in modo predefinito l’assistente della chat corrente.</value>
     </data>
     <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>Assistente selezione</value>

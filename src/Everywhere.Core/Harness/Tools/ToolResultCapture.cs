@@ -118,7 +118,7 @@ public static class ToolResultCapture
 
                 value = new ToolContentResult
                 {
-                    Blocks = blocks.ToArray(),
+                    Blocks = [.. blocks],
                     IsError = mcp.IsError,
                     StructuredContent = mcp.StructuredContent?.Clone(),
                     ProtocolMetadata = ToElement(mcp.Meta)
@@ -164,9 +164,9 @@ public static class ToolResultCapture
                         result.FunctionName,
                         effectiveSpillOptions,
                         cancellationToken)
-                    .ConfigureAwait(false) is { } textSpill ?
-                    new ToolContentResult { Blocks = [textSpill] } :
-                    capturedText,
+                    .ConfigureAwait(false) is { } textSpill
+                    ? new ToolContentResult { Blocks = [textSpill] }
+                    : capturedText,
                 ToolContentResult capturedRich => await ApplyFallbackSpillAsync(
                         capturedRich,
                         spillDirectory,
@@ -181,9 +181,9 @@ public static class ToolResultCapture
                             result.FunctionName,
                             effectiveSpillOptions,
                             cancellationToken)
-                        .ConfigureAwait(false) is { } jsonSpill ?
-                        new ToolContentResult { Blocks = [jsonSpill] } :
-                        capturedJson,
+                        .ConfigureAwait(false) is { } jsonSpill
+                        ? new ToolContentResult { Blocks = [jsonSpill] }
+                        : capturedJson,
                 _ => value
             };
         }
@@ -263,9 +263,9 @@ public static class ToolResultCapture
 
         async ValueTask<ToolContentBlock.File> StoreFileAsync(ReadOnlyMemory<byte> data, string mediaType)
         {
-            using var stream = MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } buffer ?
-                new MemoryStream(buffer, segment.Offset, segment.Count, writable: false) :
-                new MemoryStream(data.ToArray(), writable: false);
+            using var stream = MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is { } buffer
+                ? new MemoryStream(buffer, segment.Offset, segment.Count, writable: false)
+                : new MemoryStream(data.ToArray(), writable: false);
             var blob = await storage.StorageBlobAsync(stream, mediaType, cancellationToken: cancellationToken);
             files ??= [];
             var index = files.FindIndex(file => file.Sha256 == blob.Sha256 && file.MimeType == mediaType);
@@ -311,29 +311,30 @@ public static class ToolResultCapture
 
         var threshold = spillOptions.GetSpillThresholdTokens();
         var totalUtf8Bytes = 0;
-        var hasTextBlocks = false;
-        foreach (var block in result.Blocks)
+        List<int>? textBlockIndices = null;
+        for (var i = 0; i < result.Blocks.Length; i++)
         {
-            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
+            if (result.Blocks[i] is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
             {
-                hasTextBlocks = true;
+                (textBlockIndices ??= []).Add(i);
                 totalUtf8Bytes += Encoding.UTF8.GetByteCount(textBlock.Value);
             }
         }
 
-        if (!hasTextBlocks || totalUtf8Bytes <= threshold)
+        if (textBlockIndices is null || totalUtf8Bytes <= threshold)
         {
             return result;
         }
 
+        var textEntries = new (int BlockIndex, int Tokens)[textBlockIndices.Count];
         var totalTokens = 0;
-        foreach (var block in result.Blocks)
+        for (var i = 0; i < textBlockIndices.Count; i++)
         {
-            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
-            {
-                totalTokens += TokenHelper.EstimateTokenCount(textBlock.Value);
-                if (totalTokens > threshold) break;
-            }
+            var blockIndex = textBlockIndices[i];
+            var textBlock = (ToolContentBlock.Text)result.Blocks[blockIndex];
+            var tokens = TokenHelper.EstimateTokenCount(textBlock.Value);
+            textEntries[i] = (blockIndex, tokens);
+            totalTokens += tokens;
         }
 
         if (totalTokens <= threshold)
@@ -341,65 +342,71 @@ public static class ToolResultCapture
             return result;
         }
 
-        var effectiveName = NormalizeSpillToolName(functionName);
-        var hasSpilledIndividually = false;
-        var updatedBlocks = new List<ToolContentBlock>(result.Blocks.Length);
-        foreach (var block in result.Blocks)
+        // Allocate the aggregate inline token budget via water-filling: keep small blocks intact first
+        // and divide remaining budget evenly among larger blocks, preserving original block order and metadata.
+        Array.Sort(textEntries, static (left, right) => left.Tokens.CompareTo(right.Tokens));
+        var remainingBudget = Math.Max(1, spillOptions.MaxInlineTokens);
+        var perBlockBudget = 1;
+        var spillStartIndex = textEntries.Length;
+        for (var i = 0; i < textEntries.Length; i++)
         {
-            if (block is ToolContentBlock.Text { Value.Length: > 0 } textBlock &&
-                await TrySpillTextAsync(
-                        textBlock.Value,
-                        workingDirectory,
-                        effectiveName,
-                        spillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false) is { } blockSpill)
+            var remainingCount = textEntries.Length - i;
+            var fairShare = remainingBudget / remainingCount;
+            if (textEntries[i].Tokens <= fairShare)
             {
-                hasSpilledIndividually = true;
-                updatedBlocks.Add(
-                    blockSpill with
-                    {
-                        ProtocolDetails = textBlock.ProtocolDetails,
-                        Properties = textBlock.Properties
-                    });
+                remainingBudget -= textEntries[i].Tokens;
+                continue;
             }
-            else
+
+            perBlockBudget = Math.Max(1, fairShare);
+            spillStartIndex = i;
+            break;
+        }
+
+        if (spillStartIndex >= textEntries.Length)
+        {
+            return result;
+        }
+
+        var effectiveName = NormalizeSpillToolName(functionName);
+        var perBlockOptions = spillOptions with { MaxInlineTokens = perBlockBudget, SpillThresholdTokens = perBlockBudget };
+        var updatedBlocks = (ToolContentBlock[])result.Blocks.Clone();
+        var hasSpilledAny = false;
+        for (var i = spillStartIndex; i < textEntries.Length; i++)
+        {
+            var (blockIndex, tokens) = textEntries[i];
+            if (tokens <= perBlockBudget)
             {
-                updatedBlocks.Add(block);
+                continue;
+            }
+
+            var textBlock = (ToolContentBlock.Text)updatedBlocks[blockIndex];
+            var spilledBlock = await SpillTextCoreAsync(
+                    textBlock.Value,
+                    workingDirectory,
+                    effectiveName,
+                    perBlockOptions,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (spilledBlock is ToolContentBlock.SpillOutput)
+            {
+                hasSpilledAny = true;
+                updatedBlocks[blockIndex] = spilledBlock with
+                {
+                    ProtocolDetails = textBlock.ProtocolDetails,
+                    Properties = textBlock.Properties
+                };
             }
         }
 
-        if (!hasSpilledIndividually)
+        if (!hasSpilledAny)
         {
-            // Multiple moderate text blocks summed past the threshold; coalesce them at the first text slot
-            // while keeping non-text blocks in their original relative order.
-            var combinedText = string.Join("\n", result.Blocks.OfType<ToolContentBlock.Text>().Select(static b => b.Value));
-            await using var writer = new ToolOutputWriter(
-                workingDirectory,
-                $"Output from tool '{effectiveName}'",
-                BuildSpillFileName(effectiveName, spillOptions),
-                spillOptions);
-            writer.Write(combinedText);
-            var coalescedBlock = await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
-            updatedBlocks.Clear();
-            var hasAddedCoalescedBlock = false;
-            foreach (var block in result.Blocks)
-            {
-                if (block is not ToolContentBlock.Text)
-                {
-                    updatedBlocks.Add(block);
-                }
-                else if (!hasAddedCoalescedBlock)
-                {
-                    updatedBlocks.Add(coalescedBlock);
-                    hasAddedCoalescedBlock = true;
-                }
-            }
+            return result;
         }
 
         return new ToolContentResult
         {
-            Blocks = updatedBlocks.ToArray(),
+            Blocks = updatedBlocks,
             StructuredContent = result.StructuredContent,
             IsError = result.IsError,
             ProtocolMetadata = result.ProtocolMetadata
@@ -420,7 +427,23 @@ public static class ToolResultCapture
         if (Encoding.UTF8.GetByteCount(text) <= threshold) return null;
         if (TokenHelper.EstimateTokenCount(text) <= threshold) return null;
 
-        var effectiveName = NormalizeSpillToolName(functionName);
+        return await SpillTextCoreAsync(
+                text,
+                workingDirectory,
+                NormalizeSpillToolName(functionName),
+                spillOptions,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async ValueTask<ToolContentBlock> SpillTextCoreAsync(
+        string text,
+        string workingDirectory,
+        string effectiveName,
+        ToolOutputSpillOptions spillOptions,
+        CancellationToken cancellationToken
+    )
+    {
         await using var writer = new ToolOutputWriter(
             workingDirectory,
             $"Output from tool '{effectiveName}'",

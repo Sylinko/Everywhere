@@ -755,7 +755,7 @@ public static partial class ChatHistoryBuilder
                         if (canSendImages && offloadedImages?.Contains(position) != true)
                         {
                             var slotIndex = index;
-                            var image = new ImageReference(attachment.FilePath, attachment.MimeType, true, null, null, record.CallId, null);
+                            var image = new ImageReference(attachment.FilePath, attachment.MimeType, false, null, null, record.CallId, null);
                             pendingImages.Add(
                                 new PendingImage(
                                     image,

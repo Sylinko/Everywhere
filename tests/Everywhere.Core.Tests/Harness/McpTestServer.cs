@@ -7,7 +7,7 @@ namespace Everywhere.Core.Tests.Harness;
 
 internal sealed class McpTestServer : HttpMessageHandler
 {
-    public const string Image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
+    public const string Image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC";
 
     public static JsonElement Schema { get; } = JsonSerializer.Deserialize<JsonElement>(
         """{"type":"object","properties":{"query":{"$ref":"#/$defs/term"}},"required":["query"],"additionalProperties":false,"$defs":{"term":{"type":"string"}}}""");

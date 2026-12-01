@@ -123,12 +123,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
             var copy = new ChatFunction[list.Count];
             for (var i = 0; i < list.Count; i++)
             {
-                copy[i] = list[i];
-            }
-
-            if (copy.Length > 0 && ReferenceEquals(copy[^1], _directViewImageFunction))
-            {
-                copy[^1] = _delegatedViewImageFunction;
+                copy[i] = ReferenceEquals(list[i], _directViewImageFunction) ? _delegatedViewImageFunction : list[i];
             }
 
             adapted = copy;
