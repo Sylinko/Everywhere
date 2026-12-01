@@ -34,7 +34,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
         CancellationToken cancellationToken
     ) : IExecutionScope
     {
-        private readonly TerminalLineBuffer fallbackBuffer = new();
+        private readonly TerminalLineBuffer fallbackBuffer = new(options.MaxOutputLines);
 
         private TerminalRun? _activeRun;
         private string? _pendingCommandLine;

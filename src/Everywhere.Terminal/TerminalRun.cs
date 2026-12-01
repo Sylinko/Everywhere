@@ -72,6 +72,7 @@ public sealed class TerminalRun(
             return;
         }
 
+        Output.FlushToOutputSink();
         _completion.TrySetCanceled();
     }
 
@@ -82,6 +83,7 @@ public sealed class TerminalRun(
             return;
         }
 
+        Output.FlushToOutputSink();
         _completion.TrySetException(exception);
     }
 

@@ -362,13 +362,23 @@ public sealed class ToolOutputWriterTests
         });
 
         // Each text block stays below the 50-token individual spill threshold, while their sum exceeds it.
+        var alphaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///alpha.txt" });
+        var betaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///beta.txt" });
+        var alphaProps = new Dictionary<string, object?> { ["tag"] = "alpha" };
         var mixedResult = new ToolContentResult
         {
             Blocks =
             [
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"alpha{i:D2} "))),
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"alpha{i:D2} ")))
+                {
+                    ProtocolDetails = alphaMeta,
+                    Properties = alphaProps
+                },
                 new ToolContentBlock.File(0),
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"beta{i:D2} "))),
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"beta{i:D2} ")))
+                {
+                    ProtocolDetails = betaMeta
+                },
                 new ToolContentBlock.Uri("https://example.com/item", "text/plain")
             ]
         };
@@ -381,11 +391,60 @@ public sealed class ToolOutputWriterTests
         var capturedRich = (ToolContentResult)captured.Result!;
         Assert.Multiple(() =>
         {
-            Assert.That(capturedRich.Blocks, Has.Length.EqualTo(3));
+            Assert.That(capturedRich.Blocks, Has.Length.EqualTo(4));
             Assert.That(capturedRich.Blocks[0], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(capturedRich.Blocks[0].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///alpha.txt"));
+            Assert.That(capturedRich.Blocks[0].Properties?["tag"], Is.EqualTo("alpha"));
             Assert.That(capturedRich.Blocks[1], Is.TypeOf<ToolContentBlock.File>());
-            Assert.That(capturedRich.Blocks[2], Is.TypeOf<ToolContentBlock.Uri>());
+            Assert.That(capturedRich.Blocks[2], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(capturedRich.Blocks[2].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///beta.txt"));
+            Assert.That(capturedRich.Blocks[3], Is.TypeOf<ToolContentBlock.Uri>());
         });
+    }
+
+    [Test]
+    public async Task FallbackSpill_WaterFilling_KeepsSmallBlocksInlineAndSpillsLargeAndModerateBlocks()
+    {
+        var largeMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///large.txt" });
+        var moderateProps = new Dictionary<string, object?> { ["part"] = "second" };
+        var result = new ToolContentResult
+        {
+            Blocks =
+            [
+                new ToolContentBlock.Text("ok"),
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 40).Select(i => $"large{i:D2} ")))
+                {
+                    ProtocolDetails = largeMeta
+                },
+                new ToolContentBlock.File(0),
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"modA{i:D2} ")))
+                {
+                    Properties = moderateProps
+                },
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"modB{i:D2} ")))
+            ]
+        };
+
+        var captured = await ToolResultCapture.CaptureAsync(
+            new ToolResultRecord("mcp_multi_tool", "mcp", "call-waterfill", result),
+            Substitute.For<IBlobStorage>(),
+            CancellationToken.None,
+            _workspaceRoot,
+            new ToolOutputSpillOptions { MaxInlineTokens = 40, SpillThresholdTokens = 50 });
+
+        var rich = (ToolContentResult)captured.Result!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rich.Blocks, Has.Length.EqualTo(5));
+            Assert.That(rich.Blocks[0], Is.TypeOf<ToolContentBlock.Text>());
+            Assert.That(((ToolContentBlock.Text)rich.Blocks[0]).Value, Is.EqualTo("ok"));
+            Assert.That(rich.Blocks[1], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(rich.Blocks[1].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///large.txt"));
+            Assert.That(rich.Blocks[2], Is.TypeOf<ToolContentBlock.File>());
+            Assert.That(rich.Blocks[3], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(rich.Blocks[3].Properties?["part"], Is.EqualTo("second"));
+            Assert.That(rich.Blocks[4], Is.TypeOf<ToolContentBlock.SpillOutput>());
+        }
     }
 
     [Test]

@@ -375,6 +375,32 @@ public class TerminalLineBufferTests
         });
     }
 
+    [Test]
+    public void TerminalRun_CancelAndFail_FlushBufferedOutputAndPreserveOutcome()
+    {
+        TerminalRun? canceledRun = null;
+        var canceledSink = new ThrowingProbeSink(() => canceledRun!.Output);
+        canceledRun = new TerminalRun("cmd-cancel", maxOutputLines: 10, outputSink: canceledSink);
+        canceledRun.Output.Write("partial output");
+        canceledRun.Cancel();
+
+        TerminalRun? failedRun = null;
+        var failedSink = new ThrowingProbeSink(() => failedRun!.Output);
+        failedRun = new TerminalRun("cmd-fail", maxOutputLines: 10, outputSink: failedSink);
+        failedRun.Output.Write("fatal diagnostic");
+        var boom = new InvalidOperationException("read failed");
+        failedRun.Fail(boom);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(canceledRun.Completion.IsCanceled, Is.True);
+            Assert.That(canceledSink.Lines, Is.EqualTo(new[] { "partial output" }));
+            Assert.That(failedRun.Completion.IsFaulted, Is.True);
+            Assert.That(failedRun.Completion.Exception?.InnerException, Is.SameAs(boom));
+            Assert.That(failedSink.Lines, Is.EqualTo(new[] { "fatal diagnostic" }));
+        });
+    }
+
     private sealed class ThrowingProbeSink(Func<TerminalLineBuffer> getBuffer) : ITerminalOutputSink
     {
         public List<string> Lines { get; } = [];
