@@ -1,6 +1,4 @@
-﻿using System.Net;
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Avalonia.Threading;
@@ -8,7 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Everywhere.Common;
 
@@ -18,18 +15,16 @@ namespace Everywhere.Common;
 /// </summary>
 public sealed class SoftwareUpdater(
     Settings settings,
-    IPlatformUpdateHandler platformHandler,
-    IHttpClientFactory httpClientFactory,
+    IUpdateReleaseSource releaseSource,
+    IPlatformUpdateHandler? platformHandler,
     IFileDownloadService fileDownloadService,
     INativeHelper nativeHelper,
     ILogger<SoftwareUpdater> logger
 ) : ObservableObject, ISoftwareUpdater, IDisposable
 {
     /// <inheritdoc />
-    public ITerminalUpdateHandler? TerminalUpdateHandler => platformHandler as ITerminalUpdateHandler;
+    public bool CanInstallInApp => platformHandler is not null;
 
-    private const string UpdateServiceBaseUrl = "https://download.sylinko.com";
-    private const string GitHubDirectUrlBase = "https://github.com/Sylinko/Everywhere/releases/download";
     private const string PackageManifestFileName = "update-package.json";
     private const long AutoDownloadBytesPerSecond = 1024 * 1024;
     private const int MaxAutomaticDownloadFailures = 3;
@@ -93,8 +88,9 @@ public sealed class SoftwareUpdater(
         {
             lock (_gate)
             {
-                return _readyPackage is { IsConfirmedLatest: true } readyPackage && readyPackage.Metadata.Channel == UpdateChannel &&
-                    readyPackage.Metadata.HasSamePackageIdentity(_latestUpdate);
+                return _readyPackage is { IsConfirmedLatest: true } readyPackage
+                    && readyPackage.Metadata.Channel == UpdateChannel
+                    && readyPackage.Metadata.HasSamePackageIdentity(_latestUpdate);
             }
         }
     }
@@ -109,10 +105,13 @@ public sealed class SoftwareUpdater(
                 if (_latestUpdate?.Channel == UpdateChannel) return _latestUpdate;
                 if (_readyPackage?.Metadata.Channel == UpdateChannel) return _readyPackage.Metadata;
                 return _currentOperation is
-                        { Stage: SoftwareUpdateOperationStage.Failed or SoftwareUpdateOperationStage.Canceled, Target: { } target } &&
-                    target.Channel == UpdateChannel ?
-                        target :
-                        null;
+                    {
+                        Stage: SoftwareUpdateOperationStage.Failed or SoftwareUpdateOperationStage.Canceled,
+                        Target: { } target
+                    }
+                    && target.Channel == UpdateChannel
+                        ? target
+                        : null;
             }
         }
     }
@@ -183,30 +182,22 @@ public sealed class SoftwareUpdater(
 #pragma warning disable CA2016
             return Task.Run(async () =>
 #pragma warning restore CA2016
-            {
-                try
                 {
-                    await EnsureRecoveryAsync();
-                    await CheckLatestAsync(channel, token);
-                    WakeAutomaticLoop();
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "Failed to check for updates.");
-                    if (throwOnError) throw;
-                }
-            }).WaitAsync(cancellationToken);
+                    try
+                    {
+                        await EnsureRecoveryAsync();
+                        await CheckLatestAsync(channel, token);
+                        WakeAutomaticLoop();
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, "Failed to check for updates.");
+                        if (throwOnError) throw;
+                    }
+                })
+                .WaitAsync(cancellationToken);
         }
-    }
-
-    /// <inheritdoc />
-    public Task<SoftwareUpdateMetadata> ResolveUpdateAsync(
-        UpdateChannel channel,
-        string fullTag,
-        CancellationToken cancellationToken = default)
-    {
-        return FetchReleaseAsync(channel, fullTag, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -223,10 +214,11 @@ public sealed class SoftwareUpdater(
 
     private Task StartManualOperation(SoftwareUpdateMetadata? target)
     {
-        if (TerminalUpdateHandler is not null)
+        if (!CanInstallInApp)
         {
             throw new InvalidOperationException("Use the terminal update command to update this installation.");
         }
+
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -241,22 +233,29 @@ public sealed class SoftwareUpdater(
 
             var channel = target?.Channel ?? UpdateChannel;
             target ??= DisplayUpdate?.Channel == channel ? DisplayUpdate : null;
-            return StartOperation(channel, target, shouldInstall: true);
+            return StartOperation(channel, target, shouldInstall: true, _lifetime.Token);
         }
     }
 
     // Called under _gate. Task.Run must not receive a scheduling token: even pre-cancelled work
     // must enter its finally block to release ownership and dispose its token source.
-    private Task StartOperation(UpdateChannel channel, SoftwareUpdateMetadata? target, bool shouldInstall)
+    private Task StartOperation(
+        UpdateChannel channel,
+        SoftwareUpdateMetadata? target,
+        bool shouldInstall,
+        CancellationToken ownerToken
+    )
     {
+        // Manual work belongs to the updater; automatic work belongs to the loop that created it.
+        // Each operation also owns a source so explicit cancellation does not stop its parent.
         var operation = new UpdateOperation(
             channel,
             target,
             shouldInstall,
-            CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token));
+            CancellationTokenSource.CreateLinkedTokenSource(ownerToken));
         _operation = operation;
         _currentOperation = new SoftwareUpdateOperation(SoftwareUpdateOperationStage.Checking, target);
-        _operationTask = Task.Run(() => RunOperationAsync(operation));
+        _operationTask = Task.Run(() => RunOperationAsync(operation), CancellationToken.None);
         return _operationTask;
     }
 
@@ -277,9 +276,11 @@ public sealed class SoftwareUpdater(
     {
         var token = operation.Cancellation.Token;
         var finalStage = SoftwareUpdateOperationStage.Completed;
-        var error = (Exception?)null;
+        var hasRequestedShutdown = false;
+        Exception? error = null;
         NotifyOperationChanged();
         NotifyPropertyChanged(nameof(DisplayUpdate));
+
         try
         {
             // Do not release the file owner while app-owned recovery is still reading the cache.
@@ -293,6 +294,7 @@ public sealed class SoftwareUpdater(
                     target = _latestUpdate?.Channel == operation.Channel ? _latestUpdate :
                         _readyPackage?.Metadata.Channel == operation.Channel ? _readyPackage.Metadata : null;
                 }
+
                 target ??= await CheckLatestAsync(operation.Channel, token);
                 if (target is null) return;
                 lock (_gate) operation.Target = target;
@@ -302,6 +304,7 @@ public sealed class SoftwareUpdater(
             {
                 if (operation.ShouldInstall && !token.IsCancellationRequested) _suppressedAutomaticTags.Remove(target.Tag);
             }
+
             token.ThrowIfCancellationRequested();
             var package = GetReadyPackage(target);
             if (package is not null)
@@ -323,6 +326,7 @@ public sealed class SoftwareUpdater(
                     ClearReadyPackage();
                     DeletePackageFiles(obsoletePackage.Metadata);
                 }
+
                 PublishOperation(operation, SoftwareUpdateOperationStage.Downloading);
                 var bandwidthLimit = operation.ShouldInstall ? (long?)null : AutoDownloadBytesPerSecond;
                 var path = await fileDownloadService.DownloadAsync(
@@ -338,6 +342,7 @@ public sealed class SoftwareUpdater(
                     new CallbackProgress(value => PublishProgress(operation, value)),
                     token);
                 token.ThrowIfCancellationRequested();
+
                 PublishOperation(operation, SoftwareUpdateOperationStage.Validating, 1d);
                 // The downloader validates size and digest before returning this path.
                 package = new ReadyPackage(
@@ -359,9 +364,13 @@ public sealed class SoftwareUpdater(
                         DeletePackageFiles(target);
                         return;
                     }
+
                     package = package with { IsConfirmedLatest = true };
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     logger.LogWarning(ex, "Could not confirm the latest release; retaining the validated package for manual installation.");
@@ -370,7 +379,7 @@ public sealed class SoftwareUpdater(
 
             token.ThrowIfCancellationRequested();
             SetReadyPackage(package);
-            if (operation.ShouldInstall)
+            if (operation.ShouldInstall && platformHandler is { } installer)
             {
                 // Cancellation and entry into the non-cancellable platform handoff are atomic.
                 lock (_gate)
@@ -378,8 +387,18 @@ public sealed class SoftwareUpdater(
                     token.ThrowIfCancellationRequested();
                     _currentOperation = new SoftwareUpdateOperation(SoftwareUpdateOperationStage.Installing, target, 1d);
                 }
+
                 NotifyOperationChanged();
-                await platformHandler.ExecuteUpdateAsync(package.Path, CancellationToken.None);
+                try
+                {
+                    await installer.ExecuteUpdateAsync(package.Path, CancellationToken.None);
+                    hasRequestedShutdown = true;
+                }
+                catch (OperationCanceledException)
+                {
+                    // The platform can decline the handoff even after download cancellation is closed.
+                    finalStage = SoftwareUpdateOperationStage.Canceled;
+                }
             }
             else
             {
@@ -393,11 +412,16 @@ public sealed class SoftwareUpdater(
         catch (Exception ex)
         {
             finalStage = SoftwareUpdateOperationStage.Failed;
-            error = operation.ShouldInstall ?
-                new HandledException(ex, new DynamicLocaleKey(LocaleKey.SoftwareUpdater_PerformUpdate_FailedToast_Message)) :
-                HandledSystemException.Handle(ex);
+            error = operation.ShouldInstall
+                ? new HandledException(ex, new DynamicLocaleKey(LocaleKey.SoftwareUpdater_PerformUpdate_FailedToast_Message))
+                : HandledSystemException.Handle(ex);
             logger.LogWarning(error, "Update operation failed for {Tag}.", operation.Target?.Tag);
-            if (operation.ShouldInstall) throw error;
+
+            if (operation.ShouldInstall)
+            {
+                throw error;
+            }
+
             lock (_gate)
             {
                 if (_automaticFailureTag != operation.Target?.Tag) _automaticFailureCount = 0;
@@ -417,11 +441,16 @@ public sealed class SoftwareUpdater(
                     finalStage == SoftwareUpdateOperationStage.Completed ? 1d : 0d,
                     error);
                 _operation = null;
-                operation.Cancellation.Dispose();
             }
+
+            operation.Cancellation.Dispose();
             NotifyOperationChanged();
             NotifyPropertyChanged(nameof(DisplayUpdate));
-            WakeAutomaticLoop();
+
+            if (!hasRequestedShutdown)
+            {
+                WakeAutomaticLoop();
+            }
         }
     }
 
@@ -440,6 +469,7 @@ public sealed class SoftwareUpdater(
             if (_operation != operation || operation.Cancellation.IsCancellationRequested) return;
             _currentOperation = new SoftwareUpdateOperation(stage, operation.Target, progress);
         }
+
         NotifyOperationChanged();
     }
 
@@ -448,11 +478,14 @@ public sealed class SoftwareUpdater(
         lock (_gate)
         {
             if (_operation != operation || _currentOperation?.Stage != SoftwareUpdateOperationStage.Downloading) return;
+
             var now = DateTimeOffset.UtcNow;
             if (progress < 1d && now - operation.LastProgressPublish < TimeSpan.FromMilliseconds(100)) return;
+
             operation.LastProgressPublish = now;
             _currentOperation = _currentOperation with { Progress = double.IsFinite(progress) ? Math.Clamp(progress, 0d, 1d) : 0d };
         }
+
         NotifyOperationChanged();
     }
 
@@ -463,7 +496,7 @@ public sealed class SoftwareUpdater(
         await _discoveryGate.WaitAsync(token);
         try
         {
-            var metadata = await FetchReleaseAsync(channel, null, token);
+            var metadata = await releaseSource.GetReleaseAsync(channel, null, token);
             token.ThrowIfCancellationRequested();
             var latest = metadata.Version > RuntimeConstants.Version ? metadata : null;
             lock (_gate)
@@ -477,6 +510,7 @@ public sealed class SoftwareUpdater(
                     _readyPackage = package with { IsConfirmedLatest = package.Metadata.HasSamePackageIdentity(latest) };
                 }
             }
+
             NotifyDiscoveryChanged();
             NotifyReadyPackageChanged();
             return latest;
@@ -490,34 +524,34 @@ public sealed class SoftwareUpdater(
     private async Task RunAutomaticLoopAsync(TimeSpan interval, CancellationTokenSource source)
     {
         var token = source.Token;
-        await using var registration = token.Register(() =>
-        {
-            lock (_gate)
-            {
-                // ReSharper disable once AccessToDisposedClosure
-                if (_automaticLoopSource == source && _operation is { ShouldInstall: false } operation)
-                {
-                    operation.Cancellation.Cancel();
-                }
-            }
-        });
         try
         {
             await EnsureRecoveryAsync();
             token.ThrowIfCancellationRequested();
-            if (TerminalUpdateHandler is null)
+            if (CanInstallInApp)
             {
                 CleanupOldUpdates();
             }
+
             var nextCheck = DateTimeOffset.MinValue;
             while (true)
             {
                 token.ThrowIfCancellationRequested();
                 if (DateTimeOffset.UtcNow >= nextCheck)
                 {
-                    try { await CheckLatestAsync(UpdateChannel, token); }
-                    catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-                    catch (Exception ex) { logger.LogWarning(ex, "Automatic update check failed."); }
+                    try
+                    {
+                        await CheckLatestAsync(UpdateChannel, token);
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, "Automatic update check failed.");
+                    }
+
                     nextCheck = DateTimeOffset.UtcNow + interval;
                 }
 
@@ -526,7 +560,7 @@ public sealed class SoftwareUpdater(
                 {
                     token.ThrowIfCancellationRequested();
                     var target = _latestUpdate;
-                    if (TerminalUpdateHandler is null && _operation is null && target is not null && target.Channel == UpdateChannel &&
+                    if (CanInstallInApp && _operation is null && target is not null && target.Channel == UpdateChannel &&
                         _readyPackage?.Metadata.HasSamePackageIdentity(target) != true &&
                         !_suppressedAutomaticTags.Contains(target.Tag) && !nativeHelper.IsLowDataModeActive)
                     {
@@ -536,16 +570,20 @@ public sealed class SoftwareUpdater(
                             _automaticFailureCount = 0;
                             _automaticRetryAt = DateTimeOffset.MinValue;
                         }
+
                         if (_automaticFailureCount < MaxAutomaticDownloadFailures)
                         {
                             var eligibleAt = target.PublishedAt + MinReleaseAgeForAutoDownload;
                             if (_automaticRetryAt > eligibleAt) eligibleAt = _automaticRetryAt;
                             if (eligibleAt <= DateTimeOffset.UtcNow)
                             {
-                                StartOperation(target.Channel, target, shouldInstall: false)
+                                StartOperation(target.Channel, target, shouldInstall: false, token)
                                     .Detach(IExceptionHandler.DangerouslyIgnoreAllException);
                             }
-                            else if (eligibleAt < wakeAt) wakeAt = eligibleAt;
+                            else if (eligibleAt < wakeAt)
+                            {
+                                wakeAt = eligibleAt;
+                            }
                         }
                     }
                 }
@@ -559,15 +597,26 @@ public sealed class SoftwareUpdater(
                 }
             }
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) { logger.LogWarning(ex, "Automatic update checking stopped unexpectedly."); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Automatic update checking stopped unexpectedly.");
+        }
         finally
         {
             lock (_gate)
             {
-                if (_automaticLoopSource == source) _automaticLoopSource = null;
-                source.Dispose();
+                if (_automaticLoopSource == source)
+                {
+                    _automaticLoopSource = null;
+                }
             }
+
+            // Disposing a linked source can wait for cancellation callbacks; never hold _gate while waiting.
+            source.Dispose();
         }
     }
 
@@ -581,7 +630,7 @@ public sealed class SoftwareUpdater(
 
     private Task EnsureRecoveryAsync()
     {
-        if (TerminalUpdateHandler is not null)
+        if (!CanInstallInApp)
         {
             return Task.CompletedTask;
         }
@@ -591,86 +640,6 @@ public sealed class SoftwareUpdater(
             // ReSharper disable once MethodSupportsCancellation
             return _recoveryTask ??= Task.Run(() => RecoverReadyPackageAsync(token));
         }
-    }
-
-    private async Task<SoftwareUpdateMetadata> FetchReleaseAsync(UpdateChannel channel, string? fullTag, CancellationToken cancellationToken)
-    {
-        if (TerminalUpdateHandler is { } terminalHandler)
-        {
-            var releases = await terminalHandler.GetReleasesAsync(channel, cancellationToken);
-            var release = fullTag is null ?
-                releases.MaxBy(item => item.Metadata.Version) :
-                releases.FirstOrDefault(item => item.Metadata.Tag == fullTag);
-            return release?.Metadata ?? throw new SoftwareUpdateConsistencyException("No compatible published Linux release was found.");
-        }
-
-        using var httpClient = httpClientFactory.CreateClient(Options.DefaultName);
-        var requestUrl = $"{UpdateServiceBaseUrl}/api?product=everywhere&channel={Uri.EscapeDataString(channel.ToString())}";
-        if (fullTag is not null)
-        {
-            requestUrl += $"&version={Uri.EscapeDataString(fullTag)}";
-        }
-
-        using var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
-        if (fullTag is null)
-        {
-            request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
-        }
-
-        using var response = await httpClient.SendAsync(request, cancellationToken);
-        if (fullTag is not null && response.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new SoftwareUpdateConsistencyException($"Release detail for {fullTag} was not found.");
-        }
-
-        response.EnsureSuccessStatusCode();
-
-        await using var jsonStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var jsonDocument = await JsonDocument.ParseAsync(jsonStream, cancellationToken: cancellationToken);
-        var root = jsonDocument.RootElement;
-        var tag = root.GetProperty("tag_name").GetString();
-        if (tag.IsNullOrWhiteSpace()) throw new InvalidDataException("Release detail is missing tag_name.");
-        if (fullTag is not null && !string.Equals(tag, fullTag, StringComparison.Ordinal))
-        {
-            throw new SoftwareUpdateConsistencyException($"Release detail returned {tag} instead of requested tag {fullTag}.");
-        }
-
-        var versionString = tag.StartsWith('v') || tag.StartsWith('V') ? tag[1..] : tag;
-        if (!SemanticVersion.TryParse(versionString, out var version))
-        {
-            throw new InvalidDataException($"Could not parse version from release tag {tag}.");
-        }
-        if (version.Channel != channel)
-        {
-            throw new SoftwareUpdateConsistencyException($"Release {tag} belongs to {version.Channel}, not requested channel {channel}.");
-        }
-
-        var publishedAt = root.TryGetProperty("published_at", out var publishedAtElement) &&
-            publishedAtElement.TryGetDateTimeOffset(out var parsedPublishedAt) ?
-                parsedPublishedAt :
-                throw new InvalidDataException($"Release {tag} is missing a valid publication time.");
-        var assets = root.GetProperty("assets").Deserialize(UpdateAssetMetadataJsonSerializerContext.Default.ListUpdateAssetMetadata);
-        var selectedAsset = platformHandler.SelectAsset(assets ?? [], versionString) ??
-            throw new SoftwareUpdateConsistencyException($"Release {tag} has no compatible update asset.");
-        ValidateAssetName(selectedAsset.Name);
-
-        var proxyDownloadUrl =
-            $"{UpdateServiceBaseUrl}/download?product=everywhere&os={Uri.EscapeDataString(platformHandler.OsIdentifier)}" +
-            $"&channel={Uri.EscapeDataString(channel.ToString())}&type={Uri.EscapeDataString(platformHandler.GetDownloadType())}" +
-            $"&version={Uri.EscapeDataString(tag)}";
-        var directDownloadUrl = $"{GitHubDirectUrlBase}/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(selectedAsset.Name)}";
-
-        return new SoftwareUpdateMetadata(
-            channel,
-            tag,
-            version,
-            publishedAt,
-            new SoftwareUpdateMetadata.UpdateAsset(
-                selectedAsset.Name,
-                selectedAsset.Digest,
-                selectedAsset.Size,
-                proxyDownloadUrl,
-                directDownloadUrl));
     }
 
     private async Task RecoverReadyPackageAsync(CancellationToken cancellationToken)
@@ -732,24 +701,12 @@ public sealed class SoftwareUpdater(
 
     private SoftwareUpdateMetadata CreateMetadataFromManifest(SoftwareUpdatePackageManifest manifest, UpdateChannel channel, SemanticVersion version)
     {
-        var proxyDownloadUrl =
-            $"{UpdateServiceBaseUrl}/download?product=everywhere&os={Uri.EscapeDataString(platformHandler.OsIdentifier)}" +
-            $"&channel={Uri.EscapeDataString(channel.ToString())}&type={Uri.EscapeDataString(platformHandler.GetDownloadType())}" +
-            $"&version={Uri.EscapeDataString(manifest.Tag)}";
-        var directDownloadUrl =
-            $"{GitHubDirectUrlBase}/{Uri.EscapeDataString(manifest.Tag)}/{Uri.EscapeDataString(manifest.AssetName)}";
-
         return new SoftwareUpdateMetadata(
             channel,
             manifest.Tag,
             version,
             manifest.PublishedAt,
-            new SoftwareUpdateMetadata.UpdateAsset(
-                manifest.AssetName,
-                manifest.Digest,
-                manifest.Size,
-                proxyDownloadUrl,
-                directDownloadUrl));
+            releaseSource.ResolveAsset(channel, manifest.Tag, new UpdateAssetMetadata(manifest.AssetName, manifest.Digest, manifest.Size)));
     }
 
 
@@ -803,8 +760,14 @@ public sealed class SoftwareUpdater(
 
     private void TryDeleteFile(string path)
     {
-        try { File.Delete(path); }
-        catch (Exception ex) { logger.LogInformation(ex, "Failed to delete update cache file {FileName}.", Path.GetFileName(path)); }
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            logger.LogInformation(ex, "Failed to delete update cache file {FileName}.", Path.GetFileName(path));
+        }
     }
 
     private static async Task<bool> ValidatePackageAsync(SoftwareUpdateMetadata metadata, string path, CancellationToken cancellationToken)
@@ -822,6 +785,8 @@ public sealed class SoftwareUpdater(
 
     private void CleanupOldUpdates()
     {
+        if (platformHandler is null) return;
+
         try
         {
             var updatesPath = RuntimeConstants.EnsureWritableDataFolderPath("updates");
@@ -846,7 +811,7 @@ public sealed class SoftwareUpdater(
     {
         if (Path.IsPathRooted(assetName) || !string.Equals(Path.GetFileName(assetName), assetName, StringComparison.Ordinal))
         {
-            throw new InvalidDataException("Update asset name must be a file name without a path.");
+            throw new InvalidDataException("Asset name must be a file name without a path.");
         }
     }
 
@@ -915,7 +880,6 @@ public sealed class SoftwareUpdater(
             if (_isDisposed) return;
             _isDisposed = true;
             _lifetime.Cancel();
-            _operation?.Cancellation.Cancel();
             // The in-flight tasks still use the lifetime token and semaphores. They own their
             // cleanup; disposing these managed objects here would race their continuations.
         }

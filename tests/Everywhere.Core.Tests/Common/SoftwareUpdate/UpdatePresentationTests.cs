@@ -25,6 +25,23 @@ namespace Everywhere.Core.Tests.Common.SoftwareUpdate;
 public sealed class UpdatePresentationTests
 {
     [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ChangeLog_WhenInstallationCapabilityDiffers_PreservesInstallerAndRetryActions(bool canInstallInApp)
+    {
+        var updater = Substitute.For<ISoftwareUpdater>();
+        updater.CanInstallInApp.Returns(canInstallInApp);
+        using var viewModel = new ChangeLogViewModel(
+            updater, Substitute.For<IUpdateReleaseSource>(), NullLogger<ChangeLogViewModel>.Instance);
+
+        SetResolvedAction(viewModel, UpdatePageAction.DownloadAndInstall, CreateTarget("99.0.0"));
+        Assert.That(viewModel.IsUpdateButtonVisible, Is.EqualTo(canInstallInApp));
+
+        SetResolvedAction(viewModel, UpdatePageAction.Retry, null);
+        Assert.That(viewModel.IsUpdateButtonVisible, Is.True);
+    }
+
+    [AvaloniaTest]
     [TestCase(UpdatePageAction.DownloadAndInstall)]
     [TestCase(UpdatePageAction.Install)]
     [TestCase(UpdatePageAction.InstallFallback)]
@@ -35,8 +52,9 @@ public sealed class UpdatePresentationTests
         try
         {
             var updater = Substitute.For<ISoftwareUpdater>();
+            updater.CanInstallInApp.Returns(true);
             using var viewModel = new ChangeLogViewModel(
-                updater, Substitute.For<IHttpClientFactory>(), NullLogger<ChangeLogViewModel>.Instance);
+                updater, Substitute.For<IUpdateReleaseSource>(), NullLogger<ChangeLogViewModel>.Instance);
             var button = new Button();
             using var binding = button.Bind(ContentControl.ContentProperty, new Binding("UpdateButtonContentKey^") { Source = viewModel });
             var target = CreateTarget("99.0.0");
@@ -117,7 +135,7 @@ public sealed class UpdatePresentationTests
                 new Uri("avares://ShadUI/Controls/Resources.axaml")));
         }
         var updater = Substitute.For<ISoftwareUpdater>();
-        updater.TerminalUpdateHandler.Returns((ITerminalUpdateHandler?)null);
+        updater.CanInstallInApp.Returns(true);
         updater.IsUpdateActionVisible.Returns(true);
         updater.PerformUpdateAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("Download failed")));
         var button = new SoftwareUpdateButton { SoftwareUpdater = updater };
@@ -142,7 +160,7 @@ public sealed class UpdatePresentationTests
     {
         var updater = Substitute.For<ISoftwareUpdater>();
         using var viewModel = new ChangeLogViewModel(
-            updater, Substitute.For<IHttpClientFactory>(), NullLogger<ChangeLogViewModel>.Instance);
+            updater, Substitute.For<IUpdateReleaseSource>(), NullLogger<ChangeLogViewModel>.Instance);
 
         SetOperation(updater, SoftwareUpdateOperationStage.Downloading, 0.42d);
         Assert.That(viewModel.IsUpdateInProgress, Is.True);

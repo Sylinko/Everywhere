@@ -13,9 +13,9 @@ public interface ISoftwareUpdater : INotifyPropertyChanged
     UpdateChannel UpdateChannel { get; }
 
     /// <summary>
-    /// Gets the external package-manager workflow, when installation belongs to a terminal.
+    /// Gets whether this installation supports downloading and installing updates inside the application.
     /// </summary>
-    ITerminalUpdateHandler? TerminalUpdateHandler => null;
+    bool CanInstallInApp { get; }
 
     /// <summary>
     /// Gets the completion time of the last successful latest-release check.
@@ -71,7 +71,7 @@ public interface ISoftwareUpdater : INotifyPropertyChanged
     /// The interval between periodic checks.
     /// </param>
     /// <param name="cancellationToken">
-    /// A token that stops the automatic workflow.
+    /// A token that stops this automatic workflow and its downloads without canceling manual updates.
     /// </param>
     void RunAutomaticCheckInBackground(TimeSpan interval, CancellationToken cancellationToken = default);
 
@@ -93,26 +93,6 @@ public interface ISoftwareUpdater : INotifyPropertyChanged
     /// A token that cancels waiting for the check.
     /// </param>
     Task CheckForUpdatesAsync(bool throwOnError, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Resolves one exact release and its platform asset without replacing global latest-discovery state.
-    /// </summary>
-    /// <param name="channel">
-    /// The channel that must own the release.
-    /// </param>
-    /// <param name="fullTag">
-    /// The complete release tag returned by the version-history service.
-    /// </param>
-    /// <param name="cancellationToken">
-    /// A token that cancels the request.
-    /// </param>
-    /// <returns>
-    /// Immutable metadata for the requested release and its selected platform asset.
-    /// </returns>
-    Task<SoftwareUpdateMetadata> ResolveUpdateAsync(
-        UpdateChannel channel,
-        string fullTag,
-        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts or joins the manual update operation selected from current discovery and validated cache state.

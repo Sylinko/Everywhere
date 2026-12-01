@@ -1,27 +1,16 @@
-using System.Text.Json.Serialization;
-
 namespace Everywhere.Common;
 
+/// <summary>
+/// Handles cached package recognition and installer handoff for app-managed updates.
+/// </summary>
 public interface IPlatformUpdateHandler
 {
     /// <summary>
-    /// Gets the OS identifier value for constructing API URL (e.g. win-x64, linux-x64, osx-x64).
+    /// Hands the downloaded package to the platform installer and requests application shutdown.
     /// </summary>
-    string OsIdentifier { get; }
-    
-    /// <summary>
-    /// Uses platform specific rules to find the appropriate asset metadata to download for the given version.
-    /// </summary>
-    UpdateAssetMetadata? SelectAsset(IEnumerable<UpdateAssetMetadata> assets, string versionString);
-
-    /// <summary>
-    /// Gets the OS type value for constructing ghproxy download URL (e.g. zip, setup, pkg, deb).
-    /// </summary>
-    string GetDownloadType();
-
-    /// <summary>
-    /// Executes the downloaded asset to perform the update.
-    /// </summary>
+    /// <exception cref="OperationCanceledException">
+    /// The handoff was cancelled, for example because the user declined elevation.
+    /// </exception>
     Task ExecuteUpdateAsync(string assetPath, CancellationToken cancellationToken);
     
     /// <summary>
@@ -29,13 +18,3 @@ public interface IPlatformUpdateHandler
     /// </summary>
     bool TryParseUpdatePackageVersion(string fileName, out SemanticVersion? version);
 }
-
-[Serializable]
-public record UpdateAssetMetadata(
-    [property: JsonPropertyName("name")] string Name,
-    [property: JsonPropertyName("digest")] string Digest,
-    [property: JsonPropertyName("size")] long Size
-);
-
-[JsonSerializable(typeof(List<UpdateAssetMetadata>))]
-public partial class UpdateAssetMetadataJsonSerializerContext : JsonSerializerContext;

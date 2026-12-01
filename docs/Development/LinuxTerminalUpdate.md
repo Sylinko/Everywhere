@@ -40,11 +40,12 @@ options override saved values for that invocation; they never rewrite preference
 
 ## Implementation
 
-`LinuxUpdateHandler` supplies Linux release discovery via `ITerminalUpdateHandler`.
-The shared coordinator keeps notification and check ownership, but does not recover,
-automatically download, or graphically install packages for this capability.
-The existing changelog history uses the same source; its graphical installer action
-is disabled on Linux, without changing its view layout.
+`LinuxUpdateReleaseSource` supplies release discovery and version history through
+`IUpdateReleaseSource`. Linux registers no `IPlatformUpdateHandler`, so the shared
+coordinator exposes `CanInstallInApp = false` and does not recover, automatically
+download, or graphically install packages. The changelog consumes the release source
+directly; UI controls use the installation capability without accessing an internal
+handler. Windows and macOS register both a release source and an installer handler.
 
 The application release authority is the official `Sylinko/Everywhere` repository.
 Discovery and downloads default to the official download service (`https://download.sylinko.com`),

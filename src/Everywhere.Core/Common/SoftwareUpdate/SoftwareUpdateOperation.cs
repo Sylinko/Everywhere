@@ -35,5 +35,3 @@ public sealed record SoftwareUpdateOperation(
         SoftwareUpdateOperationStage.Downloading or
         SoftwareUpdateOperationStage.Validating;
 }
-
-internal sealed class SoftwareUpdateConsistencyException(string message) : Exception(message);

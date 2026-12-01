@@ -2,6 +2,7 @@
 using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
 using Everywhere.Common;
+using Everywhere.Configuration;
 using Everywhere.Extensions;
 using Everywhere.Initialization;
 using Everywhere.Interop;
@@ -20,6 +21,7 @@ using Everywhere.ProcessIsolation.Watchdog;
 using Everywhere.StrategyEngine;
 using Everywhere.TextSelection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Serilog;
 
 namespace Everywhere.Linux;
@@ -127,8 +129,14 @@ public static class Program
                 .AddSingleton<INativeHelper, LinuxNativeHelper>()
                 .AddSingleton<ILinkFileOperations, LinkFileOperations>()
                 .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().CreateOverlayInputWatcher())
-                .AddSingleton<IPlatformUpdateHandler, LinuxUpdateHandler>()
-                .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
+                .AddSingleton<IUpdateReleaseSource, LinuxUpdateReleaseSource>()
+                .AddSingleton<ISoftwareUpdater>(sp => new SoftwareUpdater(
+                    sp.GetRequiredService<Settings>(),
+                    sp.GetRequiredService<IUpdateReleaseSource>(),
+                    null,
+                    sp.GetRequiredService<IFileDownloadService>(),
+                    sp.GetRequiredService<INativeHelper>(),
+                    sp.GetRequiredService<ILogger<SoftwareUpdater>>()))
                 .AddSettings()
                 .AddWatchdogManager()
                 .ConfigureNetwork()

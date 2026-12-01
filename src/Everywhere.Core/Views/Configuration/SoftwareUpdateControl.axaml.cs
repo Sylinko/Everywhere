@@ -24,7 +24,7 @@ public partial class SoftwareUpdateControl(
     /// <summary>
     /// Gets whether the current platform uses terminal-managed updates.
     /// </summary>
-    public bool IsTerminalUpdate => SoftwareUpdater.TerminalUpdateHandler is not null;
+    public bool IsTerminalUpdate => !SoftwareUpdater.CanInstallInApp;
 
     public static readonly StyledProperty<IDynamicLocaleKey?> UpdateOrCheckTitleProperty = AvaloniaProperty.Register<SoftwareUpdateControl, IDynamicLocaleKey?>(
         nameof(UpdateOrCheckTitle));
