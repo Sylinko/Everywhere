@@ -8,12 +8,12 @@ using Everywhere.Initialization;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
+using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
-using Everywhere.Modding.TestHost;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
-using Everywhere.ProcessIsolation.ModTestHost;
+using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
@@ -65,7 +65,7 @@ public static class Program
                         RunAutomationHostAsync(roleHost.RpcEndpointOverride, peerVerifier))
                     .ConfigureAwait(false);
             }
-            case MainAppLaunchCommand { TestHost.IsIsolated: true } main:
+            case MainAppLaunchCommand { DevHost.IsDevHost: true } main:
             {
                 await using (Entrance.Initialize(AsyncDisposable.Empty, isIsolated: true))
                 {
@@ -75,12 +75,12 @@ public static class Program
                         return 0;
                     }
 
-                    return await RunIsolatedMainAsync(
+                    return await RunDevHostMainAsync(
                             args,
                             hostsControlPlatform,
                             peerVerifier,
                             modStartup,
-                            main.TestHost)
+                            main.DevHost)
                         .ConfigureAwait(false);
                 }
             }
@@ -210,12 +210,12 @@ public static class Program
             .RunClassicDesktopAsync(args);
     }
 
-    private static Task<int> RunIsolatedMainAsync(
+    private static Task<int> RunDevHostMainAsync(
         string[] args,
         WindowsHostsControlPlatform hostsControlPlatform,
         INamedPipePeerVerifier peerVerifier,
         ModStartupDecision modStartup,
-        ModTestHostRuntimeOptions testHostOptions
+        ModDevHostRuntimeOptions devHostOptions
     )
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
@@ -228,9 +228,9 @@ public static class Program
             x.AddApplicationLogging()
                 .AddSingleton<IHostsServiceModeManager>(hostsControlPlatform)
                 .AddSingleton(peerVerifier)
-                .AddSingleton(testHostOptions)
-                .AddSingleton<ModTestHostRpcServer>()
-                .AddAsyncInitializer<ModTestHostRpcServer>()
+                .AddSingleton(devHostOptions)
+                .AddSingleton<ModDevHostRpcServer>()
+                .AddAsyncInitializer<ModDevHostRpcServer>()
                 .AddIsolatedProcessIsolation()
                 .AddSingleton<WindowsScreenSelectionService>()
                 .AddSingleton<IScreenSelectionService>(sp => sp.GetRequiredService<WindowsScreenSelectionService>())
@@ -251,8 +251,8 @@ public static class Program
                     {
                         LaunchMode = modStartup.LaunchMode,
                         SafeModeReason = modStartup.SafeModeReason,
-                        InitialDevModPaths = testHostOptions.DevModPaths,
-                        OnlyDevMods = testHostOptions.OnlyDevMods
+                        InitialDevModPaths = devHostOptions.DevModPaths,
+                        OnlyDevMods = devHostOptions.OnlyDevMods
                     })
                 .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
                     ModManager.BuiltInSourceId,
@@ -264,7 +264,7 @@ public static class Program
         });
 
         var builder = App.CreateBuilder(serviceProvider);
-        builder = testHostOptions.IsHeadless ?
+        builder = devHostOptions.IsHeadless ?
             builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).UseSkia() :
             builder.UsePlatformDetect().With(new Win32PlatformOptions { UseCompositionSwapChain = true });
 

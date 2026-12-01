@@ -11,9 +11,9 @@ using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
-using Everywhere.Modding.TestHost;
+using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Hosting;
-using Everywhere.ProcessIsolation.ModTestHost;
+using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.Views;
 using Everywhere.Views.Pages;
@@ -51,8 +51,8 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
     private readonly INativeHelper _nativeHelper = serviceProvider.GetRequiredService<INativeHelper>();
     private readonly IWindowHelper _windowHelper = serviceProvider.GetRequiredService<IWindowHelper>();
     private readonly OobeCoordinator? _oobeCoordinator = serviceProvider.GetService<OobeCoordinator>();
-    private readonly ModTestHostRuntimeOptions _testHostOptions = serviceProvider.GetService<ModTestHostRuntimeOptions>() ?? ModTestHostRuntimeOptions.Default;
-    private readonly ModTestHostRpcServer? _testHostRpcServer = serviceProvider.GetService<ModTestHostRpcServer>();
+    private readonly ModDevHostRuntimeOptions _devHostOptions = serviceProvider.GetService<ModDevHostRuntimeOptions>() ?? ModDevHostRuntimeOptions.Default;
+    private readonly ModDevHostRpcServer? _devHostRpcServer = serviceProvider.GetService<ModDevHostRpcServer>();
 
     // Native message boxes run a nested Windows message loop. A dispatcher exception can therefore
     // arrive while the first error dialog is still open; without this guard every nested exception
@@ -145,7 +145,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                     Debug.WriteLine(loggingException);
                 }
 
-                if (!_testHostOptions.IsIsolated)
+                if (!_devHostOptions.IsDevHost)
                 {
                     try
                     {
@@ -258,7 +258,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
     private void ShowWindow<TContent>() where TContent : Control
     {
-        if (!_testHostOptions.IsIsolated && typeof(TContent) == typeof(MainView))
+        if (!_devHostOptions.IsDevHost && typeof(TContent) == typeof(MainView))
         {
             _oobeCoordinator?.AttachHost(this);
             if (_oobeCoordinator?.TryShowPendingStartup() == true) return;
@@ -352,17 +352,6 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
     /// Gets whether application shutdown has been requested.
     /// </summary>
     public bool IsShuttingDown => _lifetime.IsCancellationRequested;
-
-    internal Window? ShowIsolatedMainWindow()
-    {
-        ShowWindow<MainView>();
-        return _transientWindows.GetValueOrDefault(typeof(MainView));
-    }
-
-    internal IReadOnlyList<Window> GetOpenWindows() =>
-        ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop ?
-            desktop.Windows.ToArray() :
-            _transientWindows.Values.ToArray();
 
     bool IOobeHost.TryHideMainWindow()
     {

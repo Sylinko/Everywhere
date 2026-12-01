@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using Everywhere.Modding;
-using Everywhere.Modding.TestHost;
+using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.ProcessIsolation.Roles;
 
@@ -9,7 +9,7 @@ namespace Everywhere.CommandLine;
 
 /// <summary>
 /// Declarative <see cref="System.CommandLine"/> parser unifying process roles, Hosts control commands,
-/// isolated mod test host flags, mod safe-mode flags, autorun, and protocol callback URLs.
+/// isolated mod dev host flags, mod safe-mode flags, autorun, and protocol callback URLs.
 /// </summary>
 public static class EverywhereCommandLine
 {
@@ -22,13 +22,13 @@ public static class EverywhereCommandLine
     /// <summary>Switch disabling all mod activations for diagnostic startup.</summary>
     public const string NoModsOption = "--no-mods";
 
-    /// <summary>Switch enabling side-effect isolation without implying headless rendering.</summary>
-    public const string IsolatedOption = "--isolated";
+    /// <summary>Switch enabling side-effect-isolated mod dev host mode without implying headless rendering.</summary>
+    public const string DevHostOption = "--dev-host";
 
     /// <summary>Switch selecting Avalonia's Headless + Skia rendering backend.</summary>
     public const string HeadlessOption = "--headless";
 
-    /// <summary>Option specifying the test host RPC NamedPipe endpoint (implies <see cref="IsolatedOption"/>).</summary>
+    /// <summary>Option specifying the dev host RPC NamedPipe endpoint (implies <see cref="DevHostOption"/>).</summary>
     public const string ControlPipeOption = "--control-pipe";
 
     /// <summary>Repeatable option importing and activating a mod archive or unpacked directory on startup.</summary>
@@ -113,7 +113,7 @@ public static class EverywhereCommandLine
             schema.Autorun,
             schema.SafeMode,
             schema.NoMods,
-            schema.Isolated,
+            schema.DevHost,
             schema.Headless,
             schema.ControlPipe,
             schema.DevMod,
@@ -137,7 +137,7 @@ public static class EverywhereCommandLine
             schema.Autorun,
             schema.SafeMode,
             schema.NoMods,
-            schema.Isolated,
+            schema.DevHost,
             schema.Headless,
             schema.ControlPipe,
             schema.DevMod,
@@ -197,8 +197,8 @@ public static class EverywhereCommandLine
             devMods.Add(Path.GetFullPath(rawPath.Trim().Trim('"')));
         }
 
-        var isIsolated =
-            (WasProvided(parseResult, schema.Isolated) && parseResult.GetValue(schema.Isolated)) ||
+        var isDevHost =
+            (WasProvided(parseResult, schema.DevHost) && parseResult.GetValue(schema.DevHost)) ||
             controlPipe is not null;
         var isHeadless = WasProvided(parseResult, schema.Headless) && parseResult.GetValue(schema.Headless);
         var onlyDevMods = WasProvided(parseResult, schema.OnlyDevMods) && parseResult.GetValue(schema.OnlyDevMods);
@@ -216,9 +216,9 @@ public static class EverywhereCommandLine
             isAutorun,
             callbackUrl,
             requestedLaunchMode,
-            new ModTestHostRuntimeOptions
+            new ModDevHostRuntimeOptions
             {
-                IsIsolated = isIsolated,
+                IsDevHost = isDevHost,
                 IsHeadless = isHeadless,
                 ControlPipeName = controlPipe,
                 DevModPaths = devMods,
@@ -367,7 +367,7 @@ public static class EverywhereCommandLine
         public Option<bool> Autorun { get; }
         public Option<bool> SafeMode { get; }
         public Option<bool> NoMods { get; }
-        public Option<bool> Isolated { get; }
+        public Option<bool> DevHost { get; }
         public Option<bool> Headless { get; }
         public Option<string> ControlPipe { get; }
         public Option<string[]> DevMod { get; }
@@ -402,7 +402,7 @@ public static class EverywhereCommandLine
             Autorun = new Option<bool>(AutorunOption);
             SafeMode = new Option<bool>(SafeModeOption);
             NoMods = new Option<bool>(NoModsOption);
-            Isolated = new Option<bool>(IsolatedOption);
+            DevHost = new Option<bool>(DevHostOption);
             Headless = new Option<bool>(HeadlessOption);
             ControlPipe = new Option<string>(ControlPipeOption)
             {
@@ -428,7 +428,7 @@ public static class EverywhereCommandLine
                 Autorun,
                 SafeMode,
                 NoMods,
-                Isolated,
+                DevHost,
                 Headless,
                 ControlPipe,
                 DevMod,

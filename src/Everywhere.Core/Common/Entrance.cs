@@ -11,15 +11,15 @@ namespace Everywhere.Common;
 public static class Entrance
 {
     /// <summary>
-    /// File name used for human-readable shared log output inside an isolated test host profile.
+    /// File name used for human-readable shared log output inside an isolated mod dev host profile.
     /// </summary>
-    public const string IsolatedLogFileName = "testhost.log";
+    public const string DevHostLogFileName = "devhost.log";
 
     /// <summary>
-    /// Returns the deterministic shared log file path inside an isolated host data directory.
+    /// Returns the deterministic shared log file path inside an isolated dev host data directory.
     /// </summary>
-    public static string GetIsolatedLogFilePath(string dataDirectory) =>
-        Path.Combine(dataDirectory, "logs", IsolatedLogFileName);
+    public static string GetDevHostLogFilePath(string dataDirectory) =>
+        Path.Combine(dataDirectory, "logs", DevHostLogFileName);
 
     /// <summary>
     /// Raised before logging when an unhandled domain exception occurs, allowing diagnostics such as mod blame persistence.
@@ -186,7 +186,7 @@ public static class Entrance
             // Non-exclusive shared log file allows parent harnesses, read_file, and shell tools to tail live logs safely.
             configuration = configuration.WriteTo.File(
                 outputTemplate: ConsoleTemplate,
-                path: Path.Combine(logsDirectory, IsolatedLogFileName),
+                path: Path.Combine(logsDirectory, DevHostLogFileName),
                 shared: true,
                 flushToDiskInterval: TimeSpan.FromMilliseconds(250));
         }

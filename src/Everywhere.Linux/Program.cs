@@ -115,7 +115,7 @@ public static class Program
 
                 await using (Entrance.Initialize(activationServer))
                 {
-                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode, main.TestHost.IsIsolated);
+                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode, main.DevHost.IsDevHost);
                     if (modStartup.ShouldExit)
                     {
                         return 0;

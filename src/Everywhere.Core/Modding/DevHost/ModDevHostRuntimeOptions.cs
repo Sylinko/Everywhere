@@ -1,19 +1,19 @@
-namespace Everywhere.Modding.TestHost;
+namespace Everywhere.Modding.DevHost;
 
 /// <summary>
-/// Captures parsed startup options for an isolated mod test host instance.
+/// Captures parsed startup options for an isolated mod dev host instance.
 /// </summary>
-public sealed record ModTestHostRuntimeOptions
+public sealed record ModDevHostRuntimeOptions
 {
     /// <summary>
     /// Default empty options representing a normal interactive primary instance.
     /// </summary>
-    public static ModTestHostRuntimeOptions Default { get; } = new();
+    public static ModDevHostRuntimeOptions Default { get; } = new();
 
     /// <summary>
     /// Gets whether side-effect isolation is active (skipping global locks, hotkeys, tray, updater, cloud sync, telemetry, and modal dialogs).
     /// </summary>
-    public bool IsIsolated { get; init; }
+    public bool IsDevHost { get; init; }
 
     /// <summary>
     /// Gets whether Avalonia should run on the Headless + Skia platform instead of a visible desktop window backend.
@@ -21,7 +21,7 @@ public sealed record ModTestHostRuntimeOptions
     public bool IsHeadless { get; init; }
 
     /// <summary>
-    /// Gets the optional NamedPipe endpoint name over which the test host exposes <c>IModTestHostRpc</c>.
+    /// Gets the optional NamedPipe endpoint name over which the dev host exposes <c>IModDevHostRpc</c>.
     /// </summary>
     public string? ControlPipeName { get; init; }
 

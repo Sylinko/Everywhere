@@ -17,13 +17,13 @@ using Everywhere.Harness.Mcp;
 using Everywhere.Initialization;
 using Everywhere.Interop;
 using Everywhere.Modding;
+using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
-using Everywhere.Modding.TestHost;
 using Everywhere.Modding.Toolchain;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Input;
-using Everywhere.ProcessIsolation.ModTestHost;
+using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
 using Everywhere.Skills;
@@ -262,8 +262,7 @@ public static class ServiceExtensions
                 .AddSingleton<BuiltInChatPlugin, FileSystemPlugin>()
                 .AddSingleton<BuiltInChatPlugin, WebPlugin>()
                 .AddSingleton<BuiltInChatPlugin, TerminalPlugin>()
-                .AddSingleton<BuiltInChatPlugin, OfficeCLIPlugin>()
-                .AddSingleton<BuiltInChatPlugin, ModDevelopmentPlugin>();
+                .AddSingleton<BuiltInChatPlugin, OfficeCLIPlugin>();
 
         /// <summary>
         /// Registers the mod manager, configured repository HTTP client, and startup reconciliation initializer.
@@ -284,9 +283,8 @@ public static class ServiceExtensions
                 .AddSingleton<IModManager>(sp => sp.GetRequiredService<ModManager>())
                 .AddAsyncInitializer<ModManager>()
                 .AddSingleton<DotNetSdkToolchain>()
-                .AddSingleton<ModProjectBuilder>()
-                .AddSingleton<ModTestHostService>()
-                .AddSingleton<IModTestHostService>(sp => sp.GetRequiredService<ModTestHostService>());
+                .AddSingleton<ModDevHostService>()
+                .AddSingleton<IModDevHostService>(sp => sp.GetRequiredService<ModDevHostService>());
         }
     }
 
