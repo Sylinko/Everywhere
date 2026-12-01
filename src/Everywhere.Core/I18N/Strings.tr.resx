@@ -646,11 +646,35 @@
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
         <value>{0} sürümünü indir ve yükle</value>
     </data>
+    <data name="ChangeLogView_DownloadButton_Content" xml:space="preserve">
+        <value>İndir ve yükle</value>
+    </data>
+    <data name="ChangeLogView_DownloadingProgress_Text" xml:space="preserve">
+        <value>İndiriliyor %{0}</value>
+    </data>
+    <data name="ChangeLogView_Downloading_Text" xml:space="preserve">
+        <value>İndiriliyor…</value>
+    </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>Yükle {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
         <value>İndirilen {0}'ı yükle (en son sürüm doğrulanamadı)</value>
+    </data>
+    <data name="ChangeLogView_InstallUpdateButton_Content" xml:space="preserve">
+        <value>Güncellemeyi yükle</value>
+    </data>
+    <data name="ChangeLogView_RecheckButton_Content" xml:space="preserve">
+        <value>Yeniden denetle</value>
+    </data>
+    <data name="ChangeLogView_RetryDownloadButton_Content" xml:space="preserve">
+        <value>İndirmeyi yeniden dene</value>
+    </data>
+    <data name="ChangeLogView_RetryInstallButton_Content" xml:space="preserve">
+        <value>Kurulumu yeniden dene</value>
+    </data>
+    <data name="ChangeLogView_StartingInstaller_Text" xml:space="preserve">
+        <value>Yükleyici başlatılıyor…</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>Güncelleme Geçmişi</value>

@@ -646,11 +646,35 @@
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
         <value>Download and install {0}</value>
     </data>
+    <data name="ChangeLogView_DownloadButton_Content" xml:space="preserve">
+        <value>Download and install</value>
+    </data>
+    <data name="ChangeLogView_DownloadingProgress_Text" xml:space="preserve">
+        <value>Downloading {0}%</value>
+    </data>
+    <data name="ChangeLogView_Downloading_Text" xml:space="preserve">
+        <value>Downloading…</value>
+    </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>Install {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
         <value>Install downloaded {0} (latest unconfirmed)</value>
+    </data>
+    <data name="ChangeLogView_InstallUpdateButton_Content" xml:space="preserve">
+        <value>Install update</value>
+    </data>
+    <data name="ChangeLogView_RecheckButton_Content" xml:space="preserve">
+        <value>Check again</value>
+    </data>
+    <data name="ChangeLogView_RetryDownloadButton_Content" xml:space="preserve">
+        <value>Retry download</value>
+    </data>
+    <data name="ChangeLogView_RetryInstallButton_Content" xml:space="preserve">
+        <value>Retry installation</value>
+    </data>
+    <data name="ChangeLogView_StartingInstaller_Text" xml:space="preserve">
+        <value>Starting installer…</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>Change Log</value>

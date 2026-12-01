@@ -646,11 +646,35 @@
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
         <value>Baixar e instalar {0}</value>
     </data>
+    <data name="ChangeLogView_DownloadButton_Content" xml:space="preserve">
+        <value>Baixar e instalar</value>
+    </data>
+    <data name="ChangeLogView_DownloadingProgress_Text" xml:space="preserve">
+        <value>Baixando {0}%</value>
+    </data>
+    <data name="ChangeLogView_Downloading_Text" xml:space="preserve">
+        <value>Baixando…</value>
+    </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>Instalar {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
         <value>Instalar {0} baixado (não foi possível confirmar a versão mais recente)</value>
+    </data>
+    <data name="ChangeLogView_InstallUpdateButton_Content" xml:space="preserve">
+        <value>Instalar atualização</value>
+    </data>
+    <data name="ChangeLogView_RecheckButton_Content" xml:space="preserve">
+        <value>Verificar novamente</value>
+    </data>
+    <data name="ChangeLogView_RetryDownloadButton_Content" xml:space="preserve">
+        <value>Tentar baixar novamente</value>
+    </data>
+    <data name="ChangeLogView_RetryInstallButton_Content" xml:space="preserve">
+        <value>Tentar instalar novamente</value>
+    </data>
+    <data name="ChangeLogView_StartingInstaller_Text" xml:space="preserve">
+        <value>Iniciando instalador…</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>Registro de Alterações</value>

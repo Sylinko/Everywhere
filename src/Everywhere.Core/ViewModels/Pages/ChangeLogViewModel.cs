@@ -12,6 +12,7 @@ using Everywhere.Common;
 using LiveMarkdown.Avalonia;
 using Microsoft.Extensions.Logging;
 using ShadUI;
+using Tabler.Avalonia;
 
 namespace Everywhere.ViewModels;
 
@@ -60,9 +61,9 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
     {
         get
         {
-            if (IsBusy) return UpdatePageAction.Hidden;
             if (SoftwareUpdater.CurrentOperation is { IsActive: true } operation)
                 return operation.CanCancel ? UpdatePageAction.Cancel : UpdatePageAction.Hidden;
+            if (IsBusy) return UpdatePageAction.Hidden;
             if (_resolvedAction is UpdatePageAction.Install or UpdatePageAction.DownloadAndInstall)
                 return SoftwareUpdater.ReadyUpdate?.HasSamePackageIdentity(_resolvedTarget) == true
                     ? UpdatePageAction.Install
@@ -84,29 +85,79 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
     }
 
     public bool IsUpdateButtonVisible =>
+        IsUpdateInProgress ||
         UpdateAction != UpdatePageAction.Hidden &&
-        (!IsTerminalUpdate || UpdateAction is UpdatePageAction.Retry or UpdatePageAction.Cancel);
+        (SoftwareUpdater.CanInstallInApp || UpdateAction == UpdatePageAction.Retry);
 
     /// <summary>
-    /// Gets whether installation is managed outside the graphical application.
+    /// Keeps non-cancellable handoff and cancellation stages visible without accepting another action.
     /// </summary>
-    public bool IsTerminalUpdate => !SoftwareUpdater.CanInstallInApp;
+    public bool IsUpdateButtonEnabled => UpdateAction != UpdatePageAction.Hidden;
 
     /// <summary>
-    /// Gets the live-localized action label, including the selected version where applicable.
+    /// Gets whether hover and keyboard focus should expose cancellation.
     /// </summary>
-    public IDynamicLocaleKey UpdateButtonContentKey => UpdateAction switch
+    public bool CanCancelUpdate => UpdateAction == UpdatePageAction.Cancel;
+
+    /// <summary>
+    /// Gets the live-localized status or next action shown inside the update button.
+    /// </summary>
+    public IDynamicLocaleKey UpdateButtonContentKey
+    {
+        get
+        {
+            if (SoftwareUpdater.CurrentOperation is { IsActive: true } operation)
+            {
+                return operation.Stage switch
+                {
+                    SoftwareUpdateOperationStage.Checking => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_CheckingUpdateTitle_Text),
+                    SoftwareUpdateOperationStage.Downloading when HasUpdateProgress => new FormattedDynamicLocaleKey(
+                        LocaleKey.ChangeLogView_DownloadingProgress_Text, Math.Round(UpdateProgress * 100)),
+                    SoftwareUpdateOperationStage.Downloading => new DynamicLocaleKey(LocaleKey.ChangeLogView_Downloading_Text),
+                    SoftwareUpdateOperationStage.Validating => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_Toast_ValidatingUpdate),
+                    SoftwareUpdateOperationStage.Cancelling => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_Toast_CancellingUpdate),
+                    SoftwareUpdateOperationStage.Installing => new DynamicLocaleKey(LocaleKey.ChangeLogView_StartingInstaller_Text),
+                    _ => DirectLocaleKey.Empty
+                };
+            }
+
+            var hasFailed = SoftwareUpdater.CurrentOperation is { Stage: SoftwareUpdateOperationStage.Failed, Target: { } target } &&
+                target.HasSamePackageIdentity(UpdateTarget);
+            return UpdateAction switch
+            {
+                UpdatePageAction.DownloadAndInstall => new DynamicLocaleKey(hasFailed
+                    ? LocaleKey.ChangeLogView_RetryDownloadButton_Content
+                    : LocaleKey.ChangeLogView_DownloadButton_Content),
+                UpdatePageAction.Install or UpdatePageAction.InstallFallback => new DynamicLocaleKey(hasFailed
+                    ? LocaleKey.ChangeLogView_RetryInstallButton_Content
+                    : LocaleKey.ChangeLogView_InstallUpdateButton_Content),
+                UpdatePageAction.Retry => new DynamicLocaleKey(LocaleKey.ChangeLogView_RecheckButton_Content),
+                _ => DirectLocaleKey.Empty
+            };
+        }
+    }
+
+    /// <summary>
+    /// Retains the exact target version and cached-package caveat without crowding the button label.
+    /// </summary>
+    public IDynamicLocaleKey? UpdateButtonToolTipKey => UpdateAction switch
     {
         UpdatePageAction.DownloadAndInstall => new FormattedDynamicLocaleKey(
-            LocaleKey.ChangeLogView_DownloadAndInstallButton_Content,
-            UpdateTarget?.Version),
+            LocaleKey.ChangeLogView_DownloadAndInstallButton_Content, UpdateTarget?.Version),
         UpdatePageAction.Install => new FormattedDynamicLocaleKey(LocaleKey.ChangeLogView_InstallButton_Content, UpdateTarget?.Version),
         UpdatePageAction.InstallFallback => new FormattedDynamicLocaleKey(
-            LocaleKey.ChangeLogView_InstallFallbackButton_Content,
-            UpdateTarget?.Version),
-        UpdatePageAction.Retry => new DynamicLocaleKey(LocaleKey.Common_Retry),
-        UpdatePageAction.Cancel => new DynamicLocaleKey(LocaleKey.Common_Cancel),
-        _ => new DynamicLocaleKey(LocaleKey.ChangeLogView_UpdateButton_Content)
+            LocaleKey.ChangeLogView_InstallFallbackButton_Content, UpdateTarget?.Version),
+        _ => null
+    };
+
+    /// <summary>
+    /// Gets the icon for the idle action. Active work uses the view's rotating loading indicator.
+    /// </summary>
+    public TablerIconKind UpdateButtonIcon => UpdateAction switch
+    {
+        UpdatePageAction.Install or UpdatePageAction.InstallFallback => TablerIconKind.Package,
+        UpdatePageAction.Retry => TablerIconKind.Refresh,
+        _ => TablerIconKind.Download
     };
 
     /// <summary>
@@ -115,12 +166,13 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
     public bool IsUpdateInProgress => SoftwareUpdater.CurrentOperation is { IsActive: true };
 
     /// <summary>
-    /// Gets whether the current update stage has no measurable progress.
+    /// Shows a determinate fill only while the downloader reports measurable progress.
     /// </summary>
-    public bool IsUpdateProgressIndeterminate => SoftwareUpdater.CurrentOperation?.IsIndeterminate != false;
+    public bool HasUpdateProgress => SoftwareUpdater.CurrentOperation is
+        { Stage: SoftwareUpdateOperationStage.Downloading, IsIndeterminate: false };
 
     /// <summary>
-    /// Gets normalized download progress for the page's progress bar.
+    /// Gets normalized download progress for the button background.
     /// </summary>
     public double UpdateProgress
     {
@@ -130,19 +182,6 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
             return double.IsFinite(progress) ? Math.Clamp(progress, 0d, 1d) : 0d;
         }
     }
-
-    /// <summary>
-    /// Gets the localized status of the active operation; views resolve the key at presentation time.
-    /// </summary>
-    public IDynamicLocaleKey UpdateStatusKey => SoftwareUpdater.CurrentOperation?.Stage switch
-    {
-        SoftwareUpdateOperationStage.Checking => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_CheckingUpdateTitle_Text),
-        SoftwareUpdateOperationStage.Downloading => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_Toast_DownloadingUpdate),
-        SoftwareUpdateOperationStage.Validating => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_Toast_ValidatingUpdate),
-        SoftwareUpdateOperationStage.Cancelling => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_Toast_CancellingUpdate),
-        SoftwareUpdateOperationStage.Installing => new DynamicLocaleKey(LocaleKey.CommonSettings_SoftwareUpdate_UpdatingTitle_Text),
-        _ => DirectLocaleKey.Empty
-    };
 
     private readonly IUpdateReleaseSource _releaseSource;
     private readonly ILogger<ChangeLogViewModel> _logger;
@@ -338,9 +377,8 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
         Dispatcher.UIThread.PostOnDemand(() =>
         {
             OnPropertyChanged(nameof(IsUpdateInProgress));
-            OnPropertyChanged(nameof(IsUpdateProgressIndeterminate));
+            OnPropertyChanged(nameof(HasUpdateProgress));
             OnPropertyChanged(nameof(UpdateProgress));
-            OnPropertyChanged(nameof(UpdateStatusKey));
             UpdateProjectedAction();
         });
     }
@@ -365,7 +403,11 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
         OnPropertyChanged(nameof(UpdateAction));
         OnPropertyChanged(nameof(UpdateTarget));
         OnPropertyChanged(nameof(IsUpdateButtonVisible));
+        OnPropertyChanged(nameof(IsUpdateButtonEnabled));
+        OnPropertyChanged(nameof(CanCancelUpdate));
         OnPropertyChanged(nameof(UpdateButtonContentKey));
+        OnPropertyChanged(nameof(UpdateButtonToolTipKey));
+        OnPropertyChanged(nameof(UpdateButtonIcon));
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -384,7 +426,7 @@ public sealed partial class ChangeLogViewModel : BusyViewModelBase
         }
 
         var target = UpdateTarget;
-        if (target is null || IsTerminalUpdate)
+        if (!IsUpdateButtonEnabled || target is null || !SoftwareUpdater.CanInstallInApp)
         {
             return;
         }

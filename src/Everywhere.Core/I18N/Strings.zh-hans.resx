@@ -646,11 +646,35 @@
     <data name="ChangeLogView_DownloadAndInstallButton_Content" xml:space="preserve">
         <value>下载并安装 {0}</value>
     </data>
+    <data name="ChangeLogView_DownloadButton_Content" xml:space="preserve">
+        <value>下载并安装</value>
+    </data>
+    <data name="ChangeLogView_DownloadingProgress_Text" xml:space="preserve">
+        <value>下载中 {0}%</value>
+    </data>
+    <data name="ChangeLogView_Downloading_Text" xml:space="preserve">
+        <value>下载中…</value>
+    </data>
     <data name="ChangeLogView_InstallButton_Content" xml:space="preserve">
         <value>安装 {0}</value>
     </data>
     <data name="ChangeLogView_InstallFallbackButton_Content" xml:space="preserve">
         <value>安装已下载的 {0}（未能确认最新版本）</value>
+    </data>
+    <data name="ChangeLogView_InstallUpdateButton_Content" xml:space="preserve">
+        <value>安装更新</value>
+    </data>
+    <data name="ChangeLogView_RecheckButton_Content" xml:space="preserve">
+        <value>重新检查</value>
+    </data>
+    <data name="ChangeLogView_RetryDownloadButton_Content" xml:space="preserve">
+        <value>重试下载</value>
+    </data>
+    <data name="ChangeLogView_RetryInstallButton_Content" xml:space="preserve">
+        <value>重试安装</value>
+    </data>
+    <data name="ChangeLogView_StartingInstaller_Text" xml:space="preserve">
+        <value>正在启动安装程序…</value>
     </data>
     <data name="ChangeLogView_Title" xml:space="preserve">
         <value>更新日志</value>
