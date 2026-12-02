@@ -27,6 +27,24 @@ internal sealed record ManifestValidationResult
 }
 
 /// <summary>
+/// Reports the completed staged mod directory.
+/// </summary>
+internal sealed record StageCreationResult
+{
+    /// <summary>
+    /// Gets the stable result code consumed by author tooling.
+    /// </summary>
+    [JsonPropertyName("code")]
+    public string Code => "StageCreated";
+
+    /// <summary>
+    /// Gets the absolute path to the generated staging directory.
+    /// </summary>
+    [JsonPropertyName("path")]
+    public required string Path { get; init; }
+}
+
+/// <summary>
 /// Reports the completed package archive.
 /// </summary>
 internal sealed record PackageCreationResult

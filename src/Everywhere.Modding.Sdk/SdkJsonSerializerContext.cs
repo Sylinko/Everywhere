@@ -10,6 +10,7 @@ namespace Everywhere.Modding.Sdk;
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(ModHostDescriptor))]
 [JsonSerializable(typeof(ManifestValidationResult))]
+[JsonSerializable(typeof(StageCreationResult))]
 [JsonSerializable(typeof(PackageCreationResult))]
 [JsonSerializable(typeof(KeyPairGenerationResult))]
 [JsonSerializable(typeof(IndexCreationResult))]

@@ -699,7 +699,7 @@ public sealed class ModSdkTests
                               <EverywhereModEntryType>RidLayoutFixture.Entry</EverywhereModEntryType>
                             </PropertyGroup>
                             <Import Project="{Escape(Path.Combine(sdk, "Sdk", "Sdk.targets"))}" />
-                            <Target Name="InjectNuGetNative" AfterTargets="Build" BeforeTargets="EverywherePack">
+                            <Target Name="InjectNuGetNative" AfterTargets="Build" BeforeTargets="_EverywherePrepareStageInputs">
                               <ItemGroup>
                                 <NativeCopyLocalItems Include="$(MSBuildProjectDirectory)/native/nuget_native.dll" CopyLocal="true" AssetType="native" />
                                 <ReferenceCopyLocalPaths Include="$(MSBuildProjectDirectory)/native/nuget_native.dll" AssetType="native" />

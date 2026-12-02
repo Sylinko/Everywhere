@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Everywhere.Chat.Plugins;
 using Everywhere.Common;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
@@ -200,6 +201,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             if (TryResolveHostCatalog(out var hostEnvironment, out var hostCatalog))
             {
+                PrepareHostRuntimeBeforeModActivation();
                 HostEnvironment = hostEnvironment;
                 _engine = new ModEngine(hostCatalog, _services, _options.EngineOptions);
             }
@@ -1991,6 +1993,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         if (_engine is null && TryResolveHostCatalog(out var hostEnvironment, out var hostCatalog))
         {
+            PrepareHostRuntimeBeforeModActivation();
             HostEnvironment = hostEnvironment;
             _engine = new ModEngine(hostCatalog, _services, _options.EngineOptions);
         }
@@ -3115,6 +3118,15 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
             }
         }
+    }
+
+    private void PrepareHostRuntimeBeforeModActivation()
+    {
+        // Initialize System.Reactive/DynamicData statics and built-in chat plugins outside any collectible
+        // mod's contextual reflection scope so the first mod activating on startup cannot have its
+        // AssemblyLoadContext pinned by lazy host service or Rx static initialization.
+        AvaloniaSchedulerExtension.EnsureReactiveRuntimeInitialized();
+        _ = _services.GetService<IChatPluginManager>();
     }
 
     private void CleanupStagedBatch(IEnumerable<StagedBatchImport> stagedItems)
