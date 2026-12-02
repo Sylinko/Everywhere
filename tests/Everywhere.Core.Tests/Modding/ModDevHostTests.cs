@@ -205,9 +205,18 @@ public sealed class ModDevHostTests
             }
 
             return Directory.EnumerateDirectories(macRoot, "Everywhere.app", SearchOption.AllDirectories)
-                .OrderByDescending(Directory.GetLastWriteTimeUtc)
-                .Select(bundleDir => Path.Combine(bundleDir, "Contents", "MacOS", "Everywhere"))
-                .FirstOrDefault(File.Exists);
+                .Select(bundleDir => new
+                {
+                    ExecutablePath = Path.Combine(bundleDir, "Contents", "MacOS", "Everywhere"),
+                    ManagedAssemblyPath = Path.Combine(bundleDir, "Contents", "MonoBundle", "Everywhere.dll"),
+                    DescriptorPath = Path.Combine(bundleDir, "Contents", "MonoBundle", "mod-host.json")
+                })
+                .Where(candidate => File.Exists(candidate.ExecutablePath) && File.Exists(candidate.DescriptorPath))
+                .OrderByDescending(candidate => File.Exists(candidate.ManagedAssemblyPath)
+                    ? File.GetLastWriteTimeUtc(candidate.ManagedAssemblyPath)
+                    : File.GetLastWriteTimeUtc(candidate.ExecutablePath))
+                .Select(candidate => candidate.ExecutablePath)
+                .FirstOrDefault();
         }
 
         var (projectDirectory, executableName) = OperatingSystem.IsWindows()
