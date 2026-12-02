@@ -36,7 +36,7 @@ public sealed partial class ChatPluginManager : IChatPluginManager, IAsyncDispos
     private readonly IServiceProvider _serviceProvider;
     private readonly Settings _settings;
     private readonly IRuntimeManager _runtimeManager;
-    private readonly IKeyValueStorage? _keyValueStorage;
+    private readonly IMcpServerCache? _mcpServerCache;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<ChatPluginManager> _logger;
 
@@ -59,12 +59,12 @@ public sealed partial class ChatPluginManager : IChatPluginManager, IAsyncDispos
         _nativePluginsSource.AddRange(builtInPlugins);
         _settings = settings;
         _runtimeManager = runtimeManager;
-        _keyValueStorage = serviceProvider.GetService<IKeyValueStorage>();
+        _mcpServerCache = serviceProvider.GetService<IMcpServerCache>();
         _loggerFactory = serviceProvider.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance;
         _logger = logger;
         _runtimeManager.StatusChanged += HandleRuntimeManagerStatusChanged;
 
-        // Load MCP plugins and restore their cached tool descriptors synchronously from in-memory KV storage.
+        // Load MCP plugins and restore their cached tool descriptors and icons synchronously from the MCP server cache.
         var mcpPlugins = ((IEnumerable<KeyValuePair<Guid, McpTransportConfiguration>>)settings.Plugin.McpChatPlugins)
             .AsValueEnumerable()
             .Select(static pair => new McpChatPlugin(pair.Key, pair.Value))
@@ -637,14 +637,9 @@ public sealed partial class ChatPluginManager : IChatPluginManager, IAsyncDispos
 
     private void ClearCachedTools(McpChatPlugin mcpChatPlugin)
     {
-        if (_keyValueStorage is not null)
-        {
-            ManagedMcpClient.ClearCachedTools(_keyValueStorage, mcpChatPlugin);
-        }
-        else
-        {
-            mcpChatPlugin.EditFunctions(static list => list.Clear());
-        }
+        _mcpServerCache?.Remove(mcpChatPlugin.Id);
+        mcpChatPlugin.EditFunctions(static list => list.Clear());
+        Dispatcher.UIThread.PostOnDemand(() => mcpChatPlugin.UpdateBeautifulIcon(null));
     }
 
     private void RemoveToolSettings(string pluginKey)

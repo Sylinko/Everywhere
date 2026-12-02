@@ -1,10 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Xml.Linq;
-using Avalonia.Controls;
-using Avalonia.Data;
 using Avalonia.Headless.NUnit;
+using Avalonia.Svg.Skia;
 using Avalonia.Threading;
 using Everywhere.AI;
 using Everywhere.Chat;
@@ -256,13 +254,24 @@ public sealed class EverythingModTests
     )
     {
         var entry = page.ToolSettings.NativePlugins.Single();
-        if (entry.Plugin.BeautifulIcon is not ChatPluginBeautifulIcon.Image { Source: var icon })
+        if (entry.Plugin.BeautifulIcon is not ChatPluginBeautifulIcon.EncodedImage
+            {
+                Format: ChatPluginImageFormat.Svg,
+                Data.IsEmpty: false
+            } encoded ||
+            !PluginIconImageLoader.TryDecodeEncodedImage(encoded.Data, encoded.Format, out var decoded, out var ownedResource))
         {
-            throw new AssertionException("Missing embedded Everything icon.");
+            throw new AssertionException("Missing embedded Everything SVG icon.");
         }
 
-        var svg = XDocument.Parse(icon);
-        Assert.That(svg.Root?.Name, Is.EqualTo(XName.Get("svg", "http://www.w3.org/2000/svg")));
+        using (ownedResource)
+        {
+            if (decoded is not SvgImage { Source.Picture: not null })
+            {
+                throw new AssertionException("Embedded Everything SVG icon did not decode to a valid vector image.");
+            }
+        }
+
         var view = new SettingsItemsControl { ItemsSource = entry.Plugin.SettingsItems };
         var items = (view.ItemsSource ?? throw new AssertionException("Missing settings items.")).Cast<SettingsStringItem>().ToArray();
         Assert.That(items, Has.Length.EqualTo(2));

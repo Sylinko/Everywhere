@@ -9,6 +9,8 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Headless.NUnit;
 using Avalonia.Layout;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Everywhere.AI;
 using Everywhere.Chat;
@@ -577,16 +579,16 @@ public class ToolSettingsTests
         {
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([smallPng, svg]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.Image(svg.Source)));
+                Is.EqualTo(svg.Source));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([smallPng, largePng]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.Image(largePng.Source)));
+                Is.EqualTo(largePng.Source));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([smallPng]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.BadgedImage(smallPng.Source)));
+                Is.EqualTo(smallPng.Source));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([unsizedPng]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.BadgedImage(unsizedPng.Source)));
+                Is.EqualTo(unsizedPng.Source));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([localFile]),
                 Is.Null);
@@ -651,13 +653,13 @@ public class ToolSettingsTests
         {
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([new Icon { Source = validHttps }]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.Image(validHttps)));
+                Is.EqualTo(validHttps));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([new Icon { Source = validDataPng }]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.BadgedImage(validDataPng)));
+                Is.EqualTo(validDataPng));
             Assert.That(
                 ManagedMcpClient.SelectServerIcon([new Icon { Source = validDataSvg }]),
-                Is.EqualTo(new ChatPluginBeautifulIcon.Image(validDataSvg)));
+                Is.EqualTo(validDataSvg));
 
             foreach (var unsafeSource in unsafeSources)
             {
@@ -716,6 +718,169 @@ public class ToolSettingsTests
             Assert.That(decodedValid, Is.Not.Null);
             Assert.That(decodedOversizedDim, Is.Null);
             Assert.That(decodedOverBytes, Is.Null);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task ChatPluginIcon_RendersVectorAndLargeBitmapsFullSize_AndSmallBitmapsAsCornerBadge()
+    {
+        var svgBytes = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10.08 10.08"><circle cx="5" cy="5" r="4"/></svg>"""u8.ToArray();
+        using var seekableSvgStream = new MemoryStream(svgBytes);
+        var seekableSvgIcon = ChatPluginBeautifulIcon.FromStream(seekableSvgStream, ChatPluginImageFormat.Svg);
+        using var backingStream = new MemoryStream(svgBytes);
+        using var nonSeekableSvgStream = new NonSeekableReadStream(backingStream);
+        var nonSeekableSvgIcon = ChatPluginBeautifulIcon.FromStream(nonSeekableSvgStream, ChatPluginImageFormat.Svg);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(seekableSvgIcon.Format, Is.EqualTo(ChatPluginImageFormat.Svg));
+            Assert.That(seekableSvgIcon.Data.ToArray(), Is.EqualTo(svgBytes));
+            Assert.That(nonSeekableSvgIcon.Data.ToArray(), Is.EqualTo(svgBytes));
+        }
+
+        var smallPngBytes = EncodeSolidPng(16, 16);
+        var largePngBytes = EncodeSolidPng(64, 64);
+        using var largeProbeStream = new MemoryStream(largePngBytes);
+        using var largeProbeBitmap = new Bitmap(largeProbeStream);
+        var decodesRealBitmapSize = largeProbeBitmap.PixelSize.Width >= ChatPluginIcon.HighResolutionRasterIconThreshold;
+
+        var iconControl = new ChatPluginIcon
+        {
+            Icon = TablerIconKind.Mcp,
+            Size = 38
+        };
+
+        // Small-viewBox SVG EncodedImage renders full-size rather than corner-badged.
+        iconControl.BeautifulIcon = seekableSvgIcon;
+        AssertImageHostState(iconControl, expectFallback: false, expectFullImage: true, expectBadge: false);
+
+        // Low-resolution bitmap EncodedImage (< 48px) shrinks into the bottom-right badge over the fallback TablerIcon.
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.EncodedImage(ChatPluginImageFormat.Bitmap, smallPngBytes);
+        AssertImageHostState(iconControl, expectFallback: true, expectFullImage: false, expectBadge: true);
+
+        // High-resolution bitmap EncodedImage (>= 48px) renders full-size when real pixel dimensions are decoded.
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.EncodedImage(ChatPluginImageFormat.Bitmap, largePngBytes);
+        AssertImageHostState(
+            iconControl,
+            expectFallback: !decodesRealBitmapSize,
+            expectFullImage: decodesRealBitmapSize,
+            expectBadge: !decodesRealBitmapSize);
+
+        // Malformed or oversized EncodedImage payloads fall back safely to TablerIcon.
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.EncodedImage(ChatPluginImageFormat.Svg, "not-valid-svg"u8.ToArray());
+        AssertImageHostState(iconControl, expectFallback: true, expectFullImage: false, expectBadge: false);
+
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.EncodedImage(
+            ChatPluginImageFormat.Bitmap,
+            new byte[PluginIconImageLoader.MaxIconBytes + 1]);
+        AssertImageHostState(iconControl, expectFallback: true, expectFullImage: false, expectBadge: false);
+
+        // Detaching from and re-attaching to the visual tree disposes owned resources and re-decodes cleanly.
+        iconControl.BeautifulIcon = seekableSvgIcon;
+        var window = new Window
+        {
+            Width = 100,
+            Height = 100,
+            Content = iconControl
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        AssertImageHostState(iconControl, expectFallback: false, expectFullImage: true, expectBadge: false);
+
+        window.Content = null;
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(iconControl.Content, Is.Null);
+
+        window.Content = iconControl;
+        Dispatcher.UIThread.RunJobs();
+        AssertImageHostState(iconControl, expectFallback: false, expectFullImage: true, expectBadge: false);
+        window.Close();
+
+        // AsyncImageSource follows the exact same resolution rules once decoded.
+        var smallPngUri = "data:image/png;base64," + Convert.ToBase64String(smallPngBytes);
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.AsyncImageSource(smallPngUri);
+        await WaitForAsyncImageResolutionAsync(iconControl);
+        AssertImageHostState(iconControl, expectFallback: true, expectFullImage: false, expectBadge: true);
+
+        var largePngUri = "data:image/png;base64," + Convert.ToBase64String(largePngBytes);
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.AsyncImageSource(largePngUri);
+        await WaitForAsyncImageResolutionAsync(iconControl);
+        AssertImageHostState(
+            iconControl,
+            expectFallback: !decodesRealBitmapSize,
+            expectFullImage: decodesRealBitmapSize,
+            expectBadge: !decodesRealBitmapSize);
+
+        const string svgDataUri = "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2010.08%2010.08%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%225%22%20r%3D%224%22%2F%3E%3C%2Fsvg%3E";
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.AsyncImageSource(svgDataUri);
+        await WaitForAsyncImageResolutionAsync(iconControl);
+        AssertImageHostState(iconControl, expectFallback: false, expectFullImage: true, expectBadge: false);
+
+        // Invalid/unsupported scheme keeps the fallback TablerIcon visible without hiding behind a blank image.
+        iconControl.BeautifulIcon = new ChatPluginBeautifulIcon.AsyncImageSource("file:///C:/rejected.png");
+        Dispatcher.UIThread.RunJobs();
+        AssertImageHostState(iconControl, expectFallback: true, expectFullImage: false, expectBadge: false);
+    }
+
+    private sealed class NonSeekableReadStream(Stream inner) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private static async Task WaitForAsyncImageResolutionAsync(ChatPluginIcon iconControl)
+    {
+        var deadline = Environment.TickCount64 + 5000;
+        while (Environment.TickCount64 < deadline)
+        {
+            Dispatcher.UIThread.RunJobs();
+            if (iconControl.Content is Panel { Children: [_, Image fullImage, Border badgeBorder] } &&
+                (fullImage.IsVisible || badgeBorder.IsVisible))
+            {
+                return;
+            }
+
+            await Task.Delay(15);
+        }
+
+        Assert.Fail("Timed out waiting for AsyncImageSource to resolve in ChatPluginIcon.");
+    }
+
+    private static void AssertImageHostState(
+        ChatPluginIcon iconControl,
+        bool expectFallback,
+        bool expectFullImage,
+        bool expectBadge
+    )
+    {
+        Assert.That(iconControl.Content, Is.TypeOf<Panel>());
+        if (iconControl.Content is not Panel panel || panel.Children.Count != 3)
+        {
+            Assert.Fail("Expected ChatPluginIcon host Panel with 3 children.");
+            return;
+        }
+
+        var fallback = (TablerIcon)panel.Children[0];
+        var fullImage = (Image)panel.Children[1];
+        var badgeBorder = (Border)panel.Children[2];
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fallback.IsVisible, Is.EqualTo(expectFallback));
+            Assert.That(fullImage.IsVisible, Is.EqualTo(expectFullImage));
+            Assert.That(badgeBorder.IsVisible, Is.EqualTo(expectBadge));
         }
     }
 

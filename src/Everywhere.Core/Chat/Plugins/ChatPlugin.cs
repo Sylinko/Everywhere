@@ -18,22 +18,39 @@ using Microsoft.Extensions.Logging;
 namespace Everywhere.Chat.Plugins;
 
 /// <summary>
-/// Represents a rich colored icon for a chat plugin.
+/// Specifies the encoding format of an in-memory <see cref="ChatPluginBeautifulIcon.EncodedImage"/> payload.
+/// </summary>
+public enum ChatPluginImageFormat
+{
+    /// <summary>
+    /// Scalable Vector Graphics XML payload (UTF-8 encoded).
+    /// </summary>
+    Svg,
+
+    /// <summary>
+    /// Encoded raster image payload (for example PNG, WebP, JPEG, GIF, or ICO).
+    /// </summary>
+    Bitmap
+}
+
+/// <summary>
+/// Represents a rich colored icon specification for a chat plugin.
 /// </summary>
 public abstract record ChatPluginBeautifulIcon
 {
     private ChatPluginBeautifulIcon() { }
 
     /// <summary>
-    /// Displays an image or SVG loaded from a URI or base64 data source.
+    /// Displays an encoded image payload (SVG or raster bitmap) decoded on the UI thread by the icon host.
+    /// Low-resolution raster bitmaps are automatically rendered as a corner badge over the plugin's fallback icon.
     /// </summary>
-    public sealed record Image(string Source) : ChatPluginBeautifulIcon;
+    public sealed record EncodedImage(ChatPluginImageFormat Format, ReadOnlyMemory<byte> Data) : ChatPluginBeautifulIcon;
 
     /// <summary>
-    /// Displays the plugin's fallback vector icon with a small remote image badge in the bottom-right corner
-    /// (used when a remote raster icon is small or lacks high-resolution metadata).
+    /// Displays an image or SVG loaded asynchronously from an allowed URI or data URL.
+    /// Low-resolution raster bitmaps are automatically rendered as a corner badge over the plugin's fallback icon.
     /// </summary>
-    public sealed record BadgedImage(string Source) : ChatPluginBeautifulIcon;
+    public sealed record AsyncImageSource(string Source) : ChatPluginBeautifulIcon;
 
     /// <summary>
     /// Displays a dynamic layered icon from <see cref="KubaiIcons.Avalonia"/> with an explicit accent color.
@@ -43,6 +60,34 @@ public abstract record ChatPluginBeautifulIcon
         Color AccentColor,
         KubaiColorVariant ColorVariant = KubaiColorVariant.Color
     ) : ChatPluginBeautifulIcon;
+
+    /// <summary>
+    /// Reads all remaining bytes from <paramref name="stream"/> into a thread-agnostic <see cref="EncodedImage"/>.
+    /// </summary>
+    public static EncodedImage FromStream(Stream stream, ChatPluginImageFormat format)
+    {
+        if (stream.CanSeek)
+        {
+            var remaining = stream.Length - stream.Position;
+            if (remaining <= 0)
+            {
+                return new EncodedImage(format, ReadOnlyMemory<byte>.Empty);
+            }
+
+            if (remaining > int.MaxValue)
+            {
+                throw new InvalidDataException("Plugin icon stream exceeds the maximum supported buffer size.");
+            }
+
+            var buffer = new byte[remaining];
+            stream.ReadExactly(buffer);
+            return new EncodedImage(format, buffer);
+        }
+
+        using var memoryStream = new MemoryStream();
+        stream.CopyTo(memoryStream);
+        return new EncodedImage(format, memoryStream.ToArray());
+    }
 }
 
 /// <summary>
@@ -64,7 +109,7 @@ public abstract class ChatPlugin : ObservableObject, IChatPluginKey, IDisposable
     public virtual TablerIconKind? Icon => null;
 
     /// <summary>
-    /// Gets the rich icon for this plugin: either an image/SVG URI or base64 data source,
+    /// Gets the rich icon specification for this plugin: an encoded image payload, an allowed async image URI or data URL,
     /// or a dynamic layered icon from <see cref="KubaiLayeredIconKind"/>.
     /// </summary>
     [JsonIgnore]

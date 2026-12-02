@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
+using Everywhere.Common;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Everywhere.Harness.Mcp;
 
@@ -10,10 +12,14 @@ public static class McpServiceExtensions
     public const string McpClientName = "McpClient";
 
     /// <summary>
-    /// Registers the HttpClient and handlers needed for MCP HTTP transports.
+    /// Registers the MCP server cache, HttpClient, and handlers needed for MCP transports.
     /// </summary>
     public static IServiceCollection AddManagedMcp(this IServiceCollection services)
     {
+        services.AddSingleton<IMcpServerCache>(serviceProvider => new FileMcpServerCache(
+            RuntimeConstants.EnsureCacheFolderPath("mcp"),
+            serviceProvider.GetRequiredService<ILogger<FileMcpServerCache>>()));
+
         services.AddTransient<ContentLengthBufferingHandler>();
         services.AddTransient<McpSessionExpiryHandler>();
 
