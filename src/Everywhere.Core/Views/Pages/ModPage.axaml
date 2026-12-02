@@ -74,9 +74,9 @@
                   ItemsSource="{Binding ToolTipChips}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                      <v:TrimmingStackPanel
-                        MinimumLeadingVisibleItems="1" Orientation="Horizontal"
-                        Spacing="12"/>
+                      <WrapPanel
+                        ItemSpacing="12" LineSpacing="4"
+                        Orientation="Horizontal"/>
                     </ItemsPanelTemplate>
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
