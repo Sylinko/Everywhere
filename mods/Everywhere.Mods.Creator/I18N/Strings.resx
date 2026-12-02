@@ -3,7 +3,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Creator_Description" xml:space="preserve">
-    <value>Provides developer tools for provisioning the .NET SDK environment, managing isolated Mod Dev Host sessions, and managing mods in DevHost or Main.</value>
+    <value>Provides developer tools for managing isolated Mod Dev Host sessions, inspecting host paths, and managing mods in DevHost or Main.</value>
   </data>
   <data name="Creator_DevHostLaunched" xml:space="preserve">
     <value>Launched isolated dev host session {0}</value>
@@ -18,7 +18,7 @@
     <value>Launching isolated mod dev host...</value>
   </data>
   <data name="Creator_ManageDevHost_Description" xml:space="preserve">
-    <value>Launch, stop, or inspect status for isolated Mod Dev Host sessions.</value>
+    <value>Launch, stop, or inspect status and host environment paths for isolated Mod Dev Host sessions.</value>
   </data>
   <data name="Creator_ManageDevHost_Header" xml:space="preserve">
     <value>Manage Mod Dev Host</value>
@@ -34,18 +34,6 @@
   </data>
   <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
     <value>Mod creator operation failed.</value>
-  </data>
-  <data name="Creator_PrepareDevEnv_Description" xml:space="preserve">
-    <value>Locate or provision a compatible .NET SDK and return host and dev-session paths for mod development.</value>
-  </data>
-  <data name="Creator_PrepareDevEnv_Header" xml:space="preserve">
-    <value>Prepare Mod Dev Environment</value>
-  </data>
-  <data name="Creator_ProbingSdk" xml:space="preserve">
-    <value>Checking local .NET SDK environment...</value>
-  </data>
-  <data name="Creator_ProvisioningSdk" xml:space="preserve">
-    <value>Downloading and extracting portable .NET SDK...</value>
   </data>
   <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
     <value>Isolated mod dev host session was not found.</value>

@@ -3,7 +3,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Creator_Description" xml:space="preserve">
-    <value>提供模组开发工具集，支持准备 .NET SDK 环境、管理隔离 Mod Dev Host 会话，以及在沙箱或主实例中管理模组。</value>
+    <value>提供模组开发工具集，支持管理隔离 Mod Dev Host 会话、查询宿主路径，以及在沙箱或主实例中管理模组。</value>
   </data>
   <data name="Creator_DevHostLaunched" xml:space="preserve">
     <value>已启动隔离开发宿主会话 {0}</value>
@@ -18,7 +18,7 @@
     <value>正在启动隔离模组开发宿主...</value>
   </data>
   <data name="Creator_ManageDevHost_Description" xml:space="preserve">
-    <value>启动、停止或查询隔离 Mod Dev Host 会话的状态。</value>
+    <value>启动、停止或查询隔离 Mod Dev Host 会话的状态与宿主环境路径。</value>
   </data>
   <data name="Creator_ManageDevHost_Header" xml:space="preserve">
     <value>管理模组开发宿主</value>
@@ -34,18 +34,6 @@
   </data>
   <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
     <value>模组创作工具操作失败。</value>
-  </data>
-  <data name="Creator_PrepareDevEnv_Description" xml:space="preserve">
-    <value>探测或按需准备兼容的 .NET SDK，并返回模组开发所需的宿主目录与会话路径。</value>
-  </data>
-  <data name="Creator_PrepareDevEnv_Header" xml:space="preserve">
-    <value>准备模组开发环境</value>
-  </data>
-  <data name="Creator_ProbingSdk" xml:space="preserve">
-    <value>正在检测本机 .NET SDK 环境...</value>
-  </data>
-  <data name="Creator_ProvisioningSdk" xml:space="preserve">
-    <value>正在下载并解压便携版 .NET SDK...</value>
   </data>
   <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
     <value>未找到指定的隔离模组开发宿主会话。</value>

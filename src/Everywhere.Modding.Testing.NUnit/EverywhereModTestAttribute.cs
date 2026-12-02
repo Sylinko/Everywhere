@@ -31,6 +31,13 @@ public sealed class EverywhereModTestAttribute : TestAttribute, IWrapTestMethod
     public bool AllowModLoadFailure { get; init; }
 
     /// <summary>
+    /// Gets whether staged or explicit dev mods should be loaded automatically during host startup.
+    /// Set to <c>false</c> when a test needs to seed per-mod data files or batch-import dependent mods before activation.
+    /// Defaults to <c>true</c>.
+    /// </summary>
+    public bool AutoLoadStagedMods { get; init; } = true;
+
+    /// <summary>
     /// Gets optional explicit mod archive or directory paths overriding assembly-metadata staged mods.
     /// </summary>
     public string[]? DevModPaths { get; init; }
@@ -69,6 +76,7 @@ public sealed class EverywhereModTestAttribute : TestAttribute, IWrapTestMethod
             {
                 DevModPaths = attribute.DevModPaths ?? [],
                 IsOnlyDevMods = attribute.OnlyDevMods,
+                ShouldAutoLoadStagedMods = attribute.AutoLoadStagedMods,
                 ShouldAllowModLoadFailure = attribute.AllowModLoadFailure,
                 TestAssembly = testAssembly
             };

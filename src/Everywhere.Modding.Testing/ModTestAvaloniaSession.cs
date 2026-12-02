@@ -3,7 +3,6 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Threading;
 using Everywhere.Views;
 using ShadUI;
 

@@ -11,6 +11,7 @@ Full developer documentation for building, packaging, testing, and distributing 
 
 ## In-Repository Reference Implementations
 
-- [Sample Navigation Mod (`Apache-2.0`)](../mods/samples/Everywhere.Mods.Sample/Everywhere.Mods.Sample.csproj)
-- [Official Everything Search Mod](../mods/Everywhere.Mods.Everything/Everywhere.Mods.Everything.csproj)
-- [Official Themes System Mod](../mods/Everywhere.Mods.Themes/Everywhere.Mods.Themes.csproj)
+- [Sample Navigation Mod (`Apache-2.0`)](../mods/samples/Everywhere.Mods.Sample/Everywhere.Mods.Sample.csproj) ([Tests](../mods/samples/Everywhere.Mods.Sample.Tests/Everywhere.Mods.Sample.Tests.csproj))
+- [Official Everything Search Mod](../mods/Everywhere.Mods.Everything/Everywhere.Mods.Everything.csproj) ([Tests](../mods/Everywhere.Mods.Everything.Tests/Everywhere.Mods.Everything.Tests.csproj))
+- [Official Themes System Mod](../mods/Everywhere.Mods.Themes/Everywhere.Mods.Themes.csproj) ([Tests](../mods/Everywhere.Mods.Themes.Tests/Everywhere.Mods.Themes.Tests.csproj))
+- [Official Mod Creator (`everywhere.creator`)](../mods/Everywhere.Mods.Creator/Everywhere.Mods.Creator.csproj) ([Tests](../mods/Everywhere.Mods.Creator.Tests/Everywhere.Mods.Creator.Tests.csproj))

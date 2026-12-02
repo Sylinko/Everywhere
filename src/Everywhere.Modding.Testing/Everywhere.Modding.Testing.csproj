@@ -2,8 +2,17 @@
 
   <PropertyGroup>
     <TargetFramework>$(TargetFrameworkPrefix)</TargetFramework>
+    <Version Condition="'$(Version)' == ''">1.0.0-dev</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- Host-supplied dependencies are intentionally omitted from the nuspec via SuppressDependenciesWhenPacking. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeHeadlessAvaloniaInPackage</TargetsForTfmSpecificBuildOutput>
+    <Authors>Sylinko</Authors>
     <Description>In-process headless testing harness for Everywhere mods.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Sylinko/Everywhere</RepositoryUrl>
+    <PackageTags>everywhere;modding;testing;avalonia;headless</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,5 +29,14 @@
     <ProjectReference Include="..\Everywhere.Modding.Hosting\Everywhere.Modding.Hosting.csproj"/>
     <ProjectReference Include="..\Everywhere.Modding.Packaging\Everywhere.Modding.Packaging.csproj"/>
   </ItemGroup>
+
+  <Target Name="IncludeHeadlessAvaloniaInPackage" DependsOnTargets="ResolvePackageAssets;ResolveReferences">
+    <ItemGroup>
+      <_EverywhereHeadlessPackageDll Include="@(RuntimeCopyLocalItems)"
+                                     Condition="'%(RuntimeCopyLocalItems.Extension)' == '.dll' And ('%(RuntimeCopyLocalItems.Filename)' == 'Avalonia.Headless' Or '%(RuntimeCopyLocalItems.Filename)' == 'Avalonia.HarfBuzz')"/>
+      <BuildOutputInPackage Include="@(_EverywhereHeadlessPackageDll)"
+                            TargetPath="%(Filename)%(Extension)"/>
+    </ItemGroup>
+  </Target>
 
 </Project>

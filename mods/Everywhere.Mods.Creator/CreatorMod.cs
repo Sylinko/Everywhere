@@ -4,7 +4,6 @@ using Everywhere.I18N;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.DevHost;
-using Everywhere.Modding.Toolchain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -30,12 +29,11 @@ public sealed class CreatorMod : IMod, IAsyncDisposable
                     "Everywhere.Mods.Creator.I18N.Strings",
                     typeof(CreatorMod).Assembly)));
 
-        var toolchain = context.Services.GetRequiredService<DotNetSdkToolchain>();
         var devHostService = context.Services.GetRequiredService<IModDevHostService>();
         var modManager = context.Services.GetRequiredService<IModManager>();
         var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId);
 
-        _plugin = new CreatorChatPlugin(toolchain, devHostService, modManager, logger);
+        _plugin = new CreatorChatPlugin(devHostService, modManager, logger);
         _pluginRegistration = context.Services.GetRequiredService<IChatPluginManager>().RegisterChatPlugin(_plugin);
         context.Register(_pluginRegistration);
         return ValueTask.CompletedTask;

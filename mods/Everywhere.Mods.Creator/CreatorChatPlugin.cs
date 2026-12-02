@@ -4,12 +4,10 @@ using System.Text.Json.Serialization.Metadata;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Common;
-using Everywhere.Extensions;
 using Everywhere.Harness;
 using Everywhere.I18N;
 using Everywhere.Modding;
 using Everywhere.Modding.DevHost;
-using Everywhere.Modding.Toolchain;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Tabler.Avalonia;
@@ -17,12 +15,11 @@ using Tabler.Avalonia;
 namespace Everywhere.Mods.Creator;
 
 /// <summary>
-/// Exposes the three high-leverage mod development tools (<c>prepare_mod_dev_env</c>,
-/// <c>manage_mod_dev_host</c>, and <c>manage_mod</c>) under the <c>mod.creator</c> identity.
+/// Exposes the two high-leverage mod development tools (<c>manage_mod_dev_host</c> and <c>manage_mod</c>)
+/// under the <c>mod.creator</c> identity.
 /// </summary>
 public sealed class CreatorChatPlugin : ModChatPlugin
 {
-    private readonly DotNetSdkToolchain _toolchain;
     private readonly IModDevHostService _devHostService;
     private readonly IModManager _modManager;
     private readonly ILogger _logger;
@@ -93,13 +90,11 @@ public sealed class CreatorChatPlugin : ModChatPlugin
     /// Initializes a new <see cref="CreatorChatPlugin"/> bound to host modding services.
     /// </summary>
     public CreatorChatPlugin(
-        DotNetSdkToolchain toolchain,
         IModDevHostService devHostService,
         IModManager modManager,
         ILogger logger
     ) : base("creator")
     {
-        _toolchain = toolchain;
         _devHostService = devHostService;
         _modManager = modManager;
         _logger = logger;
@@ -107,14 +102,6 @@ public sealed class CreatorChatPlugin : ModChatPlugin
         var serializerOptions = CreatorJsonSerializerContext.Default.Options;
         _functionsSource.Edit(list =>
         {
-            list.Add(
-                new NativeChatFunction(
-                    PrepareModDevEnvAsync,
-                    ChatFunctionPermissions.ProcessAccess,
-                    icon: TablerIconKind.Tool,
-                    isDefaultBypassApproval: true,
-                    canBypassApproval: true,
-                    jsonSerializerOptions: serializerOptions));
             list.Add(
                 new NativeChatFunction(
                     ManageModDevHostAsync,
@@ -138,83 +125,11 @@ public sealed class CreatorChatPlugin : ModChatPlugin
         });
     }
 
-    [ChatFunction("prepare_mod_dev_env")]
-    [Description(
-        "Probes local .NET SDK installations or provisions an isolated portable .NET SDK when requested, " +
-        "returning executable, host descriptor (mod-host.json), session root, and recommended EverywherePack build command details.")]
-    [DynamicLocaleKey(
-        LocaleKey.Creator_PrepareDevEnv_Header,
-        LocaleKey.Creator_PrepareDevEnv_Description)]
-    private async Task<string> PrepareModDevEnvAsync(
-        [FromChatServices] IChatPluginDisplaySink displaySink,
-        [Description("Download and provision a managed portable .NET SDK if no compatible local SDK is found. Default is true.")]
-        bool shouldEnsureSdk = true,
-        CancellationToken cancellationToken = default
-    )
-    {
-        await displaySink.AppendDynamicLocaleKeyAsync(new DynamicLocaleKey(LocaleKey.Creator_ProbingSdk));
-
-        try
-        {
-            DotNetSdkInstallation? sdk;
-            if (shouldEnsureSdk)
-            {
-                var reportedProvisioning = 0;
-                var progress = new Progress<DotNetSdkInstallProgress>(update =>
-                {
-                    if (update.Stage is DotNetSdkInstallStage.DownloadingArchive or DotNetSdkInstallStage.ExtractingArchive &&
-                        Interlocked.Exchange(ref reportedProvisioning, 1) == 0)
-                    {
-                        displaySink.AppendDynamicLocaleKeyAsync(new DynamicLocaleKey(LocaleKey.Creator_ProvisioningSdk)).Detach();
-                    }
-                });
-
-                sdk = await _toolchain.EnsureSdkAsync(progress: progress, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                sdk = await _toolchain.TryFindLocalSdkAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-
-            var hostDirectory = Path.GetFullPath(AppContext.BaseDirectory);
-            var hostDescriptorPath = Path.Combine(hostDirectory, "mod-host.json");
-            var dotnetCommand = sdk is not null ? $"\"{sdk.DotNetExecutablePath}\"" : "dotnet";
-            var packHint =
-                $"{dotnetCommand} build <ProjectPath> -c Release -t:EverywherePack -nodeReuse:false -p:EverywhereHost=\"{hostDirectory}\"";
-
-            var result = new PrepareModDevEnvResult(
-                sdk is null ? null : new SdkInfoResult(
-                    sdk.DotNetExecutablePath,
-                    sdk.DotNetRoot,
-                    sdk.SdkVersion,
-                    sdk.Source.ToString()),
-                hostDirectory,
-                hostDescriptorPath,
-                Environment.ProcessPath,
-                RuntimeConstants.UserFolderPath,
-                RuntimeConstants.GetUserFolderPath("sessions", "mod-dev-host"),
-                packHint);
-
-            return SerializeResult(result, CreatorJsonSerializerContext.Default.PrepareModDevEnvResult);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is not HandledException)
-        {
-            _logger.LogWarning(ex, "Failed to prepare mod development environment.");
-            throw new HandledException(
-                ex,
-                LocaleKey.Creator_OperationFailed_ErrorMessage,
-                showDetails: true);
-        }
-    }
-
     [ChatFunction("manage_mod_dev_host")]
     [Description(
         "Launches, stops, or inspects Watchdog-supervised isolated Mod Dev Host sessions (--dev-host). " +
-        "Returns non-exclusive shared devhost.log and process.log paths readable directly via read_file or terminal tools.")]
+        "Returns non-exclusive shared devhost.log and process.log paths readable directly via read_file or terminal tools; " +
+        "Status also returns read-only hostDirectory, hostDescriptorPath (mod-host.json), everywhereExecutablePath, userFolderPath, and modSessionsDirectory.")]
     [DynamicLocaleKey(
         LocaleKey.Creator_ManageDevHost_Header,
         LocaleKey.Creator_ManageDevHost_Description)]
@@ -330,7 +245,7 @@ public sealed class CreatorChatPlugin : ModChatPlugin
                                 _devHostService.Sessions.Select(ToSummary).ToArray() :
                                 [ToSummary(session)];
                             return SerializeResult(
-                                new DevHostStatusResult(activeSummaries, status),
+                                CreateStatusResult(activeSummaries, status),
                                 CreatorJsonSerializerContext.Default.DevHostStatusResult);
                         }).ConfigureAwait(false);
                 }
@@ -339,7 +254,7 @@ public sealed class CreatorChatPlugin : ModChatPlugin
                 if (activeSessions.Count == 0)
                 {
                     return SerializeResult(
-                        new DevHostStatusResult([], Status: null),
+                        CreateStatusResult([], status: null),
                         CreatorJsonSerializerContext.Default.DevHostStatusResult);
                 }
 
@@ -353,13 +268,13 @@ public sealed class CreatorChatPlugin : ModChatPlugin
                         {
                             var status = await session.GetStatusAsync(cancellationToken).ConfigureAwait(false);
                             return SerializeResult(
-                                new DevHostStatusResult(summaries, status),
+                                CreateStatusResult(summaries, status),
                                 CreatorJsonSerializerContext.Default.DevHostStatusResult);
                         }).ConfigureAwait(false);
                 }
 
                 return SerializeResult(
-                    new DevHostStatusResult(summaries, Status: null),
+                    CreateStatusResult(summaries, status: null),
                     CreatorJsonSerializerContext.Default.DevHostStatusResult);
             }
             default:
@@ -814,27 +729,25 @@ public sealed class CreatorChatPlugin : ModChatPlugin
         return stream is null ? null : ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
     }
 
+    private static DevHostStatusResult CreateStatusResult(
+        IReadOnlyList<DevHostSessionSummaryResult> activeSessions,
+        ModDevHostStatus? status
+    )
+    {
+        var hostDirectory = Path.GetFullPath(AppContext.BaseDirectory);
+        var hostDescriptorPath = Path.Combine(hostDirectory, "mod-host.json");
+        return new DevHostStatusResult(
+            activeSessions,
+            status,
+            hostDirectory,
+            hostDescriptorPath,
+            Environment.ProcessPath,
+            RuntimeConstants.UserFolderPath,
+            RuntimeConstants.GetUserFolderPath("sessions", "mod-dev-host"));
+    }
+
     private static string SerializeResult<T>(T value, JsonTypeInfo<T> typeInfo) =>
         JsonSerializer.Serialize(value, typeInfo);
-
-    /// <summary>Result payload returned by <c>prepare_mod_dev_env</c>.</summary>
-    public sealed record PrepareModDevEnvResult(
-        SdkInfoResult? Sdk,
-        string HostDirectory,
-        string HostDescriptorPath,
-        string? EverywhereExecutablePath,
-        string UserFolderPath,
-        string ModSessionsDirectory,
-        string RecommendedPackCommandHint
-    );
-
-    /// <summary>Resolved .NET SDK installation details.</summary>
-    public sealed record SdkInfoResult(
-        string DotNetExecutablePath,
-        string DotNetRoot,
-        string SdkVersion,
-        string Source
-    );
 
     /// <summary>Result payload returned when launching a Mod Dev Host session.</summary>
     public sealed record DevHostLaunchResult(
@@ -869,7 +782,12 @@ public sealed class CreatorChatPlugin : ModChatPlugin
     /// <summary>Result payload returned by <c>manage_mod_dev_host(Status)</c>.</summary>
     public sealed record DevHostStatusResult(
         IReadOnlyList<DevHostSessionSummaryResult> ActiveSessions,
-        ModDevHostStatus? Status
+        ModDevHostStatus? Status,
+        string HostDirectory,
+        string HostDescriptorPath,
+        string? EverywhereExecutablePath,
+        string UserFolderPath,
+        string ModSessionsDirectory
     );
 
     /// <summary>Mod snapshot item returned by <c>manage_mod(List)</c>.</summary>

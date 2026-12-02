@@ -19,8 +19,6 @@ namespace Everywhere.Mods.Creator;
 [JsonSerializable(typeof(CreatorChatPlugin.DevHostAction))]
 [JsonSerializable(typeof(CreatorChatPlugin.ModTarget))]
 [JsonSerializable(typeof(CreatorChatPlugin.ModAction))]
-[JsonSerializable(typeof(CreatorChatPlugin.PrepareModDevEnvResult))]
-[JsonSerializable(typeof(CreatorChatPlugin.SdkInfoResult))]
 [JsonSerializable(typeof(CreatorChatPlugin.DevHostLaunchResult))]
 [JsonSerializable(typeof(CreatorChatPlugin.DevHostStopResult))]
 [JsonSerializable(typeof(CreatorChatPlugin.DevHostStatusResult))]

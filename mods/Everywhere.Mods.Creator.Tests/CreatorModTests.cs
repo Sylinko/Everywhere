@@ -5,7 +5,6 @@ using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Common;
-using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.I18N;
 using Everywhere.Modding;
@@ -22,51 +21,51 @@ namespace Everywhere.Mods.Creator.Tests;
 
 /// <summary>
 /// Exercises the staged <c>everywhere.creator</c> built-in opt-in mod inside <see cref="ModTestHost"/>,
-/// verifying its three tools, consent hooks, Main/DevHost dispatch, and clean collectible hot unload.
+/// verifying its two tools, consent hooks, Main/DevHost dispatch, and clean collectible hot unload.
 /// </summary>
 [NonParallelizable]
 public sealed class CreatorModTests
 {
     [Test]
-    public async Task PackagedCreator_LoadsRegistersThreeToolsEnforcesConsentAndUnloadsCleanly()
+    public async Task PackagedCreator_LoadsRegistersTwoToolsEnforcesConsentAndUnloadsCleanly()
     {
         var devHostService = Substitute.For<IModDevHostService>();
         var mockModManager = Substitute.For<IModManager>();
 
-        await using var host = await ModTestHost.CreateAsync(new ModTestHostOptions
-        {
-            ConfigureServices = services =>
+        await ModTestHost.RunAsync(
+            async host =>
             {
-                services.Replace(ServiceDescriptor.Singleton(devHostService));
-                services.Replace(ServiceDescriptor.Singleton(mockModManager));
-            }
-        });
+                Assert.That(typeof(Entrance).Assembly.GetType("Everywhere.Chat.Plugins.BuiltIn.ModDevelopmentPlugin"), Is.Null);
+                Assert.That(host.Mods.TryGetInfo("everywhere.creator", out var creatorInfo), Is.True);
+                Assert.That(creatorInfo?.State, Is.EqualTo(ModState.Active));
 
-        Assert.That(typeof(Entrance).Assembly.GetType("Everywhere.Chat.Plugins.BuiltIn.ModDevelopmentPlugin"), Is.Null);
-        Assert.That(host.Mods.TryGetInfo("everywhere.creator", out var creatorInfo), Is.True);
-        Assert.That(creatorInfo?.State, Is.EqualTo(ModState.Active));
+                var pluginManager = host.Services.GetRequiredService<IChatPluginManager>();
+                await host.DrainUIAsync();
+                Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.True);
 
-        var pluginManager = host.Services.GetRequiredService<IChatPluginManager>();
-        await host.InvokeOnUIThreadAsync(async () =>
-        {
-            await host.DrainUIAsync();
-            Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.True);
+                AssertCreatorIconLoaded(pluginManager);
+                await ExerciseCreatorToolsAsync(host.Services, pluginManager, devHostService, mockModManager);
+                await host.DrainUIAsync();
 
-            AssertCreatorIconLoaded(pluginManager);
-            await ExerciseCreatorToolsAsync(host.Services, pluginManager, devHostService, mockModManager);
-            await host.DrainUIAsync();
+                var unloaded = await host.ModManager.SetEnabledAsync("everywhere.creator", isEnabled: false);
+                await host.DrainUIAsync();
 
-            var unloaded = await host.ModManager.SetEnabledAsync("everywhere.creator", isEnabled: false);
-            await host.DrainUIAsync();
-
-            using (Assert.EnterMultipleScope())
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(unloaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloaded));
+                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                    Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.False);
+                }
+            },
+            new ModTestHostOptions
             {
-                Assert.That(unloaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloaded));
-                Assert.That(host.ModManager.IsRestartRequired, Is.False);
-                Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
-                Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.False);
-            }
-        });
+                ConfigureServices = services =>
+                {
+                    services.Replace(ServiceDescriptor.Singleton(devHostService));
+                    services.Replace(ServiceDescriptor.Singleton(mockModManager));
+                }
+            });
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -107,10 +106,10 @@ public sealed class CreatorModTests
         var creatorPlugin = scope.Plugins.Single(static p => p.Key == "mod.creator");
         var functions = creatorPlugin.Functions.ToDictionary(static f => f.Name, StringComparer.Ordinal);
 
-        Assert.That(scope.TryGetBinding("mod__prepare_mod_dev_env", out var prepareBinding, out _), Is.True);
+        Assert.That(scope.TryGetBinding("mod__prepare_mod_dev_env", out _, out _), Is.False);
         Assert.That(scope.TryGetBinding("mod__manage_mod_dev_host", out var devHostBinding, out _), Is.True);
         Assert.That(scope.TryGetBinding("mod__manage_mod", out var manageModBinding, out _), Is.True);
-        if (prepareBinding is null || devHostBinding is null || manageModBinding is null)
+        if (devHostBinding is null || manageModBinding is null)
         {
             return;
         }
@@ -119,9 +118,7 @@ public sealed class CreatorModTests
         {
             Assert.That(
                 functions.Keys,
-                Is.EquivalentTo(["prepare_mod_dev_env", "manage_mod_dev_host", "manage_mod"]));
-            Assert.That(functions["prepare_mod_dev_env"].Permissions, Is.EqualTo(ChatFunctionPermissions.ProcessAccess));
-            Assert.That(functions["prepare_mod_dev_env"].CanBypassApproval, Is.True);
+                Is.EquivalentTo(["manage_mod_dev_host", "manage_mod"]));
             Assert.That(functions["manage_mod_dev_host"].Permissions, Is.EqualTo(ChatFunctionPermissions.FullAccess));
             Assert.That(functions["manage_mod_dev_host"].CanBypassApproval, Is.False);
             Assert.That(functions["manage_mod"].Permissions, Is.EqualTo(ChatFunctionPermissions.FullAccess));
@@ -153,17 +150,7 @@ public sealed class CreatorModTests
             Assert.That(devHostPreview?.ReadLiveOutput(), Does.Contain("[DevHost: s1]").And.Contain("Enable").And.Contain("a.b").And.Contain("[cascade]"));
         }
 
-        // prepare_mod_dev_env(shouldEnsureSdk: false) succeeds cleanly without network calls.
-        var envResult = await prepareBinding.InvokeAsync(
-            services,
-            new FunctionCallContent(
-                "call-env",
-                prepareBinding.Declaration.Name,
-                new Dictionary<string, object?> { ["shouldEnsureSdk"] = false }),
-            CancellationToken.None);
-        Assert.That(envResult.Result?.ToString(), Does.Contain("mod-host.json").And.Contain("mod-dev-host"));
-
-        // manage_mod_dev_host(Status) handles 0, 1, and 2 sessions without throwing.
+        // manage_mod_dev_host(Status) returns host environment paths and handles 0, 1, and 2 sessions without throwing.
         devHostService.Sessions.Returns([]);
         var emptyStatus = await devHostBinding.InvokeAsync(
             services,
@@ -172,7 +159,12 @@ public sealed class CreatorModTests
                 devHostBinding.Declaration.Name,
                 new Dictionary<string, object?> { ["action"] = "Status" }),
             CancellationToken.None);
-        Assert.That(emptyStatus.Result?.ToString(), Does.Contain("\"activeSessions\": []"));
+        Assert.That(
+            emptyStatus.Result?.ToString(),
+            Does.Contain("\"activeSessions\": []")
+                .And.Contain("\"hostDirectory\"")
+                .And.Contain("mod-host.json")
+                .And.Contain("mod-dev-host"));
 
         var sessionA = Substitute.For<IModDevHostSession>();
         sessionA.SessionId.Returns("alpha");
@@ -192,7 +184,11 @@ public sealed class CreatorModTests
                 devHostBinding.Declaration.Name,
                 new Dictionary<string, object?> { ["action"] = "Status" }),
             CancellationToken.None);
-        Assert.That(singleStatus.Result?.ToString(), Does.Contain("\"sessionId\": \"alpha\""));
+        Assert.That(
+            singleStatus.Result?.ToString(),
+            Does.Contain("\"sessionId\": \"alpha\"")
+                .And.Contain("\"hostDirectory\"")
+                .And.Contain("mod-host.json"));
 
         // manage_mod(DevHost) defaults to sole session and throws clearly on 0 or >1 sessions.
         sessionA.SetModEnabledAsync("sample.mod", true, false, Arg.Any<CancellationToken>()).Returns(

@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using Everywhere.AI;
 using Everywhere.Chat;
 using Everywhere.Chat.Plugins;
-using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.I18N;
@@ -76,151 +75,151 @@ public sealed class EverythingModTests
     public async Task StagedEverything_QueryAndUnload_PreservesUserProcessAndRevokesTools()
     {
         var watchdog = Substitute.For<IWatchdogManager>();
-        await using var host = await ModTestHost.CreateAsync(new ModTestHostOptions
-        {
-            ShouldAutoLoadStagedMods = false,
-            ConfigureServices = services => services.Replace(ServiceDescriptor.Singleton(watchdog))
-        });
-
-        var stagedDirectory = host.StagedModPaths.Single();
-        var executable = Directory.EnumerateFiles(stagedDirectory, "Everything.exe", SearchOption.AllDirectories).Single();
-        var tempProcessRoot = Path.Combine(Path.GetTempPath(), "Everywhere.Everything.Tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempProcessRoot);
-
-        var instanceName = "Everywhere-Integration-" + Guid.NewGuid().ToString("N");
-        var userData = Path.Combine(tempProcessRoot, "user-instance");
-        Directory.CreateDirectory(userData);
-        var files = Path.Combine(tempProcessRoot, "files");
-        Directory.CreateDirectory(files);
-        await File.WriteAllTextAsync(Path.Combine(files, "everywhere-integration-file.txt"), "sample");
-        await File.WriteAllTextAsync(
-            Path.Combine(userData, "Everything.ini"),
-            "[Everything]\r\napp_data=0\r\nrun_as_admin=0\r\nindex_as_admin=0\r\nshow_tray_icon=0\r\n");
-        using var userProcess = Start(
-            executable,
-            userData,
-            "-instance",
-            instanceName,
-            "-startup",
-            "-config",
-            Path.Combine(userData, "Everything.ini"),
-            "-db",
-            Path.Combine(userData, "Everything.db"),
-            "-no-auto-include",
-            "-no-auto-index",
-            "-folders",
-            files,
-            "-is-run-as");
-
-        var secondInstanceName = "Everywhere-Integration-" + Guid.NewGuid().ToString("N");
-        var secondUserData = Path.Combine(tempProcessRoot, "second-user-instance");
-        var secondFiles = Path.Combine(tempProcessRoot, "second-files");
-        Directory.CreateDirectory(secondUserData);
-        Directory.CreateDirectory(secondFiles);
-        await File.WriteAllTextAsync(Path.Combine(secondFiles, "everywhere-integration-second.txt"), "second index");
-        File.Copy(Path.Combine(userData, "Everything.ini"), Path.Combine(secondUserData, "Everything.ini"));
-        using var secondUserProcess = Start(
-            executable,
-            secondUserData,
-            "-instance",
-            secondInstanceName,
-            "-startup",
-            "-config",
-            Path.Combine(secondUserData, "Everything.ini"),
-            "-db",
-            Path.Combine(secondUserData, "Everything.db"),
-            "-no-auto-include",
-            "-no-auto-index",
-            "-folders",
-            secondFiles,
-            "-is-run-as");
-
-        var manager = host.Services.GetRequiredService<IChatPluginManager>();
-        using var page = new ChatPluginPageViewModel(
-            manager,
-            host.Services.GetRequiredService<Settings>(),
-            new PersistentState(new InMemoryKeyValueStorage()));
-
-        var modDataDirectory = host.GetModDataDirectory("everywhere.everything");
-        var storeDirectory = Path.Combine(Path.GetDirectoryName(host.DataDirectory)!, "store");
-        var settingsPath = Path.Combine(modDataDirectory, "settings.json");
-        await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(new { Version = "1.0.0", InstanceName = instanceName }));
-
-        try
-        {
-            await host.InvokeOnUIThreadAsync(async () =>
+        await ModTestHost.RunAsync(
+            async host =>
             {
-                for (var round = 0; round < 2; round++)
+                var stagedDirectory = host.StagedModPaths.Single();
+                var executable = Directory.EnumerateFiles(stagedDirectory, "Everything.exe", SearchOption.AllDirectories).Single();
+                var tempProcessRoot = Path.Combine(Path.GetTempPath(), "Everywhere.Everything.Tests", Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(tempProcessRoot);
+
+                var instanceName = "Everywhere-Integration-" + Guid.NewGuid().ToString("N");
+                var userData = Path.Combine(tempProcessRoot, "user-instance");
+                Directory.CreateDirectory(userData);
+                var files = Path.Combine(tempProcessRoot, "files");
+                Directory.CreateDirectory(files);
+                await File.WriteAllTextAsync(Path.Combine(files, "everywhere-integration-file.txt"), "sample");
+                await File.WriteAllTextAsync(
+                    Path.Combine(userData, "Everything.ini"),
+                    "[Everything]\r\napp_data=0\r\nrun_as_admin=0\r\nindex_as_admin=0\r\nshow_tray_icon=0\r\n");
+                using var userProcess = Start(
+                    executable,
+                    userData,
+                    "-instance",
+                    instanceName,
+                    "-startup",
+                    "-config",
+                    Path.Combine(userData, "Everything.ini"),
+                    "-db",
+                    Path.Combine(userData, "Everything.db"),
+                    "-no-auto-include",
+                    "-no-auto-index",
+                    "-folders",
+                    files,
+                    "-is-run-as");
+
+                var secondInstanceName = "Everywhere-Integration-" + Guid.NewGuid().ToString("N");
+                var secondUserData = Path.Combine(tempProcessRoot, "second-user-instance");
+                var secondFiles = Path.Combine(tempProcessRoot, "second-files");
+                Directory.CreateDirectory(secondUserData);
+                Directory.CreateDirectory(secondFiles);
+                await File.WriteAllTextAsync(Path.Combine(secondFiles, "everywhere-integration-second.txt"), "second index");
+                File.Copy(Path.Combine(userData, "Everything.ini"), Path.Combine(secondUserData, "Everything.ini"));
+                using var secondUserProcess = Start(
+                    executable,
+                    secondUserData,
+                    "-instance",
+                    secondInstanceName,
+                    "-startup",
+                    "-config",
+                    Path.Combine(secondUserData, "Everything.ini"),
+                    "-db",
+                    Path.Combine(secondUserData, "Everything.db"),
+                    "-no-auto-include",
+                    "-no-auto-index",
+                    "-folders",
+                    secondFiles,
+                    "-is-run-as");
+
+                var manager = host.Services.GetRequiredService<IChatPluginManager>();
+                using var page = new ChatPluginPageViewModel(
+                    manager,
+                    host.Services.GetRequiredService<Settings>(),
+                    new PersistentState(new InMemoryKeyValueStorage()));
+
+                var modDataDirectory = host.GetModDataDirectory("everywhere.everything");
+                var storeDirectory = Path.Combine(Path.GetDirectoryName(host.DataDirectory)!, "store");
+                var settingsPath = Path.Combine(modDataDirectory, "settings.json");
+                await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(new { Version = "1.0.0", InstanceName = instanceName }));
+
+                try
                 {
-                    var activationResult = round == 0
-                        ? await host.ModManager.ImportDirectoryAsync(stagedDirectory)
-                        : await host.ModManager.SetEnabledAsync("everywhere.everything", isEnabled: true);
-                    AssertApplied(activationResult);
-
-                    var binding = await QueryAsync(
-                        manager,
-                        host.Services,
-                        round == 0 ? "everywhere-integration-file.txt" : "everywhere-integration-second.txt");
-
-                    EditSettings(page, executable, round == 0 ? instanceName : secondInstanceName, secondInstanceName);
-
-                    if (round == 0)
+                    for (var round = 0; round < 2; round++)
                     {
-                        // The already-created chat snapshot must use the changed target without re-registering tools.
-                        var result = await binding.InvokeAsync(
+                        var activationResult = round == 0
+                            ? await host.ModManager.ImportDirectoryAsync(stagedDirectory)
+                            : await host.ModManager.SetEnabledAsync("everywhere.everything", isEnabled: true);
+                        AssertApplied(activationResult);
+
+                        var binding = await QueryAsync(
+                            manager,
                             host.Services,
-                            new FunctionCallContent(
-                                "second-call",
-                                binding.Declaration.Name,
-                                new Dictionary<string, object?> { ["searchPattern"] = "everywhere-integration-" }),
-                            CancellationToken.None);
-                        Assert.That(result.Result?.ToString(), Does.Contain("everywhere-integration-second.txt"));
-                        Assert.That(result.Result?.ToString(), Does.Not.Contain("everywhere-integration-file.txt"));
+                            round == 0 ? "everywhere-integration-file.txt" : "everywhere-integration-second.txt");
+
+                        EditSettings(page, executable, round == 0 ? instanceName : secondInstanceName, secondInstanceName);
+
+                        if (round == 0)
+                        {
+                            // The already-created chat snapshot must use the changed target without re-registering tools.
+                            var result = await binding.InvokeAsync(
+                                host.Services,
+                                new FunctionCallContent(
+                                    "second-call",
+                                    binding.Declaration.Name,
+                                    new Dictionary<string, object?> { ["searchPattern"] = "everywhere-integration-" }),
+                                CancellationToken.None);
+                            Assert.That(result.Result?.ToString(), Does.Contain("everywhere-integration-second.txt"));
+                            Assert.That(result.Result?.ToString(), Does.Not.Contain("everywhere-integration-file.txt"));
+                        }
+
+                        // Automatic saving must complete while the mod is still active, independently of final disposal.
+                        Assert.That(() => ReadSavedInstanceName(settingsPath), Is.EqualTo(secondInstanceName).After(5000, 50));
+
+                        AssertApplied(await host.ModManager.SetEnabledAsync("everywhere.everything", isEnabled: false));
+                        Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                        Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                        Assert.That(userProcess.HasExited, Is.False);
+                        Assert.That(secondUserProcess.HasExited, Is.False);
+                        await Assert.ThrowsAsync<InvalidOperationException>(() => binding.InvokeAsync(
+                            host.Services,
+                            new FunctionCallContent("retired-call", binding.Declaration.Name),
+                            CancellationToken.None));
+
+                        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                        Assert.That(manager.NativePlugins.Any(static p => p.Key == "mod.everything"), Is.False);
+                        Assert.That(page.ToolSettings.NativePlugins.Any(static p => p.Plugin.Key == "mod.everything"), Is.False);
+
+                        using var saved = JsonDocument.Parse(await File.ReadAllTextAsync(settingsPath));
+                        Assert.That(saved.RootElement.GetProperty("ExecutablePath").GetString(), Is.EqualTo(executable));
+                        Assert.That(saved.RootElement.GetProperty("InstanceName").GetString(), Is.EqualTo(secondInstanceName));
+                        Assert.That(LocaleManager.TryGetString("Everything_Header", out _), Is.False);
+
+                        using var process = Process.GetCurrentProcess();
+                        Assert.That(
+                            process.Modules.Cast<ProcessModule>()
+                                .Any(module => module.FileName.StartsWith(
+                                    storeDirectory,
+                                    StringComparison.OrdinalIgnoreCase)),
+                            Is.False);
                     }
 
-                    // Automatic saving must complete while the mod is still active, independently of final disposal.
-                    Assert.That(() => ReadSavedInstanceName(settingsPath), Is.EqualTo(secondInstanceName).After(5000, 50));
-
-                    AssertApplied(await host.ModManager.SetEnabledAsync("everywhere.everything", isEnabled: false));
-                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
-                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
-                    Assert.That(userProcess.HasExited, Is.False);
-                    Assert.That(secondUserProcess.HasExited, Is.False);
-                    await Assert.ThrowsAsync<InvalidOperationException>(() => binding.InvokeAsync(
-                        host.Services,
-                        new FunctionCallContent("retired-call", binding.Declaration.Name),
-                        CancellationToken.None));
-
-                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-                    Assert.That(manager.NativePlugins.Any(static p => p.Key == "mod.everything"), Is.False);
-                    Assert.That(page.ToolSettings.NativePlugins.Any(static p => p.Plugin.Key == "mod.everything"), Is.False);
-
-                    using var saved = JsonDocument.Parse(await File.ReadAllTextAsync(settingsPath));
-                    Assert.That(saved.RootElement.GetProperty("ExecutablePath").GetString(), Is.EqualTo(executable));
-                    Assert.That(saved.RootElement.GetProperty("InstanceName").GetString(), Is.EqualTo(secondInstanceName));
-                    Assert.That(LocaleManager.TryGetString("Everything_Header", out _), Is.False);
-
-                    using var process = Process.GetCurrentProcess();
-                    Assert.That(
-                        process.Modules.Cast<ProcessModule>()
-                            .Any(module => module.FileName.StartsWith(
-                                storeDirectory,
-                                StringComparison.OrdinalIgnoreCase)),
-                        Is.False);
+                    Assert.That(watchdog.ReceivedCalls(), Is.Empty, "User-owned processes must never be registered with Watchdog.");
                 }
-            });
-
-            Assert.That(watchdog.ReceivedCalls(), Is.Empty, "User-owned processes must never be registered with Watchdog.");
-        }
-        finally
-        {
-            await StopAsync(userProcess, executable, userData, instanceName);
-            await StopAsync(secondUserProcess, executable, secondUserData, secondInstanceName);
-            if (Directory.Exists(tempProcessRoot))
+                finally
+                {
+                    await StopAsync(userProcess, executable, userData, instanceName);
+                    await StopAsync(secondUserProcess, executable, secondUserData, secondInstanceName);
+                    if (Directory.Exists(tempProcessRoot))
+                    {
+                        Directory.Delete(tempProcessRoot, recursive: true);
+                    }
+                }
+            },
+            new ModTestHostOptions
             {
-                Directory.Delete(tempProcessRoot, recursive: true);
-            }
-        }
+                ShouldAutoLoadStagedMods = false,
+                ConfigureServices = services => services.Replace(ServiceDescriptor.Singleton(watchdog))
+            });
     }
 
     /// <summary>

@@ -10,8 +10,11 @@
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Authors>Sylinko</Authors>
     <Description>Everywhere mod project SDK and package tooling.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Sylinko/Everywhere</RepositoryUrl>
+    <PackageTags>everywhere;modding;sdk;msbuild</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,10 +25,6 @@
     <ProjectReference Include="../Everywhere.Configuration.SourceGenerator/Everywhere.Configuration.SourceGenerator.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all"/>
     <ProjectReference Include="../Everywhere.I18N.SourceGenerator/Everywhere.I18N.SourceGenerator.csproj"
-                      ReferenceOutputAssembly="false" PrivateAssets="all"/>
-    <ProjectReference Include="../Everywhere.Modding.Testing/Everywhere.Modding.Testing.csproj"
-                      ReferenceOutputAssembly="false" PrivateAssets="all"/>
-    <ProjectReference Include="../Everywhere.Modding.Testing.NUnit/Everywhere.Modding.Testing.NUnit.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all"/>
     <None Include="Sdk/**/*" Pack="true" PackagePath="Sdk"/>
     <None Include="LICENSE" Pack="true" PackagePath=""/>
@@ -49,19 +48,10 @@
                                   $(PkgCommunityToolkit_Mvvm)/analyzers/dotnet/roslyn5.0/cs/CommunityToolkit.Mvvm.CodeFixers.dll;
                                   ../Everywhere.Configuration.SourceGenerator/bin/$(Configuration)/netstandard2.0/Everywhere.Configuration.SourceGenerator.dll;
                                   ../Everywhere.I18N.SourceGenerator/bin/$(Configuration)/netstandard2.0/Everywhere.I18N.SourceGenerator.dll"/>
-      <_BundledTestingAssets Include="../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.dll;
-                                      ../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.NUnit.dll;
-                                      ../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Avalonia.Headless.dll;
-                                      ../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Avalonia.HarfBuzz.dll"/>
-      <_BundledTestingAssets Include="../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.xml"
-                             Condition="Exists('../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.xml')"/>
-      <_BundledTestingAssets Include="../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.NUnit.xml"
-                             Condition="Exists('../Everywhere.Modding.Testing.NUnit/bin/$(Configuration)/net11.0/Everywhere.Modding.Testing.NUnit.xml')"/>
     </ItemGroup>
-    <MakeDir Directories="$(OutputPath)bundled/avalonia;$(OutputPath)bundled/analyzers/cs;$(OutputPath)bundled/testing"/>
+    <MakeDir Directories="$(OutputPath)bundled/avalonia;$(OutputPath)bundled/analyzers/cs"/>
     <Copy SourceFiles="@(_BundledAvaloniaBuildTasks)" DestinationFolder="$(OutputPath)bundled/avalonia" SkipUnchangedFiles="true"/>
     <Copy SourceFiles="@(_BundledAnalyzers)" DestinationFolder="$(OutputPath)bundled/analyzers/cs" SkipUnchangedFiles="true"/>
-    <Copy SourceFiles="@(_BundledTestingAssets)" DestinationFolder="$(OutputPath)bundled/testing" SkipUnchangedFiles="true"/>
   </Target>
 
   <Target Name="CollectSdkTools" BeforeTargets="_GetPackageFiles" DependsOnTargets="Build;StageBundledModSdkAssets">
@@ -72,8 +62,6 @@
             Pack="true" PackagePath="tools/net11.0/bundled/avalonia"/>
       <None Include="$(OutputPath)bundled/analyzers/cs/*.dll"
             Pack="true" PackagePath="tools/net11.0/bundled/analyzers/cs"/>
-      <None Include="$(OutputPath)bundled/testing/*"
-            Pack="true" PackagePath="tools/net11.0/bundled/testing"/>
     </ItemGroup>
   </Target>
 
