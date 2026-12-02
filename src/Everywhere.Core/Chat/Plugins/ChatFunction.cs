@@ -1,12 +1,12 @@
 using System.Buffers;
 using System.Reflection;
 using System.Text.Json;
-using Everywhere.AI;
+using System.Text.Json.Serialization.Metadata;
 using Everywhere.Chat.Permissions;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
-using Tabler.Avalonia;
 using Microsoft.Extensions.AI;
+using Tabler.Avalonia;
 
 namespace Everywhere.Chat.Plugins;
 
@@ -263,11 +263,12 @@ public sealed class NativeChatFunction : ChatFunction
             ? name
             : method.Method.GetCustomAttribute<ChatFunctionAttribute>(false)?.Name;
 
-        // MEAI caches ReflectionAIFunctionDescriptor weakly by SerializerOptions; avoid pinning collectible
-        // mod assemblies into the host-wide AIJsonUtilities.DefaultOptions entry when none was supplied.
-        var effectiveSerializerOptions = jsonSerializerOptions ??
-            (method.Method.Module.Assembly.IsCollectible ? new JsonSerializerOptions(AIJsonUtilities.DefaultOptions) : null);
-
+        // MEAI caches ReflectionAIFunctionDescriptor weakly by SerializerOptions, and System.Text.Json
+        // shares CachingContext across structurally identical read-only JsonSerializerOptions instances.
+        // If a collectible mod initializes that shared CachingContext first, subsequent host calls
+        // to AIJsonUtilities.DefaultOptions (or another mod) resolve JsonTypeInfo whose Options pins
+        // the retired mod's clone and its ReflectionAIFunctionDescriptor until host shutdown.
+        var effectiveSerializerOptions = ResolveEffectiveSerializerOptions(method.Method, jsonSerializerOptions);
         return AIFunctionFactory.Create(
             method,
             new AIFunctionFactoryOptions
@@ -279,6 +280,42 @@ public sealed class NativeChatFunction : ChatFunction
                 ConfigureParameterBinding = ConfigureServiceParameterBinding,
                 MarshalResult = static (value, _, _) => ValueTask.FromResult(value)
             });
+    }
+
+    private static JsonSerializerOptions? ResolveEffectiveSerializerOptions(
+        MethodInfo method,
+        JsonSerializerOptions? jsonSerializerOptions
+    )
+    {
+        if (!method.Module.Assembly.IsCollectible)
+        {
+            return jsonSerializerOptions;
+        }
+
+        if (jsonSerializerOptions is null)
+        {
+            return CreateIsolatedSerializerOptions(AIJsonUtilities.DefaultOptions);
+        }
+
+        if (ReferenceEquals(jsonSerializerOptions, AIJsonUtilities.DefaultOptions) ||
+            ReferenceEquals(jsonSerializerOptions, JsonSerializerOptions.Default) ||
+            ReferenceEquals(jsonSerializerOptions, JsonSerializerOptions.Web) ||
+            ReferenceEquals(jsonSerializerOptions, JsonSerializerOptions.Strict))
+        {
+            return CreateIsolatedSerializerOptions(jsonSerializerOptions);
+        }
+
+        return jsonSerializerOptions;
+    }
+
+    private static JsonSerializerOptions CreateIsolatedSerializerOptions(JsonSerializerOptions source)
+    {
+        var isolated = new JsonSerializerOptions(source);
+        IJsonTypeInfoResolver[] resolvers = isolated.TypeInfoResolverChain.Count > 0
+            ? [.. isolated.TypeInfoResolverChain]
+            : [new DefaultJsonTypeInfoResolver()];
+        isolated.TypeInfoResolver = new IsolatedJsonTypeInfoResolver(resolvers);
+        return isolated;
     }
 
     private static AIFunctionFactoryOptions.ParameterBindingOptions ConfigureServiceParameterBinding(ParameterInfo parameter)
@@ -304,6 +341,27 @@ public sealed class NativeChatFunction : ChatFunction
                 return service ?? param.DefaultValue;
             }
         };
+    }
+
+    /// <summary>
+    /// Wraps a resolver chain in a unique reference-identity instance so <see cref="System.Text.Json"/>
+    /// does not deduplicate this collectible <see cref="JsonSerializerOptions"/> onto a shared
+    /// <c>CachingContext</c> owned by <see cref="AIJsonUtilities.DefaultOptions"/> or another mod.
+    /// </summary>
+    private sealed class IsolatedJsonTypeInfoResolver(IReadOnlyList<IJsonTypeInfoResolver> resolvers) : IJsonTypeInfoResolver
+    {
+        public JsonTypeInfo? GetTypeInfo(Type type, JsonSerializerOptions options)
+        {
+            foreach (var resolver in resolvers)
+            {
+                if (resolver.GetTypeInfo(type, options) is { } typeInfo)
+                {
+                    return typeInfo;
+                }
+            }
+
+            return null;
+        }
     }
 }
 

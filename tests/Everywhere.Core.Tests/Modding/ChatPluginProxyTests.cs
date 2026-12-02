@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text.Json;
@@ -169,6 +170,112 @@ public sealed class ChatPluginProxyTests
             CancellationToken.None);
         Assert.That(valueResult.Result, Is.EqualTo("value"));
     }
+
+    /// <summary>
+    /// Ensures collectible native functions isolate their <see cref="JsonSerializerOptions"/> from both
+    /// <see cref="AIJsonUtilities.DefaultOptions"/> and sibling collectible mods so <see cref="System.Text.Json"/>
+    /// cannot share a <c>CachingContext</c> that pins the retired mod assembly across unloads.
+    /// </summary>
+    [AvaloniaTest]
+    public async Task CreateNativeFunction_CollectibleBeforeHostDefaultOptions_DoesNotShareCachingContextOrPinAssembly()
+    {
+        var secondOwner = new AssemblyLoadContext("chat-proxy-isolated-second", isCollectible: true);
+        ModChatPlugin? secondPlugin = null;
+
+        try
+        {
+            var firstOwnerRef = CreateInvokeAndUnloadCollectibleWithDefaultOptions();
+
+            // Create both a sibling collectible plugin and a host-owned NativeChatFunction using default
+            // AIJsonUtilities.DefaultOptions (including string[], mirroring built-in host tools like view_image).
+            secondPlugin = LoadCollectiblePlugin(secondOwner, out var secondLookupFunction);
+            var hostFunction = new NativeChatFunction(HostArrayTool, ChatFunctionPermissions.FileRead);
+
+            var secondOptions = secondLookupFunction.Function.JsonSerializerOptions;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(secondOptions, Is.Not.Null.And.Not.SameAs(AIJsonUtilities.DefaultOptions));
+                Assert.That(secondOptions.GetTypeInfo(typeof(string)).Options, Is.SameAs(secondOptions));
+                Assert.That(
+                    AIJsonUtilities.DefaultOptions.GetTypeInfo(typeof(string[])).Options,
+                    Is.SameAs(AIJsonUtilities.DefaultOptions));
+            }
+
+            for (var attempt = 0; attempt < 20 && firstOwnerRef.IsAlive; attempt++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                await Task.Delay(25);
+            }
+
+            Assert.That(
+                firstOwnerRef.IsAlive,
+                Is.False,
+                "Host or sibling default-options tools must not pin a retired collectible assembly via shared JsonSerializerOptions CachingContext.");
+
+            GC.KeepAlive(hostFunction);
+            GC.KeepAlive(secondPlugin);
+        }
+        finally
+        {
+            secondPlugin?.Dispose();
+            secondOwner.Unload();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CreateInvokeAndUnloadCollectibleWithDefaultOptions()
+    {
+        var firstOwner = new AssemblyLoadContext("chat-proxy-isolated-first", isCollectible: true);
+        var firstPlugin = LoadCollectiblePlugin(firstOwner, out var firstLookupFunction);
+
+        var firstOptions = firstLookupFunction.Function.JsonSerializerOptions;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(firstOptions, Is.Not.Null.And.Not.SameAs(AIJsonUtilities.DefaultOptions));
+            Assert.That(firstOptions.GetTypeInfo(typeof(string)).Options, Is.SameAs(firstOptions));
+        }
+
+        // Passing AIJsonUtilities.DefaultOptions explicitly from a collectible assembly must still isolate.
+        var mirrorMethod = firstPlugin.GetType()
+            .GetMethod("QuickLookup", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Could not resolve QuickLookup method.");
+        var mirrorDelegate = mirrorMethod.CreateDelegate<Func<string, int, string>>();
+        var explicitDefaultAiFunction = NativeChatFunction.CreateNativeFunction(
+            mirrorDelegate,
+            name: "explicit_default",
+            jsonSerializerOptions: AIJsonUtilities.DefaultOptions);
+        var explicitOptions = explicitDefaultAiFunction.JsonSerializerOptions;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(explicitOptions, Is.Not.Null.And.Not.SameAs(AIJsonUtilities.DefaultOptions));
+            Assert.That(explicitOptions.GetTypeInfo(typeof(string)).Options, Is.SameAs(explicitOptions));
+        }
+
+        firstPlugin.Dispose();
+        var weakOwner = new WeakReference(firstOwner);
+        firstOwner.Unload();
+        return weakOwner;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static ModChatPlugin LoadCollectiblePlugin(
+        AssemblyLoadContext owner,
+        out NativeChatFunction quickLookupFunction
+    )
+    {
+        var assembly = owner.LoadFromAssemblyPath(typeof(ChatPluginProxyTests).Assembly.Location);
+        var pluginType = assembly.GetType("Everywhere.Core.Tests.Modding.Fixtures.CollectibleChatPlugin", throwOnError: true)
+            ?? throw new InvalidOperationException("Could not resolve CollectibleChatPlugin.");
+        var plugin = (ModChatPlugin)(Activator.CreateInstance(pluginType)
+            ?? throw new InvalidOperationException("Could not instantiate CollectibleChatPlugin."));
+        quickLookupFunction = (NativeChatFunction)plugin.GetChatFunctions().Single(static f => f.Name == "QuickLookup");
+        return plugin;
+    }
+
+    private static string HostArrayTool(string[] paths) => string.Join(',', paths);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<RetainedChat> InvokeAndRetireCollectibleAsync(ChatPluginManager manager, IServiceProvider services)
