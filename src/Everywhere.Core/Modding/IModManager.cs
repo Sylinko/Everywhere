@@ -47,6 +47,11 @@ public interface IModManager
     IReadOnlyList<ModDiagnostic> RestartDiagnostics { get; }
 
     /// <summary>
+    /// Gets host-owned diagnostics recorded during startup initialization and initial dev-mod import.
+    /// </summary>
+    IReadOnlyList<ModDiagnostic> StartupDiagnostics { get; }
+
+    /// <summary>
     /// Gets the current host-owned snapshots of all installed mods.
     /// </summary>
     IReadOnlyList<ModSummary> InstalledMods { get; }

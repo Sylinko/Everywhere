@@ -65,6 +65,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     public IReadOnlyList<ModDiagnostic> RestartDiagnostics => Volatile.Read(ref _restartDiagnostics);
 
     /// <inheritdoc />
+    public IReadOnlyList<ModDiagnostic> StartupDiagnostics => Volatile.Read(ref _startupDiagnostics);
+
+    /// <inheritdoc />
     public IReadOnlyList<ModSummary> InstalledMods => Volatile.Read(ref _installedMods);
 
     /// <inheritdoc />
@@ -101,6 +104,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private IReadOnlyList<InstalledModSnapshot> _installedSnapshots = [];
     private IReadOnlyList<ModSourceInfo> _sources = [];
     private IReadOnlyList<ModDiagnostic> _restartDiagnostics = [];
+    private IReadOnlyList<ModDiagnostic> _startupDiagnostics = [];
     private IReadOnlyList<string> _quarantinedModIds = [];
     private CancellationTokenSource? _stabilizationCts;
     private bool _isFaultHooksSubscribed;
@@ -183,6 +187,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         var shouldRaiseChanged = false;
+        var collectedStartupDiagnostics = new List<ModDiagnostic>();
         await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -190,8 +195,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             SubscribeFaultHooks();
             TryLoadStateStore();
-            var startupDiagnostics = await _stateStore.ReconcileStartupAsync(cancellationToken).ConfigureAwait(false);
-            RecordDiagnostics(startupDiagnostics);
+            var reconcileDiagnostics = await _stateStore.ReconcileStartupAsync(cancellationToken).ConfigureAwait(false);
+            RecordDiagnostics(reconcileDiagnostics);
 
             if (TryResolveHostCatalog(out var hostEnvironment, out var hostCatalog))
             {
@@ -266,6 +271,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         catch (Exception exception)
         {
             Log.ForContext<ModManager>().Error("Mod startup failed: {Detail}", exception.ToString());
+            collectedStartupDiagnostics.Add(new ModDiagnostic
+            {
+                ModId = "mod-manager",
+                Code = "ModStartupFailed",
+                Detail = exception.Message
+            });
         }
         finally
         {
@@ -279,15 +290,34 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         if (LaunchMode != ModLaunchMode.NoMods && _options.InitialDevModPaths.Count > 0)
         {
-            var devItems = BuildInitialDevImportItems(_options.InitialDevModPaths);
+            var devItems = BuildInitialDevImportItems(_options.InitialDevModPaths, collectedStartupDiagnostics);
             if (devItems.Count > 0)
             {
-                await ImportLocalBatchAsync(devItems, cancellationToken).ConfigureAwait(false);
+                var importResult = await ImportLocalBatchAsync(devItems, cancellationToken).ConfigureAwait(false);
+                if (importResult.Diagnostics.Count > 0)
+                {
+                    collectedStartupDiagnostics.AddRange(importResult.Diagnostics);
+                }
+
+                if (importResult.Status != ModOperationStatus.Applied && importResult.Diagnostics.Count == 0)
+                {
+                    collectedStartupDiagnostics.Add(new ModDiagnostic
+                    {
+                        ModId = "dev-mod",
+                        Code = "DevModImportFailed",
+                        Detail = importResult.Message ?? "Failed to import one or more dev mods."
+                    });
+                }
             }
         }
+
+        Volatile.Write(ref _startupDiagnostics, [.. collectedStartupDiagnostics]);
     }
 
-    private List<ModLocalImportItem> BuildInitialDevImportItems(IReadOnlyList<string> paths)
+    private List<ModLocalImportItem> BuildInitialDevImportItems(
+        IReadOnlyList<string> paths,
+        List<ModDiagnostic> startupDiagnostics
+    )
     {
         var items = new List<ModLocalImportItem>(paths.Count);
         foreach (var rawPath in paths)
@@ -305,15 +335,14 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
             else
             {
-                RecordDiagnostics(
-                [
-                    new ModDiagnostic
-                    {
-                        ModId = Path.GetFileName(fullPath),
-                        Code = "DevModNotFound",
-                        Detail = $"Requested dev mod path '{fullPath}' does not exist."
-                    }
-                ]);
+                var diagnostic = new ModDiagnostic
+                {
+                    ModId = Path.GetFileName(fullPath),
+                    Code = "DevModNotFound",
+                    Detail = $"Requested dev mod path '{fullPath}' does not exist."
+                };
+                startupDiagnostics.Add(diagnostic);
+                RecordDiagnostics([diagnostic]);
             }
         }
 
@@ -1359,7 +1388,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             return;
         }
 
-        var code = string.Equals(kind, "ui-fault", StringComparison.Ordinal) ? "RuntimeUiFault" : "RuntimeTaskFault";
+        var code = string.Equals(kind, "ui-fault", StringComparison.Ordinal) ? "RuntimeUIFault" : "RuntimeTaskFault";
         var queue = _runtimeFaultDiagnostics.GetOrAdd(modId, static _ => new ConcurrentQueue<ModDiagnostic>());
         queue.Enqueue(new ModDiagnostic { ModId = modId, Code = code, Detail = summary });
         while (queue.Count > MaxRuntimeFaultDiagnosticsPerMod && queue.TryDequeue(out _))

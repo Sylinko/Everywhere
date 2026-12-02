@@ -260,7 +260,7 @@ public sealed class ModManagerSafetyTests
         var recent = manager.GetRecentOperations();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(modASummary.Diagnostics.Any(d => d.Code == "RuntimeUiFault"), Is.True);
+            Assert.That(modASummary.Diagnostics.Any(d => d.Code == "RuntimeUIFault"), Is.True);
             Assert.That(recent.Any(e => e.Action == "ui-fault" && e.ModId == "acme.a" && e.Status == "fault"), Is.True);
         }
     }

@@ -58,6 +58,13 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
     // arrive while the first error dialog is still open; without this guard every nested exception
     // would open another modal box and eventually overflow the process stack.
     private static int _isShowingDispatcherException;
+    private static Action<Exception>? _devTestUnhandledUIExceptionObserver;
+
+    /// <summary>
+    /// Registers or clears the active test runner's observer for unhandled UI dispatcher exceptions.
+    /// </summary>
+    internal static void SetDevTestUnhandledUIExceptionObserver(Action<Exception>? observer) =>
+        Volatile.Write(ref _devTestUnhandledUIExceptionObserver, observer);
 
     /// <summary>
     /// Flag to prevent multiple calls to ShowWindow method from event loop.
@@ -103,6 +110,15 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
             // synchronous and pumps messages, so leaving this until after Show would let the same
             // failing dispatcher operation re-enter this handler.
             e.Handled = true;
+
+            try
+            {
+                Volatile.Read(ref _devTestUnhandledUIExceptionObserver)?.Invoke(e.Exception);
+            }
+            catch (Exception observerException)
+            {
+                Debug.WriteLine(observerException);
+            }
 
             if (Interlocked.Exchange(ref _isShowingDispatcherException, 1) != 0)
             {
@@ -155,8 +171,8 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                         {
                             try
                             {
-                                title = LocaleKey.ModSafety_UiException_Title.I18N().Format(blamedModId);
-                                message = LocaleKey.ModSafety_UiException_Message.I18N().Format(blamedModId, e.Exception.Message);
+                                title = LocaleKey.ModSafety_UIException_Title.I18N().Format(blamedModId);
+                                message = LocaleKey.ModSafety_UIException_Message.I18N().Format(blamedModId, e.Exception.Message);
                             }
                             catch
                             {

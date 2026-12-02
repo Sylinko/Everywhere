@@ -166,7 +166,7 @@ public sealed class ModContextCleanupTests
     /// after mod disposal, enabling host-held Type/Delegate caches to release cleanly.
     /// </summary>
     [AvaloniaTest]
-    public async Task ModEngine_ApplyAsync_SweepsAvaloniaAndNonUiCachesAfterDisposal()
+    public async Task ModEngine_ApplyAsync_SweepsAvaloniaAndNonUICachesAfterDisposal()
     {
         var hostTypeCache = new List<Type>();
         var hostDelegateCache = new List<Delegate>();
@@ -179,7 +179,7 @@ public sealed class ModContextCleanupTests
                 hostTypeCache.RemoveAll(type => References(type, contexts));
             },
             isUIThreadRequired: true);
-        using var nonUiSweeper = CollectibleAssemblyCleanup.RegisterSweeper(
+        using var nonUISweeper = CollectibleAssemblyCleanup.RegisterSweeper(
             contexts =>
             {
                 events.Add("sweep-nonui");
@@ -239,7 +239,7 @@ public sealed class ModContextCleanupTests
     {
         var hostTypeCache = new List<Type>();
         var uiSweepCount = 0;
-        var nonUiSweepCount = 0;
+        var nonUISweepCount = 0;
         using var uiSweeper = CollectibleAssemblyCleanup.RegisterSweeper(
             contexts =>
             {
@@ -251,8 +251,8 @@ public sealed class ModContextCleanupTests
                 }
             },
             isUIThreadRequired: true);
-        using var nonUiSweeper = CollectibleAssemblyCleanup.RegisterSweeper(
-            _ => nonUiSweepCount++,
+        using var nonUISweeper = CollectibleAssemblyCleanup.RegisterSweeper(
+            _ => nonUISweepCount++,
             isUIThreadRequired: false);
 
         var engine = CreateFixtureAEngine(
@@ -277,7 +277,7 @@ public sealed class ModContextCleanupTests
             Assert.That(stopped.ResidentAssemblyNames, Is.Empty);
             Assert.That(hostTypeCache, Is.Empty);
             Assert.That(uiSweepCount, Is.GreaterThanOrEqualTo(2));
-            Assert.That(nonUiSweepCount, Is.GreaterThanOrEqualTo(2));
+            Assert.That(nonUISweepCount, Is.GreaterThanOrEqualTo(2));
         }
     }
 

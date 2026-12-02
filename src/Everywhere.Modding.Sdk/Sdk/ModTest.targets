@@ -1,0 +1,81 @@
+<Project>
+  <Target Name="VSTest">
+    <PropertyGroup>
+      <_EverywhereHostDirCachePath>$(IntermediateOutputPath)everywhere-host-references.txt.dir.txt</_EverywhereHostDirCachePath>
+      <_EverywhereTestDevModsCachePath>$(IntermediateOutputPath)everywhere-test-devmods.txt</_EverywhereTestDevModsCachePath>
+      <_EverywhereTestSpecPath>$(IntermediateOutputPath)everywhere-mod-test.txt</_EverywhereTestSpecPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_EverywhereTestedModProject Include="$(EverywhereTestedMod)" Condition="'$(EverywhereTestedMod)' != ''"/>
+      <_EverywhereTestedModProject Include="@(EverywhereTestedModProject)"/>
+    </ItemGroup>
+
+    <CallTarget Targets="Build" Condition="'$(VSTestNoBuild)' != 'true'"/>
+
+    <MSBuild Projects="@(_EverywhereTestedModProject)"
+             Targets="EverywherePack"
+             RemoveProperties="$(_EverywhereHostPropertiesToRemove)"
+             Condition="'$(VSTestNoBuild)' != 'true' And '$(VSTestListTests)' != 'true' And '@(_EverywhereTestedModProject)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_EverywherePackedDevMod"/>
+    </MSBuild>
+
+    <WriteLinesToFile File="$(_EverywhereTestDevModsCachePath)"
+                      Lines="@(_EverywherePackedDevMod)"
+                      Overwrite="true"
+                      Encoding="UTF-8"
+                      Condition="'$(VSTestNoBuild)' != 'true' And '$(VSTestListTests)' != 'true'"/>
+
+    <ReadLinesFromFile File="$(_EverywhereHostDirCachePath)"
+                       Condition="Exists('$(_EverywhereHostDirCachePath)')">
+      <Output TaskParameter="Lines" PropertyName="_EverywhereImportedHostDirectory"/>
+    </ReadLinesFromFile>
+    <ReadLinesFromFile File="$(_EverywhereTestDevModsCachePath)"
+                       Condition="'$(VSTestNoBuild)' == 'true' And Exists('$(_EverywhereTestDevModsCachePath)')">
+      <Output TaskParameter="Lines" ItemName="_EverywhereCachedDevMod"/>
+    </ReadLinesFromFile>
+
+    <PropertyGroup>
+      <_EverywhereEffectiveTestHostDirectory Condition="'$(EverywhereTestHostDirectory)' != ''">$(EverywhereTestHostDirectory)</_EverywhereEffectiveTestHostDirectory>
+      <_EverywhereEffectiveTestHostDirectory Condition="'$(_EverywhereEffectiveTestHostDirectory)' == ''">$(_EverywhereImportedHostDirectory)</_EverywhereEffectiveTestHostDirectory>
+      <_EverywhereEffectiveTestHostDirectory Condition="'$(_EverywhereEffectiveTestHostDirectory)' == ''">$(EverywhereHost)</_EverywhereEffectiveTestHostDirectory>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <_EverywhereEffectiveHeadless>true</_EverywhereEffectiveHeadless>
+      <_EverywhereEffectiveHeadless Condition="'$(EverywhereTestHeadless)' == 'false'">false</_EverywhereEffectiveHeadless>
+      <_EverywhereEffectiveOnlyDevMods>true</_EverywhereEffectiveOnlyDevMods>
+      <_EverywhereEffectiveOnlyDevMods Condition="'$(EverywhereTestWithBuiltInMods)' == 'true'">false</_EverywhereEffectiveOnlyDevMods>
+      <_EverywhereEffectiveAllowModLoadFailure>false</_EverywhereEffectiveAllowModLoadFailure>
+      <_EverywhereEffectiveAllowModLoadFailure Condition="'$(EverywhereTestAllowModLoadFailure)' == 'true'">true</_EverywhereEffectiveAllowModLoadFailure>
+      <_EverywhereEffectiveTimeoutSeconds>300</_EverywhereEffectiveTimeoutSeconds>
+      <_EverywhereEffectiveTimeoutSeconds Condition="'$(EverywhereTestTimeoutSeconds)' != ''">$(EverywhereTestTimeoutSeconds)</_EverywhereEffectiveTimeoutSeconds>
+      <_EverywhereResolvedTestAssembly>$([System.IO.Path]::GetFullPath('$(TargetPath)'))</_EverywhereResolvedTestAssembly>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_EverywhereEffectiveDevMod Include="@(_EverywherePackedDevMod)" Condition="'$(VSTestNoBuild)' != 'true'"/>
+      <_EverywhereEffectiveDevMod Include="@(_EverywhereCachedDevMod)" Condition="'$(VSTestNoBuild)' == 'true'"/>
+      <_EverywhereEffectiveDevMod Include="$(EverywhereTestDevMod)" Condition="'$(EverywhereTestDevMod)' != ''"/>
+      <_EverywhereEffectiveDevMod Include="@(EverywhereTestDevMod)"/>
+      <_EverywhereTestSpecLine Include="HostDirectory=$(_EverywhereEffectiveTestHostDirectory)"/>
+      <_EverywhereTestSpecLine Include="TestAssembly=$(_EverywhereResolvedTestAssembly)"/>
+      <_EverywhereTestSpecLine Include="Headless=$(_EverywhereEffectiveHeadless)"/>
+      <_EverywhereTestSpecLine Include="OnlyDevMods=$(_EverywhereEffectiveOnlyDevMods)"/>
+      <_EverywhereTestSpecLine Include="AllowModLoadFailure=$(_EverywhereEffectiveAllowModLoadFailure)" Condition="'$(_EverywhereEffectiveAllowModLoadFailure)' == 'true'"/>
+      <_EverywhereTestSpecLine Include="TimeoutSeconds=$(_EverywhereEffectiveTimeoutSeconds)"/>
+      <_EverywhereTestSpecLine Include="TestFilter=$(VSTestTestCaseFilter)" Condition="'$(VSTestTestCaseFilter)' != ''"/>
+      <_EverywhereTestSpecLine Include="ListTests=$(VSTestListTests)" Condition="'$(VSTestListTests)' == 'true'"/>
+      <_EverywhereTestSpecLine Include="@(_EverywhereEffectiveDevMod->'DevMod=%(Identity)')" Condition="'%(_EverywhereEffectiveDevMod.Identity)' != ''"/>
+    </ItemGroup>
+
+    <WriteLinesToFile File="$(_EverywhereTestSpecPath)"
+                      Lines="@(_EverywhereTestSpecLine)"
+                      Overwrite="true"
+                      Encoding="UTF-8"/>
+
+    <Exec Command="dotnet &quot;$(EverywhereModToolsDirectory)/Everywhere.Modding.Sdk.dll&quot; test &quot;$(_EverywhereTestSpecPath)&quot;"
+          StandardOutputImportance="High"
+          StandardErrorImportance="High"/>
+  </Target>
+</Project>

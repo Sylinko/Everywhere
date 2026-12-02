@@ -8,6 +8,12 @@
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);Version;PackageVersion;AssemblyVersion;FileVersion;InformationalVersion;AssemblyName;RootNamespace</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
+    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModRole;EverywhereTestedMod;EverywhereTestHostDirectory;EverywhereTestHeadless;EverywhereTestWithBuiltInMods;IsTestProject;VSTestNoBuild;VSTestTestCaseFilter;VSTestListTests</_EverywhereHostPropertiesToRemove>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(EverywhereModRole)' == 'Test'">
+    <IsTestProject Condition="'$(IsTestProject)' == ''">true</IsTestProject>
+    <IsPackable Condition="'$(IsPackable)' == ''">false</IsPackable>
   </PropertyGroup>
 
   <!-- Keep compilation in the standard restore/project-reference graph. The host supplies runtime
@@ -24,6 +30,7 @@
   <Import Project="BundledAvalonia.targets"
           Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''"/>
   <Import Project="BundledI18N.targets"/>
+  <Import Project="ModTest.targets" Condition="'$(EverywhereModRole)' == 'Test'"/>
 
   <ItemGroup Condition="'$(EnableDefaultItems)' == 'True' And '@(AvaloniaXaml)' == '' And '$(AvaloniaBuildTasksLocation)' != ''">
     <!-- External AvaloniaBuildTasks.props imports before Microsoft.NET.Sdk.DefaultItems.props sets EnableDefaultItems. -->
@@ -93,6 +100,11 @@
           Command="dotnet &quot;$(EverywhereModToolsDirectory)/Everywhere.Modding.Sdk.dll&quot; import &quot;$(_EverywhereHostDirectory)&quot; &quot;$(_EverywhereHostReferences)&quot; &quot;$(_EverywherePackageProbeFolders)&quot;"/>
     <Exec Condition="'$(_EverywherePackageProbeFolders)' == ''"
           Command="dotnet &quot;$(EverywhereModToolsDirectory)/Everywhere.Modding.Sdk.dll&quot; import &quot;$(_EverywhereHostDirectory)&quot; &quot;$(_EverywhereHostReferences)&quot;"/>
+    <WriteLinesToFile File="$(_EverywhereHostReferences).dir.txt"
+                      Lines="$(_EverywhereHostDirectory)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
+                      Encoding="UTF-8"/>
     <ReadLinesFromFile File="$(_EverywhereHostReferences)" Condition="'$(_EverywhereIsSourceHost)' != 'true'">
       <Output TaskParameter="Lines" ItemName="_EverywhereHostReference"/>
     </ReadLinesFromFile>

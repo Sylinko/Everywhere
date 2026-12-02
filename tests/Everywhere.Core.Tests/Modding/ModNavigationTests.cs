@@ -57,7 +57,7 @@ public sealed class ModNavigationTests
             ?? throw new AssertionException("Set EVERYWHERE_UI_MOD_HOST to the built host directory.");
         var package = Environment.GetEnvironmentVariable("EVERYWHERE_UI_MOD_PACKAGE")
             ?? throw new AssertionException("Set EVERYWHERE_UI_MOD_PACKAGE to the sample ZIP.");
-        var root = Path.Combine(Path.GetTempPath(), "Everywhere.Modding.Ui.Tests", Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "Everywhere.Modding.UI.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var originalLocale = LocaleManager.CurrentLocale;
 

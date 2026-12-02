@@ -37,6 +37,18 @@ public static class EverywhereCommandLine
     /// <summary>Switch skipping automatic built-in mod activation so only supplied dev mods load.</summary>
     public const string OnlyDevModsOption = "--only-dev-mods";
 
+    /// <summary>Option specifying a compiled mod test assembly to run inside an isolated dev host (implies <see cref="DevHostOption"/>).</summary>
+    public const string RunTestsOption = "--run-tests";
+
+    /// <summary>Option filtering tests executed by <see cref="RunTestsOption"/>.</summary>
+    public const string TestFilterOption = "--test-filter";
+
+    /// <summary>Switch listing matching tests from <see cref="RunTestsOption"/> without executing them.</summary>
+    public const string ListTestsOption = "--list-tests";
+
+    /// <summary>Switch allowing <see cref="RunTestsOption"/> to proceed even when a mod fails to load or activate.</summary>
+    public const string AllowModLoadFailureOption = "--allow-mod-load-failure";
+
     private const string ArgsParamName = "args";
 
     private static readonly ParserConfiguration ParserConfiguration = new()
@@ -67,6 +79,8 @@ public static class EverywhereCommandLine
         ValidateSingleOccurrence(parseResult, schema.RpcEndpoint, ProcessRoleCommandLine.RpcEndpointOption);
         ValidateSingleOccurrence(parseResult, schema.ReplaceExisting, ProcessRoleCommandLine.ReplaceExistingOption);
         ValidateSingleOccurrence(parseResult, schema.ControlPipe, ControlPipeOption);
+        ValidateSingleOccurrence(parseResult, schema.RunTests, RunTestsOption);
+        ValidateSingleOccurrence(parseResult, schema.TestFilter, TestFilterOption);
 
         var hasHostsControl = WasProvided(parseResult, schema.HostsControl);
         var hasProcessRole = WasProvided(parseResult, schema.ProcessRole);
@@ -117,7 +131,11 @@ public static class EverywhereCommandLine
             schema.Headless,
             schema.ControlPipe,
             schema.DevMod,
-            schema.OnlyDevMods);
+            schema.OnlyDevMods,
+            schema.RunTests,
+            schema.TestFilter,
+            schema.ListTests,
+            schema.AllowModLoadFailure);
 
         return new HostsControlLaunchCommand(new HostsControlCommand(operation, shouldReplaceExisting));
     }
@@ -141,7 +159,11 @@ public static class EverywhereCommandLine
             schema.Headless,
             schema.ControlPipe,
             schema.DevMod,
-            schema.OnlyDevMods);
+            schema.OnlyDevMods,
+            schema.RunTests,
+            schema.TestFilter,
+            schema.ListTests,
+            schema.AllowModLoadFailure);
 
         if (!WasProvided(parseResult, schema.RpcEndpoint))
         {
@@ -197,9 +219,46 @@ public static class EverywhereCommandLine
             devMods.Add(Path.GetFullPath(rawPath.Trim().Trim('"')));
         }
 
+        string? runTestsAssemblyPath = null;
+        if (WasProvided(parseResult, schema.RunTests))
+        {
+            var rawTestAssembly = parseResult.GetValue(schema.RunTests);
+            if (string.IsNullOrWhiteSpace(rawTestAssembly))
+            {
+                throw new ArgumentException("The --run-tests option requires a non-empty assembly path.", ArgsParamName);
+            }
+
+            runTestsAssemblyPath = Path.GetFullPath(rawTestAssembly.Trim().Trim('"'));
+        }
+
+        string? testFilter = null;
+        if (WasProvided(parseResult, schema.TestFilter))
+        {
+            if (runTestsAssemblyPath is null)
+            {
+                throw new ArgumentException("The --test-filter option requires --run-tests.", ArgsParamName);
+            }
+
+            testFilter = parseResult.GetValue(schema.TestFilter);
+        }
+
+        var shouldListTests = WasProvided(parseResult, schema.ListTests) && parseResult.GetValue(schema.ListTests);
+        if (shouldListTests && runTestsAssemblyPath is null)
+        {
+            throw new ArgumentException("The --list-tests option requires --run-tests.", ArgsParamName);
+        }
+
+        var shouldAllowModLoadFailure = WasProvided(parseResult, schema.AllowModLoadFailure) &&
+            parseResult.GetValue(schema.AllowModLoadFailure);
+        if (shouldAllowModLoadFailure && runTestsAssemblyPath is null)
+        {
+            throw new ArgumentException("The --allow-mod-load-failure option requires --run-tests.", ArgsParamName);
+        }
+
         var isDevHost =
             (WasProvided(parseResult, schema.DevHost) && parseResult.GetValue(schema.DevHost)) ||
-            controlPipe is not null;
+            controlPipe is not null ||
+            runTestsAssemblyPath is not null;
         var isHeadless = WasProvided(parseResult, schema.Headless) && parseResult.GetValue(schema.Headless);
         var onlyDevMods = WasProvided(parseResult, schema.OnlyDevMods) && parseResult.GetValue(schema.OnlyDevMods);
 
@@ -222,7 +281,11 @@ public static class EverywhereCommandLine
                 IsHeadless = isHeadless,
                 ControlPipeName = controlPipe,
                 DevModPaths = devMods,
-                OnlyDevMods = onlyDevMods
+                OnlyDevMods = onlyDevMods,
+                RunTestsAssemblyPath = runTestsAssemblyPath,
+                TestFilter = testFilter,
+                ShouldListTests = shouldListTests,
+                ShouldAllowModLoadFailure = shouldAllowModLoadFailure
             });
     }
 
@@ -372,6 +435,10 @@ public static class EverywhereCommandLine
         public Option<string> ControlPipe { get; }
         public Option<string[]> DevMod { get; }
         public Option<bool> OnlyDevMods { get; }
+        public Option<string> RunTests { get; }
+        public Option<string> TestFilter { get; }
+        public Option<bool> ListTests { get; }
+        public Option<bool> AllowModLoadFailure { get; }
         public Argument<string[]> PositionalArguments { get; }
 
         public CommandSchema()
@@ -414,6 +481,16 @@ public static class EverywhereCommandLine
                 Arity = ArgumentArity.OneOrMore
             };
             OnlyDevMods = new Option<bool>(OnlyDevModsOption);
+            RunTests = new Option<string>(RunTestsOption)
+            {
+                Arity = ArgumentArity.ExactlyOne
+            };
+            TestFilter = new Option<string>(TestFilterOption)
+            {
+                Arity = ArgumentArity.ExactlyOne
+            };
+            ListTests = new Option<bool>(ListTestsOption);
+            AllowModLoadFailure = new Option<bool>(AllowModLoadFailureOption);
             PositionalArguments = new Argument<string[]>("arguments")
             {
                 Arity = ArgumentArity.ZeroOrMore
@@ -432,7 +509,11 @@ public static class EverywhereCommandLine
                 Headless,
                 ControlPipe,
                 DevMod,
-                OnlyDevMods
+                OnlyDevMods,
+                RunTests,
+                TestFilter,
+                ListTests,
+                AllowModLoadFailure
             ];
 
             foreach (var option in options)

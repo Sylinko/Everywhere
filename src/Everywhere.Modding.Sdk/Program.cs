@@ -57,10 +57,14 @@ internal static class Program
                     Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.IndexCreationResult));
                     return 0;
                 }
+                case ["test", var specPath]:
+                {
+                    return await ModTestLauncher.RunAsync(specPath).ConfigureAwait(false);
+                }
                 default:
                 {
                     await Console.Error.WriteLineAsync(
-                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | pack <pack-directory> | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
+                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | pack <pack-directory> | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem] | test <spec-file>");
                     return 2;
                 }
             }

@@ -3833,13 +3833,13 @@
     <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
         <value>Everywhere セーフモード復旧</value>
     </data>
-    <data name="ModSafety_UiException_Message" xml:space="preserve">
+    <data name="ModSafety_UIException_Message" xml:space="preserve">
         <value>Mod '{0}' が UI スレッドで未処理のエラーを発生させました:
 {1}
 
 Mods ページからこの Mod を無効化または確認できます。</value>
     </data>
-    <data name="ModSafety_UiException_Title" xml:space="preserve">
+    <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Mod エラー ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
