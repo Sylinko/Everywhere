@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Headless;
 using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
 using Everywhere.CommandLine;
@@ -15,9 +16,11 @@ using Everywhere.Linux.Interop;
 using Everywhere.Linux.Platform;
 using Everywhere.Linux.ProcessIsolation;
 using Everywhere.Modding;
+using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.ProcessIsolation.Hosting;
+using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
@@ -104,6 +107,19 @@ public static class Program
                         static () => LinuxDesktopServices.Create().CreateAutomationHostSession())
                     .ConfigureAwait(false);
             }
+            case MainAppLaunchCommand { DevHost.IsDevHost: true } main:
+            {
+                await using (Entrance.Initialize(AsyncDisposable.Empty, isIsolated: true))
+                {
+                    var modStartup = ModStartupSafety.Resolve(main.RequestedModLaunchMode, isIsolated: true);
+                    if (modStartup.ShouldExit)
+                    {
+                        return 0;
+                    }
+
+                    return await RunDevHostMainAsync(args, peerVerifier, modStartup, main.DevHost).ConfigureAwait(false);
+                }
+            }
             case MainAppLaunchCommand main:
             {
                 // Claim before runtime initialization; Entrance disposes services and the lock before running post-exit hooks.
@@ -133,61 +149,15 @@ public static class Program
 
     private static Task<int> RunMainAsync(string[] args, ApplicationActivationServer activationServer, ModStartupDecision modStartup)
     {
-        var serviceProvider = ServiceLocator.Build(x => LinuxDesktopServices.AddServices(x)
-
-                #region Basic
-
-                .AddApplicationLogging()
-                .AddSingleton(activationServer)
-                .AddSingleton<INamedPipePeerVerifier, LinuxNamedPipePeerVerifier>()
-                .AddProcessIsolation()
-                .AddSingleton<LinuxWindowHelper>()
-                .AddSingleton<IWindowHelper>(sp => sp.GetRequiredService<LinuxWindowHelper>())
-                .AddSingleton(sp =>
-                    sp.GetRequiredService<LinuxDesktopServices>().CreateScreenSelectionService(sp.GetRequiredService<INativeHelper>()))
-                .AddSingleton<INativeHelper, LinuxNativeHelper>()
-                .AddSingleton<ILinkFileOperations, LinkFileOperations>()
-                .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().CreateOverlayInputWatcher())
-                .AddSingleton<IUpdateReleaseSource, LinuxUpdateReleaseSource>()
-                .AddSingleton<ISoftwareUpdater>(sp => new SoftwareUpdater(
-                    sp.GetRequiredService<Settings>(),
-                    sp.GetRequiredService<IUpdateReleaseSource>(),
-                    null,
-                    sp.GetRequiredService<IFileDownloadService>(),
-                    sp.GetRequiredService<INativeHelper>(),
-                    sp.GetRequiredService<ILogger<SoftwareUpdater>>()))
-                .AddSettings()
-                .AddWatchdogManager()
-                .ConfigureNetwork()
-                .AddViewsAndViewModels()
-                .AddDatabaseAndStorage()
-                .AddCloudClient()
-                .AddChatEssentials()
-                .AddModding(new ModManagerOptions
-                {
-                    LaunchMode = modStartup.LaunchMode,
-                    SafeModeReason = modStartup.SafeModeReason
-                })
-                .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
-                    ModManager.BuiltInSourceId,
-                    typeof(Program).Assembly,
-                    "Everywhere.BuiltInMods",
-                    isSignatureRequired: false))
-                .AddTextSelection()
-
-                #endregion
-
-                #region Chat Plugins
-
-                .AddTransient<BuiltInChatPlugin, FdFindPlugin>()
-
-                #endregion
-
-                #region Strategy Engine
-
-                .AddStrategyEngine()
-
-                #endregion
+        var serviceProvider = ServiceLocator.Build(x =>
+            ConfigureCommonServices(
+                    LinuxDesktopServices.AddServices(x)
+                        .AddSingleton(activationServer)
+                        .AddSingleton<INamedPipePeerVerifier, LinuxNamedPipePeerVerifier>()
+                        .AddProcessIsolation()
+                        .AddWatchdogManager(),
+                    modStartup,
+                    devHostOptions: null)
 
                 #region Initialize
 
@@ -199,6 +169,97 @@ public static class Program
         );
 
         return BuildAvaloniaApp(serviceProvider).RunClassicDesktopAsync(args);
+    }
+
+    private static Task<int> RunDevHostMainAsync(
+        string[] args,
+        INamedPipePeerVerifier peerVerifier,
+        ModStartupDecision modStartup,
+        ModDevHostRuntimeOptions devHostOptions
+    )
+    {
+        var serviceProvider = ServiceLocator.Build(x =>
+            ConfigureCommonServices(
+                LinuxDesktopServices.AddDevHostServices(x, devHostOptions.IsHeadless)
+                    .AddSingleton(peerVerifier)
+                    .AddSingleton(devHostOptions)
+                    .AddSingleton<ModDevHostRpcServer>()
+                    .AddAsyncInitializer<ModDevHostRpcServer>()
+                    .AddIsolatedProcessIsolation(),
+                modStartup,
+                devHostOptions));
+
+        return BuildDevHostAvaloniaApp(serviceProvider, devHostOptions).RunClassicDesktopAsync(args);
+    }
+
+    private static IServiceCollection ConfigureCommonServices(
+        IServiceCollection services,
+        ModStartupDecision modStartup,
+        ModDevHostRuntimeOptions? devHostOptions
+    ) => services
+
+        #region Basic
+
+        .AddApplicationLogging()
+        .AddSingleton<LinuxWindowHelper>()
+        .AddSingleton<IWindowHelper>(sp => sp.GetRequiredService<LinuxWindowHelper>())
+        .AddSingleton(sp =>
+            sp.GetRequiredService<LinuxDesktopServices>().CreateScreenSelectionService(sp.GetRequiredService<INativeHelper>()))
+        .AddSingleton<INativeHelper, LinuxNativeHelper>()
+        .AddSingleton<ILinkFileOperations, LinkFileOperations>()
+        .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().CreateOverlayInputWatcher())
+        .AddSingleton<IUpdateReleaseSource, LinuxUpdateReleaseSource>()
+        .AddSingleton<ISoftwareUpdater>(sp => new SoftwareUpdater(
+            sp.GetRequiredService<Settings>(),
+            sp.GetRequiredService<IUpdateReleaseSource>(),
+            null,
+            sp.GetRequiredService<IFileDownloadService>(),
+            sp.GetRequiredService<INativeHelper>(),
+            sp.GetRequiredService<ILogger<SoftwareUpdater>>()))
+        .AddSettings()
+        .ConfigureNetwork()
+        .AddViewsAndViewModels()
+        .AddDatabaseAndStorage()
+        .AddCloudClient()
+        .AddChatEssentials()
+        .AddModding(new ModManagerOptions
+        {
+            LaunchMode = modStartup.LaunchMode,
+            SafeModeReason = modStartup.SafeModeReason,
+            InitialDevModPaths = devHostOptions?.DevModPaths ?? [],
+            OnlyDevMods = devHostOptions?.OnlyDevMods ?? false
+        })
+        .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
+            ModManager.BuiltInSourceId,
+            typeof(Program).Assembly,
+            "Everywhere.BuiltInMods",
+            isSignatureRequired: false))
+        .AddTextSelection()
+
+        #endregion
+
+        #region Chat Plugins
+
+        .AddTransient<BuiltInChatPlugin, FdFindPlugin>()
+
+        #endregion
+
+        #region Strategy Engine
+
+        .AddStrategyEngine();
+
+        #endregion
+
+    private static AppBuilder BuildDevHostAvaloniaApp(IServiceProvider serviceProvider, ModDevHostRuntimeOptions devHostOptions)
+    {
+        if (devHostOptions.IsHeadless)
+        {
+            return App.CreateBuilder(serviceProvider)
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                .UseSkia();
+        }
+
+        return BuildAvaloniaApp(serviceProvider);
     }
 
     private static AppBuilder BuildAvaloniaApp(IServiceProvider serviceProvider)

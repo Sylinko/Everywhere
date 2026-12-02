@@ -13,21 +13,19 @@ namespace Everywhere.Core.Tests.Modding;
 public sealed class ModDevHostTests
 {
     [Test]
-    [Platform("Win")]
+    [Platform("Win,Linux,MacOsX")]
     public async Task LaunchAsync_DevHostHeadlessWithSampleMod_LoadsModManagesLifecycleWritesSharedLogsAndCleansUp()
     {
         var repoRoot = FindRepositoryRoot();
         var configuration = DetectBuildConfiguration();
-        var hostExe = LocateSingleFile(
-            Path.Combine(repoRoot, "src", "Everywhere.Windows", "bin", configuration),
-            "Everywhere.exe");
+        var hostExe = LocateHostExecutable(repoRoot, configuration);
         var sampleModZip = LocateSingleFile(
             Path.Combine(repoRoot, "mods", "samples", "Everywhere.Mods.Sample", "bin", configuration),
             "everywhere.sample.navigation-*.zip");
 
         if (hostExe is null || sampleModZip is null)
         {
-            Assert.Fail("Everywhere.exe must be built and Everywhere.Mods.Sample must be packed (EverywherePack) before running dev host integration tests.");
+            Assert.Fail("Everywhere host must be built and Everywhere.Mods.Sample must be packed (EverywherePack) before running dev host integration tests.");
             return;
         }
 
@@ -106,17 +104,15 @@ public sealed class ModDevHostTests
     }
 
     [Test]
-    [Platform("Win")]
+    [Platform("Win,Linux,MacOsX")]
     public async Task LaunchAsync_NamedSession_PersistsUnderUserSessionsAndRejectsDuplicateActiveLaunch()
     {
         var repoRoot = FindRepositoryRoot();
         var configuration = DetectBuildConfiguration();
-        var hostExe = LocateSingleFile(
-            Path.Combine(repoRoot, "src", "Everywhere.Windows", "bin", configuration),
-            "Everywhere.exe");
+        var hostExe = LocateHostExecutable(repoRoot, configuration);
         if (hostExe is null)
         {
-            Assert.Fail("Everywhere.exe must be built before running named dev host integration tests.");
+            Assert.Fail("Everywhere host must be built before running named dev host integration tests.");
             return;
         }
 
@@ -196,6 +192,40 @@ public sealed class ModDevHostTests
 #else
         return "Release";
 #endif
+    }
+
+    private static string? LocateHostExecutable(string repoRoot, string configuration)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            var macRoot = Path.Combine(repoRoot, "src", "Everywhere.Mac", "bin", configuration);
+            if (!Directory.Exists(macRoot))
+            {
+                return null;
+            }
+
+            return Directory.EnumerateDirectories(macRoot, "Everywhere.app", SearchOption.AllDirectories)
+                .OrderByDescending(Directory.GetLastWriteTimeUtc)
+                .Select(bundleDir => Path.Combine(bundleDir, "Contents", "MacOS", "Everywhere"))
+                .FirstOrDefault(File.Exists);
+        }
+
+        var (projectDirectory, executableName) = OperatingSystem.IsWindows()
+            ? ("Everywhere.Windows", "Everywhere.exe")
+            : OperatingSystem.IsLinux()
+                ? ("Everywhere.Linux", "Everywhere")
+                : throw new PlatformNotSupportedException("Unsupported OS platform for host lookup.");
+
+        var root = Path.Combine(repoRoot, "src", projectDirectory, "bin", configuration);
+        if (!Directory.Exists(root))
+        {
+            return null;
+        }
+
+        return Directory.EnumerateFiles(root, "mod-host.json", SearchOption.AllDirectories)
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .Select(descriptorPath => Path.Combine(Path.GetDirectoryName(descriptorPath) ?? string.Empty, executableName))
+            .FirstOrDefault(File.Exists);
     }
 
     private static string? LocateSingleFile(string rootDirectory, string searchPattern)

@@ -29,6 +29,7 @@
     <PackageReference Include="Serilog"/>
     <PackageReference Include="Serilog.Sinks.Console"/>
     <PackageReference Include="Serilog.Extensions.Logging"/>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="'$(IsLinux)' == 'true'"/>
   </ItemGroup>
 
   <ItemGroup>

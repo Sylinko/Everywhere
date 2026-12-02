@@ -72,10 +72,7 @@ public sealed class LinuxDesktopServices
     public static IServiceCollection AddServices(IServiceCollection services)
     {
         var desktop = Create();
-        services.AddSingleton(desktop)
-            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().Compositor)
-            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().Overlays)
-            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().ScreenCapturer);
+        RegisterDesktopServices(services, desktop);
         if (desktop.Kind == LinuxDesktopKind.Hyprland)
         {
             services.AddInputHostShortcutListener();
@@ -93,6 +90,30 @@ public sealed class LinuxDesktopServices
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// Registers desktop services for an isolated dev host without activating global desktop shortcut listeners.
+    /// </summary>
+    public static IServiceCollection AddDevHostServices(IServiceCollection services, bool isHeadless)
+    {
+        var desktop = isHeadless ? CreateHeadless() : Create();
+        RegisterDesktopServices(services, desktop);
+        services.AddSingleton<IShortcutListener>(new LinuxShortcutListener(null));
+        return services;
+    }
+
+    /// <summary>
+    /// Selects a side-effect-free desktop integration when running on Avalonia's Headless platform.
+    /// </summary>
+    public static LinuxDesktopServices CreateHeadless() => CreateStandardWayland(LinuxDesktopKind.Headless);
+
+    private static void RegisterDesktopServices(IServiceCollection services, LinuxDesktopServices desktop)
+    {
+        services.AddSingleton(desktop)
+            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().Compositor)
+            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().Overlays)
+            .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().ScreenCapturer);
     }
 
     /// <summary>

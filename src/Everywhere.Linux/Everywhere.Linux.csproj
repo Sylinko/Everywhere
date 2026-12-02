@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Avalonia.Wayland" />
     <PackageReference Include="GirCore.GObject-2.0" />
     <PackageReference Include="GirCore.Secret-1" />

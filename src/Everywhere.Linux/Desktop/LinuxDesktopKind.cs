@@ -29,4 +29,9 @@ public enum LinuxDesktopKind
     /// The Niri Wayland compositor integration.
     /// </summary>
     NiriWayland,
+
+    /// <summary>
+    /// The headless isolated host backend without a live Linux display session.
+    /// </summary>
+    Headless,
 }

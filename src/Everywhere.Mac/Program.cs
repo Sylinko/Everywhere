@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Platform;
 using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
@@ -14,9 +15,11 @@ using Everywhere.Mac.Interop;
 using Everywhere.Mac.ProcessIsolation;
 using Everywhere.Mac.ProcessIsolation.Input;
 using Everywhere.Modding;
+using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
+using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ProcessIsolation.Watchdog;
@@ -59,6 +62,13 @@ public static class Program
             {
                 return await RunAutomationHostAsync(roleHost.RpcEndpointOverride, peerVerifier).ConfigureAwait(false);
             }
+            case MainAppLaunchCommand { DevHost.IsDevHost: true } main:
+            {
+                await using (Entrance.Initialize(AsyncDisposable.Empty, isIsolated: true))
+                {
+                    return RunDevHostApplication(args, peerVerifier, main);
+                }
+            }
             case MainAppLaunchCommand main:
             {
                 return RunApplication(args, peerVerifier, main);
@@ -99,17 +109,44 @@ public static class Program
             }
             finally
             {
-                // Managed lifetime shutdown does not necessarily raise AppDelegate.WillTerminate.
-                // Keep native callback release on the process main thread, after asynchronous DI cleanup.
-                // The Apple host can detach CoreCLR's main thread before native static destructors run;
-                // relying only on ProcessExit lets those destructors call back into a detached runtime.
-                // https://github.com/AvaloniaUI/Avalonia/issues/22062
-                // ReSharper disable once SuspiciousTypeConversion.Global
-                if (AvaloniaLocator.Current.GetService<IWindowingPlatform>() is IDisposable platform)
-                {
-                    platform.Dispose();
-                }
+                DisposeWindowingPlatform();
             }
+        }
+    }
+
+    private static int RunDevHostApplication(
+        string[] args,
+        INamedPipePeerVerifier peerVerifier,
+        MainAppLaunchCommand launchCommand
+    )
+    {
+        var modStartup = ModStartupSafety.Resolve(launchCommand.RequestedModLaunchMode, isIsolated: true);
+        if (modStartup.ShouldExit)
+        {
+            return 0;
+        }
+
+        try
+        {
+            return RunDevHostMain(args, peerVerifier, modStartup, launchCommand.DevHost);
+        }
+        finally
+        {
+            DisposeWindowingPlatform();
+        }
+    }
+
+    private static void DisposeWindowingPlatform()
+    {
+        // Managed lifetime shutdown does not necessarily raise AppDelegate.WillTerminate.
+        // Keep native callback release on the process main thread, after asynchronous DI cleanup.
+        // The Apple host can detach CoreCLR's main thread before native static destructors run;
+        // relying only on ProcessExit lets those destructors call back into a detached runtime.
+        // https://github.com/AvaloniaUI/Avalonia/issues/22062
+        // ReSharper disable once SuspiciousTypeConversion.Global
+        if (AvaloniaLocator.Current.GetService<IWindowingPlatform>() is IDisposable platform)
+        {
+            platform.Dispose();
         }
     }
 
@@ -184,51 +221,15 @@ public static class Program
         var appDelegate = new AppDelegate();
         NSApplication.SharedApplication.Delegate = appDelegate;
 
-        var serviceProvider = ServiceLocator.Build(x => x
-                .AddSingleton<IDesktopIntegration>(appDelegate)
-
-                #region Basic
-
-                .AddApplicationLogging()
-                .AddSingleton(peerVerifier)
-                .AddProcessIsolation()
-                .AddInputHostShortcutListener()
-                .AddSingleton<MacScreenSelectionService>()
-                .AddSingleton<IScreenSelectionService>(sp => sp.GetRequiredService<MacScreenSelectionService>())
-                .AddSingleton<INativeHelper, NativeHelper>()
-                .AddSingleton<ILinkFileOperations, LinkFileOperations>()
-                .AddSingleton<IWindowHelper, WindowHelper>()
-                .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
-                .AddSingleton<IUpdateReleaseSource, MacUpdateReleaseSource>()
-                .AddSingleton<IPlatformUpdateHandler, MacUpdateHandler>()
-                .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
-                .AddSettings()
-                .AddWatchdogManager()
-                .ConfigureNetwork()
-                .AddViewsAndViewModels()
-                .AddDatabaseAndStorage()
-                .AddCloudClient()
-                .AddChatEssentials()
-                .AddModding(new ModManagerOptions
-                {
-                    LaunchMode = modStartup.LaunchMode,
-                    SafeModeReason = modStartup.SafeModeReason
-                })
-                .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
-                    ModManager.BuiltInSourceId,
-                    typeof(Program).Assembly,
-                    "Everywhere.BuiltInMods",
-                    isSignatureRequired: false))
-                .AddStrategyEngine()
-                .AddTextSelection()
-
-                #endregion
-
-                #region Chat Plugins
-
-                .AddTransient<BuiltInChatPlugin, SystemPlugin>()
-
-                #endregion
+        var serviceProvider = ServiceLocator.Build(x =>
+            ConfigureCommonServices(
+                    x.AddSingleton<IDesktopIntegration>(appDelegate)
+                        .AddProcessIsolation()
+                        .AddInputHostShortcutListener()
+                        .AddWatchdogManager(),
+                    peerVerifier,
+                    modStartup,
+                    devHostOptions: null)
 
                 #region Initialize
 
@@ -239,7 +240,92 @@ public static class Program
 
         );
 
-        return App.CreateBuilder(serviceProvider)
+        return BuildStandardMacAvaloniaApp(serviceProvider).RunClassicDesktop(args);
+    }
+
+    private static int RunDevHostMain(
+        string[] args,
+        INamedPipePeerVerifier peerVerifier,
+        ModStartupDecision modStartup,
+        ModDevHostRuntimeOptions devHostOptions
+    )
+    {
+        if (!devHostOptions.IsHeadless)
+        {
+            if (!NSThread.IsMain)
+            {
+                throw new InvalidOperationException("Avalonia must be initialized on the macOS main thread.");
+            }
+
+            NSApplication.CheckForIllegalCrossThreadCalls = false;
+            NSApplication.Init();
+            CGDisplayTopology.Initialize();
+        }
+
+        var serviceProvider = ServiceLocator.Build(x =>
+            ConfigureCommonServices(
+                x.AddSingleton(devHostOptions)
+                    .AddSingleton<ModDevHostRpcServer>()
+                    .AddAsyncInitializer<ModDevHostRpcServer>()
+                    .AddIsolatedProcessIsolation(),
+                peerVerifier,
+                modStartup,
+                devHostOptions));
+
+        return BuildDevHostAvaloniaApp(serviceProvider, devHostOptions).RunClassicDesktop(args);
+    }
+
+    private static IServiceCollection ConfigureCommonServices(
+        IServiceCollection services,
+        INamedPipePeerVerifier peerVerifier,
+        ModStartupDecision modStartup,
+        ModDevHostRuntimeOptions? devHostOptions
+    ) => services
+
+        #region Basic
+
+        .AddApplicationLogging()
+        .AddSingleton(peerVerifier)
+        .AddSingleton<MacScreenSelectionService>()
+        .AddSingleton<IScreenSelectionService>(sp => sp.GetRequiredService<MacScreenSelectionService>())
+        .AddSingleton<INativeHelper, NativeHelper>()
+        .AddSingleton<ILinkFileOperations, LinkFileOperations>()
+        .AddSingleton<IWindowHelper, WindowHelper>()
+        .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
+        .AddSingleton<IUpdateReleaseSource, MacUpdateReleaseSource>()
+        .AddSingleton<IPlatformUpdateHandler, MacUpdateHandler>()
+        .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
+        .AddSettings()
+        .ConfigureNetwork()
+        .AddViewsAndViewModels()
+        .AddDatabaseAndStorage()
+        .AddCloudClient()
+        .AddChatEssentials()
+        .AddModding(new ModManagerOptions
+        {
+            LaunchMode = modStartup.LaunchMode,
+            SafeModeReason = modStartup.SafeModeReason,
+            InitialDevModPaths = devHostOptions?.DevModPaths ?? [],
+            OnlyDevMods = devHostOptions?.OnlyDevMods ?? false
+        })
+        .AddSingleton<IModRepositorySource>(_ => EmbeddedModSource.FromAssembly(
+            ModManager.BuiltInSourceId,
+            typeof(Program).Assembly,
+            "Everywhere.BuiltInMods",
+            isSignatureRequired: false))
+        .AddStrategyEngine()
+        .AddTextSelection()
+
+        #endregion
+
+        #region Chat Plugins
+
+        .AddTransient<BuiltInChatPlugin, SystemPlugin>();
+
+        #endregion
+
+    private static AppBuilder BuildStandardMacAvaloniaApp(IServiceProvider serviceProvider) =>
+        App.CreateBuilder(serviceProvider)
             .UsePlatformDetect()
             .WithMacSystemFonts()
             .With(
@@ -254,7 +340,12 @@ public static class Program
                     ShowInDock = false,
                     DisableAvaloniaAppDelegate = true,
                     DisableDefaultApplicationMenuItems = true
-                })
-            .RunClassicDesktop(args);
-    }
+                });
+
+    private static AppBuilder BuildDevHostAvaloniaApp(IServiceProvider serviceProvider, ModDevHostRuntimeOptions devHostOptions) =>
+        devHostOptions.IsHeadless
+            ? App.CreateBuilder(serviceProvider)
+                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+                .UseSkia()
+            : BuildStandardMacAvaloniaApp(serviceProvider);
 }

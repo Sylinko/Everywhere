@@ -82,7 +82,7 @@
     <ItemGroup>
       <_DevSigningInput Remove="@(_DevSigningInput)"/>
       <_DevSigningInput Include="$(MSBuildProjectFullPath);$(ProjectAssetsFile);$(DevSigningScript);$(DevSigningIdentityFile)"/>
-      <_DevSigningInput Include="$(IntermediateOutputPath)libonigwrap-bundle-copy.stamp;$(IntermediateOutputPath)officecli-bundle-copy.stamp"/>
+      <_DevSigningInput Include="$(IntermediateOutputPath)libonigwrap-bundle-copy.stamp;$(IntermediateOutputPath)officecli-bundle-copy.stamp;$(IntermediateOutputPath)mod-host-bundle-copy.stamp"/>
       <_DevSigningInput Include="$(AppBundleDir)/Contents/**/*"/>
     </ItemGroup>
   </Target>
@@ -180,6 +180,7 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop"/>
+    <PackageReference Include="Avalonia.Headless"/>
     <PackageReference Include="OfficeCLI"/>
   </ItemGroup>
 
@@ -222,6 +223,17 @@
     <Exec Command="chmod +x &quot;$(OfficeCliBundledAppHost)&quot;"/>
     <Touch Files="$(OfficeCliBundledAppHost);$(OfficeCliBundleDir)/officecli.deps.json;$(OfficeCliBundleDir)/officecli.runtimeconfig.json"/>
     <Touch Files="$(IntermediateOutputPath)officecli-bundle-copy.stamp" AlwaysCreate="true"/>
+  </Target>
+
+  <Target Name="CopyModHostDescriptorToBundle"
+          AfterTargets="_CreateAppBundle;EverywhereWriteModHostDescriptor"
+          BeforeTargets="SignOnBuild"
+          Inputs="$(TargetDir)mod-host.json"
+          Outputs="$(IntermediateOutputPath)mod-host-bundle-copy.stamp;$(AppBundleDir)/Contents/MonoBundle/mod-host.json"
+          Condition="'$(IsMacEnabled)' == 'true' And Exists('$(TargetDir)mod-host.json')">
+    <MakeDir Directories="$(AppBundleDir)/Contents/MonoBundle" Condition="!Exists('$(AppBundleDir)/Contents/MonoBundle')"/>
+    <Copy SourceFiles="$(TargetDir)mod-host.json" DestinationFiles="$(AppBundleDir)/Contents/MonoBundle/mod-host.json" SkipUnchangedFiles="true"/>
+    <Touch Files="$(IntermediateOutputPath)mod-host-bundle-copy.stamp" AlwaysCreate="true"/>
   </Target>
 
   <ItemGroup>
