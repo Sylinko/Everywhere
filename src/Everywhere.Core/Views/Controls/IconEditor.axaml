@@ -47,7 +47,7 @@
                   </ListBox.ItemsPanel>
                   <ListBox.ItemTemplate>
                     <DataTemplate DataType="TablerIconKind">
-                      <Border Background="Transparent">
+                      <Border Background="Transparent" ToolTip.Tip="{Binding}">
                         <TablerIcon
                           HorizontalAlignment="Center" VerticalAlignment="Center"
                           IsFilled="False"
@@ -81,7 +81,7 @@
                   </ListBox.ItemsPanel>
                   <ListBox.ItemTemplate>
                     <DataTemplate DataType="TablerIconKind">
-                      <Border Background="Transparent">
+                      <Border Background="Transparent" ToolTip.Tip="{Binding}">
                         <TablerIcon
                           HorizontalAlignment="Center" VerticalAlignment="Center"
                           IsFilled="True"
