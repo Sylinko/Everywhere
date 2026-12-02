@@ -621,7 +621,7 @@ internal static partial class ModTestLauncher
 
     private static HostLaunchTarget ResolveHostExecutable(string rawHostDirectory)
     {
-        var fullHostDirectory = Path.GetFullPath(rawHostDirectory.Trim().Trim('"'));
+        var fullHostDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rawHostDirectory.Trim().Trim('"')));
         var isMacBundle = fullHostDirectory.EndsWith(".app", StringComparison.OrdinalIgnoreCase);
         var managedDirectory = isMacBundle
             ? Path.Combine(fullHostDirectory, "Contents", "MonoBundle")

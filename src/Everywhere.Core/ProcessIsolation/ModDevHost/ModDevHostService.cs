@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using Everywhere.CommandLine;
@@ -59,7 +60,9 @@ public sealed class ModDevHostService : IModDevHostService, IAsyncDisposable
             throw new InvalidOperationException($"An isolated mod dev host session with ID '{sessionId}' is already running.");
         }
 
-        var pipeName = $"everywhere.moddevhost.{Environment.ProcessId}.{Guid.NewGuid():N}";
+        // Keep the pipe name compact so Unix-domain socket paths under macOS's long $TMPDIR
+        // stay well below sockaddr_un's 104-byte limit while remaining unguessable.
+        var pipeName = $"ew.dh.{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12))}";
         var explicitProfileDir = string.IsNullOrWhiteSpace(effective.ProfileDirectory) ? null : effective.ProfileDirectory.Trim();
         var ownsProfileDir = !hasExplicitSessionId && explicitProfileDir is null;
         var profileDir = explicitProfileDir is not null ?

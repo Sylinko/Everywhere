@@ -80,12 +80,12 @@ internal sealed class ModNativeResolver
 
         private readonly string _depsJsonPath;
         private readonly string[] _nativeDirectories;
-        private readonly Lazy<AssemblyDependencyResolver> _resolver;
+        private readonly Lazy<AssemblyDependencyResolver?> _resolver;
 
         internal Source(string componentPath, string directory, string runtimeIdentifier)
         {
             _depsJsonPath = Path.ChangeExtension(componentPath, ".deps.json");
-            _resolver = new Lazy<AssemblyDependencyResolver>(() => new AssemblyDependencyResolver(componentPath));
+            _resolver = new Lazy<AssemblyDependencyResolver?>(() => TryCreateResolver(componentPath));
             _nativeDirectories = ModPlatformSelector
                 .GetFallbackPlatforms(runtimeIdentifier)
                 .Select(platform => Path.Combine(directory, "runtimes", platform, "native"))
@@ -103,7 +103,7 @@ internal sealed class ModNativeResolver
 
             if (File.Exists(_depsJsonPath))
             {
-                var resolved = _resolver.Value.ResolveUnmanagedDllToPath(name);
+                var resolved = _resolver.Value?.ResolveUnmanagedDllToPath(name);
                 if (resolved is not null && File.Exists(resolved))
                 {
                     return resolved;
@@ -132,6 +132,20 @@ internal sealed class ModNativeResolver
             }
 
             return null;
+        }
+
+        private static AssemblyDependencyResolver? TryCreateResolver(string componentPath)
+        {
+            try
+            {
+                return new AssemblyDependencyResolver(componentPath);
+            }
+            catch (InvalidOperationException)
+            {
+                // Microsoft.macOS.Sdk app bundles embed CoreCLR without running hostpolicy's corehost_main,
+                // so AssemblyDependencyResolver throws InvalidOperationException; fall back to runtimes/{rid}/native probing.
+                return null;
+            }
         }
 
         private static IEnumerable<string> GetCandidateFileNames(string name)

@@ -62,10 +62,10 @@ public sealed class HostReferenceSet
     /// </summary>
     public HostReferenceSet(string hostDirectory, IReadOnlyList<string>? packageProbeDirectories = null)
     {
-        Directory = Path.GetFullPath(
-            hostDirectory.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
-                ? Path.Combine(hostDirectory, "Contents", "MonoBundle")
-                : hostDirectory);
+        var normalizedHostDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(hostDirectory));
+        Directory = normalizedHostDirectory.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(normalizedHostDirectory, "Contents", "MonoBundle")
+            : normalizedHostDirectory;
         var probeDirectories = NormalizeProbeDirectories(packageProbeDirectories);
         var descriptorPath = Path.Combine(Directory, DescriptorFileName);
         if (!File.Exists(descriptorPath))

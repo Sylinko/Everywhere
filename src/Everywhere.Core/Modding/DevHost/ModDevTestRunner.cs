@@ -7,12 +7,14 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Security;
 using System.Text;
 using Avalonia.Threading;
 using Everywhere.Common;
 using Everywhere.Modding.Abstractions;
+using Everywhere.Modding.Packaging;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Everywhere.Modding.DevHost;
@@ -566,7 +568,8 @@ internal static class ModDevTestRunner
 
     private sealed class ModTestAssemblyLoadContext(string testAssemblyPath) : AssemblyLoadContext("ModDevTest", isCollectible: true)
     {
-        private readonly AssemblyDependencyResolver _resolver = new(testAssemblyPath);
+        private readonly string _testDirectory = Path.GetDirectoryName(Path.GetFullPath(testAssemblyPath)) ?? string.Empty;
+        private readonly AssemblyDependencyResolver? _resolver = TryCreateDependencyResolver(testAssemblyPath);
 
         protected override Assembly? Load(AssemblyName assemblyName)
         {
@@ -582,14 +585,157 @@ internal static class ModDevTestRunner
             {
             }
 
-            var resolvedPath = _resolver.ResolveAssemblyToPath(assemblyName);
+            var resolvedPath = _resolver?.ResolveAssemblyToPath(assemblyName) ?? ResolveLocalAssemblyPath(assemblyName);
             return resolvedPath is null ? null : LoadFromAssemblyPath(resolvedPath);
         }
 
         protected override nint LoadUnmanagedDll(string unmanagedDllName)
         {
-            var resolvedPath = _resolver.ResolveUnmanagedDllToPath(unmanagedDllName);
+            var resolvedPath = _resolver?.ResolveUnmanagedDllToPath(unmanagedDllName) ?? ResolveLocalNativeLibraryPath(unmanagedDllName);
             return resolvedPath is null ? nint.Zero : LoadUnmanagedDllFromPath(resolvedPath);
+        }
+
+        private static AssemblyDependencyResolver? TryCreateDependencyResolver(string path)
+        {
+            try
+            {
+                return new AssemblyDependencyResolver(path);
+            }
+            catch (InvalidOperationException)
+            {
+                // Microsoft.macOS.Sdk app bundles embed CoreCLR without running hostpolicy's corehost_main,
+                // so AssemblyDependencyResolver throws InvalidOperationException; fall back to local output probing.
+                return null;
+            }
+        }
+
+        private string? ResolveLocalAssemblyPath(AssemblyName assemblyName)
+        {
+            if (string.IsNullOrWhiteSpace(assemblyName.Name) || string.IsNullOrEmpty(_testDirectory))
+            {
+                return null;
+            }
+
+            var fileName = $"{assemblyName.Name}.dll";
+            if (!string.IsNullOrEmpty(assemblyName.CultureName))
+            {
+                var satellitePath = Path.Combine(_testDirectory, assemblyName.CultureName, fileName);
+                return File.Exists(satellitePath) ? satellitePath : null;
+            }
+
+            var directPath = Path.Combine(_testDirectory, fileName);
+            if (File.Exists(directPath))
+            {
+                return directPath;
+            }
+
+            var runtimesDirectory = Path.Combine(_testDirectory, "runtimes");
+            if (!Directory.Exists(runtimesDirectory))
+            {
+                return null;
+            }
+
+            foreach (var platform in ModPlatformSelector.GetFallbackPlatforms(RuntimeInformation.RuntimeIdentifier))
+            {
+                var libRoot = Path.Combine(runtimesDirectory, platform, "lib");
+                if (!Directory.Exists(libRoot))
+                {
+                    continue;
+                }
+
+                foreach (var tfmDirectory in Directory.EnumerateDirectories(libRoot))
+                {
+                    var candidate = Path.Combine(tfmDirectory, fileName);
+                    if (File.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private string? ResolveLocalNativeLibraryPath(string unmanagedDllName)
+        {
+            if (string.IsNullOrWhiteSpace(unmanagedDllName) || string.IsNullOrEmpty(_testDirectory))
+            {
+                return null;
+            }
+
+            var candidates = GetCandidateNativeFileNames(unmanagedDllName).Distinct(
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+            foreach (var candidateName in candidates)
+            {
+                var directPath = Path.Combine(_testDirectory, candidateName);
+                if (File.Exists(directPath))
+                {
+                    return directPath;
+                }
+            }
+
+            var runtimesDirectory = Path.Combine(_testDirectory, "runtimes");
+            if (!Directory.Exists(runtimesDirectory))
+            {
+                return null;
+            }
+
+            foreach (var platform in ModPlatformSelector.GetFallbackPlatforms(RuntimeInformation.RuntimeIdentifier))
+            {
+                var nativeDirectory = Path.Combine(runtimesDirectory, platform, "native");
+                if (!Directory.Exists(nativeDirectory))
+                {
+                    continue;
+                }
+
+                foreach (var candidateName in candidates)
+                {
+                    var candidatePath = Path.Combine(nativeDirectory, candidateName);
+                    if (File.Exists(candidatePath))
+                    {
+                        return candidatePath;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static IEnumerable<string> GetCandidateNativeFileNames(string name)
+        {
+            var fileName = Path.GetFileName(name);
+            yield return fileName;
+
+            if (OperatingSystem.IsWindows())
+            {
+                if (!fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return fileName + ".dll";
+                }
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                if (!fileName.EndsWith(".dylib", StringComparison.Ordinal))
+                {
+                    yield return fileName + ".dylib";
+                    if (!fileName.StartsWith("lib", StringComparison.Ordinal))
+                    {
+                        yield return "lib" + fileName + ".dylib";
+                    }
+                }
+            }
+            else
+            {
+                if (!fileName.EndsWith(".so", StringComparison.Ordinal))
+                {
+                    yield return fileName + ".so";
+                    if (!fileName.StartsWith("lib", StringComparison.Ordinal))
+                    {
+                        yield return "lib" + fileName + ".so";
+                    }
+                }
+            }
         }
     }
 

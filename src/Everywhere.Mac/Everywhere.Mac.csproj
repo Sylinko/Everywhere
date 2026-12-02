@@ -10,7 +10,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
     <IsDeploymentTarget>true</IsDeploymentTarget>
-    <PublishTrimmed>false</PublishTrimmed>
+    <LinkMode>None</LinkMode>
     <UseAppHost>true</UseAppHost>
     <CreateAppBundle>true</CreateAppBundle>
     <!-- The Apple SDK disables deps generation by default; OfficeCLI shares this graph. -->
@@ -82,7 +82,7 @@
     <ItemGroup>
       <_DevSigningInput Remove="@(_DevSigningInput)"/>
       <_DevSigningInput Include="$(MSBuildProjectFullPath);$(ProjectAssetsFile);$(DevSigningScript);$(DevSigningIdentityFile)"/>
-      <_DevSigningInput Include="$(IntermediateOutputPath)libonigwrap-bundle-copy.stamp;$(IntermediateOutputPath)officecli-bundle-copy.stamp;$(IntermediateOutputPath)mod-host-bundle-copy.stamp"/>
+      <_DevSigningInput Include="$(IntermediateOutputPath)libonigwrap-bundle-copy.stamp;$(IntermediateOutputPath)officecli-bundle-copy.stamp;$(IntermediateOutputPath)deps-file-bundle-copy.stamp"/>
       <_DevSigningInput Include="$(AppBundleDir)/Contents/**/*"/>
     </ItemGroup>
   </Target>
@@ -225,15 +225,21 @@
     <Touch Files="$(IntermediateOutputPath)officecli-bundle-copy.stamp" AlwaysCreate="true"/>
   </Target>
 
-  <Target Name="CopyModHostDescriptorToBundle"
-          AfterTargets="_CreateAppBundle;EverywhereWriteModHostDescriptor"
-          BeforeTargets="SignOnBuild"
-          Inputs="$(TargetDir)mod-host.json"
-          Outputs="$(IntermediateOutputPath)mod-host-bundle-copy.stamp;$(AppBundleDir)/Contents/MonoBundle/mod-host.json"
-          Condition="'$(IsMacEnabled)' == 'true' And Exists('$(TargetDir)mod-host.json')">
-    <MakeDir Directories="$(AppBundleDir)/Contents/MonoBundle" Condition="!Exists('$(AppBundleDir)/Contents/MonoBundle')"/>
-    <Copy SourceFiles="$(TargetDir)mod-host.json" DestinationFiles="$(AppBundleDir)/Contents/MonoBundle/mod-host.json" SkipUnchangedFiles="true"/>
-    <Touch Files="$(IntermediateOutputPath)mod-host-bundle-copy.stamp" AlwaysCreate="true"/>
+  <!--
+    The macOS SDK's ComputeBundleLocation excludes .deps.json files from the app bundle.
+    ModManager and Everywhere.Modding.Sdk (HostReferenceSet) require Everywhere.deps.json
+    alongside mod-host.json in Contents/MonoBundle.
+  -->
+  <Target Name="CopyDepsFileToBundle"
+          AfterTargets="_CreateAppBundle"
+          BeforeTargets="SignOnBuild;SignAndPackageOnPublish"
+          Inputs="$(ProjectDepsFilePath)"
+          Outputs="$(IntermediateOutputPath)deps-file-bundle-copy.stamp;$(AppBundleDir)/Contents/MonoBundle/$(ProjectDepsFileName)"
+          Condition="'$(IsMacEnabled)' == 'true' And Exists('$(ProjectDepsFilePath)')">
+    <Copy SourceFiles="$(ProjectDepsFilePath)"
+          DestinationFiles="$(AppBundleDir)/Contents/MonoBundle/$(ProjectDepsFileName)"
+          SkipUnchangedFiles="true"/>
+    <Touch Files="$(IntermediateOutputPath)deps-file-bundle-copy.stamp" AlwaysCreate="true"/>
   </Target>
 
   <ItemGroup>
@@ -255,6 +261,10 @@
         Condition="$([System.String]::Copy('%(RelativePath)').Replace('\','/').StartsWith('Assets/', System.StringComparison.OrdinalIgnoreCase))">
         <PublishFolderType>Resource</PublishFolderType>
         <RelativePath>$([System.String]::Copy('%(RelativePath)').Replace('\','/').Substring(7))</RelativePath>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish
+        Condition="'%(RelativePath)' == 'mod-host.json'">
+        <PublishFolderType>Assembly</PublishFolderType>
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
