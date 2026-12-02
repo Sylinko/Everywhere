@@ -1,4 +1,6 @@
+using System.Collections.Specialized;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 
@@ -16,12 +18,12 @@ namespace Everywhere.Views;
 /// cross-axis sizing, and navigation behavior while keeping its stacking-axis size finite.
 /// </para>
 /// <para>
-/// Overflow children are arranged into an empty slot instead of having <see cref="Visual.IsVisible"/>
-/// changed. Their bindings remain untouched and they return automatically when more space becomes
-/// available. <see cref="MinimumLeadingVisibleItems"/> and
-/// <see cref="MinimumTrailingVisibleItems"/> define the two retained edge regions. Optional middle
-/// children are admitted from the leading side in source order only while the entire retained set
-/// fits.
+/// Overflow children are arranged into an empty slot and visually suppressed via animation-priority
+/// overrides instead of having <see cref="Visual.IsVisible"/> changed, so their underlying visibility
+/// bindings and measure participation remain untouched (preventing unclipped visual bleed at (0, 0)).
+/// Their overrides are released automatically when more space becomes available. <see cref="MinimumLeadingVisibleItems"/>
+/// and <see cref="MinimumTrailingVisibleItems"/> define the two retained edge regions. Optional middle
+/// children are admitted from the leading side in source order only while the entire retained set fits.
 /// </para>
 /// <para>
 /// When the required edge regions do not fit naturally, trailing children keep their natural size
@@ -54,6 +56,7 @@ public sealed class TrimmingStackPanel : StackPanel
     private readonly List<double> _naturalLengths = [];
     private readonly List<Control> _retainedChildren = [];
     private readonly List<double> _retainedLengths = [];
+    private readonly Dictionary<Control, OverflowHideState> _hiddenOverflowChildren = [];
     private int _retainedTrailingCount;
     private bool _usedFiniteMeasure;
 
@@ -177,7 +180,10 @@ public sealed class TrimmingStackPanel : StackPanel
     protected override Size ArrangeOverride(Size finalSize)
     {
         if (!_usedFiniteMeasure)
+        {
+            RestoreAllOverflowChildren();
             return base.ArrangeOverride(finalSize);
+        }
 
         var horizontal = Orientation == Orientation.Horizontal;
         var offset = 0d;
@@ -185,17 +191,22 @@ public sealed class TrimmingStackPanel : StackPanel
 
         foreach (var child in Children)
         {
-            if (!child.IsVisible) continue;
+            if (!child.IsVisible)
+            {
+                RestoreOverflowChild(child);
+                continue;
+            }
 
             if (retainedIndex >= _retainedChildren.Count ||
                 !ReferenceEquals(child, _retainedChildren[retainedIndex]))
             {
-                // Empty bounds remove the complete overflow control from rendering and hit testing
-                // without changing its public visibility value or disturbing an existing binding.
-                child.Arrange(default);
+                // Empty bounds remove the control from layout geometry; animation-priority overrides
+                // suppress unclipped painting and hit testing without mutating IsVisible or bindings.
+                HideOverflowChild(child);
                 continue;
             }
 
+            RestoreOverflowChild(child);
             var length = _retainedLengths[retainedIndex++];
             var rect = horizontal ?
                 new Rect(offset, 0, length, Math.Max(finalSize.Height, child.DesiredSize.Height)) :
@@ -207,6 +218,31 @@ public sealed class TrimmingStackPanel : StackPanel
         RaiseEvent(new RoutedEventArgs(horizontal ? HorizontalSnapPointsChangedEvent : VerticalSnapPointsChangedEvent));
 
         return finalSize;
+    }
+
+    /// <inheritdoc/>
+    protected override void ChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        base.ChildrenChanged(sender, e);
+
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            RestoreAllOverflowChildren();
+            return;
+        }
+
+        if (e.OldItems is null)
+        {
+            return;
+        }
+
+        foreach (var item in e.OldItems)
+        {
+            if (item is Control control)
+            {
+                RestoreOverflowChild(control);
+            }
+        }
     }
 
     private void ConstrainRequiredItems(Size availableSize, bool horizontal, double availableLength)
@@ -285,9 +321,58 @@ public sealed class TrimmingStackPanel : StackPanel
         _retainedTrailingCount = 0;
     }
 
+    private void HideOverflowChild(Control child)
+    {
+        child.Arrange(default);
+        if (_hiddenOverflowChildren.ContainsKey(child))
+        {
+            return;
+        }
+
+        _hiddenOverflowChildren.Add(
+            child,
+            new OverflowHideState(
+                child.SetValue(OpacityProperty, 0d, BindingPriority.Animation),
+                child.SetValue(ClipToBoundsProperty, true, BindingPriority.Animation),
+                child.SetValue(IsHitTestVisibleProperty, false, BindingPriority.Animation)));
+    }
+
+    private void RestoreOverflowChild(Control child)
+    {
+        if (_hiddenOverflowChildren.Remove(child, out var state))
+        {
+            state.Restore();
+        }
+    }
+
+    private void RestoreAllOverflowChildren()
+    {
+        if (_hiddenOverflowChildren.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var state in _hiddenOverflowChildren.Values)
+        {
+            state.Restore();
+        }
+
+        _hiddenOverflowChildren.Clear();
+    }
+
     private static double GetLength(Size size, bool horizontal) => horizontal ? size.Width : size.Height;
 
     private static double GetCrossLength(Size size, bool horizontal) => horizontal ? size.Height : size.Width;
 
     private static Size WithLength(Size size, bool horizontal, double length) => horizontal ? size.WithWidth(length) : size.WithHeight(length);
+
+    private readonly struct OverflowHideState(IDisposable? opacity, IDisposable? clipToBounds, IDisposable? hitTest)
+    {
+        public void Restore()
+        {
+            opacity?.Dispose();
+            clipToBounds?.Dispose();
+            hitTest?.Dispose();
+        }
+    }
 }
