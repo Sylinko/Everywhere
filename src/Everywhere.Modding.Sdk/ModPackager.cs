@@ -17,11 +17,102 @@ namespace Everywhere.Modding.Sdk;
 internal static class ModPackager
 {
     /// <summary>
+    /// Materializes an unpacked mod directory containing <c>mod.json</c> and filtered payload files.
+    /// </summary>
+    public static string Stage(string packDirectory)
+    {
+        var fullPackDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(packDirectory));
+        var prepared = PreparePackage(fullPackDirectory);
+        var stageOutput = Path.TrimEndingDirectorySeparator(Path.GetFullPath(prepared.StageOutputPath));
+        var stampPath = Path.Combine(
+            Path.GetDirectoryName(fullPackDirectory) ?? fullPackDirectory,
+            Path.GetFileName(fullPackDirectory) + ".stage.inputs");
+        var inputFingerprint = CreatePackFingerprint(stageOutput, prepared.ManifestBytes, prepared.Files);
+        if (IsStageUpToDate(stageOutput, stampPath, inputFingerprint))
+        {
+            return stageOutput;
+        }
+
+        var parent = Path.GetDirectoryName(stageOutput) ?? ".";
+        Directory.CreateDirectory(parent);
+        var temporaryStage = Path.Combine(parent, ".mod-stage-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temporaryStage);
+
+        try
+        {
+            CopyStagedFiles(temporaryStage, prepared.Files, prepared.ManifestBytes);
+
+            // Delete the stamp before replacing the directory so an interrupted run never leaves a stale cache marker.
+            if (File.Exists(stampPath))
+            {
+                File.Delete(stampPath);
+            }
+
+            if (Directory.Exists(stageOutput))
+            {
+                Directory.Delete(stageOutput, recursive: true);
+            }
+
+            Directory.Move(temporaryStage, stageOutput);
+            File.WriteAllText(stampPath, inputFingerprint);
+            return stageOutput;
+        }
+        finally
+        {
+            if (Directory.Exists(temporaryStage))
+            {
+                Directory.Delete(temporaryStage, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>
     /// Creates a ZIP and generated manifest from the staged pack directory written by MSBuild targets.
     /// </summary>
     public static string Pack(string packDirectory)
     {
         var fullPackDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(packDirectory));
+        var prepared = PreparePackage(fullPackDirectory);
+
+        var output = Path.GetFullPath(prepared.OutputPath);
+        var stampPath = Path.Combine(
+            Path.GetDirectoryName(fullPackDirectory) ?? fullPackDirectory,
+            Path.GetFileName(fullPackDirectory) + ".inputs");
+        var inputFingerprint = CreatePackFingerprint(output, prepared.ManifestBytes, prepared.Files);
+        if (IsArchiveUpToDate(output, stampPath, inputFingerprint))
+        {
+            return output;
+        }
+
+        var parent = Path.GetDirectoryName(output) ?? ".";
+        Directory.CreateDirectory(parent);
+        var staging = Path.Combine(parent, ".mod-pack-" + Guid.NewGuid().ToString("N"));
+        var temporaryArchive = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        Directory.CreateDirectory(staging);
+
+        try
+        {
+            CopyStagedFiles(staging, prepared.Files, prepared.ManifestBytes);
+            // Delete the stamp before creating or replacing the archive so a failed run never leaves a stale cache marker.
+            if (File.Exists(stampPath))
+            {
+                File.Delete(stampPath);
+            }
+
+            ZipFile.CreateFromDirectory(staging, temporaryArchive);
+            File.Move(temporaryArchive, output, overwrite: true);
+            File.WriteAllText(stampPath, inputFingerprint);
+            return output;
+        }
+        finally
+        {
+            Directory.Delete(staging, recursive: true);
+            if (File.Exists(temporaryArchive)) File.Delete(temporaryArchive);
+        }
+    }
+
+    private static PreparedPackage PreparePackage(string fullPackDirectory)
+    {
         var properties = ReadProperties(Path.Combine(fullPackDirectory, "properties.txt"));
         var assemblyPath = GetRequiredProperty(properties, "AssemblyPath");
         var referenceList = GetRequiredProperty(properties, "ReferenceList");
@@ -37,6 +128,7 @@ internal static class ModPackager
         var rawPlatform = properties.GetValueOrDefault("Platform", "");
         var platform = rawPlatform == "universal" ? "" : rawPlatform;
         var outputPath = GetRequiredProperty(properties, "OutputPath");
+        var stageOutputPath = GetOptionalProperty(properties, "StageOutputPath") ?? Path.Combine(fullPackDirectory, "staged");
         var projectDirectory = GetRequiredProperty(properties, "ProjectDirectory");
 
         var host = JsonSerializer.Deserialize(
@@ -254,49 +346,31 @@ internal static class ModPackager
         };
         ApplyPresentation(manifest, fullPackDirectory, projectDirectory, files);
         var manifestBytes = ModManifestFile.SerializeToUtf8Bytes(manifest);
+        return new PreparedPackage(manifestBytes, files, outputPath, stageOutputPath);
+    }
 
-        var output = Path.GetFullPath(outputPath);
-        var stampPath = Path.Combine(
-            Path.GetDirectoryName(fullPackDirectory) ?? fullPackDirectory,
-            Path.GetFileName(fullPackDirectory) + ".inputs");
-        var inputFingerprint = CreatePackFingerprint(output, manifestBytes, files);
-        if (IsArchiveUpToDate(output, stampPath, inputFingerprint))
+    private static void CopyStagedFiles(
+        string targetDirectory,
+        Dictionary<string, string> files,
+        byte[] manifestBytes
+    )
+    {
+        foreach (var (relative, source) in files)
         {
-            return output;
+            var destination = PackagePath.Resolve(targetDirectory, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? targetDirectory);
+            File.Copy(source, destination);
         }
 
-        var parent = Path.GetDirectoryName(output) ?? ".";
-        Directory.CreateDirectory(parent);
-        var staging = Path.Combine(parent, ".mod-pack-" + Guid.NewGuid().ToString("N"));
-        var temporaryArchive = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        Directory.CreateDirectory(staging);
+        File.WriteAllBytes(Path.Combine(targetDirectory, ModManifestFile.FileName), manifestBytes);
+    }
 
-        try
-        {
-            foreach (var (relative, source) in files)
-            {
-                var destination = PackagePath.Resolve(staging, relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? staging);
-                File.Copy(source, destination);
-            }
-
-            File.WriteAllBytes(Path.Combine(staging, ModManifestFile.FileName), manifestBytes);
-            // Delete the stamp before creating or replacing the archive so a failed run never leaves a stale cache marker.
-            if (File.Exists(stampPath))
-            {
-                File.Delete(stampPath);
-            }
-
-            ZipFile.CreateFromDirectory(staging, temporaryArchive);
-            File.Move(temporaryArchive, output, overwrite: true);
-            File.WriteAllText(stampPath, inputFingerprint);
-            return output;
-        }
-        finally
-        {
-            Directory.Delete(staging, recursive: true);
-            if (File.Exists(temporaryArchive)) File.Delete(temporaryArchive);
-        }
+    private static bool IsStageUpToDate(string stageOutputDirectory, string stampPath, string inputFingerprint)
+    {
+        return Directory.Exists(stageOutputDirectory) &&
+            File.Exists(Path.Combine(stageOutputDirectory, ModManifestFile.FileName)) &&
+            File.Exists(stampPath) &&
+            File.ReadAllText(stampPath) == inputFingerprint;
     }
 
     private static bool IsArchiveUpToDate(string outputPath, string stampPath, string inputFingerprint)
@@ -676,6 +750,13 @@ internal static class ModPackager
 
         files.Add(relativePath, source);
     }
+
+    private sealed record PreparedPackage(
+        byte[] ManifestBytes,
+        Dictionary<string, string> Files,
+        string OutputPath,
+        string StageOutputPath
+    );
 
     private sealed record PackageMetadata(
         string? Author,

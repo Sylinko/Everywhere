@@ -6,6 +6,7 @@ Full developer documentation for building, packaging, testing, and distributing 
 - **Project SDK, Manifest & Repository Packaging**: [`project-sdk-and-packaging.md`](../3rd/skills/skills/everywhere-mod/references/project-sdk-and-packaging.md)
 - **Lifecycle, `ModResource` & Collectible Hot-Unload Rules**: [`lifecycle-and-hot-unload.md`](../3rd/skills/skills/everywhere-mod/references/lifecycle-and-hot-unload.md)
 - **Host Extension Points & End-to-End Recipes**: [`extension-points-and-recipes.md`](../3rd/skills/skills/everywhere-mod/references/extension-points-and-recipes.md)
+- **Mod Testing Architecture (`EverywhereModTest` & `EverywhereStage`)**: [`Testing.md`](./Modding/Testing.md)
 - **Mod Ecosystem & Acceptable Use Policy (EN / 中文)**: [`mod-policy-and-guidelines.md`](../3rd/skills/skills/everywhere-mod/references/mod-policy-and-guidelines.md)
 
 ## In-Repository Reference Implementations

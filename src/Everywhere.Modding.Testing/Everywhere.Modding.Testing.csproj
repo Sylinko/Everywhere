@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(TargetFrameworkPrefix)</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>In-process headless testing harness for Everywhere mods.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless"/>
+    <PackageReference Include="Avalonia.Skia"/>
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Condition="'$(IsWindows)' == 'true'"/>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="'$(IsLinux)' == 'true'"/>
+    <PackageReference Include="SkiaSharp.NativeAssets.macOS" Condition="'$(IsMacOS)' == 'true'"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Everywhere.Core\Everywhere.Core.csproj"/>
+    <ProjectReference Include="..\Everywhere.Modding.Abstractions\Everywhere.Modding.Abstractions.csproj"/>
+    <ProjectReference Include="..\Everywhere.Modding.Hosting\Everywhere.Modding.Hosting.csproj"/>
+    <ProjectReference Include="..\Everywhere.Modding.Packaging\Everywhere.Modding.Packaging.csproj"/>
+  </ItemGroup>
+
+</Project>

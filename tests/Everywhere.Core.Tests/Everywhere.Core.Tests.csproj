@@ -41,46 +41,10 @@
     <ProjectReference Include="..\..\src\Everywhere.Core\Everywhere.Core.csproj"/>
     <ProjectReference Include="..\..\src\Everywhere.Cloud\Everywhere.Cloud.csproj"/>
     <ProjectReference Include="..\..\src\Everywhere.Modding.Hosting\Everywhere.Modding.Hosting.csproj"/>
+    <ProjectReference Include="..\..\src\Everywhere.Modding.Testing\Everywhere.Modding.Testing.csproj"/>
+    <ProjectReference Include="..\..\src\Everywhere.Modding.Testing.NUnit\Everywhere.Modding.Testing.NUnit.csproj"/>
     <ProjectReference Include="..\..\src\Everywhere.Configuration.SourceGenerator\Everywhere.Configuration.SourceGenerator.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
-    <ProjectReference Include="..\..\mods\Everywhere.Mods.Themes\Everywhere.Mods.Themes.csproj"
-                      ReferenceOutputAssembly="false"
-                      Private="false"
-                      ExcludeAssets="all"
-                      IsEverywhereThemeModFixture="true"
-                      GlobalPropertiesToRemove="$(_BuiltInModPropertiesToRemove)"/>
-    <ProjectReference Include="..\..\mods\Everywhere.Mods.Creator\Everywhere.Mods.Creator.csproj"
-                      ReferenceOutputAssembly="false"
-                      Private="false"
-                      ExcludeAssets="all"
-                      IsEverywhereCreatorModFixture="true"
-                      GlobalPropertiesToRemove="$(_BuiltInModPropertiesToRemove)"/>
   </ItemGroup>
-
-  <Target Name="PackThemesModForTests"
-          AfterTargets="Build"
-          DependsOnTargets="ResolveProjectReferences"
-          Condition="'$(DesignTimeBuild)' != 'true'">
-    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
-             Targets="EverywherePack"
-             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework)"
-             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)"
-             Condition="'%(_MSBuildProjectReferenceExistent.IsEverywhereThemeModFixture)' == 'true'">
-      <Output TaskParameter="TargetOutputs" ItemName="_ThemesModTestPackage"/>
-    </MSBuild>
-    <Copy SourceFiles="@(_ThemesModTestPackage)"
-          DestinationFiles="$(OutDir)themes-mod/everywhere.themes.zip"
-          SkipUnchangedFiles="true"/>
-    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
-             Targets="EverywherePack"
-             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework)"
-             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)"
-             Condition="'%(_MSBuildProjectReferenceExistent.IsEverywhereCreatorModFixture)' == 'true'">
-      <Output TaskParameter="TargetOutputs" ItemName="_CreatorModTestPackage"/>
-    </MSBuild>
-    <Copy SourceFiles="@(_CreatorModTestPackage)"
-          DestinationFiles="$(OutDir)creator-mod/everywhere.creator.zip"
-          SkipUnchangedFiles="true"/>
-  </Target>
 
   <Import Project="..\..\src\Build.Patches.targets"/>
 

@@ -32,6 +32,13 @@ internal static class Program
                     Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.ManifestValidationResult));
                     return 0;
                 }
+                case ["stage", var packDirectory]:
+                {
+                    var stagePath = ModPackager.Stage(packDirectory);
+                    var result = new StageCreationResult { Path = stagePath };
+                    Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.StageCreationResult));
+                    return 0;
+                }
                 case ["pack", var packDirectory]:
                 {
                     var archivePath = ModPackager.Pack(packDirectory);
@@ -57,14 +64,10 @@ internal static class Program
                     Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.IndexCreationResult));
                     return 0;
                 }
-                case ["test", var specPath]:
-                {
-                    return await ModTestLauncher.RunAsync(specPath).ConfigureAwait(false);
-                }
                 default:
                 {
                     await Console.Error.WriteLineAsync(
-                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | pack <pack-directory> | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem] | test <spec-file>");
+                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | stage <pack-directory> | pack <pack-directory> | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
                     return 2;
                 }
             }

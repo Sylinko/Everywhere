@@ -288,10 +288,6 @@ public partial class App : IDisposable
                 // A failed initializer also cancels the shared token. Only an actual exit request
                 // makes cancellation expected; an independent timeout still reports startup failure.
                 Log.Logger.Fatal(exception, "Application startup or activation delivery failed.");
-                if (!string.IsNullOrWhiteSpace(_devHostOptions.RunTestsAssemblyPath))
-                {
-                    Console.Error.WriteLine($"Mod dev host test run failed during startup: {exception}");
-                }
 
                 if (!_devHostOptions.IsDevHost)
                 {
@@ -324,8 +320,7 @@ public partial class App : IDisposable
                     if (_devHostOptions.IsDevHost)
                     {
                         if (!_devHostOptions.IsHeadless &&
-                            string.IsNullOrWhiteSpace(_devHostOptions.ControlPipeName) &&
-                            string.IsNullOrWhiteSpace(_devHostOptions.RunTestsAssemblyPath))
+                            string.IsNullOrWhiteSpace(_devHostOptions.ControlPipeName))
                         {
                             ShowMainWindow();
                         }
@@ -376,15 +371,6 @@ public partial class App : IDisposable
         {
             await startupTask.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (!string.IsNullOrWhiteSpace(_devHostOptions.RunTestsAssemblyPath))
-            {
-                var exitCode = await ModDevTestRunner
-                    .RunAsync(serviceProvider, _devHostOptions, cancellationToken)
-                    .ConfigureAwait(false);
-                Shutdown(exitCode);
-                return;
-            }
 
             if (activationServer is not null)
             {

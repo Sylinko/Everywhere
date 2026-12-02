@@ -1,0 +1,41 @@
+<Project>
+
+  <Import Project="../../../src/Everywhere.Modding.Sdk/Sdk/Sdk.props"/>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <EverywhereModRole>Test</EverywhereModRole>
+    <EverywhereModToolsDirectory>$(MSBuildThisFileDirectory)../../../src/Everywhere.Modding.Sdk/bin/$(Configuration)/net11.0</EverywhereModToolsDirectory>
+    <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)../../../src/Everywhere.Core/Everywhere.Core.csproj</EverywhereHost>
+    <EverywhereTestedMod>../Everywhere.Mods.Sample/Everywhere.Mods.Sample.csproj</EverywhereTestedMod>
+    <RootNamespace>Everywhere.Mods.Sample.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="NUnit"/>
+    <PackageReference Include="NUnit.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NUnit3TestAdapter"/>
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Condition="'$(IsLinux)' == 'true'"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="../../../src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      ExcludeAssets="all"
+      GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
+  </ItemGroup>
+
+  <Import Project="../../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>
+
+</Project>
