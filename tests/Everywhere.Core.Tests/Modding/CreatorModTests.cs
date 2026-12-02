@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Text.Json;
 using Avalonia.Headless.NUnit;
+using Avalonia.Svg.Skia;
 using Avalonia.Threading;
 using Everywhere.AI;
 using Everywhere.Chat;
@@ -22,6 +23,7 @@ using Everywhere.Modding.Hosting.Loading;
 using Everywhere.Modding.Hosting.Services;
 using Everywhere.Modding.Packaging;
 using Everywhere.Modding.Toolchain;
+using Everywhere.Views;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -51,6 +53,8 @@ public sealed class CreatorModTests
 
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         Assert.That(harness.PluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.True);
+
+        AssertCreatorIconLoaded(harness.PluginManager);
 
         await ExerciseCreatorToolsAsync(harness);
 
@@ -99,6 +103,33 @@ public sealed class CreatorModTests
         finally
         {
             alc.Unload();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void AssertCreatorIconLoaded(IChatPluginManager pluginManager)
+    {
+        var plugin = pluginManager.NativePlugins.Single(static p => p.Key == "mod.creator");
+        Assert.That(plugin.BeautifulIcon, Is.InstanceOf<ChatPluginBeautifulIcon.EncodedImage>());
+        if (plugin.BeautifulIcon is ChatPluginBeautifulIcon.EncodedImage encoded)
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(encoded.Format, Is.EqualTo(ChatPluginImageFormat.Svg));
+                Assert.That(encoded.Data.IsEmpty, Is.False);
+            }
+
+            Assert.That(
+                PluginIconImageLoader.TryDecodeEncodedImage(encoded.Data, encoded.Format, out var image, out var ownedResource),
+                Is.True);
+            using (ownedResource)
+            {
+                Assert.That(image, Is.InstanceOf<SvgImage>());
+                if (image is SvgImage svgImage)
+                {
+                    Assert.That(svgImage.Source?.Picture, Is.Not.Null);
+                }
+            }
         }
     }
 

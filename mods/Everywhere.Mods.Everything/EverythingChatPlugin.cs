@@ -52,13 +52,10 @@ public sealed class EverythingChatPlugin : ModChatPlugin
         _functionsSource.Add(new NativeChatFunction(SearchFilesAsync, ChatFunctionPermissions.FileRead));
     }
 
-    private static ChatPluginBeautifulIcon? LoadBeautifulIcon()
+    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon()
     {
         using var stream = typeof(EverythingChatPlugin).Assembly.GetManifestResourceStream("Everywhere.Mods.Everything.Assets.Everything.svg");
-        if (stream is null) return null;
-
-        using var reader = new StreamReader(stream);
-        return new ChatPluginBeautifulIcon.Image(reader.ReadToEnd());
+        return stream is null ? null : ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
     }
 
     /// <summary>

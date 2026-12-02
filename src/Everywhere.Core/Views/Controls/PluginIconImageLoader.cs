@@ -1,11 +1,16 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Svg.Skia;
 using Everywhere.Chat.Links;
+using Everywhere.Chat.Plugins;
 using LiveMarkdown.Avalonia;
 using SkiaSharp;
 using Svg;
+using SvgImage = Avalonia.Svg.Skia.SvgImage;
 
 namespace Everywhere.Views;
 
@@ -117,6 +122,94 @@ internal static class PluginIconImageLoader
             source.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
             source.Length > prefix.Length &&
             source[prefix.Length] is ',' or ';');
+    }
+
+    /// <summary>
+    /// Synchronously decodes an in-memory <see cref="ChatPluginBeautifulIcon.EncodedImage"/> payload while
+    /// enforcing host SVG security defaults and byte/dimension bounds.
+    /// </summary>
+    internal static bool TryDecodeEncodedImage(
+        ReadOnlyMemory<byte> data,
+        ChatPluginImageFormat format,
+        [NotNullWhen(true)] out IImage? image,
+        out IDisposable? ownedResource
+    )
+    {
+        image = null;
+        ownedResource = null;
+
+        if (data.IsEmpty || data.Length > MaxIconBytes)
+        {
+            return false;
+        }
+
+        using var stream = MemoryMarshal.TryGetArray(data, out var segment) && segment.Array is not null
+            ? new MemoryStream(segment.Array, segment.Offset, segment.Count, writable: false)
+            : new MemoryStream(data.ToArray(), writable: false);
+
+        switch (format)
+        {
+            case ChatPluginImageFormat.Svg:
+            {
+                ConfigureSvgSecurity();
+                SvgSource? svgSource = null;
+                try
+                {
+                    svgSource = SvgSource.LoadFromStream(stream);
+                    if (svgSource.Picture is null)
+                    {
+                        svgSource.Dispose();
+                        return false;
+                    }
+
+                    image = new SvgImage { Source = svgSource };
+                    ownedResource = svgSource;
+                    return true;
+                }
+                catch
+                {
+                    svgSource?.Dispose();
+                    return false;
+                }
+            }
+            case ChatPluginImageFormat.Bitmap:
+            {
+                try
+                {
+                    if (!IsValidBitmapDimensions(stream))
+                    {
+                        return false;
+                    }
+
+                    stream.Position = 0;
+                    var bitmap = new Bitmap(stream);
+                    image = bitmap;
+                    ownedResource = bitmap;
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsValidBitmapDimensions(Stream stream)
+    {
+        stream.Position = 0;
+        using var managedStream = new SKManagedStream(stream, disposeManagedStream: false);
+        using var codec = SKCodec.Create(managedStream);
+        if (codec is null)
+        {
+            return false;
+        }
+
+        var info = codec.Info;
+        return info is { Width: > 0 and <= MaxBitmapDimension, Height: > 0 and <= MaxBitmapDimension } &&
+            (long)info.Width * info.Height <= MaxBitmapPixels;
     }
 
     private sealed class SafePluginIconHttpHandler : AsyncImageLoaderHandler
@@ -391,20 +484,7 @@ internal static class PluginIconImageLoader
 
             try
             {
-                stream.Position = 0;
-                using var managedStream = new SKManagedStream(stream, disposeManagedStream: false);
-                using var codec = SKCodec.Create(managedStream);
-                if (codec is null)
-                {
-                    return Task.FromResult<IImage?>(null);
-                }
-
-                var info = codec.Info;
-                if (info.Width <= 0 ||
-                    info.Height <= 0 ||
-                    info.Width > MaxBitmapDimension ||
-                    info.Height > MaxBitmapDimension ||
-                    (long)info.Width * info.Height > MaxBitmapPixels)
+                if (!IsValidBitmapDimensions(stream))
                 {
                     return Task.FromResult<IImage?>(null);
                 }

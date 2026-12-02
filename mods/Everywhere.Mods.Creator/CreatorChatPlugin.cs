@@ -22,8 +22,6 @@ namespace Everywhere.Mods.Creator;
 /// </summary>
 public sealed class CreatorChatPlugin : ModChatPlugin
 {
-    private static readonly ChatPluginBeautifulIcon? CachedBeautifulIcon = LoadBeautifulIcon();
-
     private readonly DotNetSdkToolchain _toolchain;
     private readonly IModDevHostService _devHostService;
     private readonly IModManager _modManager;
@@ -88,6 +86,8 @@ public sealed class CreatorChatPlugin : ModChatPlugin
 
     /// <inheritdoc />
     public override ChatPluginBeautifulIcon? BeautifulIcon => CachedBeautifulIcon;
+
+    private static readonly ChatPluginBeautifulIcon? CachedBeautifulIcon = LoadBeautifulIcon();
 
     /// <summary>
     /// Initializes a new <see cref="CreatorChatPlugin"/> bound to host modding services.
@@ -808,13 +808,10 @@ public sealed class CreatorChatPlugin : ModChatPlugin
             new ArgumentException(message, paramName));
     }
 
-    private static ChatPluginBeautifulIcon? LoadBeautifulIcon()
+    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon()
     {
         using var stream = typeof(CreatorChatPlugin).Assembly.GetManifestResourceStream("Everywhere.Mods.Creator.Assets.Creator.svg");
-        if (stream is null) return null;
-
-        using var reader = new StreamReader(stream);
-        return new ChatPluginBeautifulIcon.Image(reader.ReadToEnd());
+        return stream is null ? null : ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
     }
 
     private static string SerializeResult<T>(T value, JsonTypeInfo<T> typeInfo) =>
