@@ -159,4 +159,45 @@ public sealed class EverywhereCommandLineTests
         ]));
         Assert.That(ex?.Message, Does.Not.Contain("super-secret-value"));
     }
+
+    [Test]
+    public void Parse_RunTestsOptions_ImpliesDevHostAndRejectsMissingOrDisallowedCombinations()
+    {
+        var parsed = EverywhereCommandLine.Parse(
+        [
+            "--headless",
+            "--only-dev-mods",
+            "--dev-mod",
+            "./mod.zip",
+            "--run-tests",
+            "./sample.tests.dll",
+            "--test-filter",
+            "Name=Smoke",
+            "--list-tests",
+            "--allow-mod-load-failure"
+        ]);
+
+        Assert.That(parsed, Is.InstanceOf<MainAppLaunchCommand>());
+        var main = (MainAppLaunchCommand)parsed;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(main.DevHost.IsDevHost, Is.True);
+            Assert.That(main.DevHost.IsHeadless, Is.True);
+            Assert.That(main.DevHost.OnlyDevMods, Is.True);
+            Assert.That(main.DevHost.DevModPaths, Is.EqualTo(new[] { Path.GetFullPath("./mod.zip") }));
+            Assert.That(main.DevHost.RunTestsAssemblyPath, Is.EqualTo(Path.GetFullPath("./sample.tests.dll")));
+            Assert.That(main.DevHost.TestFilter, Is.EqualTo("Name=Smoke"));
+            Assert.That(main.DevHost.ShouldListTests, Is.True);
+            Assert.That(main.DevHost.ShouldAllowModLoadFailure, Is.True);
+        }
+
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--test-filter", "Foo"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--list-tests"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--allow-mod-load-failure"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--run-tests", " "]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--hosts-control=start", "--run-tests", "./t.dll"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--hosts-control=start", "--allow-mod-load-failure"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--run-tests", "./t.dll"]));
+        Assert.Throws<ArgumentException>(() => EverywhereCommandLine.Parse(["--process-role=input", "--allow-mod-load-failure"]));
+    }
 }

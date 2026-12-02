@@ -88,7 +88,7 @@ public sealed class ThemesModTests
         window.Show();
         try
         {
-            await PumpUiAsync();
+            await PumpUIAsync();
             window.UpdateLayout();
 
             var selectors = view.GetVisualDescendants().OfType<ComboBox>().ToArray();
@@ -100,7 +100,7 @@ public sealed class ThemesModTests
             // Select Catppuccin Latte for Light and Catppuccin Mocha for Dark.
             SelectOptionByText(lightComboBox, "Catppuccin Latte");
             SelectOptionByText(darkComboBox, "Catppuccin Mocha");
-            await PumpUiAsync();
+            await PumpUIAsync();
 
             Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var mochaWindow), Is.True);
             Assert.That((mochaWindow.R, mochaWindow.G, mochaWindow.B), Is.EqualTo((0x1E, 0x1E, 0x2E)));
@@ -115,7 +115,7 @@ public sealed class ThemesModTests
 
             // Same-variant switch (Dark -> Dark: Catppuccin Mocha -> Ayu Dark) updates resources without ActualThemeVariant change.
             SelectOptionByText(darkComboBox, "Ayu Dark");
-            await PumpUiAsync();
+            await PumpUIAsync();
 
             Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var ayuWindow), Is.True);
             Assert.That((ayuWindow.R, ayuWindow.G, ayuWindow.B), Is.EqualTo((0x0B, 0x0E, 0x14)));
@@ -124,7 +124,7 @@ public sealed class ThemesModTests
 
             // Variant switch (Dark -> Light) activates the Light slot theme.
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
-            await PumpUiAsync();
+            await PumpUIAsync();
 
             Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Light, out var latteWindow), Is.True);
             Assert.That((latteWindow.R, latteWindow.G, latteWindow.B), Is.EqualTo((0xEF, 0xF1, 0xF5)));
@@ -139,7 +139,7 @@ public sealed class ThemesModTests
             overrideToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
             SystemAccentColors.ColorOverride = Color.Parse("#FF3366");
             AppearanceManager.Shared.UpdateAccentColor(Color.Parse("#FF3366"));
-            await PumpUiAsync();
+            await PumpUIAsync();
 
             Assert.That(TryGetResource<Color>("PrimaryColor", ThemeVariant.Light, out var overriddenPrimary), Is.True);
             Assert.That(overriddenPrimary, Is.EqualTo(Color.Parse("#FF3366")));
@@ -235,21 +235,21 @@ public sealed class ThemesModTests
         window.Show();
         try
         {
-            await PumpUiAsync();
+            await PumpUIAsync();
             window.UpdateLayout();
 
             var darkComboBox = view.GetVisualDescendants().OfType<ComboBox>().ElementAt(1);
 
             // Both JSON and dependent-mod themes are available and selectable.
             SelectOptionByText(darkComboBox, "JSON Midnight");
-            await PumpUiAsync();
+            await PumpUIAsync();
             Assert.That(TryGetResource<Color>("PrimaryColor", ThemeVariant.Dark, out var jsonPrimary), Is.True);
             Assert.That(jsonPrimary, Is.EqualTo(Color.Parse("#5E81AC")));
             Assert.That(TryGetResource<ThemeName>("ColorTheme", ThemeVariant.Dark, out var jsonCodeTheme), Is.True);
             Assert.That(jsonCodeTheme, Is.EqualTo(ThemeName.OneDark));
 
             SelectOptionByText(darkComboBox, "External Mod Solar");
-            await PumpUiAsync();
+            await PumpUIAsync();
             Assert.That(TryGetResource<Color>("PrimaryColor", ThemeVariant.Dark, out var modPrimary), Is.True);
             Assert.That(modPrimary, Is.EqualTo(Color.Parse("#2AA198")));
         }
@@ -360,7 +360,7 @@ public sealed class ThemesModTests
         return false;
     }
 
-    private static async Task PumpUiAsync()
+    private static async Task PumpUIAsync()
     {
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
     }

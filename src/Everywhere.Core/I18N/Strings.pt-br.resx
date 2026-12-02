@@ -3833,13 +3833,13 @@ Escolha Sim para iniciar em Modo de Segurança (apenas mods integrados), Não pa
     <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
         <value>Recuperação em Modo de Segurança do Everywhere</value>
     </data>
-    <data name="ModSafety_UiException_Message" xml:space="preserve">
+    <data name="ModSafety_UIException_Message" xml:space="preserve">
         <value>O mod '{0}' gerou um erro de interface não tratado:
 {1}
 
 Você pode desativar ou inspecionar este mod na página de Mods.</value>
     </data>
-    <data name="ModSafety_UiException_Title" xml:space="preserve">
+    <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Erro no mod ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">

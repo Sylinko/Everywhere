@@ -3833,13 +3833,13 @@
     <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
         <value>Everywhere 安全模式恢復</value>
     </data>
-    <data name="ModSafety_UiException_Message" xml:space="preserve">
+    <data name="ModSafety_UIException_Message" xml:space="preserve">
         <value>模組「{0}」在介面執行緒引發未處理錯誤：
 {1}
 
 你可以前往「模組」頁面停用或檢查該模組。</value>
     </data>
-    <data name="ModSafety_UiException_Title" xml:space="preserve">
+    <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>模組錯誤（{0}）</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">

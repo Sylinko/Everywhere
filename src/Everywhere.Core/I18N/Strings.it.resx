@@ -3833,13 +3833,13 @@ Scegli Sì per avviare in modalità provvisoria (solo mod integrati), No per rip
     <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
         <value>Ripristino modalità provvisoria di Everywhere</value>
     </data>
-    <data name="ModSafety_UiException_Message" xml:space="preserve">
+    <data name="ModSafety_UIException_Message" xml:space="preserve">
         <value>Il mod '{0}' ha generato un errore UI non gestito:
 {1}
 
 Puoi disabilitare o ispezionare questo mod dalla pagina Mod.</value>
     </data>
-    <data name="ModSafety_UiException_Title" xml:space="preserve">
+    <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Errore mod ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">

@@ -3833,13 +3833,13 @@ Cliquez sur Oui pour démarrer en mode sans échec (mods intégrés uniquement),
     <data name="ModSafety_CrashRecoveryDialog_Title" xml:space="preserve">
         <value>Récupération en mode sans échec Everywhere</value>
     </data>
-    <data name="ModSafety_UiException_Message" xml:space="preserve">
+    <data name="ModSafety_UIException_Message" xml:space="preserve">
         <value>Le mod '{0}' a généré une erreur d'interface non gérée :
 {1}
 
 Vous pouvez désactiver ou inspecter ce mod depuis la page Mods.</value>
     </data>
-    <data name="ModSafety_UiException_Title" xml:space="preserve">
+    <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Erreur du mod ({0})</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
