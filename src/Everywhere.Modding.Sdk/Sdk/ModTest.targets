@@ -15,43 +15,6 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_EverywhereAttachBundledTestingReferences"
-          AfterTargets="EverywhereImportHost;ResolvePackageAssets;ResolveProjectReferences"
-          BeforeTargets="ResolveAssemblyReferences"
-          Condition="'$(EverywhereEnableBundledTesting)' == 'true'">
-    <PropertyGroup>
-      <_EverywhereBundledTestingDir>$(EverywhereModToolsDirectory)/bundled/testing</_EverywhereBundledTestingDir>
-      <_EverywhereHasTestingLibrary>@(Reference->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing'))</_EverywhereHasTestingLibrary>
-      <_EverywhereHasTestingLibrary Condition="'$(_EverywhereHasTestingLibrary)' != 'true'">@(_ResolvedProjectReferencePaths->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing'))</_EverywhereHasTestingLibrary>
-      <_EverywhereHasTestingLibrary Condition="'$(_EverywhereHasTestingLibrary)' != 'true'">@(ProjectReference->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing'))</_EverywhereHasTestingLibrary>
-      <_EverywhereHasTestingNUnit>@(Reference->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing.NUnit'))</_EverywhereHasTestingNUnit>
-      <_EverywhereHasTestingNUnit Condition="'$(_EverywhereHasTestingNUnit)' != 'true'">@(_ResolvedProjectReferencePaths->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing.NUnit'))</_EverywhereHasTestingNUnit>
-      <_EverywhereHasTestingNUnit Condition="'$(_EverywhereHasTestingNUnit)' != 'true'">@(ProjectReference->AnyHaveMetadataValue('Filename', 'Everywhere.Modding.Testing.NUnit'))</_EverywhereHasTestingNUnit>
-      <_EverywhereHasAvaloniaHeadless>@(Reference->AnyHaveMetadataValue('Filename', 'Avalonia.Headless'))</_EverywhereHasAvaloniaHeadless>
-      <_EverywhereHasAvaloniaHeadless Condition="'$(_EverywhereHasAvaloniaHeadless)' != 'true'">@(_ResolvedProjectReferencePaths->AnyHaveMetadataValue('Filename', 'Avalonia.Headless'))</_EverywhereHasAvaloniaHeadless>
-      <_EverywhereHasAvaloniaHarfBuzz>@(Reference->AnyHaveMetadataValue('Filename', 'Avalonia.HarfBuzz'))</_EverywhereHasAvaloniaHarfBuzz>
-      <_EverywhereHasAvaloniaHarfBuzz Condition="'$(_EverywhereHasAvaloniaHarfBuzz)' != 'true'">@(_ResolvedProjectReferencePaths->AnyHaveMetadataValue('Filename', 'Avalonia.HarfBuzz'))</_EverywhereHasAvaloniaHarfBuzz>
-    </PropertyGroup>
-    <ItemGroup>
-      <Reference Include="$(_EverywhereBundledTestingDir)/Everywhere.Modding.Testing.dll"
-                 Condition="'$(_EverywhereHasTestingLibrary)' != 'true' And Exists('$(_EverywhereBundledTestingDir)/Everywhere.Modding.Testing.dll')">
-        <Private>true</Private>
-      </Reference>
-      <Reference Include="$(_EverywhereBundledTestingDir)/Everywhere.Modding.Testing.NUnit.dll"
-                 Condition="'$(_EverywhereHasTestingNUnit)' != 'true' And Exists('$(_EverywhereBundledTestingDir)/Everywhere.Modding.Testing.NUnit.dll')">
-        <Private>true</Private>
-      </Reference>
-      <Reference Include="$(_EverywhereBundledTestingDir)/Avalonia.Headless.dll"
-                 Condition="'$(_EverywhereHasAvaloniaHeadless)' != 'true' And Exists('$(_EverywhereBundledTestingDir)/Avalonia.Headless.dll')">
-        <Private>true</Private>
-      </Reference>
-      <Reference Include="$(_EverywhereBundledTestingDir)/Avalonia.HarfBuzz.dll"
-                 Condition="'$(_EverywhereHasAvaloniaHarfBuzz)' != 'true' And Exists('$(_EverywhereBundledTestingDir)/Avalonia.HarfBuzz.dll')">
-        <Private>true</Private>
-      </Reference>
-    </ItemGroup>
-  </Target>
-
   <Target Name="_EverywhereStageTestedMods"
           BeforeTargets="GetAssemblyAttributes;CoreCompile"
           DependsOnTargets="ResolveProjectReferences"

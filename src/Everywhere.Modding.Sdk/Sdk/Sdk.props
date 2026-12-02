@@ -15,7 +15,7 @@
     <EverywhereEnableBundledMvvmGenerator Condition="'$(EverywhereEnableBundledMvvmGenerator)' == ''">true</EverywhereEnableBundledMvvmGenerator>
     <EverywhereEnableBundledEverywhereGenerators Condition="'$(EverywhereEnableBundledEverywhereGenerators)' == ''">true</EverywhereEnableBundledEverywhereGenerators>
     <EverywhereEnableI18N Condition="'$(EverywhereEnableI18N)' == ''">true</EverywhereEnableI18N>
-    <EverywhereEnableBundledTesting Condition="'$(EverywhereEnableBundledTesting)' == ''">true</EverywhereEnableBundledTesting>
+    <EverywhereEnableSourceHostPatches Condition="'$(EverywhereEnableSourceHostPatches)' == ''">true</EverywhereEnableSourceHostPatches>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''">

@@ -47,7 +47,6 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
 
     private readonly HeadlessUnitTestSession _avaloniaSession;
     private readonly HostServiceContainer _services;
-    private readonly ModManager _modManager;
     private readonly string _profileRoot;
     private readonly Func<AssemblyLoadContext, AssemblyName, Assembly?>? _whiteBoxResolver;
     private readonly ThemeStateSnapshot _themeSnapshot;
@@ -67,7 +66,6 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
     {
         _avaloniaSession = avaloniaSession;
         _services = services;
-        _modManager = modManager;
         _profileRoot = profileRoot;
         _themeSnapshot = themeSnapshot;
         _whiteBoxResolver = whiteBoxResolver;
@@ -128,6 +126,65 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         // is active before Everywhere.Core or Avalonia types are loaded.
         HostAssemblyBootstrap.Initialize(hostDirectory);
         return CreateCoreAsync(effectiveOptions, testAssembly, hostDirectory, cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates an isolated headless <see cref="ModTestHost"/>, executes <paramref name="body"/> on the Avalonia UI
+    /// dispatcher thread within <see cref="Current"/> scope, drains pending UI work, and disposes the host.
+    /// </summary>
+    public static Task RunAsync(
+        Func<ModTestHost, Task> body,
+        ModTestHostOptions? options = null,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        var effectiveOptions = options ?? new ModTestHostOptions();
+        var testAssembly = effectiveOptions.TestAssembly ?? Assembly.GetCallingAssembly();
+        var resolvedOptions = effectiveOptions.TestAssembly is null
+            ? effectiveOptions with { TestAssembly = testAssembly }
+            : effectiveOptions;
+        return RunCoreAsync(body, resolvedOptions, cancellationToken);
+    }
+
+    private static async Task RunCoreAsync(
+        Func<ModTestHost, Task> body,
+        ModTestHostOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        var host = await CreateAsync(options, cancellationToken).ConfigureAwait(false);
+        Exception? unhandledUiException = null;
+        DispatcherUnhandledExceptionEventHandler unhandledHandler = (_, e) =>
+        {
+            e.Handled = true;
+            unhandledUiException ??= e.Exception;
+        };
+
+        Dispatcher.UIThread.UnhandledException += unhandledHandler;
+        try
+        {
+            await host.InvokeOnUIThreadAsync(
+                async () =>
+                {
+                    using (EnterScope(host))
+                    {
+                        await body(host);
+                    }
+                },
+                cancellationToken).ConfigureAwait(false);
+            await host.DrainUIAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Dispatcher.UIThread.UnhandledException -= unhandledHandler;
+            await host.DisposeAsync().ConfigureAwait(false);
+        }
+
+        if (unhandledUiException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(unhandledUiException).Throw();
+        }
     }
 
     /// <summary>
@@ -386,7 +443,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                 AssemblyLoadContext.Default.Resolving -= whiteBoxResolver;
             }
 
-            await avaloniaSession.Dispatch<bool>(
+            await avaloniaSession.Dispatch(
                     async () =>
                     {
                         try

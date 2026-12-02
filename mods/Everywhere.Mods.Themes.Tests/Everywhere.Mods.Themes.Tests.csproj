@@ -34,6 +34,9 @@
       Private="false"
       ExcludeAssets="all"
       GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
+    <ProjectReference
+      Include="../../src/Everywhere.Modding.Testing.NUnit/Everywhere.Modding.Testing.NUnit.csproj"
+      GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove)"/>
   </ItemGroup>
 
   <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>

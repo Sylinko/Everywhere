@@ -2,9 +2,14 @@
 
   <PropertyGroup>
     <TargetFramework>$(TargetFrameworkPrefix)</TargetFramework>
+    <RootNamespace>Everywhere.Modding.Testing</RootNamespace>
+    <Version Condition="'$(Version)' == ''">1.0.0-dev</Version>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <Authors>Sylinko</Authors>
     <Description>NUnit integration ([EverywhereModTest]) for the Everywhere mod testing harness.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Sylinko/Everywhere</RepositoryUrl>
+    <PackageTags>everywhere;modding;testing;nunit</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -8,7 +8,7 @@
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);Version;PackageVersion;AssemblyVersion;FileVersion;InformationalVersion;AssemblyName;RootNamespace</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
-    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModRole;EverywhereTestedMod;EverywhereTestDevMod;EverywhereTestHostDirectory;EverywhereEnableBundledTesting;IsTestProject</_EverywhereHostPropertiesToRemove>
+    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModRole;EverywhereTestedMod;EverywhereTestDevMod;EverywhereTestHostDirectory;EverywhereEnableSourceHostPatches;IsTestProject</_EverywhereHostPropertiesToRemove>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(EverywhereModRole)' == 'Test'">
@@ -31,6 +31,14 @@
                       IsEverywhereHostReference="true"
                       GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove)"/>
   </ItemGroup>
+
+  <PropertyGroup Condition="'$(_EverywhereIsSourceHost)' == 'true' And '$(EverywhereModRole)' == 'Test' And '$(EverywhereEnableSourceHostPatches)' == 'true'">
+    <_EverywhereSourcePatchesTargets>$([System.IO.Path]::GetFullPath('$([System.IO.Path]::GetDirectoryName('$(EverywhereHost)'))/../Build.Patches.targets'))</_EverywhereSourcePatchesTargets>
+    <TargetFrameworkPrefix Condition="'$(TargetFrameworkPrefix)' == ''">$(TargetFramework)</TargetFrameworkPrefix>
+    <IsWindows Condition="'$(IsWindows)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">true</IsWindows>
+  </PropertyGroup>
+  <Import Project="$(_EverywhereSourcePatchesTargets)"
+          Condition="'$(_EverywhereIsSourceHost)' == 'true' And '$(EverywhereModRole)' == 'Test' And '$(EverywhereEnableSourceHostPatches)' == 'true' And Exists('$(_EverywhereSourcePatchesTargets)')"/>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk"/>
   <Import Project="BundledAvalonia.targets"

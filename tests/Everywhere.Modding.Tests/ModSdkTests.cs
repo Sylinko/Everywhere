@@ -23,7 +23,8 @@ public sealed class ModSdkTests
     [SetUp]
     public void SetUp()
     {
-        _root = Path.Combine(Path.GetTempPath(), "Everywhere.Modding.Sdk.Tests", Guid.NewGuid().ToString("N"));
+        var tempRoot = ResolveCanonicalDirectoryPath(Path.GetTempPath());
+        _root = Path.Combine(tempRoot, "Everywhere.Modding.Sdk.Tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
         _configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name
             ?? throw new AssertionException("Cannot identify the test build configuration.");
@@ -1069,6 +1070,33 @@ public sealed class ModSdkTests
         {
             Environment.SetEnvironmentVariable("NUGET_PACKAGES", prevNugetPackages);
         }
+    }
+
+    /// <summary>
+    /// Resolves intermediate symbolic links or junctions along <paramref name="path"/> to their canonical directory path.
+    /// </summary>
+    private static string ResolveCanonicalDirectoryPath(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(fullPath);
+        if (string.IsNullOrEmpty(root))
+        {
+            return fullPath;
+        }
+
+        var current = root;
+        foreach (var segment in fullPath[root.Length..].Split(
+                     [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+            if (Directory.Exists(current) && Directory.ResolveLinkTarget(current, returnFinalTarget: true) is { } target)
+            {
+                current = Path.GetFullPath(target.FullName);
+            }
+        }
+
+        return current;
     }
 
     /// <summary>

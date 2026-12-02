@@ -19,7 +19,6 @@ using Everywhere.Interop;
 using Everywhere.Modding;
 using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
-using Everywhere.Modding.Toolchain;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Input;
@@ -282,7 +281,6 @@ public static class ServiceExtensions
                 .AddSingleton(sp => new ModManager(sp, options, builtInSources: sp.GetServices<IModRepositorySource>()))
                 .AddSingleton<IModManager>(sp => sp.GetRequiredService<ModManager>())
                 .AddAsyncInitializer<ModManager>()
-                .AddSingleton<DotNetSdkToolchain>()
                 .AddSingleton<ModDevHostService>()
                 .AddSingleton<IModDevHostService>(sp => sp.GetRequiredService<ModDevHostService>());
         }

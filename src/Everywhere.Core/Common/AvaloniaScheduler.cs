@@ -1,10 +1,7 @@
 ﻿using System.Reactive.Concurrency;
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Runtime.Loader;
 using Avalonia.Threading;
-using DynamicData;
-using Everywhere.Extensions;
 
 namespace Everywhere.Common;
 

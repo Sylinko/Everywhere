@@ -4,7 +4,6 @@ using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Testing;
 
 namespace Everywhere.Core.Tests.Modding;
@@ -37,6 +36,42 @@ public sealed class EverywhereModTestingTests
             Assert.That(desiredSize.Width, Is.GreaterThan(0));
             Assert.That(desiredSize.Height, Is.GreaterThan(0));
         }
+    }
+
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public void DirectEverywhereModTest_WhenAutoLoadStagedModsIsFalse_DefersLoadingAndRunsOnUIThread()
+    {
+        var context = ModTestHost.Current;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True);
+            Assert.That(context.ModManager.InstalledMods, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task ModTestHostRunAsync_ExecutesOnUIThreadAndPropagatesUnhandledDispatcherExceptions()
+    {
+        await ModTestHost.RunAsync(async host =>
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True);
+                Assert.That(ReferenceEquals(ModTestHost.Current, host), Is.True);
+            }
+
+            await host.DrainUIAsync();
+        });
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await ModTestHost.RunAsync(static async host =>
+            {
+                Dispatcher.UIThread.Post(static () => throw new InvalidOperationException("RunAsync dispatcher failure"));
+                await host.DrainUIAsync();
+            });
+        });
+        Assert.That(exception?.Message, Is.EqualTo("RunAsync dispatcher failure"));
     }
 
     [Test]
@@ -151,12 +186,49 @@ public sealed class EverywhereModTestingTests
 
         try
         {
+            var localFeedDir = Path.Combine(rootDir, "local-feed");
+            var isolatedNuGetCache = Path.Combine(rootDir, "nuget-cache");
+            Directory.CreateDirectory(localFeedDir);
+            Directory.CreateDirectory(isolatedNuGetCache);
+
+            const string testPackageVersion = "1.0.0-test";
+            var packTestingResult = await RunDotnetAsync(
+                repoRoot,
+                [
+                    "pack",
+                    Path.Combine(repoRoot, "src", "Everywhere.Modding.Testing", "Everywhere.Modding.Testing.csproj"),
+                    "-c",
+                    configuration,
+                    "--no-restore",
+                    "-o",
+                    localFeedDir,
+                    $"-p:Version={testPackageVersion}"
+                ]);
+            Assert.That(packTestingResult.ExitCode, Is.EqualTo(0), packTestingResult.CombinedOutput);
+
+            var packNUnitResult = await RunDotnetAsync(
+                repoRoot,
+                [
+                    "pack",
+                    Path.Combine(repoRoot, "src", "Everywhere.Modding.Testing.NUnit", "Everywhere.Modding.Testing.NUnit.csproj"),
+                    "-c",
+                    configuration,
+                    "--no-restore",
+                    "-o",
+                    localFeedDir,
+                    $"-p:Version={testPackageVersion}"
+                ]);
+            Assert.That(packNUnitResult.ExitCode, Is.EqualTo(0), packNUnitResult.CombinedOutput);
+
             var testProjectPath = CreateOfflineModTestProject(
                 rootDir,
                 repoRoot,
                 sdkOutputDir!,
                 everywhereHost: hostTarget!,
-                testedModProject: Path.Combine(repoRoot, "mods", "samples", "Everywhere.Mods.Sample", "Everywhere.Mods.Sample.csproj"));
+                testedModProject: Path.Combine(repoRoot, "mods", "samples", "Everywhere.Mods.Sample", "Everywhere.Mods.Sample.csproj"),
+                testingFeedDirectory: localFeedDir,
+                testingPackageVersion: testPackageVersion,
+                restorePackagesPath: isolatedNuGetCache);
 
             var nugetConfigPath = Path.Combine(rootDir, "nuget.config");
             var restoreResult = await RunDotnetAsync(
@@ -191,11 +263,17 @@ public sealed class EverywhereModTestingTests
         string repoRoot,
         string sdkOutputDir,
         string everywhereHost,
-        string testedModProject
+        string testedModProject,
+        string? testingFeedDirectory = null,
+        string? testingPackageVersion = null,
+        string? restorePackagesPath = null
     )
     {
         var globalPackagesPath = ResolveGlobalNuGetPackagesDirectory(repoRoot);
         var packageVersions = ReadPackageVersions(Path.Combine(repoRoot, "Directory.Packages.props"));
+        var testingFeedXml = string.IsNullOrWhiteSpace(testingFeedDirectory)
+            ? string.Empty
+            : $"\n                     <add key=\"local-testing-feed\" value=\"{SecurityEscapeXml(testingFeedDirectory)}\" />";
 
         File.WriteAllText(
             Path.Combine(rootDir, "nuget.config"),
@@ -204,14 +282,17 @@ public sealed class EverywhereModTestingTests
              <configuration>
                <packageSources>
                  <clear />
-                 <add key="local-nuget-cache" value="{SecurityEscapeXml(globalPackagesPath)}" />
+                 <add key="local-nuget-cache" value="{SecurityEscapeXml(globalPackagesPath)}" />{testingFeedXml}
                </packageSources>
              </configuration>
              """,
             Encoding.UTF8);
 
         // Isolate the temp test project from the repository's central Directory.Build.* and Directory.Packages.props.
-        File.WriteAllText(Path.Combine(rootDir, "Directory.Build.props"), "<Project />\n", Encoding.UTF8);
+        var restorePackagesElement = string.IsNullOrWhiteSpace(restorePackagesPath)
+            ? string.Empty
+            : $"<PropertyGroup><RestorePackagesPath>{SecurityEscapeXml(restorePackagesPath)}</RestorePackagesPath></PropertyGroup>";
+        File.WriteAllText(Path.Combine(rootDir, "Directory.Build.props"), $"<Project>{restorePackagesElement}</Project>\n", Encoding.UTF8);
         File.WriteAllText(Path.Combine(rootDir, "Directory.Build.targets"), "<Project />\n", Encoding.UTF8);
         File.WriteAllText(Path.Combine(rootDir, "Directory.Packages.props"), "<Project />\n", Encoding.UTF8);
 
@@ -221,6 +302,19 @@ public sealed class EverywhereModTestingTests
                    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="{SecurityEscapeXml(packageVersions["SkiaSharp.NativeAssets.Linux"])}" />
                """
             : string.Empty;
+        var isSourceHost = everywhereHost.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+        var testingNUnitRef = isSourceHost
+            ? $"""
+                 <ItemGroup>
+                   <ProjectReference Include="{SecurityEscapeXml(Path.Combine(repoRoot, "src", "Everywhere.Modding.Testing.NUnit", "Everywhere.Modding.Testing.NUnit.csproj"))}"
+                                     GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove)" />
+                 </ItemGroup>
+               """
+            : $"""
+                 <ItemGroup>
+                   <PackageReference Include="Everywhere.Modding.Testing.NUnit" Version="{SecurityEscapeXml(testingPackageVersion ?? "1.0.0-test")}" />
+                 </ItemGroup>
+               """;
 
         var csprojPath = Path.Combine(rootDir, "SampleMod.Tests.csproj");
         File.WriteAllText(
@@ -245,7 +339,7 @@ public sealed class EverywhereModTestingTests
                  <PackageReference Include="NUnit3TestAdapter" Version="{SecurityEscapeXml(packageVersions["NUnit3TestAdapter"])}" />
                  {linuxNativeRef}
                </ItemGroup>
-
+             {testingNUnitRef}
                <Import Project="{SecurityEscapeXml(Path.Combine(sdkRoot, "Sdk.targets"))}" />
              </Project>
              """,
@@ -419,7 +513,7 @@ public sealed class EverywhereModTestingTests
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .Select(Path.GetDirectoryName)
             .FirstOrDefault(dir => dir is not null &&
-                File.Exists(Path.Combine(dir, "bundled", "testing", "Everywhere.Modding.Testing.dll")));
+                File.Exists(Path.Combine(dir, "bundled", "avalonia", "Avalonia.Build.Tasks.dll")));
     }
 
     private static string? LocateInstalledHostTarget(string repoRoot, string configuration)

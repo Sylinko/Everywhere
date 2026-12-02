@@ -72,7 +72,7 @@ public sealed class ThemesModTests
     /// JSON theme files in DataDirectory/themes and third-party dependent mods can register custom themes,
     /// survive malformed JSON files, and clean up registered themes on hot unload.
     /// </summary>
-    [Test]
+    [EverywhereModTest(AutoLoadStagedMods = false)]
     public async Task PackagedThemes_CustomJsonAndDependentMod_RegistersFallsBackAndCollects()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "Everywhere.Themes.Tests", Guid.NewGuid().ToString("N"));
@@ -80,10 +80,7 @@ public sealed class ThemesModTests
 
         try
         {
-            await using var host = await ModTestHost.CreateAsync(new ModTestHostOptions
-            {
-                ShouldAutoLoadStagedMods = false
-            });
+            var host = ModTestHost.Current;
 
             var customDirectory = Path.Combine(host.GetModDataDirectory("everywhere.themes"), "themes");
             Directory.CreateDirectory(customDirectory);
@@ -118,44 +115,41 @@ public sealed class ThemesModTests
             var themesStagedPath = host.StagedModPaths.Single();
             var dependentDirectory = CreateDependentModDirectory(tempRoot, "themes.consumer");
 
-            await host.InvokeOnUIThreadAsync(async () =>
+            var loaded = await host.ModManager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(themesStagedPath, ModLocalImportKind.Directory),
+                new ModLocalImportItem(dependentDirectory, ModLocalImportKind.Directory)
+            ]);
+            Assert.That(loaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loaded));
+
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+            AppearanceManager.Shared.UpdateAccentColor(null);
+            await PumpUIAsync();
+
+            var registry = host.Services.GetRequiredService<IModSettingsRegistry>();
+            await ExerciseCustomAndExternalThemesAsync(registry);
+
+            // Unloading only the dependent mod removes its theme and falls back cleanly without RestartRequired.
+            var consumerDisabled = await host.ModManager.SetEnabledAsync("themes.consumer", isEnabled: false);
+            await PumpUIAsync();
+            using (Assert.EnterMultipleScope())
             {
-                var loaded = await host.ModManager.ImportLocalBatchAsync(
-                [
-                    new ModLocalImportItem(themesStagedPath, ModLocalImportKind.Directory),
-                    new ModLocalImportItem(dependentDirectory, ModLocalImportKind.Directory)
-                ]);
-                Assert.That(loaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loaded));
+                Assert.That(consumerDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(consumerDisabled));
+                Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var fallbackDark), Is.True);
+                Assert.That((fallbackDark.R, fallbackDark.G, fallbackDark.B), Is.EqualTo((0x1A, 0x1A, 0x1A)));
+            }
 
-                Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
-                AppearanceManager.Shared.UpdateAccentColor(null);
-                await PumpUIAsync();
-
-                var registry = host.Services.GetRequiredService<IModSettingsRegistry>();
-                await ExerciseCustomAndExternalThemesAsync(registry);
-
-                // Unloading only the dependent mod removes its theme and falls back cleanly without RestartRequired.
-                var consumerDisabled = await host.ModManager.SetEnabledAsync("themes.consumer", isEnabled: false);
-                await PumpUIAsync();
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(consumerDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(consumerDisabled));
-                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
-                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
-                    Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var fallbackDark), Is.True);
-                    Assert.That((fallbackDark.R, fallbackDark.G, fallbackDark.B), Is.EqualTo((0x1A, 0x1A, 0x1A)));
-                }
-
-                // Unloading the themes mod itself collects cleanly.
-                var themesDisabled = await host.ModManager.SetEnabledAsync("everywhere.themes", isEnabled: false);
-                await PumpUIAsync();
-                using (Assert.EnterMultipleScope())
-                {
-                    Assert.That(themesDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(themesDisabled));
-                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
-                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
-                }
-            });
+            // Unloading the themes mod itself collects cleanly.
+            var themesDisabled = await host.ModManager.SetEnabledAsync("everywhere.themes", isEnabled: false);
+            await PumpUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(themesDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(themesDisabled));
+                Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+            }
         }
         finally
         {
@@ -332,7 +326,7 @@ public sealed class ThemesModTests
             [typeof(object), typeof(string), typeof(object)]);
         var setIl = setProp.GetILGenerator();
         setIl.Emit(OpCodes.Ldarg_0);
-        setIl.Emit(OpCodes.Callvirt, typeof(object).GetMethod(nameof(object.GetType))!);
+        setIl.Emit(OpCodes.Callvirt, typeof(object).GetMethod(nameof(GetType))!);
         setIl.Emit(OpCodes.Ldarg_1);
         setIl.Emit(OpCodes.Ldc_I4, (int)(BindingFlags.Public | BindingFlags.Instance));
         setIl.Emit(OpCodes.Callvirt, typeof(Type).GetMethod(nameof(Type.GetProperty), [typeof(string), typeof(BindingFlags)])!);
