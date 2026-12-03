@@ -139,6 +139,7 @@ public sealed class ModStateStoreTests
         }
         else
         {
+            store.RecordUninstall("acme.data", isRestartRequired: false, shouldDeleteData: false);
             store.State.RetiredDataModIds.Add("acme.data");
             store.Save();
         }
