@@ -88,6 +88,86 @@ public static class ThemeRegistry
     }
 
     /// <summary>
+    /// Atomically replaces the entries owned by <paramref name="previousRegistration"/> with <paramref name="themes"/>,
+    /// validating all incoming themes and conflict constraints before mutating the registry and emitting at most
+    /// one change notification for the committed final set.
+    /// </summary>
+    public static IDisposable ReplaceThemes(IDisposable? previousRegistration, IEnumerable<ThemeDefinition> themes)
+    {
+        ArgumentNullException.ThrowIfNull(themes);
+
+        var items = themes.ToArray();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var theme in items)
+        {
+            ValidateTheme(theme);
+            if (!seenIds.Add(theme.Id.Trim()))
+            {
+                throw new ArgumentException($"Duplicate theme ID '{theme.Id}' in replacement set.", nameof(themes));
+            }
+        }
+
+        RegistrationHandle? previousHandle = null;
+        if (previousRegistration is not null && !ReferenceEquals(previousRegistration, Disposable.Empty))
+        {
+            previousHandle = previousRegistration as RegistrationHandle
+                ?? throw new ArgumentException("Unrecognized theme registration handle.", nameof(previousRegistration));
+        }
+
+        var hasChanged = false;
+        int? nextToken = null;
+
+        lock (Gate)
+        {
+            var previousToken = previousHandle is { IsDisposed: false } activeHandle
+                ? activeHandle.Token
+                : (int?)null;
+
+            foreach (var theme in items)
+            {
+                if (Entries.TryGetValue(theme.Id, out var existing) && existing.RegistrationToken != previousToken)
+                {
+                    throw new ArgumentException($"A theme with ID '{theme.Id}' is already registered.", nameof(themes));
+                }
+            }
+
+            if (previousToken is { } tokenToRemove && previousHandle!.TryClaimDisposal())
+            {
+                var keysToRemove = Entries
+                    .AsValueEnumerable()
+                    .Where(pair => pair.Value.RegistrationToken == tokenToRemove)
+                    .Select(pair => pair.Key)
+                    .ToArray();
+
+                foreach (var key in keysToRemove)
+                {
+                    Entries.Remove(key);
+                    hasChanged = true;
+                }
+            }
+
+            if (items.Length > 0)
+            {
+                var token = _nextToken++;
+                nextToken = token;
+                foreach (var theme in items)
+                {
+                    Entries.Add(theme.Id, new RegisteredEntry(theme, _nextOrder++, token));
+                }
+
+                hasChanged = true;
+            }
+        }
+
+        if (hasChanged)
+        {
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
+
+        return nextToken is { } allocated ? new RegistrationHandle(allocated) : Disposable.Empty;
+    }
+
+    /// <summary>
     /// Returns all currently registered themes, optionally filtered by polarity variant.
     /// </summary>
     public static IReadOnlyList<ThemeDefinition> GetThemes(ThemeBaseVariant? variant = null)
@@ -165,9 +245,15 @@ public static class ThemeRegistry
     {
         private int _isDisposed;
 
+        internal int Token => token;
+
+        internal bool IsDisposed => Volatile.Read(ref _isDisposed) != 0;
+
+        internal bool TryClaimDisposal() => Interlocked.Exchange(ref _isDisposed, 1) == 0;
+
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
+            if (!TryClaimDisposal())
             {
                 return;
             }

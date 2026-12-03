@@ -3348,32 +3348,107 @@ Continuing will also enable them.</value>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod or assembly conflict</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>Conflicting assemblies or mod identifiers prevented this mod from loading.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Required dependency unavailable</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>One or more required dependencies are not active.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>Required dependencies failed to activate: {0}.</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Mod issue ({0})</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>Inspect technical details for diagnostic information.</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>Incompatible with this version of Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>This package targets a different host version, Mod API version, or .NET runtime.</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>Mod files missing or corrupted</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>The cached package files could not be opened. Try reinstalling or repairing this mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Mod failed to load</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>The mod assembly failed validation or could not be loaded cleanly.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>Development folder '{0}' changed its mod ID to '{1}'.</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>Local development folder issue</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>The tracked local development folder was not found; keeping the last cached package.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>Tracked local development folder '{0}' was not found; keeping the last cached package.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>Could not synchronize changes from the tracked local development folder.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>Could not synchronize local development folder '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>Failed to import local package</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>The local mod archive or folder failed validation or could not be read.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>Could not import '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>Requires missing dependency '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>Requires dependency '{0}' ({1}).</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod failed to initialize</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>The mod threw an error or timed out during startup initialization.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Failed to stop mod cleanly</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>The mod threw an error or timed out while unloading.</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Waiting for restart to release resources</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>Active resources are still held in memory and will be released after restarting Everywhere.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>Cannot modify active mod from itself</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>An active mod cannot disable, uninstall, or reload itself during its own call. Use the Mods page or an external controller.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>Cannot retire active mod(s) ({0}) during an active call into them. Use the Mods page or an external controller.</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Failed to save mod state</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>Mod runtime changes were applied, but the state file could not be saved. Restart Everywhere to reconcile.</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Drop {0} mods here to install</value>
@@ -3440,6 +3515,9 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Select mod package (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>No packaged versions are available for this mod.</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>Not supported on the current platform ({0}).</value>

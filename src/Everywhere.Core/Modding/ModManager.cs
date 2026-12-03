@@ -343,7 +343,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 {
                     ModId = Path.GetFileName(fullPath),
                     Code = "DevModNotFound",
-                    Detail = $"Requested dev mod path '{fullPath}' does not exist."
+                    Detail = $"Requested dev mod path '{fullPath}' does not exist.",
+                    Arguments = [fullPath]
                 };
                 startupDiagnostics.Add(diagnostic);
                 RecordDiagnostics([diagnostic]);
@@ -2666,7 +2667,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     {
                         ModId = modId,
                         Code = "InstallationMissing",
-                        Detail = $"Cached installation for enabled mod '{modId}' could not be opened."
+                        Detail = $"Cached installation for enabled mod '{modId}' could not be opened.",
+                        Arguments = [modId]
                     }
                 ]);
                 continue;
@@ -3083,11 +3085,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         };
     }
 
-    private static ModOperationResult Failed(string message) =>
+    private static ModOperationResult Failed(string message, IDynamicLocaleKey? messageKey = null) =>
         new()
         {
             Status = ModOperationStatus.Failed,
-            Message = message
+            Message = message,
+            MessageKey = messageKey
         };
 
     private ModOperationResult RestartRequiredResult() =>
@@ -3095,7 +3098,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             Status = ModOperationStatus.RestartRequired,
             Diagnostics = RestartDiagnostics,
-            Message = "A restart is required before further mod activations or removals can take effect."
+            Message = "A restart is required before further mod activations or removals can take effect.",
+            MessageKey = new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_PendingUnload_Summary)
         };
 
     private ModOperationResult HandlePostApplyPersistenceFailureLocked(
@@ -3110,7 +3114,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             Code = "StatePersistenceFailed",
             Detail =
-                $"Failed to persist mod state after applying '{operation}': {exception.Message}. Restart the application to reconcile installed mods."
+                $"Failed to persist mod state after applying '{operation}': {exception.Message}. Restart the application to reconcile installed mods.",
+            Arguments = [operation]
         };
 
         var mergedDiagnostics = new List<ModDiagnostic>((applyResult?.Diagnostics.Length ?? 0) + 1);
@@ -3140,7 +3145,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             Status = ModOperationStatus.RestartRequired,
             Diagnostics = [.. mergedDiagnostics],
             SolveResult = solve,
-            Message = persistenceDiagnostic.Detail
+            Message = persistenceDiagnostic.Detail,
+            MessageKey = new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_StatePersistenceFailed_Summary)
         };
     }
 
@@ -3169,7 +3175,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 {
                     if (!File.Exists(fullPath))
                     {
-                        diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: File does not exist." });
+                        diagnostics.Add(new ModDiagnostic
+                        {
+                            Code = "LocalImportFailed",
+                            Detail = $"{displayName}: File does not exist.",
+                            Arguments = [displayName]
+                        });
                         continue;
                     }
 
@@ -3181,7 +3192,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 {
                     if (!Directory.Exists(fullPath))
                     {
-                        diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: Directory does not exist." });
+                        diagnostics.Add(new ModDiagnostic
+                        {
+                            Code = "LocalImportFailed",
+                            Detail = $"{displayName}: Directory does not exist.",
+                            Arguments = [displayName]
+                        });
                         continue;
                     }
 
@@ -3219,7 +3235,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
             catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                diagnostics.Add(new ModDiagnostic { Code = "LocalImportFailed", Detail = $"{displayName}: {exception.Message}" });
+                diagnostics.Add(new ModDiagnostic
+                {
+                    Code = "LocalImportFailed",
+                    Detail = $"{displayName}: {exception.Message}",
+                    Arguments = [displayName]
+                });
             }
         }
     }
@@ -3282,10 +3303,10 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             var modId = queue.Dequeue();
             if (stagedById.TryGetValue(modId, out var staged))
             {
-                var detail = staged.SelectedEntry is not null
+                var failure = staged.SelectedEntry is not null
                     ? FindUnsatisfiedDependency(staged.SelectedEntry, available)
                     : null;
-                if (detail is null)
+                if (failure is null)
                 {
                     continue;
                 }
@@ -3302,7 +3323,13 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
 
                 _packageStore.TryRemove(staged.Installation);
-                diagnostics.Add(new ModDiagnostic { ModId = modId, Code = "MissingDependency", Detail = detail });
+                diagnostics.Add(new ModDiagnostic
+                {
+                    ModId = modId,
+                    Code = "MissingDependency",
+                    Detail = failure.Value.Detail,
+                    Arguments = failure.Value.Arguments
+                });
             }
             else if (installedById.TryGetValue(modId, out var installed) &&
                      available.ContainsKey(modId) &&
@@ -3351,7 +3378,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         }
     }
 
-    private static string? FindUnsatisfiedDependency(
+    private static (string Detail, string[] Arguments)? FindUnsatisfiedDependency(
         UniversalModEntry entry,
         Dictionary<string, (string Version, UniversalModEntry? Entry)> available
     )
@@ -3365,13 +3392,17 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             if (!available.TryGetValue(dependency.Id, out var provider) || provider.Entry is null)
             {
-                return $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.";
+                return (
+                    $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.",
+                    [dependency.Id, dependency.Version]);
             }
 
             if (!SemanticVersionRange.TryParse(dependency.Version, out var range) ||
                 !range.Contains(ModCompatibility.ParseVersion(provider.Version)))
             {
-                return $"Requires '{dependency.Id}' matching '{dependency.Version}', found v{provider.Version}.";
+                return (
+                    $"Requires '{dependency.Id}' matching '{dependency.Version}', found v{provider.Version}.",
+                    [dependency.Id, dependency.Version, provider.Version]);
             }
         }
 
@@ -3480,8 +3511,23 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             return null;
         }
 
-        return Failed(
-            $"Cannot retire active mod(s) [{string.Join(", ", blockedModIds)}] from within an active call into those mod(s).");
+        var detail = $"Cannot retire active mod(s) [{string.Join(", ", blockedModIds)}] from within an active call into those mod(s).";
+        return new ModOperationResult
+        {
+            Status = ModOperationStatus.Failed,
+            Message = detail,
+            MessageKey = ModDiagnosticFormatter.CreateSelfRetirementBlockedMessageKey(blockedModIds),
+            Diagnostics =
+            [
+                new ModDiagnostic
+                {
+                    ModId = blockedModIds[0],
+                    Code = "SelfRetirementBlocked",
+                    Detail = detail,
+                    Arguments = blockedModIds
+                }
+            ]
+        };
     }
 
     private sealed record ProtectedActivationFrame(string ModId, ProtectedActivationFrame? Previous);

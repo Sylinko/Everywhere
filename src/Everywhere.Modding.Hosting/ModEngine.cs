@@ -311,7 +311,12 @@ public sealed class ModEngine : IAsyncDisposable
             if (unavailable.Length != 0)
             {
                 SetState(definition, ModState.Blocked, true);
-                diagnostics.Add(Diagnostic("DependencyFailed", $"Selected dependencies are not active: {string.Join(", ", unavailable)}.", id));
+                diagnostics.Add(
+                    Diagnostic(
+                        "DependencyFailed",
+                        $"Selected dependencies are not active: {string.Join(", ", unavailable)}.",
+                        id,
+                        unavailable));
                 continue;
             }
 
@@ -467,7 +472,11 @@ public sealed class ModEngine : IAsyncDisposable
 
         // Host-acquired native references intentionally remain loaded until process exit.
         _unconfirmedOwners.UnionWith(names);
-        diagnostics.Add(Diagnostic("CollectionUnconfirmed", $"Collection was not confirmed for released owners: {string.Join(", ", names)}."));
+        diagnostics.Add(
+            Diagnostic(
+                "CollectionUnconfirmed",
+                $"Collection was not confirmed for released owners: {string.Join(", ", names)}.",
+                arguments: names));
         return false;
     }
 
@@ -522,8 +531,19 @@ public sealed class ModEngine : IAsyncDisposable
     /// <summary>
     /// Creates a diagnostic without retaining the original exception instance.
     /// </summary>
-    private static ModDiagnostic Diagnostic(string code, string detail, string? modId = null)
+    private static ModDiagnostic Diagnostic(
+        string code,
+        string detail,
+        string? modId = null,
+        IReadOnlyList<string>? arguments = null
+    )
     {
-        return new ModDiagnostic { ModId = modId, Code = code, Detail = detail };
+        return new ModDiagnostic
+        {
+            ModId = modId,
+            Code = code,
+            Detail = detail,
+            Arguments = arguments ?? []
+        };
     }
 }

@@ -110,19 +110,10 @@ public sealed class ThemesMod : IMod, IAsyncDisposable
             return;
         }
 
-        // Unregister previous JSON themes first so updated definitions keep their IDs cleanly.
-        _customJsonRegistration?.Dispose();
-        _customJsonRegistration = null;
-
         var jsonThemes = ThemeJsonLoader.LoadFromDirectory(_customThemesDirectory, logger);
-        if (jsonThemes.Count == 0)
-        {
-            return;
-        }
-
         try
         {
-            _customJsonRegistration = ThemeRegistry.RegisterThemes(jsonThemes);
+            _customJsonRegistration = ThemeRegistry.ReplaceThemes(_customJsonRegistration, jsonThemes);
         }
         catch (Exception ex)
         {

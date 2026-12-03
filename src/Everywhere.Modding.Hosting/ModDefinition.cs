@@ -78,7 +78,8 @@ public sealed class ModDefinition
             {
                 ModId = Id,
                 Code = "IncompatibleHost",
-                Detail = $"Mod '{Id}' is incompatible with this host."
+                Detail = $"Mod '{Id}' is incompatible with this host.",
+                Arguments = [Id]
             };
         }
     }

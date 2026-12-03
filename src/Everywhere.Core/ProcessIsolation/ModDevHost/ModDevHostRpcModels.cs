@@ -85,6 +85,9 @@ public sealed partial class DevHostModOperationResponse
 
     [Key(3)]
     public List<string> Diagnostics { get; set; } = [];
+
+    [Key(4)]
+    public IDynamicLocaleKey? MessageKey { get; init; }
 }
 
 /// <summary>Requests graceful shutdown of the isolated dev host.</summary>

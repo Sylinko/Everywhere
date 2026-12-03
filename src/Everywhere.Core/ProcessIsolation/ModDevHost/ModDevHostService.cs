@@ -515,7 +515,12 @@ public sealed class ModDevHostService : IModDevHostService, IAsyncDisposable
             var status = Enum.TryParse<ModOperationStatus>(response.Status, out var parsed) ?
                 parsed :
                 ModOperationStatus.Failed;
-            return new ModDevHostOperationOutcome(response.IsSuccess, status, response.Message, response.Diagnostics);
+            return new ModDevHostOperationOutcome(
+                response.IsSuccess,
+                status,
+                response.Message,
+                response.Diagnostics,
+                response.MessageKey);
         }
 
         private async Task<ModDevHostRpcClient> ConnectPipeWithRetryAsync(CancellationToken cancellationToken)
