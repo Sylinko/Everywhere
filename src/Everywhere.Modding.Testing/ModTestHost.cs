@@ -445,6 +445,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         services.TryAddSingleton<IScreenSelectionService, HeadlessScreenSelectionService>();
         services.TryAddSingleton<IOverlayInputWatcher, HeadlessOverlayInputWatcher>();
         services.TryAddSingleton<ILinkFileOperations, HeadlessLinkFileOperations>();
+        services.TryAddSingleton<IUpdateReleaseSource, HeadlessUpdateReleaseSource>();
         services.TryAddSingleton<IPlatformUpdateHandler, HeadlessPlatformUpdateHandler>();
         services.TryAddSingleton<ICloudClient, HeadlessCloudClient>();
         services.TryAddSingleton<IOfficialModelProvider, HeadlessOfficialModelProvider>();
@@ -463,6 +464,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                 .AddModding(modManagerOptions)
                 .AddStrategyEngine()
                 .AddTextSelection();
+            services.TryAddSingleton<ISoftwareUpdater, SoftwareUpdater>();
         }
         else
         {
