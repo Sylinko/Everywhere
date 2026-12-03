@@ -225,7 +225,8 @@ public sealed class ModStateStore
                                 {
                                     ModId = modId,
                                     Code = "PendingUpdateMissing",
-                                    Detail = $"Staged update installation '{targetSlot.RelativeDirectory}' could not be reopened."
+                                    Detail = $"Staged update installation '{targetSlot.RelativeDirectory}' could not be reopened.",
+                                    Arguments = [targetSlot.RelativeDirectory]
                                 });
                         }
 
@@ -265,7 +266,8 @@ public sealed class ModStateStore
                     {
                         ModId = modId,
                         Code = "LocalDirectoryMissing",
-                        Detail = $"Tracked development directory '{devPath}' was not found; keeping last cached package."
+                        Detail = $"Tracked development directory '{devPath}' was not found; keeping last cached package.",
+                        Arguments = [devPath]
                     });
                 continue;
             }
@@ -285,7 +287,8 @@ public sealed class ModStateStore
                             {
                                 ModId = modId,
                                 Code = "LocalDirectoryIdMismatch",
-                                Detail = $"Development directory '{devPath}' changed mod ID to '{imported.Manifest.Id}'."
+                                Detail = $"Development directory '{devPath}' changed mod ID to '{imported.Manifest.Id}'.",
+                                Arguments = [devPath, imported.Manifest.Id]
                             });
                         continue;
                     }
@@ -306,7 +309,8 @@ public sealed class ModStateStore
                     {
                         ModId = modId,
                         Code = exception is ModValidationException validation ? validation.Code : "LocalDirectorySyncFailed",
-                        Detail = exception.Message
+                        Detail = exception.Message,
+                        Arguments = [devPath]
                     });
             }
         }

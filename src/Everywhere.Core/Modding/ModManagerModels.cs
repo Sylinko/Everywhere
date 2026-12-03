@@ -435,4 +435,9 @@ public sealed record ModOperationResult
     /// Gets a human-readable summary message describing the outcome or failure.
     /// </summary>
     public string? Message { get; init; }
+
+    /// <summary>
+    /// Gets an optional dynamic localization key representing a persistent, language-reactive summary of the outcome.
+    /// </summary>
+    public IDynamicLocaleKey? MessageKey { get; init; }
 }

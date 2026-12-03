@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -160,6 +161,95 @@ public sealed class ThemesModTests
         }
     }
 
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public async Task PackagedThemes_ReloadCustomJsonThemes_PreservesSelectionUpdatesPaletteAndHandlesRemovalAndConflicts()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "Everywhere.Themes.Reload.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+
+        try
+        {
+            var host = ModTestHost.Current;
+            var customDirectory = Path.Combine(host.GetModDataDirectory("everywhere.themes"), "themes");
+            Directory.CreateDirectory(customDirectory);
+
+            var midnightPath = Path.Combine(customDirectory, "midnight.json");
+            await File.WriteAllTextAsync(midnightPath, BuildJsonThemePayload("json.midnight", "JSON Midnight", "#101218", "#5E81AC"));
+
+            var themesStagedPath = host.StagedModPaths.Single();
+            var dependentDirectory = CreateDependentModDirectory(tempRoot, "themes.consumer.reload");
+            var loaded = await host.ModManager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(themesStagedPath, ModLocalImportKind.Directory),
+                new ModLocalImportItem(dependentDirectory, ModLocalImportKind.Directory)
+            ]);
+            Assert.That(loaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loaded));
+
+            Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+            AppearanceManager.Shared.UpdateAccentColor(null);
+            await PumpUIAsync();
+
+            var registry = host.Services.GetRequiredService<IModSettingsRegistry>();
+            await ExerciseReloadCustomJsonThemesUiAsync(registry, customDirectory, midnightPath);
+
+            var consumerDisabled = await host.ModManager.SetEnabledAsync("themes.consumer.reload", isEnabled: false);
+            var themesDisabled = await host.ModManager.SetEnabledAsync("everywhere.themes", isEnabled: false);
+            await PumpUIAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(consumerDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(consumerDisabled));
+                Assert.That(themesDisabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(themesDisabled));
+                Assert.That(host.ModManager.IsRestartRequired, Is.False);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
+    }
+
+    private static string BuildJsonThemePayload(string id, string name, string windowBackground, string primary) =>
+        $$"""
+        {
+          "id": "{{id}}",
+          "name": "{{name}}",
+          "variant": "dark",
+          "codeTheme": "OneDark",
+          "palette": {
+            "windowBackground": "{{windowBackground}}",
+            "cardBackground": "#1A1E29",
+            "secondaryCardBackground": "#0D0F14",
+            "dialogBackground": "#161A24",
+            "inputBackground": "#0C0E13",
+            "foreground": "#ECEFF4",
+            "mutedForeground": "#8892A6",
+            "border": "#2A3042",
+            "primary": "{{primary}}",
+            "secondary": "#232838",
+            "destructive": "#BF616A",
+            "info": "#81A1C1",
+            "success": "#A3BE8C",
+            "warning": "#EBCB8B"
+          }
+        }
+        """;
+
+    private static string? GetSelectedOptionId(ComboBox comboBox) =>
+        comboBox.SelectedItem?.GetType().GetProperty("Id")?.GetValue(comboBox.SelectedItem) as string;
+
+    private static string[] GetComboBoxOptionIds(ComboBox comboBox) =>
+        comboBox.ItemsSource?
+            .Cast<object>()
+            .Select(static item => item.GetType().GetProperty("Id")?.GetValue(item) as string)
+            .Where(static id => !string.IsNullOrEmpty(id))
+            .Cast<string>()
+            .ToArray()
+        ?? [];
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task ExerciseMainThemesFlowAsync(IModSettingsRegistry registry)
     {
@@ -226,6 +316,107 @@ public sealed class ThemesModTests
             Assert.That(overriddenPrimary, Is.EqualTo(Color.Parse("#FF3366")));
             Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Light, out var preservedWindow), Is.True);
             Assert.That((preservedWindow.R, preservedWindow.G, preservedWindow.B), Is.EqualTo((0xEF, 0xF1, 0xF5)));
+        }
+        finally
+        {
+            window.Content = null;
+            window.Close();
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static async Task ExerciseReloadCustomJsonThemesUiAsync(
+        IModSettingsRegistry registry,
+        string customDirectory,
+        string midnightPath
+    )
+    {
+        var view = (SettingsItemsControl)(registry.CreateView("everywhere.themes")
+            ?? throw new AssertionException("Expected Themes settings view."));
+        var window = new Window { Width = 800, Height = 500, Content = view };
+        window.Show();
+        try
+        {
+            await PumpUIAsync();
+            window.UpdateLayout();
+
+            var darkComboBox = view.GetVisualDescendants().OfType<ComboBox>().ElementAt(1);
+            var reloadButton = view.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(static button => button.Name == "ReloadButton");
+
+            SelectOptionByText(darkComboBox, "JSON Midnight");
+            await PumpUIAsync();
+
+            Assert.That(GetSelectedOptionId(darkComboBox), Is.EqualTo("json.midnight"));
+            Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var initialWindowBg), Is.True);
+            Assert.That((initialWindowBg.R, initialWindowBg.G, initialWindowBg.B), Is.EqualTo((0x10, 0x12, 0x18)));
+
+            // 1. Unchanged JSON reload must keep the active & persisted selection on json.midnight.
+            reloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await PumpUIAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(GetSelectedOptionId(darkComboBox), Is.EqualTo("json.midnight"));
+                Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var reloadedBg), Is.True);
+                Assert.That((reloadedBg.R, reloadedBg.G, reloadedBg.B), Is.EqualTo((0x10, 0x12, 0x18)));
+            }
+
+            // 2. Updated palette with a malformed sibling JSON file updates live resources and tolerates bad JSON.
+            await File.WriteAllTextAsync(midnightPath, BuildJsonThemePayload("json.midnight", "JSON Midnight", "#223344", "#88C0D0"));
+            await File.WriteAllTextAsync(Path.Combine(customDirectory, "broken.json"), "{ invalid-json");
+
+            reloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await PumpUIAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(GetSelectedOptionId(darkComboBox), Is.EqualTo("json.midnight"));
+                Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var updatedBg), Is.True);
+                Assert.That((updatedBg.R, updatedBg.G, updatedBg.B), Is.EqualTo((0x22, 0x33, 0x44)));
+                Assert.That(TryGetResource<Color>("PrimaryColor", ThemeVariant.Dark, out var updatedPrimary), Is.True);
+                Assert.That(updatedPrimary, Is.EqualTo(Color.Parse("#88C0D0")));
+            }
+
+            // 3. Duplicate/conflicting ID against a third-party mod rejects cleanly without dropping prior custom themes.
+            var conflictPath = Path.Combine(customDirectory, "conflict.json");
+            await File.WriteAllTextAsync(conflictPath, BuildJsonThemePayload("external.solar", "Conflicting Solar", "#331122", "#FF0055"));
+
+            reloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await PumpUIAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(GetSelectedOptionId(darkComboBox), Is.EqualTo("json.midnight"));
+                Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var conflictKeptBg), Is.True);
+                Assert.That((conflictKeptBg.R, conflictKeptBg.G, conflictKeptBg.B), Is.EqualTo((0x22, 0x33, 0x44)));
+                Assert.That(GetComboBoxOptionIds(darkComboBox), Does.Contain("external.solar"));
+            }
+
+            // Verify external third-party registration remained intact and selectable after failed conflict reload.
+            SelectOptionByText(darkComboBox, "External Mod Solar");
+            await PumpUIAsync();
+            Assert.That(TryGetResource<Color>("PrimaryColor", ThemeVariant.Dark, out var externalPrimary), Is.True);
+            Assert.That(externalPrimary, Is.EqualTo(Color.Parse("#2AA198")));
+
+            // Switch back to json.midnight, then delete JSON files so the final committed set lacks json.midnight.
+            SelectOptionByText(darkComboBox, "JSON Midnight");
+            await PumpUIAsync();
+            File.Delete(conflictPath);
+            File.Delete(midnightPath);
+
+            reloadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await PumpUIAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(GetComboBoxOptionIds(darkComboBox), Does.Not.Contain("json.midnight"));
+                Assert.That(GetComboBoxOptionIds(darkComboBox), Does.Contain("external.solar"));
+                Assert.That(GetSelectedOptionId(darkComboBox), Is.EqualTo("default.dark"));
+                Assert.That(TryGetResource<Color>("WindowBackgroundColor", ThemeVariant.Dark, out var fallbackBg), Is.True);
+                Assert.That((fallbackBg.R, fallbackBg.G, fallbackBg.B), Is.EqualTo((0x1A, 0x1A, 0x1A)));
+            }
         }
         finally
         {

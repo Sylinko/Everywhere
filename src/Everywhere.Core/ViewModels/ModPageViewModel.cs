@@ -820,22 +820,23 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         if (result.Diagnostics.Count > 0)
         {
             var firstDiagnostic = result.Diagnostics[0];
-            var (titleKey, _) = MapDiagnosticMeta(firstDiagnostic.Code);
-            var (firstLine, _) = SplitDiagnosticDetail(firstDiagnostic.Detail);
+            var formatted = ModDiagnosticFormatter.Format(firstDiagnostic);
 
             var modLabel = firstDiagnostic.ModId is { Length: > 0 } modId && FindItem(modId) is { } modItem
                 ? modItem.DisplayName
                 : firstDiagnostic.ModId;
-            var title = titleKey.ToString() ?? string.Empty;
+            var title = formatted.TitleKey.ToString() ?? string.Empty;
+            var summary = formatted.SummaryKey.ToString();
             var header = !string.IsNullOrWhiteSpace(modLabel)
                 ? $"{modLabel}: {title}"
                 : title;
 
-            return !string.IsNullOrWhiteSpace(firstLine) ? $"{header} — {firstLine}" : header;
+            return !string.IsNullOrWhiteSpace(summary) && !string.Equals(summary, title, StringComparison.Ordinal)
+                ? $"{header} — {summary}"
+                : header;
         }
 
-        var (summary, _) = SplitDiagnosticDetail(result.Message);
-        return string.IsNullOrWhiteSpace(summary) ? result.Message : summary;
+        return result.MessageKey?.ToString() ?? result.Message;
     }
 
     private IDynamicLocaleKey CreateSourceNameKey(string sourceId)
@@ -1151,7 +1152,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         incompatibilityReason = null;
         if (entry.Versions.Length == 0)
         {
-            incompatibilityReason = new DirectLocaleKey("No packaged versions.");
+            incompatibilityReason = new DynamicLocaleKey(LocaleKey.ModPage_Incompatible_NoPackagedVersions);
             return null;
         }
 
@@ -2736,7 +2737,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     )
                     : (
                         new FormattedDynamicLocaleKey(LocaleKey.ModPage_Diagnostic_Generic, new DirectLocaleKey(skipReason.ToString())),
-                        new DirectLocaleKey(skipReason.ToString())
+                        new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_Generic_Summary)
                     );
                 next.Add(new ModNoticeItem(skipTitle, skipSummary, TechnicalDetail: null, IsError: false));
             }
@@ -2763,51 +2764,12 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
     private static ModNoticeItem CreateDiagnosticNotice(ModDiagnostic diagnostic)
     {
-        var (titleKey, isError) = MapDiagnosticMeta(diagnostic.Code);
-        var (summary, technicalDetail) = SplitDiagnosticDetail(diagnostic.Detail);
-        var summaryKey = string.IsNullOrWhiteSpace(summary)
-            ? titleKey
-            : new DirectLocaleKey(summary);
-        return new ModNoticeItem(titleKey, summaryKey, technicalDetail, isError);
-    }
-
-    private static (IDynamicLocaleKey TitleKey, bool IsError) MapDiagnosticMeta(string code) => code switch
-    {
-        "ModInitializeFailed" => (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModInitializeFailed), true),
-        "ModRetirementFailed" => (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModRetirementFailed), true),
-        "DependencyFailed" or "MissingDependency" or "InvalidDependencyMapping" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_DependencyFailed), true),
-        "AssemblyPreparationFailed" or "InvalidEntryType" or "PreflightFailed" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_LoadFailed), true),
-        "AssemblyConflict" or "SharedBindingConflict" or "AssemblyCycle" or "ModCycle" or "DuplicateMod" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_Conflict), true),
-        "IncompatibleHost" => (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_IncompatibleHost), true),
-        "InstallationMissing" or "PendingUpdateMissing" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_InstallationMissing), true),
-        "LocalDirectoryMissing" => (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_LocalDirectoryIssue), false),
-        "LocalDirectoryIdMismatch" or "LocalDirectorySyncFailed" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_LocalDirectoryIssue), true),
-        "CollectionUnconfirmed" or "AssemblyCleanupFailed" or "AssemblyCleanupTimedOut" =>
-            (new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_PendingUnload), false),
-        _ => (new FormattedDynamicLocaleKey(LocaleKey.ModPage_Diagnostic_Generic, new DirectLocaleKey(code)), true)
-    };
-
-    private static (string Summary, string? TechnicalDetail) SplitDiagnosticDetail(string? detail)
-    {
-        if (string.IsNullOrWhiteSpace(detail))
-        {
-            return (string.Empty, null);
-        }
-
-        var trimmed = detail.Trim();
-        var newlineIndex = trimmed.IndexOfAny(['\r', '\n']);
-        if (newlineIndex < 0)
-        {
-            return (trimmed, null);
-        }
-
-        var firstLine = trimmed[..newlineIndex].Trim();
-        return string.IsNullOrEmpty(firstLine) ? (trimmed, null) : (firstLine, trimmed);
+        var presentation = ModDiagnosticFormatter.Format(diagnostic);
+        return new ModNoticeItem(
+            presentation.TitleKey,
+            presentation.SummaryKey,
+            presentation.TechnicalDetail,
+            presentation.IsError);
     }
 
     /// <summary>

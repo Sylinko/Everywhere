@@ -40,6 +40,12 @@ public sealed record ModDiagnostic
     /// Gets diagnostic detail for logs, not a prelocalized persistent UI message.
     /// </summary>
     public required string Detail { get; init; }
+
+    /// <summary>
+    /// Gets optional literal arguments (such as mod IDs, paths, or version bounds) paired with
+    /// <see cref="Code"/> for localized presentation without parsing English prose.
+    /// </summary>
+    public IReadOnlyList<string> Arguments { get; init; } = [];
 }
 
 /// <summary>

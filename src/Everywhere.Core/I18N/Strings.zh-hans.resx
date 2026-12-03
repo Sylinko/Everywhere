@@ -3348,32 +3348,107 @@
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>模组或程序集冲突</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>存在冲突的程序集或模组标识符，导致该模组无法加载。</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>所需依赖模组不可用</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>一个或多个必需依赖模组未能激活。</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>以下必需依赖模组未能激活：{0}。</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>模组运行异常（{0}）</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>请展开技术详情以查看诊断信息。</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>与当前 Everywhere 版本不兼容</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>该模组包要求不同的宿主版本、Mod API 版本或 .NET 运行时。</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>模组文件缺失或已损坏</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>无法打开已缓存的模组文件，请尝试重新安装或修复。</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>模组加载失败</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>模组程序集未通过校验或无法正常加载。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>开发目录“{0}”中的模组 ID 已变更为“{1}”。</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>本地开发目录异常</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>未能找到追踪的本地开发目录，已保留上次缓存的模组包。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>未找到本地开发目录“{0}”，已保留上次缓存的模组包。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>无法从本地开发目录同步变更。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>无法同步本地开发目录“{0}”。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>导入本地模组包失败</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>本地模组压缩包或目录未通过校验或无法读取。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>无法导入“{0}”。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>缺少必需依赖模组“{0}”。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>需要兼容的依赖模组“{0}”（{1}）。</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>模组初始化失败</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>模组在启动初始化期间抛出异常或超时。</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>停用模组时发生异常</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>模组在卸载停用期间抛出异常或超时。</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>等待重启释放资源</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>仍有活动资源留在内存中，将在重启 Everywhere 后释放。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>无法在模组自身调用中停用或替换该模组</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>模组在自身调用执行期间无法停用、卸载或重载自身。请使用“模组”页面或外部控制器操作。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>无法在模组自身调用期间停用活动模组（{0}）。请使用“模组”页面或外部控制器操作。</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>无法保存模组状态</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>运行时模组变更已应用，但状态文件未能写入。请重启 Everywhere 以重新对齐状态。</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>松开以批量安装 {0} 个模组</value>
@@ -3440,6 +3515,9 @@
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>选择模组包 (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>此模组暂无可用版本包。</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>不支持当前系统平台（{0}）。</value>

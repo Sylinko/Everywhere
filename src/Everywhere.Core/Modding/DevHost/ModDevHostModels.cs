@@ -83,5 +83,6 @@ public sealed record ModDevHostOperationOutcome(
     bool IsSuccess,
     ModOperationStatus Status,
     string? Message,
-    IReadOnlyList<string> Diagnostics
+    IReadOnlyList<string> Diagnostics,
+    [property: System.Text.Json.Serialization.JsonIgnore] IDynamicLocaleKey? MessageKey = null
 );

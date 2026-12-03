@@ -153,7 +153,10 @@ public sealed class ModDevHostRpcServer : IModDevHostRpc, IAsyncInitializer, IAs
                 {
                     IsSuccess = false,
                     Status = nameof(ModOperationStatus.Failed),
-                    Message = $"Unsupported mod management action '{request.Action}'."
+                    Message = $"Unsupported mod management action '{request.Action}'.",
+                    MessageKey = new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Diagnostic_Generic,
+                        new DirectLocaleKey(request.Action))
                 };
             }
         }
@@ -164,7 +167,8 @@ public sealed class ModDevHostRpcServer : IModDevHostRpc, IAsyncInitializer, IAs
             IsSuccess = isSuccess,
             Status = result.Status.ToString(),
             Message = result.Message,
-            Diagnostics = result.Diagnostics.Select(static d => $"{d.ModId}: {d.Code}: {d.Detail}").ToList()
+            Diagnostics = result.Diagnostics.Select(static d => $"{d.ModId}: {d.Code}: {d.Detail}").ToList(),
+            MessageKey = ModDiagnosticFormatter.CreateOperationMessageKey(result)
         };
     }
 
