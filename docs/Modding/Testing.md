@@ -98,7 +98,7 @@ Mod authoring and testing are split into three NuGet packages with clean depende
 
 ### 5.1 `EverywhereStage` and `EverywherePack`
 
-In [Sdk.targets](file:///Volumes/T7/Source/Everywhere/src/Everywhere.Modding.Sdk/Sdk/Sdk.targets):
+In [Sdk.targets](../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets):
 1. **`EverywhereStage`** (`mod-stage` CLI subcommand):
    - Performs host/dependency exclusion (`HostReferenceSet`), manifest generation (`mod.json`), localization/README resolution, and input-fingerprint incrementality checks.
    - Materializes the unpacked mod directory (`obj/.../everywhere-stage`) and returns staged directory paths via `TargetOutputs`, skipping `.zip` compression.
