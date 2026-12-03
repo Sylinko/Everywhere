@@ -28,6 +28,8 @@
     <ProjectReference Include="..\Everywhere.Modding.Abstractions\Everywhere.Modding.Abstractions.csproj"/>
     <ProjectReference Include="..\Everywhere.Modding.Hosting\Everywhere.Modding.Hosting.csproj"/>
     <ProjectReference Include="..\Everywhere.Modding.Packaging\Everywhere.Modding.Packaging.csproj"/>
+    <None Include="LICENSE" Pack="true" PackagePath=""/>
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath=""/>
   </ItemGroup>
 
   <Target Name="IncludeHeadlessAvaloniaInPackage" DependsOnTargets="ResolvePackageAssets;ResolveReferences">

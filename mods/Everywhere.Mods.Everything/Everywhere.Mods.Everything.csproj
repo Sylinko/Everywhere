@@ -16,7 +16,7 @@
     <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
     <EverywhereModIcon>Assets/Everything.svg</EverywhereModIcon>
     <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
-    <EverywhereModRepository>https://github.com/DearVa/Everywhere</EverywhereModRepository>
+    <EverywhereModRepository>https://github.com/Sylinko/Everywhere</EverywhereModRepository>
     <EverywhereModRepositoryDirectory>mods/Everywhere.Mods.Everything</EverywhereModRepositoryDirectory>
     <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
     <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
