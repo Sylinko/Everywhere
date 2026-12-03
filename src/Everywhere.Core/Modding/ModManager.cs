@@ -60,7 +60,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     public ModHostEnvironment? HostEnvironment { get; private set; }
 
     /// <inheritdoc />
-    public bool IsRestartRequired => _engine?.IsRestartRequired ?? false;
+    public bool IsRestartRequired => _isPersistenceReconciliationRequired || (_engine?.IsRestartRequired ?? false);
 
     /// <inheritdoc />
     public IReadOnlyList<ModDiagnostic> RestartDiagnostics => Volatile.Read(ref _restartDiagnostics);
@@ -111,6 +111,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private bool _isFaultHooksSubscribed;
     private bool _isApplicationReady;
     private bool _isInitialized;
+    private bool _isPersistenceReconciliationRequired;
     private int _disposeState;
 
     /// <summary>
@@ -759,57 +760,74 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             RecordApplyResult("import-batch", applyResult);
 
             var isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
-            foreach (var (modId, staged) in stagedById)
+            ModOperationResult? persistenceFailure = null;
+            try
             {
-                var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(modId, out var existingRecord) &&
-                    existingRecord.ActiveInstallation is not null;
-                _stateStore.RecordInstallOrUpdate(
-                    modId,
-                    staged.Installation,
-                    staged.SourceId,
-                    ModInstallIntent.Explicit,
-                    isRestartRequired: isRestartRequired && wasAlreadyActive,
-                    localDirectoryPath: staged.LocalDirectoryPath,
-                    localDirectoryFingerprint: staged.LocalDirectoryFingerprint,
-                    shouldSave: false);
-            }
-
-            foreach (var enabledId in enabledSet)
-            {
-                if (!stagedById.ContainsKey(enabledId) && _stateStore.State.Mods.TryGetValue(enabledId, out var depRecord))
+                foreach (var (modId, staged) in stagedById)
                 {
-                    depRecord.IsEnabled = true;
+                    var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(modId, out var existingRecord) &&
+                        existingRecord.ActiveInstallation is not null;
+                    _stateStore.RecordInstallOrUpdate(
+                        modId,
+                        staged.Installation,
+                        staged.SourceId,
+                        ModInstallIntent.Explicit,
+                        isRestartRequired: isRestartRequired && wasAlreadyActive,
+                        localDirectoryPath: staged.LocalDirectoryPath,
+                        localDirectoryFingerprint: staged.LocalDirectoryFingerprint,
+                        shouldSave: false);
                 }
+
+                foreach (var enabledId in enabledSet)
+                {
+                    if (!stagedById.ContainsKey(enabledId) && _stateStore.State.Mods.TryGetValue(enabledId, out var depRecord))
+                    {
+                        depRecord.IsEnabled = true;
+                    }
+                }
+
+                _stateStore.CommitPendingChanges();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                persistenceFailure = HandlePostApplyPersistenceFailureLocked("import-batch", exception, applyResult);
             }
 
-            _stateStore.CommitPendingChanges();
-            RefreshSnapshotsLocked();
-
-            var mergedDiagnostics = new ModDiagnostic[batchDiagnostics.Count + applyResult.Diagnostics.Length];
-            batchDiagnostics.CopyTo(mergedDiagnostics, 0);
-            applyResult.Diagnostics.CopyTo(mergedDiagnostics, batchDiagnostics.Count);
-
-            var finalStatus = isRestartRequired
-                ? ModOperationStatus.RestartRequired
-                : mergedDiagnostics.Length > 0 || applyResult.Status != ModApplyStatus.Applied
-                    ? ModOperationStatus.CompletedWithErrors
-                    : ModOperationStatus.Applied;
-
-            result = new ModOperationResult
+            if (persistenceFailure is not null)
             {
-                Status = finalStatus,
-                Diagnostics = mergedDiagnostics,
-                Message = isRestartRequired
-                    ? "Imported packages were staged and require a restart to finish updating active mods."
-                    : finalStatus == ModOperationStatus.CompletedWithErrors
-                        ? batchDiagnostics.FirstOrDefault()?.Detail ?? mergedDiagnostics.FirstOrDefault()?.Detail
-                        : null
-            };
+                result = persistenceFailure;
+            }
+            else
+            {
+                RefreshSnapshotsLocked();
+
+                var mergedDiagnostics = new ModDiagnostic[batchDiagnostics.Count + applyResult.Diagnostics.Length];
+                batchDiagnostics.CopyTo(mergedDiagnostics, 0);
+                applyResult.Diagnostics.CopyTo(mergedDiagnostics, batchDiagnostics.Count);
+
+                var finalStatus = isRestartRequired
+                    ? ModOperationStatus.RestartRequired
+                    : mergedDiagnostics.Length > 0 || applyResult.Status != ModApplyStatus.Applied
+                        ? ModOperationStatus.CompletedWithErrors
+                        : ModOperationStatus.Applied;
+
+                result = new ModOperationResult
+                {
+                    Status = finalStatus,
+                    Diagnostics = mergedDiagnostics,
+                    Message = isRestartRequired
+                        ? "Imported packages were staged and require a restart to finish updating active mods."
+                        : finalStatus == ModOperationStatus.CompletedWithErrors
+                            ? batchDiagnostics.FirstOrDefault()?.Detail ?? mergedDiagnostics.FirstOrDefault()?.Detail
+                            : null
+                };
+            }
+
             _operationLog.Append(
                 _runId,
                 "import-batch",
                 ToOperationLogStatus(result.Status),
-                detail: $"Imported={stagedById.Count}; Diagnostics={mergedDiagnostics.Length}");
+                detail: $"Imported={stagedById.Count}; Diagnostics={result.Diagnostics.Count}");
         }
         finally
         {
@@ -876,7 +894,15 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
             }
 
-            _stateStore.Save();
+            try
+            {
+                _stateStore.Save();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod state: {exception.Message}");
+            }
 
             if (_engine is not null && !_engine.IsRestartRequired)
             {
@@ -980,30 +1006,55 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
             }
 
-            foreach (var targetId in uninstallIds)
+            ModOperationResult? persistenceFailure = null;
+            try
             {
-                var deleteThisData = shouldDeleteData &&
-                    (string.Equals(targetId, modId, StringComparison.Ordinal) ||
-                        _stateStore.State.Mods.TryGetValue(targetId, out var r) && r.Intent == ModInstallIntent.AutoDependency);
-                _stateStore.RecordUninstall(targetId, isRestartRequired: isRestartRequired, shouldDeleteData: deleteThisData);
+                foreach (var targetId in uninstallIds)
+                {
+                    var deleteThisData = shouldDeleteData &&
+                        (string.Equals(targetId, modId, StringComparison.Ordinal) ||
+                            _stateStore.State.Mods.TryGetValue(targetId, out var r) && r.Intent == ModInstallIntent.AutoDependency);
+                    _stateStore.RecordUninstall(targetId, isRestartRequired: isRestartRequired, shouldDeleteData: deleteThisData, shouldSave: false);
+                }
+
+                _stateStore.CommitPendingChanges();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                if (applyResult is not null)
+                {
+                    persistenceFailure = HandlePostApplyPersistenceFailureLocked("uninstall", exception, applyResult);
+                }
+                else
+                {
+                    RefreshSnapshotsLocked();
+                    return Failed($"Failed to persist mod state: {exception.Message}");
+                }
             }
 
-            RefreshSnapshotsLocked();
-
-            if (isRestartRequired)
+            if (persistenceFailure is not null)
             {
-                result = new ModOperationResult
-                {
-                    Status = ModOperationStatus.RestartRequired,
-                    Diagnostics = applyResult?.Diagnostics ?? [],
-                    Message = $"Mod '{modId}' could not be unloaded while active and has been scheduled for removal on next restart."
-                };
+                result = persistenceFailure;
             }
             else
             {
-                result = applyResult is null
-                    ? new ModOperationResult { Status = ModOperationStatus.Applied }
-                    : FromApplyResult(applyResult);
+                RefreshSnapshotsLocked();
+
+                if (isRestartRequired)
+                {
+                    result = new ModOperationResult
+                    {
+                        Status = ModOperationStatus.RestartRequired,
+                        Diagnostics = applyResult?.Diagnostics ?? [],
+                        Message = $"Mod '{modId}' could not be unloaded while active and has been scheduled for removal on next restart."
+                    };
+                }
+                else
+                {
+                    result = applyResult is null
+                        ? new ModOperationResult { Status = ModOperationStatus.Applied }
+                        : FromApplyResult(applyResult);
+                }
             }
         }
         finally
@@ -1038,7 +1089,16 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             var previousDirectory = _stateStore.ResolveSlotDirectory(previousSlot);
             if (!_packageStore.TryOpen(previousDirectory, out var previousInstallation))
             {
-                _stateStore.TryRollback(modId, isRestartRequired: false);
+                try
+                {
+                    _stateStore.TryRollback(modId, isRestartRequired: false);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    RefreshSnapshotsLocked();
+                    return Failed($"Failed to persist mod state: {exception.Message}");
+                }
+
                 RefreshSnapshotsLocked();
                 shouldRaiseChanged = true;
                 result = Failed($"Rollback slot for '{modId}' is missing or corrupted and was cleared.");
@@ -1056,31 +1116,43 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
                 }
 
-                if (!_stateStore.TryRollback(modId, isRestartRequired))
+                try
                 {
-                    shouldRaiseChanged = applyResult is not null;
-                    if (shouldRaiseChanged) RefreshSnapshotsLocked();
-                    result = Failed($"Failed to roll back '{modId}'.");
-                }
-                else
-                {
-                    RefreshSnapshotsLocked();
-                    shouldRaiseChanged = true;
-
-                    if (isRestartRequired)
+                    var isRolledBack = _stateStore.TryRollback(modId, isRestartRequired);
+                    if (!isRolledBack)
                     {
-                        result = new ModOperationResult
-                        {
-                            Status = ModOperationStatus.RestartRequired,
-                            Diagnostics = applyResult?.Diagnostics ?? [],
-                            Message = $"Rollback for '{modId}' requires a restart and has been queued for the next launch."
-                        };
+                        shouldRaiseChanged = applyResult is not null;
+                        if (shouldRaiseChanged) RefreshSnapshotsLocked();
+                        result = Failed($"Failed to roll back '{modId}'.");
                     }
                     else
                     {
-                        result = applyResult is null
-                            ? new ModOperationResult { Status = ModOperationStatus.Applied }
-                            : FromApplyResult(applyResult);
+                        RefreshSnapshotsLocked();
+                        shouldRaiseChanged = true;
+
+                        result = isRestartRequired
+                            ? new ModOperationResult
+                            {
+                                Status = ModOperationStatus.RestartRequired,
+                                Diagnostics = applyResult?.Diagnostics ?? [],
+                                Message = $"Rollback for '{modId}' requires a restart and has been queued for the next launch."
+                            }
+                            : applyResult is null
+                                ? new ModOperationResult { Status = ModOperationStatus.Applied }
+                                : FromApplyResult(applyResult);
+                    }
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    if (applyResult is not null)
+                    {
+                        shouldRaiseChanged = true;
+                        result = HandlePostApplyPersistenceFailureLocked("rollback", exception, applyResult);
+                    }
+                    else
+                    {
+                        RefreshSnapshotsLocked();
+                        return Failed($"Failed to persist mod state: {exception.Message}");
                     }
                 }
             }
@@ -1233,8 +1305,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 _stateStore.State.Sources.Add(record);
             }
 
+            try
+            {
+                _stateStore.Save();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RebuildSourcesLocked();
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod source configuration: {exception.Message}");
+            }
+
             RebuildSourcesLocked();
-            _stateStore.Save();
             RefreshSnapshotsLocked();
         }
         finally
@@ -1271,8 +1353,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             _stateStore.State.Sources.RemoveAt(index);
             _runtimeSources.Remove(sourceId);
+            try
+            {
+                _stateStore.Save();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RebuildSourcesLocked();
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod source configuration: {exception.Message}");
+            }
+
             RebuildSourcesLocked();
-            _stateStore.Save();
             RefreshSnapshotsLocked();
         }
         finally
@@ -1308,8 +1400,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
 
             record.IsEnabled = isEnabled;
+            try
+            {
+                _stateStore.Save();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RebuildSourcesLocked();
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod source configuration: {exception.Message}");
+            }
+
             RebuildSourcesLocked();
-            _stateStore.Save();
             RefreshSnapshotsLocked();
         }
         finally
@@ -1349,8 +1451,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
 
             _stateStore.State.Sources = reordered;
+            try
+            {
+                _stateStore.Save();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RebuildSourcesLocked();
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod source configuration: {exception.Message}");
+            }
+
             RebuildSourcesLocked();
-            _stateStore.Save();
             RefreshSnapshotsLocked();
         }
         finally
@@ -1643,7 +1755,16 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     }
                 }
 
-                _stateStore.Save();
+                try
+                {
+                    _stateStore.Save();
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    RefreshSnapshotsLocked();
+                    return Failed($"Failed to persist mod state: {exception.Message}");
+                }
+
                 var applyResult = await engine.ApplyAsync(BuildDesiredDefinitionsLocked(), cancellationToken).ConfigureAwait(false);
                 RecordApplyResult("enable", applyResult);
                 RefreshSnapshotsLocked();
@@ -1847,6 +1968,13 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     .ConfigureAwait(false);
                 var installation = await _packageStore.ImportAsync(artifactStream, cancellationToken).ConfigureAwait(false);
                 imported[pkg.Id] = installation;
+                ModPackagePlanValidator.ValidateImportedPackage(
+                    installation,
+                    pkg.Id,
+                    pkg.Version,
+                    pkg.SelectedEntry,
+                    pkg.IndexEntry?.License,
+                    HostEnvironment!.RuntimeIdentifier);
                 overrides[pkg.Id] = installation;
             }
         }
@@ -1873,40 +2001,57 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
         }
 
-        foreach (var pkg in solve.Packages)
+        try
         {
-            if (imported.TryGetValue(pkg.Id, out var installation))
+            foreach (var pkg in solve.Packages)
             {
-                var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(pkg.Id, out var prevRecord) && prevRecord.ActiveInstallation is not null;
-                _stateStore.RecordInstallOrUpdate(
-                    pkg.Id,
-                    installation,
-                    pkg.SourceId,
-                    pkg.Intent,
-                    isRestartRequired: isRestartRequired && wasAlreadyActive,
-                    channel: pkg.Intent == ModInstallIntent.Explicit ? preferredChannel : null,
-                    pinnedVersion: pkg.Intent == ModInstallIntent.Explicit ? pinnedVersion : null);
-            }
-            else if (_stateStore.State.Mods.TryGetValue(pkg.Id, out var existing))
-            {
-                existing.IsEnabled = true;
-                if (pkg.Intent == ModInstallIntent.Explicit)
+                if (imported.TryGetValue(pkg.Id, out var installation))
                 {
-                    existing.Intent = ModInstallIntent.Explicit;
+                    var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(pkg.Id, out var prevRecord) && prevRecord.ActiveInstallation is not null;
+                    _stateStore.RecordInstallOrUpdate(
+                        pkg.Id,
+                        installation,
+                        pkg.SourceId,
+                        pkg.Intent,
+                        isRestartRequired: isRestartRequired && wasAlreadyActive,
+                        channel: pkg.Intent == ModInstallIntent.Explicit ? preferredChannel : null,
+                        pinnedVersion: pkg.Intent == ModInstallIntent.Explicit ? pinnedVersion : null,
+                        shouldSave: false);
+                }
+                else if (_stateStore.State.Mods.TryGetValue(pkg.Id, out var existing))
+                {
+                    existing.IsEnabled = true;
+                    if (pkg.Intent == ModInstallIntent.Explicit)
+                    {
+                        existing.Intent = ModInstallIntent.Explicit;
+                    }
+                }
+
+                if (acceptedLicenses is not null && acceptedLicenses.TryGetValue(pkg.Id, out var license))
+                {
+                    _stateStore.RecordLicenseAcceptance(
+                        pkg.Id,
+                        license.Spdx,
+                        license.TextSha256,
+                        license.AcceptedAtUnixSeconds > 0 ? license.AcceptedAtUnixSeconds : null,
+                        shouldSave: false);
                 }
             }
 
-            if (acceptedLicenses is not null && acceptedLicenses.TryGetValue(pkg.Id, out var license))
+            _stateStore.CommitPendingChanges();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            if (applyResult is not null)
             {
-                _stateStore.RecordLicenseAcceptance(
-                    pkg.Id,
-                    license.Spdx,
-                    license.TextSha256,
-                    license.AcceptedAtUnixSeconds > 0 ? license.AcceptedAtUnixSeconds : null);
+                return HandlePostApplyPersistenceFailureLocked("install", exception, applyResult, solve);
             }
+
+            CleanupImported(imported.Values);
+            RefreshSnapshotsLocked();
+            return Failed($"Failed to persist mod state: {exception.Message}");
         }
 
-        _stateStore.Save();
         RefreshSnapshotsLocked();
 
         if (isRestartRequired)
@@ -2003,14 +2148,21 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         var isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
         var wasAlreadyActive = _stateStore.State.Mods.TryGetValue(modId, out var existingRecord) && existingRecord.ActiveInstallation is not null;
 
-        _stateStore.RecordInstallOrUpdate(
-            modId,
-            installation,
-            sourceId,
-            ModInstallIntent.Explicit,
-            isRestartRequired: isRestartRequired && wasAlreadyActive,
-            localDirectoryPath: localDirectoryPath,
-            localDirectoryFingerprint: localDirectoryFingerprint);
+        try
+        {
+            _stateStore.RecordInstallOrUpdate(
+                modId,
+                installation,
+                sourceId,
+                ModInstallIntent.Explicit,
+                isRestartRequired: isRestartRequired && wasAlreadyActive,
+                localDirectoryPath: localDirectoryPath,
+                localDirectoryFingerprint: localDirectoryFingerprint);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return HandlePostApplyPersistenceFailureLocked("import", exception, applyResult);
+        }
 
         RefreshSnapshotsLocked();
 
@@ -2314,6 +2466,25 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
                 await using var stream = await source.OpenArtifactAsync(modId, version, progress: null, cancellationToken).ConfigureAwait(false);
                 var installation = await _packageStore.ImportAsync(stream, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var expectedEntry = ModPlatformSelector.Select(version.Entry, HostEnvironment.RuntimeIdentifier)
+                        ?? throw new ModValidationException("ArtifactManifestMismatch", $"Built-in '{modId}@{version.Version}' has no compatible entry.");
+                    ModPackagePlanValidator.ValidateImportedPackage(
+                        installation,
+                        modId,
+                        version.Version,
+                        expectedEntry,
+                        entry.License,
+                        HostEnvironment.RuntimeIdentifier);
+                }
+                catch (ModValidationException exception)
+                {
+                    _packageStore.TryRemove(installation);
+                    Log.ForContext<ModManager>().Warning("Built-in mod '{ModId}' failed plan verification: {Detail}", modId, exception.Message);
+                    continue;
+                }
+
                 _stateStore.RecordInstallOrUpdate(
                     modId,
                     installation,
@@ -2350,20 +2521,41 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 await using var stream =
                     await source.OpenArtifactAsync(modId, targetVersion, progress: null, cancellationToken).ConfigureAwait(false);
                 var upgradedInstall = await _packageStore.ImportAsync(stream, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var expectedEntry = ModPlatformSelector.Select(targetVersion.Entry, HostEnvironment.RuntimeIdentifier)
+                        ?? throw new ModValidationException("ArtifactManifestMismatch", $"Built-in '{modId}@{targetVersion.Version}' has no compatible entry.");
+                    ModPackagePlanValidator.ValidateImportedPackage(
+                        upgradedInstall,
+                        modId,
+                        targetVersion.Version,
+                        expectedEntry,
+                        entry.License,
+                        HostEnvironment.RuntimeIdentifier);
+                }
+                catch (ModValidationException exception)
+                {
+                    _packageStore.TryRemove(upgradedInstall);
+                    Log.ForContext<ModManager>().Warning("Built-in mod '{ModId}' upgrade failed plan verification: {Detail}", modId, exception.Message);
+                    continue;
+                }
+
                 _stateStore.RecordInstallOrUpdate(
                     modId,
                     upgradedInstall,
                     source.Id,
                     intent,
                     isRestartRequired: false,
-                    channel: record.PreferredChannel);
+                    channel: record.PreferredChannel,
+                    shouldSave: false);
 
                 if (!wasEnabled && _stateStore.State.Mods.TryGetValue(modId, out var updatedRecord))
                 {
                     // Preserve explicit user disablement across automatic built-in upgrades and cache repairs.
                     updatedRecord.IsEnabled = false;
-                    _stateStore.Save();
                 }
+
+                _stateStore.CommitPendingChanges();
             }
         }
     }
@@ -2920,6 +3112,52 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             Diagnostics = RestartDiagnostics,
             Message = "A restart is required before further mod activations or removals can take effect."
         };
+
+    private ModOperationResult HandlePostApplyPersistenceFailureLocked(
+        string operation,
+        Exception exception,
+        ModApplyResult? applyResult,
+        ModSolveResult? solve = null
+    )
+    {
+        _isPersistenceReconciliationRequired = true;
+        var persistenceDiagnostic = new ModDiagnostic
+        {
+            Code = "StatePersistenceFailed",
+            Detail =
+                $"Failed to persist mod state after applying '{operation}': {exception.Message}. Restart the application to reconcile installed mods."
+        };
+
+        var mergedDiagnostics = new List<ModDiagnostic>((applyResult?.Diagnostics.Length ?? 0) + 1);
+        mergedDiagnostics.AddRange(RestartDiagnostics);
+        if (applyResult is not null)
+        {
+            foreach (var diagnostic in applyResult.Diagnostics)
+            {
+                if (!mergedDiagnostics.Contains(diagnostic))
+                {
+                    mergedDiagnostics.Add(diagnostic);
+                }
+            }
+        }
+
+        mergedDiagnostics.Add(persistenceDiagnostic);
+        Volatile.Write(ref _restartDiagnostics, [.. mergedDiagnostics]);
+
+        Log.ForContext<ModManager>().Error(
+            exception,
+            "Mod {Operation} applied runtime changes before mods-state.json persistence failed; requiring restart.",
+            operation);
+
+        RefreshSnapshotsLocked();
+        return new ModOperationResult
+        {
+            Status = ModOperationStatus.RestartRequired,
+            Diagnostics = [.. mergedDiagnostics],
+            SolveResult = solve,
+            Message = persistenceDiagnostic.Detail
+        };
+    }
 
     private async Task StageBatchItemsAsync(
         IReadOnlyList<ModLocalImportItem> items,

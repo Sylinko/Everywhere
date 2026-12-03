@@ -28,6 +28,7 @@ public sealed class ModStateStore
     public ModStateDocument State { get; private set; } = new();
 
     private readonly ModPackageStore _packageStore;
+    private byte[]? _lastCommittedSnapshot;
 
     /// <summary>
     /// Initializes a state store bound to <paramref name="stateFilePath"/> and <paramref name="packageStore"/>.
@@ -46,20 +47,46 @@ public sealed class ModStateStore
         if (!File.Exists(StateFilePath))
         {
             State = new ModStateDocument();
+            _lastCommittedSnapshot = null;
             return;
         }
 
-        using var stream = File.OpenRead(StateFilePath);
-        var document = JsonSerializer.Deserialize(stream, HostingJsonSerializerContext.DefaultOptions.ModStateDocument);
+        var bytes = File.ReadAllBytes(StateFilePath);
+        State = DeserializeDocument(bytes);
+        _lastCommittedSnapshot = bytes;
+    }
+
+    /// <summary>
+    /// Writes <see cref="State"/> atomically via a temporary sibling file.
+    /// Restores the last durable state on failure so uncommitted changes cannot leak into future saves.
+    /// </summary>
+    public void Save()
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(State, HostingJsonSerializerContext.DefaultOptions.ModStateDocument);
+        try
+        {
+            WriteStateBytesToDisk(bytes);
+            _lastCommittedSnapshot = bytes;
+        }
+        catch
+        {
+            RestoreLastDurableState();
+            throw;
+        }
+    }
+
+    private ModStateDocument DeserializeDocument(byte[] bytes)
+    {
+        var document = JsonSerializer.Deserialize(bytes, HostingJsonSerializerContext.DefaultOptions.ModStateDocument);
         if (document is null || document.SchemaVersion != 1)
         {
             throw new ModValidationException("InvalidModState", $"Unsupported or empty mod state document at '{StateFilePath}'.");
         }
 
-        State = new ModStateDocument
+        return new ModStateDocument
         {
             SchemaVersion = document.SchemaVersion,
-            Sources = document.Sources,
+            Sources = [.. document.Sources],
             Mods = new Dictionary<string, ModStateRecord>(document.Mods, StringComparer.Ordinal),
             SeenDefaultModIds = new HashSet<string>(document.SeenDefaultModIds, StringComparer.Ordinal),
             RetiredDirectories = new HashSet<string>(document.RetiredDirectories, StringComparer.Ordinal),
@@ -67,10 +94,7 @@ public sealed class ModStateStore
         };
     }
 
-    /// <summary>
-    /// Writes <see cref="State"/> atomically via a temporary sibling file.
-    /// </summary>
-    public void Save()
+    private void WriteStateBytesToDisk(byte[] bytes)
     {
         var directory = Path.GetDirectoryName(StateFilePath) ?? ".";
         Directory.CreateDirectory(directory);
@@ -80,7 +104,7 @@ public sealed class ModStateStore
         {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                JsonSerializer.Serialize(stream, State, HostingJsonSerializerContext.DefaultOptions.ModStateDocument);
+                stream.Write(bytes);
             }
 
             File.Move(temporaryPath, StateFilePath, overwrite: true);
@@ -88,6 +112,34 @@ public sealed class ModStateStore
         finally
         {
             TryDeleteFile(temporaryPath);
+        }
+    }
+
+    private void TrySaveCleanupProgress()
+    {
+        try
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(State, HostingJsonSerializerContext.DefaultOptions.ModStateDocument);
+            WriteStateBytesToDisk(bytes);
+            _lastCommittedSnapshot = bytes;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Keep the already-committed active state intact; retired entries stay retryable on disk.
+        }
+    }
+
+    private void RestoreLastDurableState()
+    {
+        try
+        {
+            Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ModValidationException)
+        {
+            State = _lastCommittedSnapshot is { Length: > 0 } snapshot
+                ? DeserializeDocument(snapshot)
+                : new ModStateDocument();
         }
     }
 
@@ -112,13 +164,15 @@ public sealed class ModStateStore
     }
 
     /// <summary>
-    /// Runs cold-start reconciliation before activating any mods: sweeps retired directories, commits pending
-    /// restart operations, synchronizes changed unpacked development folders, and persists updated state.
+    /// Runs cold-start reconciliation before activating any mods: prepares pending restart operations and
+    /// synchronizes changed unpacked development folders, atomically persists state and retirement intent,
+    /// then idempotently sweeps retired directories and records cleanup progress.
     /// </summary>
     public async Task<IReadOnlyList<ModDiagnostic>> ReconcileStartupAsync(CancellationToken cancellationToken = default)
     {
         var diagnostics = new List<ModDiagnostic>();
-        var isDirty = SweepRetiredDirectories() || SweepRetiredDataDirectories();
+        var isDirty = false;
+        var newlyImportedDevInstallations = new List<ModInstallation>();
 
         foreach (var (modId, record) in State.Mods.ToArray())
         {
@@ -148,6 +202,7 @@ public sealed class ModStateStore
                         if (_packageStore.TryOpen(targetPath, out _))
                         {
                             RetireSlot(record.PreviousInstallation);
+                            State.RetiredDirectories.Remove(targetSlot.RelativeDirectory);
                             record.PreviousInstallation = record.ActiveInstallation;
                             record.ActiveInstallation = targetSlot;
                         }
@@ -212,8 +267,11 @@ public sealed class ModStateStore
                         continue;
                     }
 
+                    newlyImportedDevInstallations.Add(imported);
                     RetireSlot(record.ActiveInstallation);
-                    record.ActiveInstallation = CreateSlot(imported);
+                    var nextSlot = CreateSlot(imported);
+                    State.RetiredDirectories.Remove(nextSlot.RelativeDirectory);
+                    record.ActiveInstallation = nextSlot;
                     record.LocalDirectoryFingerprint = fingerprint;
                     isDirty = true;
                 }
@@ -230,14 +288,26 @@ public sealed class ModStateStore
             }
         }
 
-        if (SweepRetiredDirectories() | SweepRetiredDataDirectories())
-        {
-            isDirty = true;
-        }
-
         if (isDirty)
         {
-            Save();
+            try
+            {
+                Save();
+            }
+            catch
+            {
+                foreach (var imported in newlyImportedDevInstallations)
+                {
+                    _packageStore.TryRemove(imported);
+                }
+
+                throw;
+            }
+        }
+
+        if (SweepRetiredDirectories() | SweepRetiredDataDirectories())
+        {
+            TrySaveCleanupProgress();
         }
 
         return diagnostics;
@@ -324,6 +394,7 @@ public sealed class ModStateStore
             record.ActiveInstallation = slot;
         }
 
+        State.RetiredDirectories.Remove(slot.RelativeDirectory);
         State.RetiredDataModIds.Remove(modId);
         if (shouldSave)
         {
@@ -332,13 +403,16 @@ public sealed class ModStateStore
     }
 
     /// <summary>
-    /// Sweeps retired package and data directories and atomically persists any staged state mutations in one write.
+    /// Atomically persists all staged state mutations and retirement intent, then idempotently sweeps
+    /// unreferenced retired directories and persists cleanup progress.
     /// </summary>
-    public void CommitPendingChanges()
+    public void CommitPendingChanges(IReadOnlySet<string>? protectedDirectories = null)
     {
-        SweepRetiredDirectories();
-        SweepRetiredDataDirectories();
         Save();
+        if (SweepRetiredDirectories(protectedDirectories) | SweepRetiredDataDirectories())
+        {
+            TrySaveCleanupProgress();
+        }
     }
 
     /// <summary>
@@ -355,9 +429,7 @@ public sealed class ModStateStore
         {
             RetireSlot(previous);
             record.PreviousInstallation = null;
-            SweepRetiredDirectories();
-            SweepRetiredDataDirectories();
-            Save();
+            CommitPendingChanges();
             return false;
         }
 
@@ -383,21 +455,20 @@ public sealed class ModStateStore
             }
 
             RetireSlot(record.ActiveInstallation);
+            State.RetiredDirectories.Remove(previous.RelativeDirectory);
             record.ActiveInstallation = previous;
             record.PreviousInstallation = null;
             record.PendingOperation = null;
         }
 
-        SweepRetiredDirectories();
-        SweepRetiredDataDirectories();
-        Save();
+        CommitPendingChanges();
         return true;
     }
 
     /// <summary>
     /// Records an uninstall immediately or queues it for next cold startup when active owners could not unload cleanly.
     /// </summary>
-    public void RecordUninstall(string modId, bool isRestartRequired = false, bool shouldDeleteData = false)
+    public void RecordUninstall(string modId, bool isRestartRequired = false, bool shouldDeleteData = false, bool shouldSave = true)
     {
         if (!State.Mods.TryGetValue(modId, out var record)) return;
 
@@ -429,9 +500,10 @@ public sealed class ModStateStore
             State.Mods.Remove(modId);
         }
 
-        SweepRetiredDirectories();
-        SweepRetiredDataDirectories();
-        Save();
+        if (shouldSave)
+        {
+            CommitPendingChanges();
+        }
     }
 
     /// <summary>
@@ -489,7 +561,8 @@ public sealed class ModStateStore
         string modId,
         string spdx,
         string? licenseTextSha256 = null,
-        long? acceptedAtUnixSeconds = null
+        long? acceptedAtUnixSeconds = null,
+        bool shouldSave = true
     )
     {
         if (!State.Mods.TryGetValue(modId, out var record)) return;
@@ -500,7 +573,10 @@ public sealed class ModStateStore
             TextSha256 = licenseTextSha256,
             AcceptedAtUnixSeconds = acceptedAtUnixSeconds ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds()
         };
-        Save();
+        if (shouldSave)
+        {
+            Save();
+        }
     }
 
     private ModInstallationSlot CreateSlot(ModInstallation installation)
@@ -520,6 +596,30 @@ public sealed class ModStateStore
         return Path.GetFullPath(Path.Combine(_packageStore.RootDirectory, relativeDirectory.Replace('/', Path.DirectorySeparatorChar)));
     }
 
+    private HashSet<string> CollectReferencedDirectories()
+    {
+        var referenced = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var record in State.Mods.Values)
+        {
+            if (record.ActiveInstallation is { RelativeDirectory.Length: > 0 } active)
+            {
+                referenced.Add(active.RelativeDirectory);
+            }
+
+            if (record.PreviousInstallation is { RelativeDirectory.Length: > 0 } previous)
+            {
+                referenced.Add(previous.RelativeDirectory);
+            }
+
+            if (record.PendingOperation?.TargetInstallation is { RelativeDirectory.Length: > 0 } target)
+            {
+                referenced.Add(target.RelativeDirectory);
+            }
+        }
+
+        return referenced;
+    }
+
     private void RetireSlot(ModInstallationSlot? slot)
     {
         if (slot is null) return;
@@ -527,13 +627,26 @@ public sealed class ModStateStore
         State.RetiredDirectories.Add(slot.RelativeDirectory);
     }
 
-    private bool SweepRetiredDirectories()
+    private bool SweepRetiredDirectories(IReadOnlySet<string>? protectedDirectories = null)
     {
         if (State.RetiredDirectories.Count == 0) return false;
 
+        var referenced = CollectReferencedDirectories();
         var didChange = false;
         foreach (var relativeDirectory in State.RetiredDirectories.ToArray())
         {
+            if (referenced.Contains(relativeDirectory))
+            {
+                State.RetiredDirectories.Remove(relativeDirectory);
+                didChange = true;
+                continue;
+            }
+
+            if (protectedDirectories is not null && protectedDirectories.Contains(relativeDirectory))
+            {
+                continue;
+            }
+
             string fullPath;
             try
             {
@@ -570,7 +683,7 @@ public sealed class ModStateStore
         var didChange = false;
         foreach (var modId in State.RetiredDataModIds.ToArray())
         {
-            if (!ModValidationRules.IsValidIdentifier(modId))
+            if (State.Mods.ContainsKey(modId) || !ModValidationRules.IsValidIdentifier(modId))
             {
                 State.RetiredDataModIds.Remove(modId);
                 didChange = true;

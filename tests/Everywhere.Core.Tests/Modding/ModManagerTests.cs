@@ -373,6 +373,236 @@ public sealed class ModManagerTests
         }
     }
 
+    [Test]
+    public async Task UninstallAsync_WhenStateFileSaveIsBlockedAfterEngineUnload_PreservesFilesAndRequiresRestart()
+    {
+        await using var harness = new Harness();
+        var modDir = Path.Combine(harness.Root, "dev", "acme.persist.fail");
+        WriteFixtureDirectory(modDir, "acme.persist.fail", "1.0.0");
+
+        await using var manager = harness.CreateManager();
+        await manager.InitializeAsync(CancellationToken.None);
+        Assert.That((await manager.ImportDirectoryAsync(modDir)).Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        var dataDir = Path.Combine(harness.Options.DataDirectory!, "acme.persist.fail");
+        Directory.CreateDirectory(dataDir);
+        var dataFile = Path.Combine(dataDir, "prefs.json");
+        await File.WriteAllTextAsync(dataFile, "{\"important\":true}");
+
+        var statePath = harness.Options.StateFilePath!;
+
+        ModOperationResult uninstallResult;
+        using (BlockStateReplacement(statePath))
+        {
+            uninstallResult = await manager.UninstallAsync("acme.persist.fail", shouldDeleteData: true);
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(uninstallResult.Status, Is.EqualTo(ModOperationStatus.RestartRequired));
+            Assert.That(uninstallResult.Diagnostics.Any(d => d.Code == "StatePersistenceFailed"), Is.True);
+            Assert.That(manager.IsRestartRequired, Is.True);
+            Assert.That(File.Exists(dataFile), Is.True);
+        }
+
+        // Subsequent mutations stay blocked until restart reconciles live runtime with disk state.
+        var subsequentResult = await manager.SetEnabledAsync("acme.persist.fail", isEnabled: false);
+        Assert.That(subsequentResult.Status, Is.EqualTo(ModOperationStatus.RestartRequired));
+
+        var reloadedState = JsonNode.Parse(await File.ReadAllTextAsync(statePath));
+        Assert.That(reloadedState?["mods"]?["acme.persist.fail"]?["activeInstallation"], Is.Not.Null);
+    }
+
+    [Test]
+    public async Task InstallAsync_WhenArtifactManifestIdDiffersFromIndexWithValidDigest_RejectsWithoutExecutingOrRetiringExisting()
+    {
+        await using var harness = new Harness();
+        var existingZip = CreateFixtureZipBytes("acme.existing", "1.0.0");
+        var swappedZip = CreateFixtureZipBytes("acme.actual", "9.0.0");
+
+        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["index.json"] = CreateCustomIndexBytes(
+                "custom",
+                [
+                    CreateIndexEntry("acme.existing", "1.0.0", "packages/existing.zip", existingZip),
+                    CreateIndexEntry("acme.requested", "1.0.0", "packages/swapped.zip", swappedZip)
+                ]),
+            ["packages/existing.zip"] = existingZip,
+            ["packages/swapped.zip"] = swappedZip
+        };
+        var source = CreateEmbeddedSource("custom", repoResources);
+
+        await using var manager = harness.CreateManager(builtInSources: [source]);
+        await manager.InitializeAsync(CancellationToken.None);
+        Assert.That((await manager.InstallAsync("acme.existing")).Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        harness.Trace.Clear();
+        var result = await manager.InstallAsync("acme.requested");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
+            Assert.That(result.Message, Does.Contain("acme.actual"));
+            Assert.That(harness.Trace, Is.Empty);
+            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.existing" }));
+            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+            Assert.That(
+                Directory.GetFiles(
+                    Path.Combine(harness.Options.PackageStoreDirectory!, "packages"),
+                    ModManifestFile.FileName,
+                    SearchOption.AllDirectories),
+                Has.Length.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task InstallAsync_WhenArtifactVersionDiffersFromIndex_RejectsAndPreservesActiveVersion()
+    {
+        await using var harness = new Harness();
+        var v1 = CreateFixtureZipBytes("acme.app", "1.0.0");
+        var v2Actual210 = CreateFixtureZipBytes("acme.app", "2.1.0");
+
+        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["index.json"] = CreateCustomIndexBytes(
+                "custom",
+                [
+                    CreateIndexEntry(
+                        "acme.app",
+                        "1.0.0",
+                        "packages/app-1.0.0.zip",
+                        v1,
+                        versions:
+                        [
+                            CreateIndexVersion("1.0.0", "packages/app-1.0.0.zip", v1),
+                            CreateIndexVersion("2.0.0", "packages/app-2.0.0.zip", v2Actual210)
+                        ])
+                ]),
+            ["packages/app-1.0.0.zip"] = v1,
+            ["packages/app-2.0.0.zip"] = v2Actual210
+        };
+        var source = CreateEmbeddedSource("custom", repoResources);
+
+        await using var manager = harness.CreateManager(builtInSources: [source]);
+        await manager.InitializeAsync(CancellationToken.None);
+        Assert.That((await manager.InstallAsync("acme.app", versionRange: "[1.0.0]")).Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        harness.Trace.Clear();
+        var updateResult = await manager.UpdateAsync("acme.app", versionRange: "[2.0.0]");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(updateResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+            Assert.That(harness.Trace, Is.Empty);
+            Assert.That(manager.InstalledMods.Single().Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+        }
+    }
+
+    [TestCase("dependency")]
+    [TestCase("entry")]
+    [TestCase("license")]
+    public async Task InstallAsync_WhenArtifactDependenciesEntryOrLicenseDifferFromIndex_RejectsBeforeApply(string mismatchKind)
+    {
+        await using var harness = new Harness();
+        var depZip = CreateFixtureZipBytes("acme.dep", "1.0.0");
+        var baseZip = mismatchKind switch
+        {
+            "dependency" => CreateFixtureZipBytes(
+                "acme.target",
+                "1.0.0",
+                dependencies: [new ModDependency { Id = "acme.dep", Version = "[1.0.0,2.0.0)", Assemblies = ["ExtraAsm"] }]),
+            "entry" => CreateFixtureZipBytes("acme.target", "1.0.0", modApiVersion: "[1.5.0,2.0.0)"),
+            "license" => CreateFixtureZipBytes(
+                "acme.target",
+                "1.0.0",
+                license: new ModLicense { Spdx = "Proprietary", File = "README.md", IsAcceptanceRequired = true }),
+            _ => throw new ArgumentOutOfRangeException(nameof(mismatchKind))
+        };
+
+        var indexVersion = CreateIndexVersion("1.0.0", "packages/target.zip", baseZip);
+        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["index.json"] = CreateCustomIndexBytes(
+                "custom",
+                [
+                    CreateIndexEntry("acme.dep", "1.0.0", "packages/dep.zip", depZip),
+                    CreateIndexEntry("acme.target", "1.0.0", "packages/target.zip", baseZip, versions: [indexVersion])
+                ]),
+            ["packages/dep.zip"] = depZip,
+            ["packages/target.zip"] = baseZip
+        };
+        var source = CreateEmbeddedSource("custom", repoResources);
+
+        await using var manager = harness.CreateManager(builtInSources: [source]);
+        await manager.InitializeAsync(CancellationToken.None);
+        Assert.That((await manager.InstallAsync("acme.dep")).Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        harness.Trace.Clear();
+        var installResult = await manager.InstallAsync("acme.target");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(installResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+            Assert.That(harness.Trace, Is.Empty);
+            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.dep" }));
+            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+            Assert.That(
+                Directory.GetFiles(
+                    Path.Combine(harness.Options.PackageStoreDirectory!, "packages"),
+                    ModManifestFile.FileName,
+                    SearchOption.AllDirectories),
+                Has.Length.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task InstallAsync_WhenArtifactSemanticallyMatchesIndexWithNormalizedFormatting_InstallsSuccessfully()
+    {
+        await using var harness = new Harness();
+        var zip = CreateFixtureZipBytes("acme.normalized", "1.0.0", modApiVersion: "[1.0.0,2.0.0)", readmeContent: "# Custom");
+        var normalizedVersion = new ModIndexVersion
+        {
+            Version = "1.0.0",
+            PublishedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            Entry = new UniversalModEntry
+            {
+                Assembly = Path.GetFileName(typeof(ModManagerTests).Assembly.Location),
+                Type = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod",
+                Assemblies = [Path.GetFileName(typeof(ModManagerTests).Assembly.Location)],
+                Framework = "net11.0",
+                ModApiVersion = "[1.0, 2.0)"
+            },
+            Artifact = new ModArtifact
+            {
+                Url = "packages/normalized.zip",
+                Size = zip.Length,
+                Sha256 = Convert.ToHexStringLower(SHA256.HashData(zip))
+            }
+        };
+
+        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["index.json"] = CreateCustomIndexBytes(
+                "custom",
+                [CreateIndexEntry("acme.normalized", "1.0.0", "packages/normalized.zip", zip, versions: [normalizedVersion])]),
+            ["packages/normalized.zip"] = zip
+        };
+        var source = CreateEmbeddedSource("custom", repoResources);
+
+        await using var manager = harness.CreateManager(builtInSources: [source]);
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var result = await manager.InstallAsync("acme.normalized");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+            Assert.That(harness.Trace, Is.EqualTo(new[] { "init:acme.normalized:1.0.0" }));
+        }
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,
@@ -428,18 +658,73 @@ public sealed class ModManagerTests
         return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(index));
     }
 
+    private static byte[] CreateCustomIndexBytes(string sourceId, ModIndexEntry[] entries)
+    {
+        var index = new ModIndex
+        {
+            Format = 1,
+            Id = sourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = sourceId },
+            GeneratedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            Mods = entries
+        };
+
+        return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(index));
+    }
+
+    private static ModIndexEntry CreateIndexEntry(
+        string id,
+        string version,
+        string artifactUrl,
+        byte[] zipBytes,
+        bool isDefaultEnabled = false,
+        ModIndexVersion[]? versions = null
+    ) =>
+        new()
+        {
+            Id = id,
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = id },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Test fixture" },
+            IsDefaultEnabled = isDefaultEnabled,
+            Channels = new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = version },
+            Versions = versions ?? [CreateIndexVersion(version, artifactUrl, zipBytes)]
+        };
+
+    private static ModIndexVersion CreateIndexVersion(string version, string artifactUrl, byte[] zipBytes) =>
+        new()
+        {
+            Version = version,
+            PublishedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            Entry = new UniversalModEntry
+            {
+                Assembly = Path.GetFileName(typeof(ModManagerTests).Assembly.Location),
+                Type = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod",
+                Assemblies = [Path.GetFileName(typeof(ModManagerTests).Assembly.Location)],
+                Framework = "net11.0",
+                ModApiVersion = "[1.0.0,2.0.0)"
+            },
+            Artifact = new ModArtifact
+            {
+                Url = artifactUrl,
+                Size = zipBytes.Length,
+                Sha256 = Convert.ToHexStringLower(SHA256.HashData(zipBytes))
+            }
+        };
+
     private static byte[] CreateFixtureZipBytes(
         string id,
         string version,
         ModDependency[]? dependencies = null,
-        string readmeContent = "# Readme"
+        string readmeContent = "# Readme",
+        string modApiVersion = "[1.0.0,2.0.0)",
+        ModLicense? license = null
     )
     {
         var staging = Path.Combine(Path.GetTempPath(), "Everywhere.ModManager.Pkg", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
-            WriteFixtureDirectory(staging, id, version, dependencies, readmeContent);
+            WriteFixtureDirectory(staging, id, version, dependencies, readmeContent, modApiVersion: modApiVersion, license: license);
             using var memory = new MemoryStream();
             ZipFile.CreateFromDirectory(staging, memory);
             return memory.ToArray();
@@ -456,7 +741,9 @@ public sealed class ModManagerTests
         string version,
         ModDependency[]? dependencies = null,
         string readmeContent = "# Readme",
-        string entryType = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod"
+        string entryType = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod",
+        string modApiVersion = "[1.0.0,2.0.0)",
+        ModLicense? license = null
     )
     {
         Directory.CreateDirectory(directory);
@@ -472,17 +759,50 @@ public sealed class ModManagerTests
             Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = id },
             Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Lifecycle test mod" },
             Readme = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "README.md" },
+            License = license,
             Entry = new UniversalModEntry
             {
                 Assembly = assemblyFileName,
                 Type = entryType,
                 Assemblies = [assemblyFileName],
                 Framework = "net11.0",
-                ModApiVersion = "[1.0.0,2.0.0)",
+                ModApiVersion = modApiVersion,
                 Dependencies = dependencies ?? []
             }
         };
         ModManifestFile.Write(directory, manifest);
+    }
+
+    private static IDisposable BlockStateReplacement(string statePath) => new StateSaveBlocker(statePath);
+
+    private sealed class StateSaveBlocker : IDisposable
+    {
+        private readonly FileStream? _windowsLock;
+        private readonly string? _unixDirectory;
+        private readonly UnixFileMode _previousMode;
+
+        public StateSaveBlocker(string statePath)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                _windowsLock = new FileStream(statePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            else
+            {
+                _unixDirectory = Path.GetDirectoryName(statePath)!;
+                _previousMode = File.GetUnixFileMode(_unixDirectory);
+                File.SetUnixFileMode(_unixDirectory, _previousMode & ~UnixFileMode.UserWrite);
+            }
+        }
+
+        public void Dispose()
+        {
+            _windowsLock?.Dispose();
+            if (_unixDirectory is not null && !OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(_unixDirectory, _previousMode);
+            }
+        }
     }
 
     private sealed class Harness : IAsyncDisposable
