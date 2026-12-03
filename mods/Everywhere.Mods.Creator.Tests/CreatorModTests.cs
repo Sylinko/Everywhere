@@ -239,6 +239,104 @@ public sealed class CreatorModTests
         await mockModManager.Received(1).SetEnabledAsync("sample.mod", true, false, false, Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task ManageModMain_WhenTargetingCreatorSelf_RejectsPromptlyWithoutMutationAndAllowsSubsequentOperations()
+    {
+        var devHostService = Substitute.For<IModDevHostService>();
+
+        await ModTestHost.RunAsync(
+            async host =>
+            {
+                Assert.That(host.Mods.TryGetInfo("everywhere.creator", out var initialInfo), Is.True);
+                Assert.That(initialInfo?.State, Is.EqualTo(ModState.Active));
+
+                var pluginManager = host.Services.GetRequiredService<IChatPluginManager>();
+                await host.DrainUIAsync();
+                Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.True);
+
+                var chat = host.Services.GetRequiredService<IChatContextManager>().Current;
+                var scope = await pluginManager.CreateScopeAsync(
+                    new AdvancedAssistantConfiguration(),
+                    chat,
+                    chat.Data.RootNode,
+                    null,
+                    CancellationToken.None);
+
+                Assert.That(scope.TryGetBinding("mod__manage_mod", out var manageModBinding, out _), Is.True);
+                Assert.That(manageModBinding, Is.Not.Null);
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var disableResult = await manageModBinding!.InvokeAsync(
+                    host.Services,
+                    new FunctionCallContent(
+                        "call-self-disable",
+                        manageModBinding.Declaration.Name,
+                        new Dictionary<string, object?>
+                        {
+                            ["action"] = "Disable",
+                            ["target"] = "Main",
+                            ["modId"] = "everywhere.creator"
+                        }),
+                    cts.Token);
+
+                var uninstallResult = await manageModBinding.InvokeAsync(
+                    host.Services,
+                    new FunctionCallContent(
+                        "call-self-uninstall",
+                        manageModBinding.Declaration.Name,
+                        new Dictionary<string, object?>
+                        {
+                            ["action"] = "Uninstall",
+                            ["target"] = "Main",
+                            ["modId"] = "everywhere.creator"
+                        }),
+                    cts.Token);
+
+                var creatorDir = host.StagedModPaths.Single();
+                var reloadResult = await manageModBinding.InvokeAsync(
+                    host.Services,
+                    new FunctionCallContent(
+                        "call-self-reload",
+                        manageModBinding.Declaration.Name,
+                        new Dictionary<string, object?>
+                        {
+                            ["action"] = "ImportOrReload",
+                            ["target"] = "Main",
+                            ["path"] = creatorDir
+                        }),
+                    cts.Token);
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(disableResult.Result?.ToString(), Does.Contain("\"isSuccess\": false").And.Contain("\"status\": \"Failed\""));
+                    Assert.That(uninstallResult.Result?.ToString(), Does.Contain("\"isSuccess\": false").And.Contain("\"status\": \"Failed\""));
+                    Assert.That(reloadResult.Result?.ToString(), Does.Contain("\"isSuccess\": false").And.Contain("\"status\": \"Failed\""));
+                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                    Assert.That(host.Mods.TryGetInfo("everywhere.creator", out var afterAttempt), Is.True);
+                    Assert.That(afterAttempt?.State, Is.EqualTo(ModState.Active));
+                    Assert.That(host.ModManager.InstalledMods.Single(static m => m.Id == "everywhere.creator").IsEnabled, Is.True);
+                    Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.True);
+                }
+
+                // Outside the creator tool invocation, external callers can still cleanly disable and unload Creator.
+                var unloaded = await host.ModManager.SetEnabledAsync("everywhere.creator", isEnabled: false);
+                await host.DrainUIAsync();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(unloaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloaded));
+                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                    Assert.That(pluginManager.NativePlugins.Any(static p => p.Key == "mod.creator"), Is.False);
+                }
+            },
+            new ModTestHostOptions
+            {
+                ConfigureServices = services => services.Replace(ServiceDescriptor.Singleton(devHostService))
+            });
+    }
+
     private static async Task AssertConsentDecisionAsync(
         RootChatContext chat,
         ToolBinding binding,

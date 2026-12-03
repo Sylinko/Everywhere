@@ -398,7 +398,9 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
             ? options.DevModPaths
             : HostAssemblyBootstrap.GetStagedModPathsFromAssembly(testAssembly);
         var initialDevModPaths = options.DevModPaths.Count > 0
-            ? options.DevModPaths
+            ? options.ShouldAutoLoadDevModPaths
+                ? options.DevModPaths
+                : []
             : options.ShouldAutoLoadStagedMods
                 ? discoveredStagedModPaths
                 : [];

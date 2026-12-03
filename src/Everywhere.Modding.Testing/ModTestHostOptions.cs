@@ -10,7 +10,8 @@ namespace Everywhere.Modding.Testing;
 public sealed record ModTestHostOptions
 {
     /// <summary>
-    /// Gets explicit local mod <c>.zip</c> archives or staged directories to import on startup.
+    /// Gets explicit local mod <c>.zip</c> archives or staged directories to expose on startup.
+    /// Automatically imported during startup when <see cref="ShouldAutoLoadDevModPaths"/> is <c>true</c>.
     /// When empty and <see cref="ShouldAutoLoadStagedMods"/> is <c>true</c>, staged mod paths
     /// emitted via assembly metadata are loaded automatically.
     /// </summary>
@@ -26,6 +27,13 @@ public sealed record ModTestHostOptions
     /// when <see cref="DevModPaths"/> is empty. Defaults to <c>true</c>.
     /// </summary>
     public bool ShouldAutoLoadStagedMods { get; init; } = true;
+
+    /// <summary>
+    /// Gets whether explicit <see cref="DevModPaths"/> should be imported automatically on host startup.
+    /// Set to <c>false</c> to expose <see cref="IModTestContext.StagedModPaths"/> without auto-loading them
+    /// before pre-activation setup. Defaults to <c>true</c>.
+    /// </summary>
+    public bool ShouldAutoLoadDevModPaths { get; init; } = true;
 
     /// <summary>
     /// Gets whether built-in mods should be skipped so only explicitly supplied dev mods load. Defaults to <c>true</c>.

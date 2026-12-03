@@ -205,6 +205,17 @@ public sealed class ModStateStore
                             State.RetiredDirectories.Remove(targetSlot.RelativeDirectory);
                             record.PreviousInstallation = record.ActiveInstallation;
                             record.ActiveInstallation = targetSlot;
+
+                            if (pending.TargetSourceId is { } targetSourceId)
+                            {
+                                ApplySourceProvenance(
+                                    record,
+                                    targetSourceId,
+                                    pending.TargetPreferredChannel,
+                                    pending.TargetPinnedVersion,
+                                    pending.TargetLocalDirectoryPath,
+                                    pending.TargetLocalDirectoryFingerprint);
+                            }
                         }
                         else
                         {
@@ -231,6 +242,18 @@ public sealed class ModStateStore
                 RetireSlot(previousSlot);
                 record.PreviousInstallation = null;
                 isDirty = true;
+            }
+
+            if (!string.Equals(record.SourceId, ModStateRecord.LocalDirectorySourceId, StringComparison.Ordinal))
+            {
+                if (record.LocalDirectoryPath is not null || record.LocalDirectoryFingerprint is not null)
+                {
+                    record.LocalDirectoryPath = null;
+                    record.LocalDirectoryFingerprint = null;
+                    isDirty = true;
+                }
+
+                continue;
             }
 
             if (record.LocalDirectoryPath is not { } devPath) continue;
@@ -342,14 +365,18 @@ public sealed class ModStateStore
             State.Mods.Add(modId, record);
         }
 
-        record.SourceId = sourceId;
         record.Intent = intent == ModInstallIntent.Explicit ? ModInstallIntent.Explicit : record.Intent;
         record.IsEnabled = true;
 
-        if (channel is not null) record.PreferredChannel = channel;
-        if (pinnedVersion is not null) record.PinnedVersion = pinnedVersion;
-        if (localDirectoryPath is not null) record.LocalDirectoryPath = Path.GetFullPath(localDirectoryPath);
-        if (localDirectoryFingerprint is not null) record.LocalDirectoryFingerprint = localDirectoryFingerprint;
+        var normalizedLocalDirectoryPath =
+            string.Equals(sourceId, ModStateRecord.LocalDirectorySourceId, StringComparison.Ordinal) &&
+            !string.IsNullOrWhiteSpace(localDirectoryPath)
+                ? Path.GetFullPath(localDirectoryPath)
+                : null;
+        var normalizedLocalDirectoryFingerprint =
+            string.Equals(sourceId, ModStateRecord.LocalDirectorySourceId, StringComparison.Ordinal)
+                ? localDirectoryFingerprint
+                : null;
 
         if (isRestartRequired && record.ActiveInstallation is not null)
         {
@@ -361,7 +388,12 @@ public sealed class ModStateStore
             record.PendingOperation = new ModPendingOperation
             {
                 Kind = ModPendingOperationKind.Update,
-                TargetInstallation = slot
+                TargetInstallation = slot,
+                TargetSourceId = sourceId,
+                TargetPreferredChannel = channel,
+                TargetPinnedVersion = pinnedVersion,
+                TargetLocalDirectoryPath = normalizedLocalDirectoryPath,
+                TargetLocalDirectoryFingerprint = normalizedLocalDirectoryFingerprint
             };
         }
         else
@@ -372,6 +404,13 @@ public sealed class ModStateStore
             }
 
             record.PendingOperation = null;
+            ApplySourceProvenance(
+                record,
+                sourceId,
+                channel,
+                pinnedVersion,
+                normalizedLocalDirectoryPath,
+                normalizedLocalDirectoryFingerprint);
 
             var canKeepPreviousActive = sourceId != ModStateRecord.LocalDirectorySourceId &&
                 record.ActiveInstallation is { } existingActive &&
@@ -399,6 +438,56 @@ public sealed class ModStateStore
         if (shouldSave)
         {
             CommitPendingChanges();
+        }
+    }
+
+    private static void ApplySourceProvenance(
+        ModStateRecord record,
+        string sourceId,
+        string? channel,
+        string? pinnedVersion,
+        string? localDirectoryPath,
+        string? localDirectoryFingerprint
+    )
+    {
+        var isSameSource = string.Equals(record.SourceId, sourceId, StringComparison.Ordinal);
+        record.SourceId = sourceId;
+
+        if (string.Equals(sourceId, ModStateRecord.LocalDirectorySourceId, StringComparison.Ordinal))
+        {
+            record.PreferredChannel = null;
+            record.PinnedVersion = null;
+            if (localDirectoryPath is not null)
+            {
+                record.LocalDirectoryPath = Path.GetFullPath(localDirectoryPath);
+            }
+            if (localDirectoryFingerprint is not null)
+            {
+                record.LocalDirectoryFingerprint = localDirectoryFingerprint;
+            }
+        }
+        else if (string.Equals(sourceId, ModStateRecord.LocalZipSourceId, StringComparison.Ordinal))
+        {
+            record.PreferredChannel = null;
+            record.PinnedVersion = null;
+            record.LocalDirectoryPath = null;
+            record.LocalDirectoryFingerprint = null;
+        }
+        else
+        {
+            if (isSameSource)
+            {
+                if (channel is not null) record.PreferredChannel = channel;
+                if (pinnedVersion is not null) record.PinnedVersion = pinnedVersion;
+            }
+            else
+            {
+                record.PreferredChannel = channel;
+                record.PinnedVersion = pinnedVersion;
+            }
+
+            record.LocalDirectoryPath = null;
+            record.LocalDirectoryFingerprint = null;
         }
     }
 

@@ -603,6 +603,192 @@ public sealed class ModManagerTests
         }
     }
 
+    [Test]
+    public async Task EnterProtectedActivationScope_WhenIndirectlyRetiringProtectedConsumer_RejectsWithoutMutation()
+    {
+        await using var harness = new Harness();
+        var baseDir = Path.Combine(harness.Root, "r3-base");
+        var consumerDir = Path.Combine(harness.Root, "r3-consumer");
+        WriteFixtureDirectory(baseDir, "acme.r3.base", "1.0.0");
+        WriteFixtureDirectory(
+            consumerDir,
+            "acme.r3.consumer",
+            "1.0.0",
+            dependencies: [new ModDependency { Id = "acme.r3.base", Version = "[1.0.0,2.0.0)", Assemblies = [] }]);
+
+        await using var manager = harness.CreateManager();
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var imported = await manager.ImportLocalBatchAsync(
+        [
+            new ModLocalImportItem(baseDir, ModLocalImportKind.Directory),
+            new ModLocalImportItem(consumerDir, ModLocalImportKind.Directory)
+        ]);
+        Assert.That(imported.Status, Is.EqualTo(ModOperationStatus.Applied), imported.Message);
+
+        using (ModManager.EnterProtectedActivationScope("acme.r3.consumer"))
+        {
+            var cascadeDisable = await manager.SetEnabledAsync(
+                "acme.r3.base",
+                isEnabled: false,
+                shouldCascadeDependents: true);
+            var cascadeUninstall = await manager.UninstallAsync(
+                "acme.r3.base",
+                shouldDeleteData: false,
+                shouldCascadeDependents: true);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cascadeDisable.Status, Is.EqualTo(ModOperationStatus.Failed));
+                Assert.That(cascadeDisable.Message, Does.Contain("acme.r3.consumer"));
+                Assert.That(cascadeUninstall.Status, Is.EqualTo(ModOperationStatus.Failed));
+                Assert.That(cascadeUninstall.Message, Does.Contain("acme.r3.consumer"));
+                Assert.That(manager.IsRestartRequired, Is.False);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r3.base").IsEnabled, Is.True);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r3.consumer").IsEnabled, Is.True);
+            }
+        }
+
+        // After the protected scope exits, disabling the base mod with cascade succeeds normally.
+        var afterScope = await manager.SetEnabledAsync(
+            "acme.r3.base",
+            isEnabled: false,
+            shouldCascadeDependents: true);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(afterScope.Status, Is.EqualTo(ModOperationStatus.Applied), afterScope.Message);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r3.base").IsEnabled, Is.False);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r3.consumer").IsEnabled, Is.False);
+        }
+    }
+
+    [TestCase(ModLocalImportKind.Directory, false)]
+    [TestCase(ModLocalImportKind.Zip, false)]
+    [TestCase(ModLocalImportKind.Directory, true)]
+    public async Task LocalImportSingleAndBatch_WhenRequiredTransitiveDependenciesDisabled_EnablesRequiredChainOnly(
+        ModLocalImportKind importKind,
+        bool useSingleItemBatch
+    )
+    {
+        await using var harness = new Harness();
+        var baseDir = Path.Combine(harness.Root, "r6-base");
+        var optDir = Path.Combine(harness.Root, "r6-opt");
+        var midDir = Path.Combine(harness.Root, "r6-mid");
+        var appDir = Path.Combine(harness.Root, "r6-app");
+        var appZip = Path.Combine(harness.Root, "r6-app.zip");
+
+        WriteFixtureDirectory(baseDir, "acme.r6.base", "1.0.0");
+        WriteFixtureDirectory(optDir, "acme.r6.opt", "1.0.0");
+        WriteFixtureDirectory(
+            midDir,
+            "acme.r6.mid",
+            "1.0.0",
+            dependencies:
+            [
+                new ModDependency { Id = "acme.r6.base", Version = "[1.0.0,2.0.0)", Assemblies = [] },
+                new ModDependency { Id = "acme.r6.opt", Version = "[1.0.0,2.0.0)", Assemblies = [], IsOptional = true }
+            ]);
+        WriteFixtureDirectory(
+            appDir,
+            "acme.r6.app",
+            "1.0.0",
+            dependencies: [new ModDependency { Id = "acme.r6.mid", Version = "[1.0.0,2.0.0)", Assemblies = [] }]);
+        ZipFile.CreateFromDirectory(appDir, appZip);
+
+        await using (var manager = harness.CreateManager())
+        {
+            await manager.InitializeAsync(CancellationToken.None);
+
+            var seedResult = await manager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(baseDir, ModLocalImportKind.Directory),
+                new ModLocalImportItem(optDir, ModLocalImportKind.Directory),
+                new ModLocalImportItem(midDir, ModLocalImportKind.Directory)
+            ]);
+            Assert.That(seedResult.Status, Is.EqualTo(ModOperationStatus.Applied), seedResult.Message);
+
+            // Disable base and opt (cascading to mid) before importing the consumer app.
+            Assert.That(
+                (await manager.SetEnabledAsync("acme.r6.base", isEnabled: false, shouldCascadeDependents: true)).Status,
+                Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(
+                (await manager.SetEnabledAsync("acme.r6.opt", isEnabled: false, shouldCascadeDependents: true)).Status,
+                Is.EqualTo(ModOperationStatus.Applied));
+
+            var importPath = importKind == ModLocalImportKind.Zip ? appZip : appDir;
+            var result = useSingleItemBatch
+                ? await manager.ImportLocalBatchAsync([new ModLocalImportItem(importPath, importKind)])
+                : importKind == ModLocalImportKind.Zip
+                    ? await manager.ImportZipAsync(appZip)
+                    : await manager.ImportDirectoryAsync(appDir);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Applied), result.Message);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.app").State, Is.EqualTo(ModState.Active));
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Active));
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.base").State, Is.EqualTo(ModState.Active));
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.opt").IsEnabled, Is.False);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.opt").State, Is.EqualTo(ModState.Inactive));
+            }
+        }
+
+        // Verify persisted enabled flags survive restart cleanly.
+        await using (var restarted = harness.CreateManager())
+        {
+            await restarted.InitializeAsync(CancellationToken.None);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.app").State, Is.EqualTo(ModState.Active));
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Active));
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.base").State, Is.EqualTo(ModState.Active));
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.opt").IsEnabled, Is.False);
+            }
+        }
+    }
+
+    [TestCase(ModLocalImportKind.Directory, false)]
+    [TestCase(ModLocalImportKind.Zip, false)]
+    [TestCase(ModLocalImportKind.Directory, true)]
+    public async Task LocalImportSingleAndBatch_WhenRequiredDependencyMissing_FailsWithoutKeepingStagedPackage(
+        ModLocalImportKind importKind,
+        bool useSingleItemBatch
+    )
+    {
+        await using var harness = new Harness();
+        var appDir = Path.Combine(harness.Root, "r6-missing-app");
+        var appZip = Path.Combine(harness.Root, "r6-missing-app.zip");
+        WriteFixtureDirectory(
+            appDir,
+            "acme.r6.missing",
+            "1.0.0",
+            dependencies: [new ModDependency { Id = "acme.r6.absent", Version = "[1.0.0,2.0.0)", Assemblies = [] }]);
+        ZipFile.CreateFromDirectory(appDir, appZip);
+
+        await using var manager = harness.CreateManager();
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var importPath = importKind == ModLocalImportKind.Zip ? appZip : appDir;
+        var result = useSingleItemBatch
+            ? await manager.ImportLocalBatchAsync([new ModLocalImportItem(importPath, importKind)])
+            : importKind == ModLocalImportKind.Zip
+                ? await manager.ImportZipAsync(appZip)
+                : await manager.ImportDirectoryAsync(appDir);
+
+        var packagesDir = Path.Combine(harness.Root, "cache", "packages");
+        var manifestFiles = Directory.Exists(packagesDir)
+            ? Directory.GetFiles(packagesDir, ModManifestFile.FileName, SearchOption.AllDirectories)
+            : [];
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
+            Assert.That(result.Diagnostics.Any(static d => d.Code == "MissingDependency"), Is.True);
+            Assert.That(manager.InstalledMods, Is.Empty);
+            Assert.That(manifestFiles, Is.Empty);
+        }
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,

@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Everywhere.Core.Tests.Configuration;
 using Everywhere.Interop;
+using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Packaging;
@@ -347,6 +348,89 @@ public sealed class EverywhereModTestingTests
     }
 
     [Test]
+    public async Task ModTestHostRunAsync_WhenShouldAutoLoadDevModPathsIsFalse_DefersExplicitDevModsForPreSeeding()
+    {
+        var modDir = await CreateFixtureModDirectoryAsync(
+            "acme.seed",
+            "1.0.0",
+            "R8LifecycleFixture.SeededConfigProbeMod");
+
+        try
+        {
+            var trace = new List<string>();
+            await ModTestHost.RunAsync(
+                async host =>
+                {
+                    Assert.That(host.Mods.TryGetInfo("acme.seed", out _), Is.False);
+                    Assert.That(host.StagedModPaths, Is.EqualTo(new[] { modDir }));
+
+                    var dataDir = host.GetModDataDirectory("acme.seed");
+                    File.WriteAllText(Path.Combine(dataDir, "seed.txt"), "pre-seeded");
+
+                    var imported = await host.ModManager.ImportDirectoryAsync(host.StagedModPaths[0]);
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(imported.Status, Is.EqualTo(ModOperationStatus.Applied), imported.Message);
+                        Assert.That(host.Mods.TryGetInfo("acme.seed", out var info), Is.True);
+                        Assert.That(info?.State, Is.EqualTo(ModState.Active));
+                        Assert.That(trace, Is.EqualTo(new[] { "seed:pre-seeded" }));
+                    }
+                },
+                new ModTestHostOptions
+                {
+                    DevModPaths = [modDir],
+                    ShouldAutoLoadDevModPaths = false,
+                    IsOnlyDevMods = true,
+                    ShouldRegisterCoreServices = false,
+                    TestAssembly = typeof(EverywhereModTestingTests).Assembly,
+                    ConfigureServices = services => services.AddSingleton<IList<string>>(trace)
+                });
+        }
+        finally
+        {
+            TryDeleteDirectory(modDir);
+        }
+    }
+
+    [Test]
+    public async Task ModTestHostRunAsync_WhenDevModPathsSuppliedWithDefaultOptions_AutoLoadsAutomatically()
+    {
+        var modDir = await CreateFixtureModDirectoryAsync(
+            "acme.default.autoload",
+            "1.0.0",
+            "R8LifecycleFixture.ResourceReversalLifecycleMod");
+
+        try
+        {
+            var trace = new List<string>();
+            await ModTestHost.RunAsync(
+                host =>
+                {
+                    using (Assert.EnterMultipleScope())
+                    {
+                        Assert.That(host.Mods.TryGetInfo("acme.default.autoload", out var info), Is.True);
+                        Assert.That(info?.State, Is.EqualTo(ModState.Active));
+                        Assert.That(trace, Is.EqualTo(new[] { "init:acme.default.autoload:1.0.0" }));
+                    }
+
+                    return Task.CompletedTask;
+                },
+                new ModTestHostOptions
+                {
+                    DevModPaths = [modDir],
+                    IsOnlyDevMods = true,
+                    ShouldRegisterCoreServices = false,
+                    TestAssembly = typeof(EverywhereModTestingTests).Assembly,
+                    ConfigureServices = services => services.AddSingleton<IList<string>>(trace)
+                });
+        }
+        finally
+        {
+            TryDeleteDirectory(modDir);
+        }
+    }
+
+    [Test]
     [Platform("Win,Linux,MacOsX")]
     public async Task DotnetTest_SourceHostWithTestedMod_AutoStagesFiltersSkipsAndCapturesDispatcherExceptions()
     {
@@ -363,6 +447,10 @@ public sealed class EverywhereModTestingTests
             "mod-testing-e2e",
             $"source-{Guid.NewGuid():N}");
         Directory.CreateDirectory(rootDir);
+        var deferredDevModDir = await CreateFixtureModDirectoryAsync(
+            "acme.deferred.attr",
+            "1.0.0",
+            "R8LifecycleFixture.DeferredAttributeProbeMod");
 
         try
         {
@@ -371,7 +459,8 @@ public sealed class EverywhereModTestingTests
                 repoRoot,
                 sdkOutputDir!,
                 everywhereHost: Path.Combine(repoRoot, "src", "Everywhere.Core", "Everywhere.Core.csproj"),
-                testedModProject: Path.Combine(repoRoot, "mods", "samples", "Everywhere.Mods.Sample", "Everywhere.Mods.Sample.csproj"));
+                testedModProject: Path.Combine(repoRoot, "mods", "samples", "Everywhere.Mods.Sample", "Everywhere.Mods.Sample.csproj"),
+                deferredDevModDirectory: deferredDevModDir);
 
             var nugetConfigPath = Path.Combine(rootDir, "nuget.config");
             var restoreResult = await RunDotnetAsync(
@@ -388,12 +477,13 @@ public sealed class EverywhereModTestingTests
                     configuration,
                     "--no-restore",
                     "--filter",
-                    "FullyQualifiedName~SampleMod_LoadsInSourceHostAndRendersUI|FullyQualifiedName~SampleMod_SkippedTest",
+                    "FullyQualifiedName~SampleMod_LoadsInSourceHostAndRendersUI|FullyQualifiedName~SampleMod_DefersExplicitDevModPathsWhenAutoLoadIsFalse|FullyQualifiedName~SampleMod_SkippedTest",
                     "--logger",
                     "console;verbosity=normal"
                 ]);
             Assert.That(passAndSkipResult.ExitCode, Is.EqualTo(0), passAndSkipResult.CombinedOutput);
             Assert.That(passAndSkipResult.CombinedOutput, Does.Contain("Passed SampleMod_LoadsInSourceHostAndRendersUI"));
+            Assert.That(passAndSkipResult.CombinedOutput, Does.Contain("Passed SampleMod_DefersExplicitDevModPathsWhenAutoLoadIsFalse"));
             Assert.That(passAndSkipResult.CombinedOutput, Does.Contain("Skipped SampleMod_SkippedTest"));
 
             var failureResult = await RunDotnetAsync(
@@ -432,6 +522,7 @@ public sealed class EverywhereModTestingTests
         }
         finally
         {
+            TryDeleteDirectory(deferredDevModDir);
             TryDeleteDirectory(rootDir);
         }
     }
@@ -538,7 +629,8 @@ public sealed class EverywhereModTestingTests
         string testedModProject,
         string? testingFeedDirectory = null,
         string? testingPackageVersion = null,
-        string? restorePackagesPath = null
+        string? restorePackagesPath = null,
+        string? deferredDevModDirectory = null
     )
     {
         var globalPackagesPath = ResolveGlobalNuGetPackagesDirectory(repoRoot);
@@ -617,9 +709,27 @@ public sealed class EverywhereModTestingTests
              """,
             Encoding.UTF8);
 
+        var deferredTestCode = string.IsNullOrWhiteSpace(deferredDevModDirectory)
+            ? string.Empty
+            : $$"""
+
+                    [EverywhereModTest(AutoLoadStagedMods = false, DevModPaths = [@"{{deferredDevModDirectory.Replace("\"", "\"\"", StringComparison.Ordinal)}}"])]
+                    public async Task SampleMod_DefersExplicitDevModPathsWhenAutoLoadIsFalse()
+                    {
+                        var context = ModTestHost.Current;
+                        Assert.That(context.Mods.TryGetInfo("acme.deferred.attr", out _), Is.False);
+                        Assert.That(context.StagedModPaths, Has.Count.EqualTo(1));
+
+                        var dataDir = context.GetModDataDirectory("acme.deferred.attr");
+                        var imported = await context.ModManager.ImportDirectoryAsync(context.StagedModPaths[0]);
+                        Assert.That(imported.Status, Is.EqualTo(Everywhere.Modding.ModOperationStatus.Applied), imported.Message);
+                        Assert.That(File.Exists(Path.Combine(dataDir, "activated.txt")), Is.True);
+                    }
+                """;
+
         File.WriteAllText(
             Path.Combine(rootDir, "SampleModE2ETests.cs"),
-            """
+            $$"""
             using System;
             using System.IO;
             using System.Linq;
@@ -677,6 +787,7 @@ public sealed class EverywhereModTestingTests
                     Dispatcher.UIThread.Post(static () => throw new InvalidOperationException("Unhandled UI failure"));
                     await ModTestHost.Current.DrainUIAsync();
                 }
+            {{deferredTestCode}}
             }
             """,
             Encoding.UTF8);
@@ -984,6 +1095,26 @@ public sealed class EverywhereModTestingTests
                     public ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
                     public ValueTask DisposeAsync() => throw new InvalidOperationException("Simulated retirement failure");
+                }
+
+                public sealed class SeededConfigProbeMod : IMod
+                {
+                    public ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
+                    {
+                        var trace = context.Services.GetRequiredService<IList<string>>();
+                        var content = File.ReadAllText(Path.Combine(context.DataDirectory, "seed.txt"));
+                        trace.Add($"seed:{content}");
+                        return ValueTask.CompletedTask;
+                    }
+                }
+
+                public sealed class DeferredAttributeProbeMod : IMod
+                {
+                    public ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
+                    {
+                        File.WriteAllText(Path.Combine(context.DataDirectory, "activated.txt"), "activated");
+                        return ValueTask.CompletedTask;
+                    }
                 }
                 """,
                 Encoding.UTF8);

@@ -156,6 +156,34 @@ public sealed class ModEngine : IAsyncDisposable
     }
 
     /// <summary>
+    /// Computes the ordered mod IDs that would be stopped or retired by applying <paramref name="desired"/>
+    /// against the engine's current active plan without modifying live state.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> PreviewRetirementAsync(
+        IReadOnlyList<ModDefinition> desired,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ObjectDisposedException.ThrowIf(_isDisposing, this);
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_isDisposing, this);
+            if (IsRestartRequired || _plan is not { } previous || _activations.Count == 0)
+            {
+                return [];
+            }
+
+            var selection = new ModSelection(desired, _host);
+            return new ModRetirementPlan(selection, previous, _activations.Keys).ModOrder;
+        }
+        finally
+        {
+            _operation.Release();
+        }
+    }
+
+    /// <summary>
     /// Releases remaining mod instances for process exit, without reversing registrations,
     /// unloading assemblies or checking collection. Await completion before ending host ownership.
     /// This is ordinary asynchronous disposal, not a bounded or UI-dependent shutdown phase.
