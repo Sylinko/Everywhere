@@ -597,29 +597,23 @@ public sealed class ModManagerTests
 
     [TestCase(ModLocalImportKind.Zip, false)]
     [TestCase(ModLocalImportKind.Directory, true)]
-    public async Task LocalImportSingleAndBatch_WhenRequiredTransitiveDependenciesDisabled_EnablesRequiredChainOnly(
+    public async Task LocalImportSingleAndBatch_WhenRequiredDependencyDisabled_MarksBlockedWithDependencyDisabledWithoutEnablingIt(
         ModLocalImportKind importKind,
         bool useSingleItemBatch
     )
     {
         await using var harness = new Harness();
         var baseDir = Path.Combine(harness.Root, "r6-base");
-        var optDir = Path.Combine(harness.Root, "r6-opt");
         var midDir = Path.Combine(harness.Root, "r6-mid");
         var appDir = Path.Combine(harness.Root, "r6-app");
         var appZip = Path.Combine(harness.Root, "r6-app.zip");
 
         WriteFixtureDirectory(baseDir, "acme.r6.base", "1.0.0");
-        WriteFixtureDirectory(optDir, "acme.r6.opt", "1.0.0");
         WriteFixtureDirectory(
             midDir,
             "acme.r6.mid",
             "1.0.0",
-            dependencies:
-            [
-                new ModDependency { Id = "acme.r6.base", Version = "[1.0.0,2.0.0)", Assemblies = [] },
-                new ModDependency { Id = "acme.r6.opt", Version = "[1.0.0,2.0.0)", Assemblies = [], IsOptional = true }
-            ]);
+            dependencies: [new ModDependency { Id = "acme.r6.base", Version = "[1.0.0,2.0.0)", Assemblies = [] }]);
         WriteFixtureDirectory(
             appDir,
             "acme.r6.app",
@@ -634,17 +628,13 @@ public sealed class ModManagerTests
             var seedResult = await manager.ImportLocalBatchAsync(
             [
                 new ModLocalImportItem(baseDir, ModLocalImportKind.Directory),
-                new ModLocalImportItem(optDir, ModLocalImportKind.Directory),
                 new ModLocalImportItem(midDir, ModLocalImportKind.Directory)
             ]);
             Assert.That(seedResult.Status, Is.EqualTo(ModOperationStatus.Applied), seedResult.Message);
 
-            // Disable base and opt (cascading to mid) before importing the consumer app.
+            // Disable base (cascading to mid) before importing the consumer app.
             Assert.That(
                 (await manager.SetEnabledAsync("acme.r6.base", isEnabled: false, shouldCascadeDependents: true)).Status,
-                Is.EqualTo(ModOperationStatus.Applied));
-            Assert.That(
-                (await manager.SetEnabledAsync("acme.r6.opt", isEnabled: false, shouldCascadeDependents: true)).Status,
                 Is.EqualTo(ModOperationStatus.Applied));
 
             var importPath = importKind == ModLocalImportKind.Zip ? appZip : appDir;
@@ -654,41 +644,60 @@ public sealed class ModManagerTests
                     ? await manager.ImportZipAsync(appZip)
                     : await manager.ImportDirectoryAsync(appDir);
 
+            var appSummary = manager.InstalledMods.Single(static m => m.Id == "acme.r6.app");
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Applied), result.Message);
-                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.app").State, Is.EqualTo(ModState.Active));
-                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Active));
-                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.base").State, Is.EqualTo(ModState.Active));
-                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.opt").IsEnabled, Is.False);
-                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.opt").State, Is.EqualTo(ModState.Inactive));
+                Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+                Assert.That(result.Diagnostics.Any(static d =>
+                    d.ModId == "acme.r6.app" && d.Code == "DependencyDisabled" && d.Arguments.SequenceEqual(["acme.r6.mid"])),
+                    Is.True);
+                Assert.That(appSummary.IsEnabled, Is.True);
+                Assert.That(appSummary.State, Is.EqualTo(ModState.Blocked));
+                Assert.That(appSummary.Diagnostics.Any(static d => d.Code == "DependencyDisabled" && d.Arguments.SequenceEqual(["acme.r6.mid"])), Is.True);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.mid").IsEnabled, Is.False);
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Inactive));
+                Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.base").IsEnabled, Is.False);
             }
         }
 
-        // Verify persisted enabled flags survive restart cleanly.
+        // After restart, startup also surfaces DependencyDisabled without auto-enabling the disabled dependency,
+        // and enabling the dependency chain activates the blocked consumer automatically.
         await using (var restarted = harness.CreateManager())
         {
             await restarted.InitializeAsync(CancellationToken.None);
+            var appBeforeEnable = restarted.InstalledMods.Single(static m => m.Id == "acme.r6.app");
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.app").State, Is.EqualTo(ModState.Active));
-                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Active));
+                Assert.That(appBeforeEnable.State, Is.EqualTo(ModState.Blocked));
+                Assert.That(appBeforeEnable.Diagnostics.Any(static d =>
+                    d.Code == "DependencyDisabled" && d.Arguments.SequenceEqual(["acme.r6.mid"])),
+                    Is.True);
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.mid").IsEnabled, Is.False);
+            }
+
+            var enableDepResult = await restarted.SetEnabledAsync("acme.r6.mid", isEnabled: true, shouldCascadeDependencies: true);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(enableDepResult.Status, Is.EqualTo(ModOperationStatus.Applied), enableDepResult.Message);
                 Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.base").State, Is.EqualTo(ModState.Active));
-                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.opt").IsEnabled, Is.False);
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.mid").State, Is.EqualTo(ModState.Active));
+                Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.r6.app").State, Is.EqualTo(ModState.Active));
             }
         }
     }
 
     [TestCase(ModLocalImportKind.Zip, false)]
     [TestCase(ModLocalImportKind.Directory, true)]
-    public async Task LocalImportSingleAndBatch_WhenRequiredDependencyMissing_FailsWithoutKeepingStagedPackage(
+    public async Task LocalImportSingleAndBatch_WhenRequiredDependencyMissing_InstallsBlockedModUntilDependencyArrives(
         ModLocalImportKind importKind,
         bool useSingleItemBatch
     )
     {
         await using var harness = new Harness();
+        var absentZip = Path.Combine(harness.Root, "r6-absent.zip");
         var appDir = Path.Combine(harness.Root, "r6-missing-app");
         var appZip = Path.Combine(harness.Root, "r6-missing-app.zip");
+        File.WriteAllBytes(absentZip, CreateFixtureZipBytes("acme.r6.absent", "1.0.0"));
         WriteFixtureDirectory(
             appDir,
             "acme.r6.missing",
@@ -706,25 +715,35 @@ public sealed class ModManagerTests
                 ? await manager.ImportZipAsync(appZip)
                 : await manager.ImportDirectoryAsync(appDir);
 
-        var packagesDir = Path.Combine(harness.Root, "cache", "packages");
-        var manifestFiles = Directory.Exists(packagesDir)
-            ? Directory.GetFiles(packagesDir, ModManifestFile.FileName, SearchOption.AllDirectories)
-            : [];
-
+        var blockedSummary = manager.InstalledMods.Single(static m => m.Id == "acme.r6.missing");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(result.Diagnostics.Any(static d => d.Code == "MissingDependency"), Is.True);
-            Assert.That(manager.InstalledMods, Is.Empty);
-            Assert.That(manifestFiles, Is.Empty);
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(
+                result.Diagnostics.Any(static d =>
+                    d.ModId == "acme.r6.missing" &&
+                    d.Code == "MissingDependency" &&
+                    d.Arguments.SequenceEqual(["acme.r6.absent", "[1.0.0,2.0.0)"])),
+                Is.True);
+            Assert.That(blockedSummary.State, Is.EqualTo(ModState.Blocked));
+            Assert.That(blockedSummary.IsEnabled, Is.True);
+        }
+
+        var depImportResult = await manager.ImportZipAsync(absentZip);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(depImportResult.Status, Is.EqualTo(ModOperationStatus.Applied), depImportResult.Message);
+            Assert.That(depImportResult.Diagnostics, Is.Empty);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.absent").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.r6.missing").State, Is.EqualTo(ModState.Active));
         }
     }
 
-    // P2 regression: updating a local dependency (whether it has its own dependencies or none) must run the
-    // offline full-graph solver before applying lifecycle changes so active dependents are never broken.
+    // Local updates follow startup/engine semantics: the imported version installs and retains a rollback slot,
+    // any newly broken consumer stays visible as Blocked with MissingDependency, and RollbackAsync restores it.
     [TestCase(true)]
     [TestCase(false)]
-    public async Task LocalImport_WhenUpdatingDependencyBreaksActiveConsumer_RejectsAndPreservesRunningGraph(
+    public async Task LocalImport_WhenUpdatingDependencyBreaksConsumer_RetainsRollbackAndBlocksConsumerUntilRolledBack(
         bool shouldUpdatedDependencyDeclareDependency
     )
     {
@@ -771,27 +790,33 @@ public sealed class ModManagerTests
             var app = manager.InstalledMods.Single(static m => m.Id == "acme.p2.a");
             var lib = manager.InstalledMods.Single(static m => m.Id == "acme.p2.b");
             var depD = manager.InstalledMods.Single(static m => m.Id == "acme.p2.d");
-            var bSlotDirs = Directory.GetDirectories(Path.Combine(harness.Root, "cache", "packages", "packages", "acme.p2.b"));
-
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(updateResult.Status, Is.EqualTo(ModOperationStatus.Failed));
-                Assert.That(updateResult.SolveResult, Is.Not.Null);
-                Assert.That(updateResult.SolveResult?.IsSuccess, Is.False);
-                Assert.That(updateResult.Diagnostics, Is.Not.Empty);
-                Assert.That(updateResult.Diagnostics[0].Code, Is.EqualTo("DependencyFailed"));
-                Assert.That(app.State, Is.EqualTo(ModState.Active));
+                Assert.That(updateResult.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+                Assert.That(
+                    updateResult.Diagnostics.Any(static d =>
+                        d.ModId == "acme.p2.a" &&
+                        d.Code == "MissingDependency" &&
+                        d.Arguments.SequenceEqual(["acme.p2.b", "[1.0.0,2.0.0)"])),
+                    Is.True);
+                Assert.That(app.State, Is.EqualTo(ModState.Blocked));
+                Assert.That(lib.Version, Is.EqualTo("2.0.0"));
                 Assert.That(lib.State, Is.EqualTo(ModState.Active));
-                Assert.That(lib.Version, Is.EqualTo("1.0.0"));
+                Assert.That(lib.HasRollback, Is.True);
+                Assert.That(lib.PreviousVersion, Is.EqualTo("1.0.0"));
                 Assert.That(depD.State, Is.EqualTo(ModState.Active));
-                Assert.That(bSlotDirs, Has.Length.EqualTo(1));
             }
         }
 
         await using var restarted = harness.CreateManager();
         await restarted.InitializeAsync(CancellationToken.None);
+        Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.p2.a").State, Is.EqualTo(ModState.Blocked));
+
+        var rollbackResult = await restarted.RollbackAsync("acme.p2.b");
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(rollbackResult.Status, Is.EqualTo(ModOperationStatus.Applied), rollbackResult.Message);
+            Assert.That(rollbackResult.Diagnostics, Is.Empty);
             Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.p2.a").State, Is.EqualTo(ModState.Active));
             Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.p2.b").Version, Is.EqualTo("1.0.0"));
             Assert.That(restarted.InstalledMods.Single(static m => m.Id == "acme.p2.b").State, Is.EqualTo(ModState.Active));
@@ -799,55 +824,46 @@ public sealed class ModManagerTests
         }
     }
 
-    // Option A contract: if pre-pruned batch diagnostics exist alongside a full-graph conflict, the whole batch is
-    // rejected without partial installs and the conflict diagnostic is placed first so toast/dialog UX is not masked.
     [Test]
-    public async Task LocalBatchImport_WhenBatchConflictsWithActiveConsumerAndHasEarlierErrors_RejectsBatchAndSurfacesConflictFirst()
+    public async Task LocalBatchImport_WhenBatchContainsCorruptValidAndMissingDependencyPackages_LoadsValidAndBlocksMissing()
     {
         await using var harness = new Harness();
-        var libV1Zip = Path.Combine(harness.Root, "batch-lib-v1.zip");
-        var libV2Zip = Path.Combine(harness.Root, "batch-lib-v2.zip");
-        var appZip = Path.Combine(harness.Root, "batch-app-v1.zip");
+        var missingDepZip = Path.Combine(harness.Root, "batch-missing.zip");
         var unrelatedZip = Path.Combine(harness.Root, "batch-unrelated.zip");
         var corruptZip = Path.Combine(harness.Root, "batch-corrupt.zip");
 
-        File.WriteAllBytes(libV1Zip, CreateFixtureZipBytes("acme.batch.b", "1.0.0"));
-        File.WriteAllBytes(libV2Zip, CreateFixtureZipBytes("acme.batch.b", "2.0.0"));
         File.WriteAllBytes(
-            appZip,
+            missingDepZip,
             CreateFixtureZipBytes(
                 "acme.batch.a",
                 "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.batch.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+                dependencies: [new ModDependency { Id = "acme.batch.absent", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
         File.WriteAllBytes(unrelatedZip, CreateFixtureZipBytes("acme.batch.x", "1.0.0"));
         await File.WriteAllBytesAsync(corruptZip, "not-a-zip"u8.ToArray());
 
         await using var manager = harness.CreateManager();
         await manager.InitializeAsync(CancellationToken.None);
 
-        Assert.That((await manager.ImportZipAsync(libV1Zip)).Status, Is.EqualTo(ModOperationStatus.Applied));
-        Assert.That((await manager.ImportZipAsync(appZip)).Status, Is.EqualTo(ModOperationStatus.Applied));
-
         var result = await manager.ImportLocalBatchAsync(
         [
             new ModLocalImportItem(corruptZip, ModLocalImportKind.Zip),
-            new ModLocalImportItem(libV2Zip, ModLocalImportKind.Zip),
+            new ModLocalImportItem(missingDepZip, ModLocalImportKind.Zip),
             new ModLocalImportItem(unrelatedZip, ModLocalImportKind.Zip)
         ]);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(result.SolveResult, Is.Not.Null);
-            Assert.That(result.SolveResult?.IsSuccess, Is.False);
-            Assert.That(result.Diagnostics, Has.Count.GreaterThanOrEqualTo(2));
-            Assert.That(result.Diagnostics[0].Code, Is.EqualTo("DependencyFailed"));
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
             Assert.That(result.Diagnostics.Any(static d => d.Code == "LocalImportFailed"), Is.True);
-            Assert.That(result.Message, Is.EqualTo(result.SolveResult?.FailureSummary));
-            Assert.That(manager.InstalledMods.Any(static m => m.Id == "acme.batch.x"), Is.False);
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.batch.a").State, Is.EqualTo(ModState.Active));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.batch.b").Version, Is.EqualTo("1.0.0"));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.batch.b").State, Is.EqualTo(ModState.Active));
+            Assert.That(
+                result.Diagnostics.Any(static d =>
+                    d.ModId == "acme.batch.a" &&
+                    d.Code == "MissingDependency" &&
+                    d.Arguments.SequenceEqual(["acme.batch.absent", "[1.0.0,2.0.0)"])),
+                Is.True);
+            Assert.That(manager.InstalledMods, Has.Count.EqualTo(2));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.batch.x").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.batch.a").State, Is.EqualTo(ModState.Blocked));
         }
     }
 
@@ -937,10 +953,10 @@ public sealed class ModManagerTests
         }
     }
 
-    // Platform-unsupported mods must remain installable as Skipped without locking unrelated imports,
-    // while still failing resolution if an active consumer requires them or if they replace an active dependency.
+    // Platform-unsupported mods remain installable as Skipped without affecting unrelated imports,
+    // while consumers requiring them stay Blocked until a compatible rollback/replacement activates.
     [Test]
-    public async Task LocalImport_PlatformSkippedContract_PreservesStandaloneSkipAndRejectsRequiredOrReplacedConflict()
+    public async Task LocalImport_PlatformSkippedContract_LoadsAsSkippedBlocksDependentsAndSupportsRollback()
     {
         await using var harness = new Harness();
         var unsupportedPlatform = OperatingSystem.IsMacOS() ? "win-x64" : "osx-arm64";
@@ -981,6 +997,7 @@ public sealed class ModManagerTests
 
         var skippedSummary = manager.InstalledMods.Single(static m => m.Id == "acme.plat.skip");
         var unrelatedSummary = manager.InstalledMods.Single(static m => m.Id == "acme.plat.unrelated");
+        var needsSkippedSummary = manager.InstalledMods.Single(static m => m.Id == "acme.plat.needs.skip");
         var libSummary = manager.InstalledMods.Single(static m => m.Id == "acme.plat.b");
         var appSummary = manager.InstalledMods.Single(static m => m.Id == "acme.plat.a");
 
@@ -991,19 +1008,27 @@ public sealed class ModManagerTests
             Assert.That(skippedSummary.State, Is.EqualTo(ModState.Skipped));
             Assert.That(unrelatedInstall.Status, Is.EqualTo(ModOperationStatus.Applied));
             Assert.That(unrelatedSummary.State, Is.EqualTo(ModState.Active));
-            Assert.That(consumerInstall.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(manager.InstalledMods.Any(static m => m.Id == "acme.plat.needs.skip"), Is.False);
-            Assert.That(replaceWithSkippedResult.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(replaceWithSkippedResult.SolveResult, Is.Not.Null);
-            Assert.That(replaceWithSkippedResult.SolveResult?.IsSuccess, Is.False);
-            Assert.That(libSummary.Version, Is.EqualTo("1.0.0"));
-            Assert.That(libSummary.State, Is.EqualTo(ModState.Active));
-            Assert.That(appSummary.State, Is.EqualTo(ModState.Active));
+            Assert.That(consumerInstall.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(needsSkippedSummary.State, Is.EqualTo(ModState.Blocked));
+            Assert.That(replaceWithSkippedResult.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(libSummary.Version, Is.EqualTo("2.0.0"));
+            Assert.That(libSummary.State, Is.EqualTo(ModState.Skipped));
+            Assert.That(libSummary.HasRollback, Is.True);
+            Assert.That(appSummary.State, Is.EqualTo(ModState.Blocked));
+        }
+
+        var rollbackResult = await manager.RollbackAsync("acme.plat.b");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(rollbackResult.Status, Is.EqualTo(ModOperationStatus.Applied), rollbackResult.Message);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.plat.b").Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.plat.b").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.plat.a").State, Is.EqualTo(ModState.Active));
         }
     }
 
-    // After a host upgrade, previously installed mods that are now host-incompatible (Blocked) stay isolated
-    // for unrelated local imports, enable toggles, and store plans, while still rejecting direct dependents.
+    // After a host upgrade, previously installed mods that are now host-incompatible (Failed) stay isolated
+    // for unrelated local imports, enable toggles, and store plans, while direct dependents enter as Blocked.
     [Test]
     public async Task HostIncompatibleInstalledMod_ActsAsIsolatedItemForUnrelatedOperationsButBlocksDirectDependents()
     {
@@ -1012,11 +1037,13 @@ public sealed class ModManagerTests
         var disabledOkZip = Path.Combine(harness.Root, "host-disabled-ok.zip");
         var newLocalZip = Path.Combine(harness.Root, "host-new-local.zip");
         var needsOldZip = Path.Combine(harness.Root, "host-needs-old.zip");
+        var secondUnrelatedZip = Path.Combine(harness.Root, "host-unrelated-2.zip");
         var storeZipBytes = CreateFixtureZipBytes("acme.host.store", "1.0.0");
 
         File.WriteAllBytes(oldModZip, CreateFixtureZipBytes("acme.host.old", "1.0.0", hostVersion: "[0.9.0,1.0.0)"));
         File.WriteAllBytes(disabledOkZip, CreateFixtureZipBytes("acme.host.disabledok", "1.0.0"));
         File.WriteAllBytes(newLocalZip, CreateFixtureZipBytes("acme.host.newlocal", "1.0.0"));
+        File.WriteAllBytes(secondUnrelatedZip, CreateFixtureZipBytes("acme.host.unrelated2", "1.0.0"));
         File.WriteAllBytes(
             needsOldZip,
             CreateFixtureZipBytes(
@@ -1054,7 +1081,9 @@ public sealed class ModManagerTests
         var storePlanResult = await manager2.PlanInstallAsync("acme.host.store", preferredSourceId: "test-store");
         var storeInstallResult = await manager2.InstallAsync("acme.host.store", preferredSourceId: "test-store");
         var dependentImportResult = await manager2.ImportZipAsync(needsOldZip);
+        var afterBlockedUnrelatedResult = await manager2.ImportZipAsync(secondUnrelatedZip);
         var oldSummary = manager2.InstalledMods.Single(static m => m.Id == "acme.host.old");
+        var needsOldSummary = manager2.InstalledMods.Single(static m => m.Id == "acme.host.needsold");
 
         using (Assert.EnterMultipleScope())
         {
@@ -1068,169 +1097,76 @@ public sealed class ModManagerTests
             Assert.That(storeInstallResult.Status, Is.EqualTo(ModOperationStatus.Applied));
             Assert.That(storeInstallResult.Diagnostics, Is.Empty);
             Assert.That(manager2.InstalledMods.Single(static m => m.Id == "acme.host.store").State, Is.EqualTo(ModState.Active));
-            Assert.That(dependentImportResult.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(dependentImportResult.SolveResult, Is.Not.Null);
-            Assert.That(dependentImportResult.SolveResult?.IsSuccess, Is.False);
-            Assert.That(manager2.InstalledMods.Any(static m => m.Id == "acme.host.needsold"), Is.False);
+            Assert.That(dependentImportResult.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(
+                dependentImportResult.Diagnostics.Any(static d =>
+                    d.ModId == "acme.host.needsold" &&
+                    d.Code == "DependencyFailed" &&
+                    d.Arguments.SequenceEqual(["acme.host.old"])),
+                Is.True);
+            Assert.That(needsOldSummary.State, Is.EqualTo(ModState.Blocked));
+            Assert.That(afterBlockedUnrelatedResult.Status, Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(afterBlockedUnrelatedResult.Diagnostics, Is.Empty);
             Assert.That(oldSummary.State, Is.EqualTo(ModState.Failed));
             Assert.That(oldSummary.Diagnostics.Any(static d => d.Code == "IncompatibleHost"), Is.True);
         }
     }
 
-    // Order-independent batch pruning: dropping an invalid override A2 then B2 must re-evaluate restored baseline
-    // A1 -> B1 -> C1 so a valid consumer Z1 depending on A1 succeeds regardless of batch order.
-    [TestCase("A2,B2,Z1")]
-    [TestCase("B2,A2,Z1")]
-    [TestCase("Z1,A2,B2")]
-    public async Task LocalBatchImport_WhenInvalidOverridesShadowRestorableChain_ProducesIdenticalResultAcrossInputOrders(string order)
+    // Regression: when a disabled baseline dependency B1 is replaced in the same batch by an active
+    // incompatible version B2, both the operation result and InstalledMods list diagnostics must
+    // agree on MissingDependency (never falsely suggesting DependencyDisabled).
+    [Test]
+    public async Task LocalBatchImport_WhenDisabledBaselineReplacedByIncompatibleVersion_ReportsMissingDependencyConsistently()
     {
         await using var harness = new Harness();
-        var c1Zip = Path.Combine(harness.Root, "ord-c1.zip");
-        var b1Zip = Path.Combine(harness.Root, "ord-b1.zip");
-        var a1Zip = Path.Combine(harness.Root, "ord-a1.zip");
-        var a2Zip = Path.Combine(harness.Root, "ord-a2.zip");
-        var b2Zip = Path.Combine(harness.Root, "ord-b2.zip");
-        var z1Zip = Path.Combine(harness.Root, "ord-z1.zip");
+        var depV1Zip = Path.Combine(harness.Root, "ver-b1.zip");
+        var depV2Zip = Path.Combine(harness.Root, "ver-b2.zip");
+        var consumerZip = Path.Combine(harness.Root, "ver-a1.zip");
 
-        File.WriteAllBytes(c1Zip, CreateFixtureZipBytes("acme.ord.c", "1.0.0"));
+        File.WriteAllBytes(depV1Zip, CreateFixtureZipBytes("acme.ver.b", "1.0.0"));
+        File.WriteAllBytes(depV2Zip, CreateFixtureZipBytes("acme.ver.b", "2.0.0"));
         File.WriteAllBytes(
-            b1Zip,
+            consumerZip,
             CreateFixtureZipBytes(
-                "acme.ord.b",
+                "acme.ver.a",
                 "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.ord.c", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            a1Zip,
-            CreateFixtureZipBytes(
-                "acme.ord.a",
-                "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.ord.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            a2Zip,
-            CreateFixtureZipBytes(
-                "acme.ord.a",
-                "2.0.0",
-                dependencies: [new ModDependency { Id = "acme.ord.missing.x", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            b2Zip,
-            CreateFixtureZipBytes(
-                "acme.ord.b",
-                "2.0.0",
-                dependencies: [new ModDependency { Id = "acme.ord.missing.y", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            z1Zip,
-            CreateFixtureZipBytes(
-                "acme.ord.z",
-                "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.ord.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+                dependencies: [new ModDependency { Id = "acme.ver.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
 
         await using var manager = harness.CreateManager();
         await manager.InitializeAsync(CancellationToken.None);
 
-        Assert.That(
-            (await manager.ImportLocalBatchAsync(
-            [
-                new ModLocalImportItem(c1Zip, ModLocalImportKind.Zip),
-                new ModLocalImportItem(b1Zip, ModLocalImportKind.Zip),
-                new ModLocalImportItem(a1Zip, ModLocalImportKind.Zip)
-            ])).Status,
-            Is.EqualTo(ModOperationStatus.Applied));
+        Assert.That((await manager.ImportZipAsync(depV1Zip)).Status, Is.EqualTo(ModOperationStatus.Applied));
+        Assert.That((await manager.SetEnabledAsync("acme.ver.b", isEnabled: false)).Status, Is.EqualTo(ModOperationStatus.Applied));
 
-        var batchItems = order.Split(',')
-            .Select(tag => tag switch
-            {
-                "A2" => new ModLocalImportItem(a2Zip, ModLocalImportKind.Zip),
-                "B2" => new ModLocalImportItem(b2Zip, ModLocalImportKind.Zip),
-                "Z1" => new ModLocalImportItem(z1Zip, ModLocalImportKind.Zip),
-                _ => throw new ArgumentOutOfRangeException(nameof(order))
-            })
-            .ToArray();
+        var batchResult = await manager.ImportLocalBatchAsync(
+        [
+            new ModLocalImportItem(consumerZip, ModLocalImportKind.Zip),
+            new ModLocalImportItem(depV2Zip, ModLocalImportKind.Zip)
+        ]);
 
-        var result = await manager.ImportLocalBatchAsync(batchItems);
-
-        var packagesRoot = Path.Combine(harness.Root, "cache", "packages", "packages");
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
-            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.a" && d.Code == "MissingDependency"), Is.True);
-            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.b" && d.Code == "MissingDependency"), Is.True);
-            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.z"), Is.False);
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.z").State, Is.EqualTo(ModState.Active));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.a").Version, Is.EqualTo("1.0.0"));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.a").State, Is.EqualTo(ModState.Active));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.b").Version, Is.EqualTo("1.0.0"));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.b").State, Is.EqualTo(ModState.Active));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.c").State, Is.EqualTo(ModState.Active));
-            Assert.That(Directory.GetDirectories(Path.Combine(packagesRoot, "acme.ord.a")), Has.Length.EqualTo(1));
-            Assert.That(Directory.GetDirectories(Path.Combine(packagesRoot, "acme.ord.b")), Has.Length.EqualTo(1));
-        }
-    }
-
-    // Mutually conflicting baseline overrides {A2->B1, B2->A1} must converge synchronously in Stage 2
-    // without oscillating, restoring A1/B1 so Z1->A1 activates cleanly across input orders.
-    [TestCase("A2,B2,Z1")]
-    [TestCase("B2,A2,Z1")]
-    public async Task LocalBatchImport_WhenOverridesMutuallyConflictWithBaseline_DropsBothOverridesAndActivatesBaselineConsumer(string order)
-    {
-        await using var harness = new Harness();
-        var a1Zip = Path.Combine(harness.Root, "mut-a1.zip");
-        var b1Zip = Path.Combine(harness.Root, "mut-b1.zip");
-        var a2Zip = Path.Combine(harness.Root, "mut-a2.zip");
-        var b2Zip = Path.Combine(harness.Root, "mut-b2.zip");
-        var z1Zip = Path.Combine(harness.Root, "mut-z1.zip");
-
-        File.WriteAllBytes(a1Zip, CreateFixtureZipBytes("acme.mut.a", "1.0.0"));
-        File.WriteAllBytes(b1Zip, CreateFixtureZipBytes("acme.mut.b", "1.0.0"));
-        File.WriteAllBytes(
-            a2Zip,
-            CreateFixtureZipBytes(
-                "acme.mut.a",
-                "2.0.0",
-                dependencies: [new ModDependency { Id = "acme.mut.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            b2Zip,
-            CreateFixtureZipBytes(
-                "acme.mut.b",
-                "2.0.0",
-                dependencies: [new ModDependency { Id = "acme.mut.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-        File.WriteAllBytes(
-            z1Zip,
-            CreateFixtureZipBytes(
-                "acme.mut.z",
-                "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.mut.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
-
-        await using var manager = harness.CreateManager();
-        await manager.InitializeAsync(CancellationToken.None);
-
-        Assert.That(
-            (await manager.ImportLocalBatchAsync(
-            [
-                new ModLocalImportItem(a1Zip, ModLocalImportKind.Zip),
-                new ModLocalImportItem(b1Zip, ModLocalImportKind.Zip)
-            ])).Status,
-            Is.EqualTo(ModOperationStatus.Applied));
-
-        var batchItems = order.Split(',')
-            .Select(tag => tag switch
-            {
-                "A2" => new ModLocalImportItem(a2Zip, ModLocalImportKind.Zip),
-                "B2" => new ModLocalImportItem(b2Zip, ModLocalImportKind.Zip),
-                "Z1" => new ModLocalImportItem(z1Zip, ModLocalImportKind.Zip),
-                _ => throw new ArgumentOutOfRangeException(nameof(order))
-            })
-            .ToArray();
-
-        var result = await manager.ImportLocalBatchAsync(batchItems);
+        var depSummary = manager.InstalledMods.Single(static m => m.Id == "acme.ver.b");
+        var consumerSummary = manager.InstalledMods.Single(static m => m.Id == "acme.ver.a");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
-            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.mut.a" && d.Code == "MissingDependency"), Is.True);
-            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.mut.b" && d.Code == "MissingDependency"), Is.True);
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.z").State, Is.EqualTo(ModState.Active));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.a").Version, Is.EqualTo("1.0.0"));
-            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.b").Version, Is.EqualTo("1.0.0"));
+            Assert.That(batchResult.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(depSummary.Version, Is.EqualTo("2.0.0"));
+            Assert.That(depSummary.State, Is.EqualTo(ModState.Active));
+            Assert.That(consumerSummary.State, Is.EqualTo(ModState.Blocked));
+            Assert.That(
+                batchResult.Diagnostics.Any(static d =>
+                    d.ModId == "acme.ver.a" &&
+                    d.Code == "MissingDependency" &&
+                    d.Arguments.SequenceEqual(["acme.ver.b", "[1.0.0,2.0.0)"])),
+                Is.True);
+            Assert.That(
+                consumerSummary.Diagnostics.Any(static d =>
+                    d.ModId == "acme.ver.a" &&
+                    d.Code == "MissingDependency" &&
+                    d.Arguments.SequenceEqual(["acme.ver.b", "[1.0.0,2.0.0)"])),
+                Is.True);
+            Assert.That(batchResult.Diagnostics.Any(static d => d.Code == "DependencyDisabled"), Is.False);
+            Assert.That(consumerSummary.Diagnostics.Any(static d => d.Code == "DependencyDisabled"), Is.False);
         }
     }
 

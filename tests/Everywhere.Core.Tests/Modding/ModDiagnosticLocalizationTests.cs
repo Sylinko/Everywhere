@@ -64,6 +64,13 @@ public sealed class ModDiagnosticLocalizationTests
                 ModId = "acme.app",
                 Code = "WeirdCustomFailure",
                 Detail = "Raw technical detail line 1\nRaw technical detail line 2"
+            },
+            new()
+            {
+                ModId = "acme.app",
+                Code = "DependencyDisabled",
+                Detail = "Mod 'acme.app' requires disabled dependency 'acme.disabled.dep'.",
+                Arguments = ["acme.disabled.dep"]
             }
         };
 
@@ -98,7 +105,7 @@ public sealed class ModDiagnosticLocalizationTests
 
                 viewModel.SelectedInstalledItem = viewModel.InstalledItems.Single();
                 Assert.That(viewModel.SelectedMod, Is.Not.Null);
-                Assert.That(viewModel.SelectedMod!.Notices, Has.Count.EqualTo(5));
+                Assert.That(viewModel.SelectedMod!.Notices, Has.Count.EqualTo(6));
 
                 var noticesControl = new ItemsControl
                 {
@@ -135,7 +142,7 @@ public sealed class ModDiagnosticLocalizationTests
                         .Where(static e => e.Name == "NoticeTechnicalExpander")
                         .ToArray();
 
-                    Assert.That(expanders, Has.Length.EqualTo(5));
+                    Assert.That(expanders, Has.Length.EqualTo(6));
                     foreach (var expander in expanders)
                     {
                         expander.IsExpanded = true;
@@ -158,7 +165,9 @@ public sealed class ModDiagnosticLocalizationTests
                         Assert.That(summariesEn[3], Does.Contain("acme.creator"));
                         Assert.That(titlesEn[4], Is.EqualTo("Mod issue (WeirdCustomFailure)"));
                         Assert.That(summariesEn[4], Is.EqualTo("Inspect technical details for diagnostic information."));
-                        Assert.That(technicalsEn, Has.Length.EqualTo(5));
+                        Assert.That(titlesEn[5], Is.EqualTo("Required dependency unavailable"));
+                        Assert.That(summariesEn[5], Does.Contain("acme.disabled.dep").And.Contain("disabled"));
+                        Assert.That(technicalsEn, Has.Length.EqualTo(6));
                         Assert.That(technicalsEn[4], Does.Contain("Raw technical detail line 1").And.Contain("Raw technical detail line 2"));
                     }
 
@@ -180,6 +189,8 @@ public sealed class ModDiagnosticLocalizationTests
                         Assert.That(summariesZh[3], Does.Contain("acme.creator").And.Not.EqualTo(summariesEn[3]));
                         Assert.That(titlesZh[4], Is.EqualTo("模组运行异常（WeirdCustomFailure）"));
                         Assert.That(summariesZh[4], Is.EqualTo("请展开技术详情以查看诊断信息。"));
+                        Assert.That(titlesZh[5], Is.EqualTo("所需依赖模组不可用"));
+                        Assert.That(summariesZh[5], Does.Contain("acme.disabled.dep").And.Contain("禁用").And.Not.EqualTo(summariesEn[5]));
                         // Separate technical detail stays intact across UI language changes.
                         Assert.That(technicalsZh, Is.EqualTo(technicalsEn));
                     }

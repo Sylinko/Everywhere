@@ -3351,6 +3351,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
         <value>Conflicting assemblies or mod identifiers prevented this mod from loading.</value>
     </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>Required dependency '{0}' is currently disabled. Enable it to activate this mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Required dependency unavailable</value>
     </data>

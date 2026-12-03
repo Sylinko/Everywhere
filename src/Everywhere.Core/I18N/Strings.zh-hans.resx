@@ -3351,6 +3351,9 @@
     <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
         <value>存在冲突的程序集或模组标识符，导致该模组无法加载。</value>
     </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>必需依赖模组“{0}”当前已禁用，请先启用它。</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>所需依赖模组不可用</value>
     </data>

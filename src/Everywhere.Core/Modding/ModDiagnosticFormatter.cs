@@ -30,6 +30,15 @@ public static class ModDiagnosticFormatter
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModRetirementFailed_Summary),
                 technicalDetail,
                 IsError: true),
+            "DependencyDisabled" => new ModDiagnosticPresentation(
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_DependencyFailed),
+                args.Count > 0
+                    ? new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Diagnostic_DependencyDisabled_Summary,
+                        new DirectLocaleKey(args[0]))
+                    : new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_DependencyFailed_Summary),
+                technicalDetail,
+                IsError: true),
             "DependencyFailed" => new ModDiagnosticPresentation(
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_DependencyFailed),
                 args.Count > 0
