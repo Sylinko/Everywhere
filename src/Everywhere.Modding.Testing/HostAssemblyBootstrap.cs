@@ -213,7 +213,47 @@ public static class HostAssemblyBootstrap
         _isResolverHooked = true;
     }
 
+    private static readonly string[] SharedFrameworkRuntimePackPrefixes =
+    [
+        "runtimepack.Microsoft.NETCore.App.",
+        "runtimepack.Microsoft.AspNetCore.App.",
+        "runtimepack.Microsoft.WindowsDesktop.App."
+    ];
+
     private static void LoadManagedAndNativeMap(string managedDirectory, string depsPath)
+    {
+        var (parsedManaged, parsedSatellites) = ParseHostAssets(managedDirectory, depsPath);
+        foreach (var (simpleName, assetPath) in parsedManaged)
+        {
+            ManagedAssemblies.TryAdd(simpleName, assetPath);
+        }
+
+        foreach (var (key, assetPath) in parsedSatellites)
+        {
+            SatelliteAssemblies.TryAdd(key, assetPath);
+        }
+
+        lock (NativeSearchGate)
+        {
+            AddNativeSearchDirectory(managedDirectory);
+            foreach (var rid in GetNativeFallbackRids())
+            {
+                AddNativeSearchDirectory(Path.Combine(managedDirectory, "runtimes", rid, "native"));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Parses managed and satellite assemblies from an installed host's <c>.deps.json</c>.
+    /// Shared-framework runtimepacks (such as <c>Microsoft.NETCore.App</c>) are excluded so the
+    /// running test host keeps its own BCL/runtime assemblies, whereas platform-projection
+    /// runtimepacks (such as <c>Microsoft.Windows.SDK.NET.Ref</c>) are resolved because a plain
+    /// <c>net11.0</c> test host does not include them.
+    /// </summary>
+    private static (Dictionary<string, string> ManagedAssemblies, Dictionary<string, string> SatelliteAssemblies) ParseHostAssets(
+        string managedDirectory,
+        string depsPath
+    )
     {
         using var depsStream = File.OpenRead(depsPath);
         using var depsDoc = JsonDocument.Parse(depsStream);
@@ -239,11 +279,19 @@ public static class HostAssemblyBootstrap
             }
         }
 
+        var sharedFrameworkAssemblies = CollectSharedFrameworkAssemblyNames();
+        var managedAssemblies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var satelliteAssemblies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var library in target.EnumerateObject())
         {
             var isRuntimePack = runtimePackLibraries.Contains(library.Name);
+            if (isRuntimePack && IsSharedFrameworkRuntimePack(library.Name))
+            {
+                continue;
+            }
 
-            if (!isRuntimePack && library.Value.TryGetProperty("runtime", out var runtimeAssets))
+            if (library.Value.TryGetProperty("runtime", out var runtimeAssets))
             {
                 foreach (var asset in runtimeAssets.EnumerateObject())
                 {
@@ -254,11 +302,16 @@ public static class HostAssemblyBootstrap
                     }
 
                     var simpleName = Path.GetFileNameWithoutExtension(assetPath);
-                    ManagedAssemblies.TryAdd(simpleName, assetPath);
+                    if (isRuntimePack && sharedFrameworkAssemblies.Contains(simpleName))
+                    {
+                        continue;
+                    }
+
+                    managedAssemblies.TryAdd(simpleName, assetPath);
                 }
             }
 
-            if (!isRuntimePack && library.Value.TryGetProperty("resources", out var resourceAssets))
+            if (library.Value.TryGetProperty("resources", out var resourceAssets))
             {
                 foreach (var asset in resourceAssets.EnumerateObject())
                 {
@@ -275,19 +328,37 @@ public static class HostAssemblyBootstrap
                     }
 
                     var simpleName = Path.GetFileNameWithoutExtension(assetPath);
-                    SatelliteAssemblies.TryAdd($"{simpleName}|{locale}", assetPath);
+                    if (isRuntimePack && sharedFrameworkAssemblies.Contains(simpleName))
+                    {
+                        continue;
+                    }
+
+                    satelliteAssemblies.TryAdd($"{simpleName}|{locale}", assetPath);
                 }
             }
         }
 
-        lock (NativeSearchGate)
+        return (managedAssemblies, satelliteAssemblies);
+    }
+
+    private static bool IsSharedFrameworkRuntimePack(string libraryName) =>
+        SharedFrameworkRuntimePackPrefixes.Any(prefix => libraryName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+    private static HashSet<string> CollectSharedFrameworkAssemblyNames()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sharedFrameworkDirectory = Path.GetDirectoryName(typeof(object).Assembly.Location);
+        if (string.IsNullOrWhiteSpace(sharedFrameworkDirectory) || !Directory.Exists(sharedFrameworkDirectory))
         {
-            AddNativeSearchDirectory(managedDirectory);
-            foreach (var rid in GetNativeFallbackRids())
-            {
-                AddNativeSearchDirectory(Path.Combine(managedDirectory, "runtimes", rid, "native"));
-            }
+            return names;
         }
+
+        foreach (var dllPath in Directory.EnumerateFiles(sharedFrameworkDirectory, "*.dll"))
+        {
+            names.Add(Path.GetFileNameWithoutExtension(dllPath));
+        }
+
+        return names;
     }
 
     private static string? ResolveAssetPath(string managedDirectory, string relativeAsset, string? fallbackDirectory)
