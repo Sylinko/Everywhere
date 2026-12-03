@@ -77,6 +77,7 @@ public sealed class EverywhereModTestAttribute : TestAttribute, IWrapTestMethod
                 IsOnlyDevMods = attribute.OnlyDevMods,
                 ShouldRunOnUIThread = attribute.RunOnUIThread,
                 ShouldAutoLoadStagedMods = attribute.AutoLoadStagedMods,
+                ShouldAutoLoadDevModPaths = attribute.AutoLoadStagedMods,
                 ShouldAllowModLoadFailure = attribute.AllowModLoadFailure,
                 TestAssembly = testAssembly
             };

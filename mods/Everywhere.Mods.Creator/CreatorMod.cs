@@ -33,7 +33,7 @@ public sealed class CreatorMod : IMod, IAsyncDisposable
         var modManager = context.Services.GetRequiredService<IModManager>();
         var logger = context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId);
 
-        _plugin = new CreatorChatPlugin(devHostService, modManager, logger);
+        _plugin = new CreatorChatPlugin(devHostService, modManager, logger, context.ModId);
         _pluginRegistration = context.Services.GetRequiredService<IChatPluginManager>().RegisterChatPlugin(_plugin);
         context.Register(_pluginRegistration);
         return ValueTask.CompletedTask;

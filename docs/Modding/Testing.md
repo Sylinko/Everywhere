@@ -59,7 +59,7 @@ Mod authoring and testing are split into three NuGet packages with clean depende
   - Configures isolated ephemeral directories (`EVERYWHERE_DATA_DIR`, `EVERYWHERE_USER_DIR`, `EVERYWHERE_CACHE_DIR` / `RuntimeConstants` overrides) with automatic cleanup on disposal.
   - Builds the `Everywhere.Core` service container with lightweight headless no-op stubs for platform-provided services (`IWindowHelper`, `INativeHelper`, `IScreenSelectionService`, `IOverlayInputWatcher`, `ILinkFileOperations`, `IChatPluginDisplaySink` via `HeadlessChatPluginDisplaySink`) and registers `Avalonia.Headless` + Skia (`UseHeadlessDrawing = false` when rendering is needed).
   - `ModTestAvaloniaAppBuilder` merges core resources, data templates, styles, and the `SettingsGroupPanel` / `SettingsItemControl` / `SettingsItemsControl` ControlThemes so `IModSettingsRegistry.CreateView(modId)` renders cleanly inside plain headless `Window` instances.
-  - Configures `ModManagerOptions` with `OnlyDevMods = true` (overridable via `IsOnlyDevMods = false`), supports deferring initial loading via `ShouldAutoLoadStagedMods = false` and overriding `ModEngineOptions` via `EngineOptions`, and loads staged mod directories via `IModManager.ImportDirectoryAsync` / `ModEngine` without creating ZIP archives.
+  - Configures `ModManagerOptions` with `OnlyDevMods = true` (overridable via `IsOnlyDevMods = false`), supports deferring initial loading via `ShouldAutoLoadStagedMods = false` (for assembly-discovered staged paths) or `ShouldAutoLoadDevModPaths = false` (for explicit `DevModPaths`), and overriding `ModEngineOptions` via `EngineOptions`, loading staged mod directories via `IModManager.ImportDirectoryAsync` / `ModEngine` without creating ZIP archives.
   - Captures and restores `Application.Current.RequestedThemeVariant` and `SystemAccentColors.ColorOverride` safely on `Dispatcher.UIThread` during setup/teardown.
   - Never acquires the production single-instance `Mutex` or `ApplicationActivationServer` endpoint.
 - **Managed entry points**:
@@ -87,7 +87,7 @@ Mod authoring and testing are split into three NuGet packages with clean depende
   - Properties:
     - `bool RunOnUIThread { get; init; } = true` (executes the test method inside `HeadlessUnitTestSession.Dispatch` so `Dispatcher.UIThread` is pumped continuously).
     - `bool OnlyDevMods { get; init; } = true`
-    - `bool AutoLoadStagedMods { get; init; } = true` (set to `false` when pre-seeding files under `GetModDataDirectory(modId)` or batch-importing dependent mods before activation, while still keeping the test inside the UI Dispatcher pump).
+    - `bool AutoLoadStagedMods { get; init; } = true` (applies to both assembly-discovered staged mods and explicit `DevModPaths`; set to `false` when pre-seeding files under `GetModDataDirectory(modId)` or batch-importing dependent mods before activation, while still keeping the test inside the UI Dispatcher pump).
     - `bool AllowModLoadFailure { get; init; } = false`
     - `string[]? DevModPaths { get; init; }` (defaults to staged mods declared via MSBuild metadata).
   - Captures unhandled `Dispatcher.UIThread` exceptions during test execution, drains pending UI dispatcher work, and disposes `ModTestHost` cleanly.

@@ -99,6 +99,32 @@ public sealed record ModPendingOperation
     /// Gets or sets whether persistent mod user data under <c>DataDirectory</c> should also be deleted on uninstall.
     /// </summary>
     public bool ShouldDeleteData { get; set; }
+
+    /// <summary>
+    /// Gets the replacement repository source identifier or local import marker to promote on next startup.
+    /// </summary>
+    public string? TargetSourceId { get; init; }
+
+    /// <summary>
+    /// Gets the replacement preferred distribution channel to promote on next startup.
+    /// </summary>
+    public string? TargetPreferredChannel { get; init; }
+
+    /// <summary>
+    /// Gets the replacement pinned version to promote on next startup.
+    /// </summary>
+    public string? TargetPinnedVersion { get; init; }
+
+    /// <summary>
+    /// Gets the replacement local development directory path to promote on next startup when
+    /// <see cref="TargetSourceId"/> is <see cref="ModStateRecord.LocalDirectorySourceId"/>.
+    /// </summary>
+    public string? TargetLocalDirectoryPath { get; init; }
+
+    /// <summary>
+    /// Gets the replacement local development directory fingerprint to promote on next startup.
+    /// </summary>
+    public string? TargetLocalDirectoryFingerprint { get; init; }
 }
 
 /// <summary>

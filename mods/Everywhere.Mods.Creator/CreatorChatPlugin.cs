@@ -23,6 +23,7 @@ public sealed class CreatorChatPlugin : ModChatPlugin
     private readonly IModDevHostService _devHostService;
     private readonly IModManager _modManager;
     private readonly ILogger _logger;
+    private readonly string _modId;
 
     /// <summary>
     /// Action performed by <c>manage_mod_dev_host</c>.
@@ -92,12 +93,14 @@ public sealed class CreatorChatPlugin : ModChatPlugin
     public CreatorChatPlugin(
         IModDevHostService devHostService,
         IModManager modManager,
-        ILogger logger
+        ILogger logger,
+        string modId
     ) : base("creator")
     {
         _devHostService = devHostService;
         _modManager = modManager;
         _logger = logger;
+        _modId = modId;
 
         var serializerOptions = CreatorJsonSerializerContext.Default.Options;
         _functionsSource.Edit(list =>
@@ -444,58 +447,61 @@ public sealed class CreatorChatPlugin : ModChatPlugin
         }
 
         ModOperationResult result;
-        switch (action)
+        using (ModManager.EnterProtectedActivationScope(_modId))
         {
-            case ModAction.ImportOrReload:
+            switch (action)
             {
-                var rawPath = RequireArgument(path, nameof(path), "path is required for ImportOrReload.");
-                var fullPath = Path.GetFullPath(rawPath.Trim().Trim('"'));
-                result = Directory.Exists(fullPath) ?
-                    await _modManager.ImportDirectoryAsync(fullPath, cancellationToken).ConfigureAwait(false) :
-                    await _modManager.ImportZipAsync(fullPath, cancellationToken).ConfigureAwait(false);
-                break;
-            }
-            case ModAction.Enable:
-            {
-                var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Enable.");
-                result = await _modManager.SetEnabledAsync(
-                        normalizedModId,
-                        isEnabled: true,
-                        shouldCascadeDependents: shouldCascade,
-                        shouldCascadeDependencies: shouldCascade,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                break;
-            }
-            case ModAction.Disable:
-            {
-                var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Disable.");
-                result = await _modManager.SetEnabledAsync(
-                        normalizedModId,
-                        isEnabled: false,
-                        shouldCascadeDependents: shouldCascade,
-                        cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
-                break;
-            }
-            case ModAction.Uninstall:
-            {
-                var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Uninstall.");
-                result = await _modManager.UninstallAsync(
-                        normalizedModId,
-                        shouldDeleteData: false,
-                        shouldCascadeDependents: shouldCascade,
-                        shouldRemoveOrphanDependencies: true,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                break;
-            }
-            default:
-            {
-                throw new HandledFunctionInvokingException(
-                    HandledFunctionInvokingExceptionType.ArgumentError,
-                    nameof(action),
-                    new ArgumentOutOfRangeException(nameof(action), action, "Invalid mod action."));
+                case ModAction.ImportOrReload:
+                {
+                    var rawPath = RequireArgument(path, nameof(path), "path is required for ImportOrReload.");
+                    var fullPath = Path.GetFullPath(rawPath.Trim().Trim('"'));
+                    result = Directory.Exists(fullPath) ?
+                        await _modManager.ImportDirectoryAsync(fullPath, cancellationToken).ConfigureAwait(false) :
+                        await _modManager.ImportZipAsync(fullPath, cancellationToken).ConfigureAwait(false);
+                    break;
+                }
+                case ModAction.Enable:
+                {
+                    var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Enable.");
+                    result = await _modManager.SetEnabledAsync(
+                            normalizedModId,
+                            isEnabled: true,
+                            shouldCascadeDependents: shouldCascade,
+                            shouldCascadeDependencies: shouldCascade,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    break;
+                }
+                case ModAction.Disable:
+                {
+                    var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Disable.");
+                    result = await _modManager.SetEnabledAsync(
+                            normalizedModId,
+                            isEnabled: false,
+                            shouldCascadeDependents: shouldCascade,
+                            cancellationToken: cancellationToken)
+                        .ConfigureAwait(false);
+                    break;
+                }
+                case ModAction.Uninstall:
+                {
+                    var normalizedModId = RequireArgument(modId, nameof(modId), "modId is required for Uninstall.");
+                    result = await _modManager.UninstallAsync(
+                            normalizedModId,
+                            shouldDeleteData: false,
+                            shouldCascadeDependents: shouldCascade,
+                            shouldRemoveOrphanDependencies: true,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                    break;
+                }
+                default:
+                {
+                    throw new HandledFunctionInvokingException(
+                        HandledFunctionInvokingExceptionType.ArgumentError,
+                        nameof(action),
+                        new ArgumentOutOfRangeException(nameof(action), action, "Invalid mod action."));
+                }
             }
         }
 
