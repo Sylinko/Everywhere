@@ -124,8 +124,9 @@ public sealed class ModBatchImportTests
             Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
             Assert.That(result.Diagnostics.Select(d => d.Code), Does.Contain("LocalImportFailed"));
             Assert.That(result.Diagnostics.Select(d => d.Code), Does.Contain("MissingDependency"));
-            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.valid" }));
-            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.broken", "acme.valid" }));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.valid").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.broken").State, Is.EqualTo(ModState.Blocked));
         }
     }
 

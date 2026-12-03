@@ -251,7 +251,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
 
                 var applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-                RecordApplyResult("startup", applyResult);
+                RecordApplyResult("startup", applyResult, desired);
                 _operationLog.Append(
                     _runId,
                     "startup",
@@ -701,7 +701,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 return RestartRequiredResult();
             }
 
-            if (HostEnvironment is not { } hostEnvironment || _engine is not { } engine)
+            if (HostEnvironment is null || _engine is null)
             {
                 return Failed("Mod runtime host descriptor could not be resolved.");
             }
@@ -711,7 +711,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             try
             {
-                await StageBatchItemsAsync(items, hostEnvironment.RuntimeIdentifier, stagedById, batchDiagnostics, cancellationToken)
+                await StageBatchItemsAsync(items, stagedById, batchDiagnostics, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -838,8 +838,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             if (_engine is not null && !_engine.IsRestartRequired)
             {
                 var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(excludedIds);
-                var applyResult = await _engine.ApplyAsync(BuildDesiredDefinitionsLocked(), cancellationToken).ConfigureAwait(false);
-                RecordApplyResult("disable", applyResult);
+                var desired = BuildDesiredDefinitionsLocked();
+                var applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+                applyResult = RecordApplyResult("disable", applyResult, desired);
                 if (applyResult.Status == ModApplyStatus.RestartRequired)
                 {
                     _pendingRestartModIds.Add(modId);
@@ -941,7 +942,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
                 preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(uninstallSet);
                 applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-                RecordApplyResult("uninstall", applyResult);
+                applyResult = RecordApplyResult("uninstall", applyResult, desired, uninstallSet);
                 isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
             }
 
@@ -1058,7 +1059,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
                     preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(new HashSet<string>(StringComparer.Ordinal) { modId });
                     applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-                    RecordApplyResult("rollback", applyResult);
+                    applyResult = RecordApplyResult("rollback", applyResult, desired);
                     isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
                 }
 
@@ -1510,7 +1511,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             applyResult = await _engine.UnloadAllAsync(cancellationToken).ConfigureAwait(false);
             if (applyResult.Diagnostics.Length > 0 || !IsRestartRequired)
             {
-                RecordApplyResult("unload-all", applyResult);
+                applyResult = RecordApplyResult("unload-all", applyResult);
             }
 
             RefreshSnapshotsLocked();
@@ -1725,8 +1726,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
 
                 var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(additionalEnabledIds);
-                var applyResult = await engine.ApplyAsync(BuildDesiredDefinitionsLocked(), cancellationToken).ConfigureAwait(false);
-                RecordApplyResult("enable", applyResult);
+                var desired = BuildDesiredDefinitionsLocked();
+                var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+                applyResult = RecordApplyResult("enable", applyResult, desired);
                 RefreshSnapshotsLocked();
                 shouldRaiseChanged = true;
                 result = FromApplyResult(applyResult, ignoredPreExistingUnhealthyIds: preExistingUnhealthyIds);
@@ -1966,7 +1968,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             var targetIds = solve.Packages.Select(static pkg => pkg.Id).ToHashSet(StringComparer.Ordinal);
             preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(targetIds);
             applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-            RecordApplyResult("install", applyResult);
+            applyResult = RecordApplyResult("install", applyResult, desired);
             isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || _engine.IsRestartRequired;
         }
 
@@ -2047,7 +2049,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         CancellationToken cancellationToken
     )
     {
-        if (HostEnvironment is not { } hostEnvironment)
+        if (HostEnvironment is null)
         {
             _packageStore.TryRemove(installation);
             return Task.FromResult(Failed("Mod runtime host descriptor could not be resolved."));
@@ -2057,7 +2059,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             [installation.Manifest.Id] = new StagedBatchImport(
                 installation,
-                ModPlatformSelector.Select(installation.Manifest, hostEnvironment.RuntimeIdentifier),
                 sourceId,
                 localDirectoryPath,
                 localDirectoryFingerprint)
@@ -2073,24 +2074,10 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         CancellationToken cancellationToken
     )
     {
-        if (HostEnvironment is not { } hostEnvironment || _engine is not { } engine)
+        if (HostEnvironment is null || _engine is not { } engine)
         {
             CleanupStagedBatch(stagedById.Values);
             return Failed("Mod runtime host descriptor could not be resolved.");
-        }
-
-        var installedSnapshots = BuildInstalledSnapshotsLocked();
-        var installedById = installedSnapshots.ToDictionary(item => item.Id, StringComparer.Ordinal);
-        PruneUnsatisfiedBatchDependencies(stagedById, installedById, batchDiagnostics);
-
-        if (stagedById.Count == 0)
-        {
-            return new ModOperationResult
-            {
-                Status = ModOperationStatus.Failed,
-                Diagnostics = [.. batchDiagnostics],
-                Message = batchDiagnostics.FirstOrDefault()?.Detail ?? "No imported mods had satisfied dependencies."
-            };
         }
 
         var overrides = new Dictionary<string, ModInstallation>(stagedById.Count, StringComparer.Ordinal);
@@ -2100,53 +2087,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             overrides[modId] = staged.Installation;
         }
 
-        CollectRequiredInstalledDependencies(stagedById, installedById, enabledSet);
-
         var desired = BuildDesiredDefinitionsLocked(overrides: overrides, additionalEnabledIds: enabledSet);
-        var desiredIds = desired.Select(static definition => definition.Id).ToHashSet(StringComparer.Ordinal);
-        var candidateInstalled = BuildSolverInstalledSnapshotsLocked(hostEnvironment, installedSnapshots, stagedById, desiredIds);
-        var targets = new List<ModTargetRequirement>(stagedById.Count);
-        foreach (var (modId, staged) in stagedById)
-        {
-            // Platform-unsupported mods remain staged for Skipped state rather than acting as mandatory activation roots.
-            if (!desiredIds.Contains(modId) || staged.SelectedEntry is null)
-            {
-                continue;
-            }
-
-            var normalizedVersion = ModCompatibility.ParseVersion(staged.Installation.Manifest.Version).ToNormalizedString();
-            targets.Add(
-                new ModTargetRequirement(
-                    modId,
-                    VersionRange: $"[{normalizedVersion}]",
-                    PreferredSourceId: staged.SourceId,
-                    Intent: ModInstallIntent.Explicit));
-        }
-
-        var solve = ModDependencySolver.Solve(
-            new ModSolveRequest
-            {
-                Host = hostEnvironment,
-                Sources = [],
-                Installed = candidateInstalled,
-                Targets = targets,
-                ShouldKeepInstalledVersions = true
-            });
-        if (!solve.IsSuccess)
-        {
-            var conflictDiagnostic = CreateLocalImportConflictDiagnostic(solve, stagedById.Keys);
-            CleanupStagedBatch(stagedById.Values);
-            return new ModOperationResult
-            {
-                Status = ModOperationStatus.Failed,
-                SolveResult = solve,
-                Diagnostics = batchDiagnostics.Count == 0
-                    ? [conflictDiagnostic]
-                    : [conflictDiagnostic, .. batchDiagnostics],
-                Message = solve.FailureSummary ?? conflictDiagnostic.Detail
-            };
-        }
-
         if (await TryRejectProtectedSelfRetirementLockedAsync(desired, cancellationToken).ConfigureAwait(false) is { } selfRetirementFailure)
         {
             CleanupStagedBatch(stagedById.Values);
@@ -2155,7 +2096,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(enabledSet);
         var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-        RecordApplyResult(operationName, applyResult);
+        applyResult = RecordApplyResult(operationName, applyResult, desired);
 
         var isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
         try
@@ -2173,14 +2114,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     localDirectoryPath: staged.LocalDirectoryPath,
                     localDirectoryFingerprint: staged.LocalDirectoryFingerprint,
                     shouldSave: false);
-            }
-
-            foreach (var enabledId in enabledSet)
-            {
-                if (!stagedById.ContainsKey(enabledId) && _stateStore.State.Mods.TryGetValue(enabledId, out var depRecord))
-                {
-                    depRecord.IsEnabled = true;
-                }
             }
 
             _stateStore.CommitPendingChanges();
@@ -2801,26 +2734,16 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     /// Builds solver candidate snapshots while treating already-blocked, host-incompatible, or platform-skipped
     /// mods as isolated entries rather than mandatory solver roots that would block unrelated operations.
     /// </summary>
-    private IReadOnlyList<InstalledModSnapshot> BuildSolverInstalledSnapshotsLocked(
-        ModHostEnvironment hostEnvironment,
-        IReadOnlyList<InstalledModSnapshot>? baseSnapshots = null,
-        IReadOnlyDictionary<string, StagedBatchImport>? stagedOverrides = null,
-        IReadOnlySet<string>? activeCandidateIds = null
-    )
+    private IReadOnlyList<InstalledModSnapshot> BuildSolverInstalledSnapshotsLocked(ModHostEnvironment hostEnvironment)
     {
         var hostVersion = ModCompatibility.ParseVersion(hostEnvironment.HostVersion);
         var modApiVersion = ModCompatibility.ParseVersion(hostEnvironment.ModApiVersion);
         var runtimeById = _engine?.Mods.ToDictionary(info => info.Id, StringComparer.Ordinal);
-        var snapshots = baseSnapshots ?? BuildInstalledSnapshotsLocked();
-        var result = new List<InstalledModSnapshot>(snapshots.Count + (stagedOverrides?.Count ?? 0));
+        var snapshots = BuildInstalledSnapshotsLocked();
+        var result = new List<InstalledModSnapshot>(snapshots.Count);
 
         foreach (var snapshot in snapshots)
         {
-            if (stagedOverrides is not null && stagedOverrides.ContainsKey(snapshot.Id))
-            {
-                continue;
-            }
-
             var isEligibleByLaunchMode = LaunchMode switch
             {
                 ModLaunchMode.NoMods => false,
@@ -2833,27 +2756,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             var isSolverRoot =
                 snapshot.IsEnabled &&
                 isEligibleByLaunchMode &&
-                (activeCandidateIds is null || activeCandidateIds.Contains(snapshot.Id)) &&
                 snapshot.Entry is not null &&
                 IsEntryHostCompatible(snapshot.Entry, hostVersion, modApiVersion, hostEnvironment.HostFramework) &&
                 !isAlreadyUnhealthy;
 
             result.Add(snapshot with { IsEnabled = isSolverRoot });
-        }
-
-        if (stagedOverrides is not null)
-        {
-            foreach (var (modId, staged) in stagedOverrides)
-            {
-                result.Add(
-                    new InstalledModSnapshot(
-                        modId,
-                        staged.Installation.Manifest.Version,
-                        staged.SourceId,
-                        IsEnabled: false,
-                        Intent: ModInstallIntent.Explicit,
-                        Entry: staged.SelectedEntry));
-            }
         }
 
         return result;
@@ -3090,17 +2997,23 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         _ => "completed-with-errors"
     };
 
-    private void RecordApplyResult(string operation, ModApplyResult result)
+    private ModApplyResult RecordApplyResult(
+        string operation,
+        ModApplyResult result,
+        IReadOnlyList<ModDefinition>? appliedDesired = null,
+        IReadOnlySet<string>? removedModIds = null
+    )
     {
         var logger = Log.ForContext<ModManager>();
         logger.Information("Mod {Operation}: {Status}; active mods: {Mods}", operation, result.Status, result.ActiveModIds);
 
+        var diagnostics = EnrichApplyDiagnosticsLocked(result.Diagnostics, appliedDesired, removedModIds);
         _modDiagnostics.Clear();
-        RecordDiagnostics(result.Diagnostics);
+        RecordDiagnostics(diagnostics);
         if (result.Status == ModApplyStatus.RestartRequired)
         {
-            Volatile.Write(ref _restartDiagnostics, [.. result.Diagnostics]);
-            foreach (var diagnostic in result.Diagnostics)
+            Volatile.Write(ref _restartDiagnostics, [.. diagnostics]);
+            foreach (var diagnostic in diagnostics)
             {
                 if (diagnostic.ModId is { Length: > 0 } diagnosticModId)
                 {
@@ -3109,7 +3022,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
         }
 
-        foreach (var diagnostic in result.Diagnostics)
+        foreach (var diagnostic in diagnostics)
         {
             logger.Warning("Mod {ModId} {Code}: {Detail}", diagnostic.ModId, diagnostic.Code, diagnostic.Detail);
         }
@@ -3121,6 +3034,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 logger.Information("Mod {ModId} skipped: {Reason}.", mod.Id, mod.SkipReason);
             }
         }
+
+        return result with { Diagnostics = diagnostics };
     }
 
     private void RecordDiagnostics(IReadOnlyList<ModDiagnostic> diagnostics)
@@ -3201,6 +3116,52 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         return result;
     }
 
+    private ModDiagnostic[] EnrichApplyDiagnosticsLocked(
+        IReadOnlyList<ModDiagnostic> diagnostics,
+        IReadOnlyList<ModDefinition>? appliedDesired = null,
+        IReadOnlySet<string>? removedModIds = null
+    )
+    {
+        if (diagnostics.Count == 0)
+        {
+            return [];
+        }
+
+        var appliedIds = appliedDesired is { Count: > 0 }
+            ? appliedDesired.Select(static d => d.Id).ToHashSet(StringComparer.Ordinal)
+            : null;
+        var enriched = new List<ModDiagnostic>(diagnostics.Count);
+        foreach (var diagnostic in diagnostics)
+        {
+            if (string.Equals(diagnostic.Code, "MissingDependency", StringComparison.Ordinal) &&
+                diagnostic.Arguments.Count >= 1)
+            {
+                var dependencyId = diagnostic.Arguments[0];
+                if ((appliedIds is null || !appliedIds.Contains(dependencyId)) &&
+                    (removedModIds is null || !removedModIds.Contains(dependencyId)) &&
+                    _stateStore.State.Mods.TryGetValue(dependencyId, out var dependencyRecord) &&
+                    !dependencyRecord.IsEnabled &&
+                    dependencyRecord.ActiveInstallation is { } activeSlot &&
+                    (diagnostic.Arguments.Count < 2 || ModCompatibility.IsSatisfied(diagnostic.Arguments[1], activeSlot.Version)))
+                {
+                    enriched.Add(
+                        new ModDiagnostic
+                        {
+                            ModId = diagnostic.ModId,
+                            Code = "DependencyDisabled",
+                            Detail = $"Mod '{diagnostic.ModId}' requires disabled dependency '{dependencyId}'.",
+                            Arguments = [dependencyId]
+                        });
+                    continue;
+                }
+            }
+
+            enriched.Add(diagnostic);
+        }
+
+        return [.. enriched];
+    }
+
     private static ModDiagnostic[] FilterOperationDiagnostics(
         IReadOnlyList<ModDiagnostic> diagnostics,
         IReadOnlySet<string>? ignoredPreExistingUnhealthyIds
@@ -3214,7 +3175,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         return diagnostics
             .Where(d => d.ModId is null ||
                 !ignoredPreExistingUnhealthyIds.Contains(d.ModId) ||
-                d.Code is not ("IncompatibleHost" or "DependencyFailed"))
+                d.Code is not ("IncompatibleHost" or "DependencyFailed" or "MissingDependency" or "DependencyDisabled"))
             .ToArray();
     }
 
@@ -3319,7 +3280,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
     private async Task StageBatchItemsAsync(
         IReadOnlyList<ModLocalImportItem> items,
-        string runtimeIdentifier,
         Dictionary<string, StagedBatchImport> stagedById,
         List<ModDiagnostic> diagnostics,
         CancellationToken cancellationToken
@@ -3377,7 +3337,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 var modId = installation.Manifest.Id;
                 var candidate = new StagedBatchImport(
                     installation,
-                    ModPlatformSelector.Select(installation.Manifest, runtimeIdentifier),
                     sourceId,
                     localDirPath,
                     localDirFingerprint);
@@ -3412,285 +3371,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         }
     }
 
-    /// <summary>
-    /// Validates required dependencies across the installed baseline and staged batch using an order-independent
-    /// two-stage fixed point (optimistic union pruning followed by effective-graph override resolution) before
-    /// deleting any pruned packages from disk.
-    /// </summary>
-    private void PruneUnsatisfiedBatchDependencies(
-        Dictionary<string, StagedBatchImport> stagedById,
-        Dictionary<string, InstalledModSnapshot> installedById,
-        List<ModDiagnostic> diagnostics
-    )
-    {
-        var dropped = new Dictionary<string, (StagedBatchImport Staged, (string Detail, string[] Arguments) Failure)>(StringComparer.Ordinal);
-
-        // Stage 1: prune items that cannot be satisfied by any subset of (installed baseline U staged batch).
-        var validBaseline = installedById
-            .Where(static pair => pair.Value.Entry is not null)
-            .Select(static pair => pair.Key)
-            .ToHashSet(StringComparer.Ordinal);
-        var validStaged = stagedById
-            .Where(static pair => pair.Value.SelectedEntry is not null)
-            .Select(static pair => pair.Key)
-            .ToHashSet(StringComparer.Ordinal);
-
-        while (true)
-        {
-            var removedBaseline = new List<string>();
-            foreach (var modId in validBaseline)
-            {
-                if (FindUnsatisfiedDependencyInUnion(installedById[modId].Entry!, validBaseline, installedById, validStaged, stagedById) is not null)
-                {
-                    removedBaseline.Add(modId);
-                }
-            }
-
-            var removedStaged = new List<(string ModId, (string Detail, string[] Arguments) Failure)>();
-            foreach (var modId in validStaged)
-            {
-                if (FindUnsatisfiedDependencyInUnion(stagedById[modId].SelectedEntry!, validBaseline, installedById, validStaged, stagedById) is { } failure)
-                {
-                    removedStaged.Add((modId, failure));
-                }
-            }
-
-            if (removedBaseline.Count == 0 && removedStaged.Count == 0)
-            {
-                break;
-            }
-
-            foreach (var modId in removedBaseline)
-            {
-                validBaseline.Remove(modId);
-            }
-
-            foreach (var (modId, failure) in removedStaged)
-            {
-                validStaged.Remove(modId);
-                if (stagedById.Remove(modId, out var staged))
-                {
-                    dropped[modId] = (staged, failure);
-                }
-            }
-        }
-
-        // Stage 2: resolve remaining override shadowing synchronously on the overlaid graph without oscillation.
-        while (true)
-        {
-            var effective = BuildEffectiveEntryMap(installedById, stagedById);
-            var validEffective = ComputeValidEffectiveSet(effective);
-            var failedStaged = stagedById
-                .Where(pair => pair.Value.SelectedEntry is not null && !validEffective.Contains(pair.Key))
-                .Select(static pair => pair.Key)
-                .ToList();
-            if (failedStaged.Count == 0)
-            {
-                break;
-            }
-
-            var failedOverrides = failedStaged.Where(installedById.ContainsKey).ToList();
-            var toDrop = failedOverrides.Count > 0 ? failedOverrides : failedStaged;
-
-            foreach (var modId in toDrop)
-            {
-                if (!stagedById.Remove(modId, out var staged))
-                {
-                    continue;
-                }
-
-                var failure = FindUnsatisfiedDependency(staged.SelectedEntry!, effective, validEffective)
-                    ?? ($"Requires a dependency that is unavailable for '{modId}'.", [modId]);
-                dropped[modId] = (staged, failure);
-            }
-        }
-
-        foreach (var (modId, entry) in dropped.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
-        {
-            _packageStore.TryRemove(entry.Staged.Installation);
-            diagnostics.Add(
-                new ModDiagnostic
-                {
-                    ModId = modId,
-                    Code = "MissingDependency",
-                    Detail = entry.Failure.Detail,
-                    Arguments = entry.Failure.Arguments
-                });
-        }
-    }
-
-    private static Dictionary<string, (string Version, UniversalModEntry? Entry)> BuildEffectiveEntryMap(
-        Dictionary<string, InstalledModSnapshot> installedById,
-        Dictionary<string, StagedBatchImport> stagedById
-    )
-    {
-        var effective = new Dictionary<string, (string Version, UniversalModEntry? Entry)>(
-            installedById.Count + stagedById.Count,
-            StringComparer.Ordinal);
-        foreach (var (id, snapshot) in installedById)
-        {
-            effective[id] = (snapshot.Version, snapshot.Entry);
-        }
-
-        foreach (var (id, staged) in stagedById)
-        {
-            effective[id] = (staged.Installation.Manifest.Version, staged.SelectedEntry);
-        }
-
-        return effective;
-    }
-
-    private static HashSet<string> ComputeValidEffectiveSet(
-        Dictionary<string, (string Version, UniversalModEntry? Entry)> effective
-    )
-    {
-        var valid = effective
-            .Where(static pair => pair.Value.Entry is not null)
-            .Select(static pair => pair.Key)
-            .ToHashSet(StringComparer.Ordinal);
-
-        while (true)
-        {
-            var removed = new List<string>();
-            foreach (var modId in valid)
-            {
-                if (FindUnsatisfiedDependency(effective[modId].Entry!, effective, valid) is not null)
-                {
-                    removed.Add(modId);
-                }
-            }
-
-            if (removed.Count == 0)
-            {
-                return valid;
-            }
-
-            foreach (var modId in removed)
-            {
-                valid.Remove(modId);
-            }
-        }
-    }
-
-    private static (string Detail, string[] Arguments)? FindUnsatisfiedDependencyInUnion(
-        UniversalModEntry entry,
-        HashSet<string> validBaseline,
-        Dictionary<string, InstalledModSnapshot> installedById,
-        HashSet<string> validStaged,
-        Dictionary<string, StagedBatchImport> stagedById
-    )
-    {
-        foreach (var dependency in entry.Dependencies)
-        {
-            if (dependency.IsOptional)
-            {
-                continue;
-            }
-
-            string? stagedVersion = validStaged.Contains(dependency.Id)
-                ? stagedById[dependency.Id].Installation.Manifest.Version
-                : null;
-            string? baselineVersion = validBaseline.Contains(dependency.Id)
-                ? installedById[dependency.Id].Version
-                : null;
-
-            if (stagedVersion is null && baselineVersion is null)
-            {
-                return (
-                    $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.",
-                    [dependency.Id, dependency.Version]);
-            }
-
-            var hasValidRange = SemanticVersionRange.TryParse(dependency.Version, out var range);
-            var isSatisfied = hasValidRange &&
-                ((stagedVersion is not null && range!.Contains(ModCompatibility.ParseVersion(stagedVersion))) ||
-                 (baselineVersion is not null && range!.Contains(ModCompatibility.ParseVersion(baselineVersion))));
-            if (!isSatisfied)
-            {
-                var foundVersion = stagedVersion ?? baselineVersion!;
-                return (
-                    $"Requires '{dependency.Id}' matching '{dependency.Version}', found v{foundVersion}.",
-                    [dependency.Id, dependency.Version, foundVersion]);
-            }
-        }
-
-        return null;
-    }
-
-    private static (string Detail, string[] Arguments)? FindUnsatisfiedDependency(
-        UniversalModEntry entry,
-        Dictionary<string, (string Version, UniversalModEntry? Entry)> available,
-        IReadOnlySet<string>? validIds = null
-    )
-    {
-        foreach (var dependency in entry.Dependencies)
-        {
-            if (dependency.IsOptional)
-            {
-                continue;
-            }
-
-            if (!available.TryGetValue(dependency.Id, out var provider) || provider.Entry is null)
-            {
-                return (
-                    $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.",
-                    [dependency.Id, dependency.Version]);
-            }
-
-            if (!SemanticVersionRange.TryParse(dependency.Version, out var range) ||
-                !range.Contains(ModCompatibility.ParseVersion(provider.Version)))
-            {
-                return (
-                    $"Requires '{dependency.Id}' matching '{dependency.Version}', found v{provider.Version}.",
-                    [dependency.Id, dependency.Version, provider.Version]);
-            }
-
-            if (validIds is not null && !validIds.Contains(dependency.Id))
-            {
-                return (
-                    $"Requires '{dependency.Id}' ({dependency.Version}), which is not installed or included in this batch.",
-                    [dependency.Id, dependency.Version]);
-            }
-        }
-
-        return null;
-    }
-
-    private static void CollectRequiredInstalledDependencies(
-        Dictionary<string, StagedBatchImport> stagedById,
-        Dictionary<string, InstalledModSnapshot> installedById,
-        HashSet<string> enabledSet
-    )
-    {
-        var queue = new Queue<string>(stagedById.Keys);
-        while (queue.Count > 0)
-        {
-            var id = queue.Dequeue();
-            var entry = stagedById.TryGetValue(id, out var staged)
-                ? staged.SelectedEntry
-                : installedById.TryGetValue(id, out var installed)
-                    ? installed.Entry
-                    : null;
-            if (entry is null)
-            {
-                continue;
-            }
-
-            foreach (var dependency in entry.Dependencies)
-            {
-                if (dependency.IsOptional || !installedById.ContainsKey(dependency.Id))
-                {
-                    continue;
-                }
-
-                if (enabledSet.Add(dependency.Id))
-                {
-                    queue.Enqueue(dependency.Id);
-                }
-            }
-        }
-    }
-
     private void PrepareHostRuntimeBeforeModActivation()
     {
         // Initialize System.Reactive/DynamicData statics and built-in chat plugins outside any collectible
@@ -3705,58 +3385,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         foreach (var item in stagedItems)
         {
             _packageStore.TryRemove(item.Installation);
-        }
-    }
-
-    private static ModDiagnostic CreateLocalImportConflictDiagnostic(ModSolveResult solve, IEnumerable<string> stagedModIds)
-    {
-        var stagedIds = stagedModIds.ToHashSet(StringComparer.Ordinal);
-        var involvedIds = new List<string>();
-        var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        string? primaryStagedId = null;
-
-        foreach (var clause in solve.Conflicts)
-        {
-            TryRecordInvolved(clause.ConsumerId);
-            TryRecordInvolved(clause.DependencyId);
-        }
-
-        foreach (var modId in stagedIds)
-        {
-            if (seenIds.Add(modId))
-            {
-                involvedIds.Add(modId);
-            }
-        }
-
-        var primaryModId = primaryStagedId ?? involvedIds.FirstOrDefault();
-        var detail = string.IsNullOrWhiteSpace(solve.FailureSummary)
-            ? "Imported mod conflicts with active mod dependencies."
-            : solve.FailureSummary;
-        return new ModDiagnostic
-        {
-            ModId = primaryModId,
-            Code = "DependencyFailed",
-            Detail = detail,
-            Arguments = [.. involvedIds]
-        };
-
-        void TryRecordInvolved(string? candidateId)
-        {
-            if (string.IsNullOrWhiteSpace(candidateId))
-            {
-                return;
-            }
-
-            if (primaryStagedId is null && stagedIds.Contains(candidateId))
-            {
-                primaryStagedId = candidateId;
-            }
-
-            if (seenIds.Add(candidateId))
-            {
-                involvedIds.Add(candidateId);
-            }
         }
     }
 
@@ -3846,7 +3474,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
     private sealed record StagedBatchImport(
         ModInstallation Installation,
-        UniversalModEntry? SelectedEntry,
         string SourceId,
         string? LocalDirectoryPath,
         string? LocalDirectoryFingerprint

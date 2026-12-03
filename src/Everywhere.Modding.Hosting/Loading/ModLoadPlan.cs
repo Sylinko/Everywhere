@@ -133,7 +133,14 @@ internal sealed class ModLoadPlan
                 }
                 else if (!dependency.IsOptional)
                 {
-                    Fail(mod.Id, "MissingDependency", $"Mod '{mod.Id}' requires compatible '{dependency.Id}'.", ModState.Blocked);
+                    Fail(
+                        mod.Id,
+                        "MissingDependency",
+                        $"Mod '{mod.Id}' requires compatible '{dependency.Id}'.",
+                        ModState.Blocked,
+                        string.IsNullOrWhiteSpace(dependency.Version)
+                            ? [dependency.Id]
+                            : [dependency.Id, dependency.Version]);
                 }
             }
         }
@@ -293,7 +300,12 @@ internal sealed class ModLoadPlan
                 var unavailable = dependencies.AsValueEnumerable().Where(Failures.ContainsKey).ToArray();
                 if (unavailable.Length == 0) continue;
 
-                Fail(id, "DependencyFailed", $"Selected dependencies failed: {string.Join(", ", unavailable)}.", ModState.Blocked);
+                Fail(
+                    id,
+                    "DependencyFailed",
+                    $"Selected dependencies failed: {string.Join(", ", unavailable)}.",
+                    ModState.Blocked,
+                    unavailable);
                 hasChanges = true;
             }
         }
@@ -370,7 +382,13 @@ internal sealed class ModLoadPlan
     /// <summary>
     /// Records the first causal failure for a mod; dependency propagation does not overwrite it.
     /// </summary>
-    private void Fail(string id, string code, string detail, ModState state = ModState.Failed)
+    private void Fail(
+        string id,
+        string code,
+        string detail,
+        ModState state = ModState.Failed,
+        IReadOnlyList<string>? arguments = null
+    )
     {
         if (!Failures.TryAdd(id, state)) return;
 
@@ -379,7 +397,8 @@ internal sealed class ModLoadPlan
             {
                 ModId = id,
                 Code = code,
-                Detail = detail
+                Detail = detail,
+                Arguments = arguments is { Count: > 0 } ? [.. arguments] : []
             });
     }
 
