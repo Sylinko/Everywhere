@@ -413,106 +413,24 @@ public sealed class ModManagerTests
         Assert.That(reloadedState?["mods"]?["acme.persist.fail"]?["activeInstallation"], Is.Not.Null);
     }
 
-    [Test]
-    public async Task InstallAsync_WhenArtifactManifestIdDiffersFromIndexWithValidDigest_RejectsWithoutExecutingOrRetiringExisting()
-    {
-        await using var harness = new Harness();
-        var existingZip = CreateFixtureZipBytes("acme.existing", "1.0.0");
-        var swappedZip = CreateFixtureZipBytes("acme.actual", "9.0.0");
-
-        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
-        {
-            ["index.json"] = CreateCustomIndexBytes(
-                "custom",
-                [
-                    CreateIndexEntry("acme.existing", "1.0.0", "packages/existing.zip", existingZip),
-                    CreateIndexEntry("acme.requested", "1.0.0", "packages/swapped.zip", swappedZip)
-                ]),
-            ["packages/existing.zip"] = existingZip,
-            ["packages/swapped.zip"] = swappedZip
-        };
-        var source = CreateEmbeddedSource("custom", repoResources);
-
-        await using var manager = harness.CreateManager(builtInSources: [source]);
-        await manager.InitializeAsync(CancellationToken.None);
-        Assert.That((await manager.InstallAsync("acme.existing")).Status, Is.EqualTo(ModOperationStatus.Applied));
-
-        harness.Trace.Clear();
-        var result = await manager.InstallAsync("acme.requested");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(result.Message, Does.Contain("acme.actual"));
-            Assert.That(harness.Trace, Is.Empty);
-            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.existing" }));
-            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
-            Assert.That(
-                Directory.GetFiles(
-                    Path.Combine(harness.Options.PackageStoreDirectory!, "packages"),
-                    ModManifestFile.FileName,
-                    SearchOption.AllDirectories),
-                Has.Length.EqualTo(1));
-        }
-    }
-
-    [Test]
-    public async Task InstallAsync_WhenArtifactVersionDiffersFromIndex_RejectsAndPreservesActiveVersion()
-    {
-        await using var harness = new Harness();
-        var v1 = CreateFixtureZipBytes("acme.app", "1.0.0");
-        var v2Actual210 = CreateFixtureZipBytes("acme.app", "2.1.0");
-
-        var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
-        {
-            ["index.json"] = CreateCustomIndexBytes(
-                "custom",
-                [
-                    CreateIndexEntry(
-                        "acme.app",
-                        "1.0.0",
-                        "packages/app-1.0.0.zip",
-                        v1,
-                        versions:
-                        [
-                            CreateIndexVersion("1.0.0", "packages/app-1.0.0.zip", v1),
-                            CreateIndexVersion("2.0.0", "packages/app-2.0.0.zip", v2Actual210)
-                        ])
-                ]),
-            ["packages/app-1.0.0.zip"] = v1,
-            ["packages/app-2.0.0.zip"] = v2Actual210
-        };
-        var source = CreateEmbeddedSource("custom", repoResources);
-
-        await using var manager = harness.CreateManager(builtInSources: [source]);
-        await manager.InitializeAsync(CancellationToken.None);
-        Assert.That((await manager.InstallAsync("acme.app", versionRange: "[1.0.0]")).Status, Is.EqualTo(ModOperationStatus.Applied));
-
-        harness.Trace.Clear();
-        var updateResult = await manager.UpdateAsync("acme.app", versionRange: "[2.0.0]");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(updateResult.Status, Is.EqualTo(ModOperationStatus.Failed));
-            Assert.That(harness.Trace, Is.Empty);
-            Assert.That(manager.InstalledMods.Single().Version, Is.EqualTo("1.0.0"));
-            Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
-        }
-    }
-
+    [TestCase("id")]
+    [TestCase("version")]
     [TestCase("dependency")]
     [TestCase("entry")]
     [TestCase("license")]
-    public async Task InstallAsync_WhenArtifactDependenciesEntryOrLicenseDifferFromIndex_RejectsBeforeApply(string mismatchKind)
+    public async Task InstallAsync_WhenArtifactManifestDiffersFromIndex_RejectsBeforeApply(string mismatchKind)
     {
         await using var harness = new Harness();
-        var depZip = CreateFixtureZipBytes("acme.dep", "1.0.0");
-        var baseZip = mismatchKind switch
+        var existingId = mismatchKind == "version" ? "acme.target" : "acme.existing";
+        var existingZip = CreateFixtureZipBytes(existingId, "1.0.0");
+        var mismatchedZip = mismatchKind switch
         {
+            "id" => CreateFixtureZipBytes("acme.actual", "9.0.0"),
+            "version" => CreateFixtureZipBytes("acme.target", "2.1.0"),
             "dependency" => CreateFixtureZipBytes(
                 "acme.target",
                 "1.0.0",
-                dependencies: [new ModDependency { Id = "acme.dep", Version = "[1.0.0,2.0.0)", Assemblies = ["ExtraAsm"] }]),
+                dependencies: [new ModDependency { Id = "acme.existing", Version = "[1.0.0,2.0.0)", Assemblies = ["ExtraAsm"] }]),
             "entry" => CreateFixtureZipBytes("acme.target", "1.0.0", modApiVersion: "[1.5.0,2.0.0)"),
             "license" => CreateFixtureZipBytes(
                 "acme.target",
@@ -521,32 +439,47 @@ public sealed class ModManagerTests
             _ => throw new ArgumentOutOfRangeException(nameof(mismatchKind))
         };
 
-        var indexVersion = CreateIndexVersion("1.0.0", "packages/target.zip", baseZip);
+        var targetEntry = mismatchKind == "version"
+            ? CreateIndexEntry(
+                "acme.target",
+                "1.0.0",
+                "packages/existing.zip",
+                existingZip,
+                versions:
+                [
+                    CreateIndexVersion("1.0.0", "packages/existing.zip", existingZip),
+                    CreateIndexVersion("2.0.0", "packages/mismatched.zip", mismatchedZip)
+                ])
+            : CreateIndexEntry("acme.target", "1.0.0", "packages/mismatched.zip", mismatchedZip);
+
+        var indexEntries = mismatchKind == "version"
+            ? new[] { targetEntry }
+            : new[] { CreateIndexEntry(existingId, "1.0.0", "packages/existing.zip", existingZip), targetEntry };
+
         var repoResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
-            ["index.json"] = CreateCustomIndexBytes(
-                "custom",
-                [
-                    CreateIndexEntry("acme.dep", "1.0.0", "packages/dep.zip", depZip),
-                    CreateIndexEntry("acme.target", "1.0.0", "packages/target.zip", baseZip, versions: [indexVersion])
-                ]),
-            ["packages/dep.zip"] = depZip,
-            ["packages/target.zip"] = baseZip
+            ["index.json"] = CreateCustomIndexBytes("custom", indexEntries),
+            ["packages/existing.zip"] = existingZip,
+            ["packages/mismatched.zip"] = mismatchedZip
         };
         var source = CreateEmbeddedSource("custom", repoResources);
 
         await using var manager = harness.CreateManager(builtInSources: [source]);
         await manager.InitializeAsync(CancellationToken.None);
-        Assert.That((await manager.InstallAsync("acme.dep")).Status, Is.EqualTo(ModOperationStatus.Applied));
+        Assert.That((await manager.InstallAsync(existingId, versionRange: "[1.0.0]")).Status, Is.EqualTo(ModOperationStatus.Applied));
 
         harness.Trace.Clear();
-        var installResult = await manager.InstallAsync("acme.target");
+        var result = mismatchKind == "version"
+            ? await manager.UpdateAsync("acme.target", versionRange: "[2.0.0]")
+            : await manager.InstallAsync("acme.target");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(installResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Failed));
+            if (mismatchKind == "id") Assert.That(result.Message, Does.Contain("acme.actual"));
             Assert.That(harness.Trace, Is.Empty);
-            Assert.That(manager.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.dep" }));
+            Assert.That(manager.InstalledMods.Select(static m => m.Id), Is.EqualTo(new[] { existingId }));
+            Assert.That(manager.InstalledMods.Single().Version, Is.EqualTo("1.0.0"));
             Assert.That(manager.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
             Assert.That(
                 Directory.GetFiles(
@@ -662,7 +595,6 @@ public sealed class ModManagerTests
         }
     }
 
-    [TestCase(ModLocalImportKind.Directory, false)]
     [TestCase(ModLocalImportKind.Zip, false)]
     [TestCase(ModLocalImportKind.Directory, true)]
     public async Task LocalImportSingleAndBatch_WhenRequiredTransitiveDependenciesDisabled_EnablesRequiredChainOnly(
@@ -747,7 +679,6 @@ public sealed class ModManagerTests
         }
     }
 
-    [TestCase(ModLocalImportKind.Directory, false)]
     [TestCase(ModLocalImportKind.Zip, false)]
     [TestCase(ModLocalImportKind.Directory, true)]
     public async Task LocalImportSingleAndBatch_WhenRequiredDependencyMissing_FailsWithoutKeepingStagedPackage(

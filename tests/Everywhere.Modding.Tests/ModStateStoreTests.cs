@@ -466,13 +466,12 @@ public sealed class ModStateStoreTests
     }
 
     [Test]
-    public async Task ReconcileStartupAsync_AfterSwitchingFromLocalDirectoryToZip_IgnoresOldDirectoryAndPreservesZipPackage()
+    public async Task ReconcileStartupAsync_WhenSwitchingSourcesOrCleaningStaleMetadata_ClearsStaleFieldsWithoutSyncingOldDirectory()
     {
         var packageStore = CreatePackageStore();
         var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
         var devDir = Path.Combine(_root, "dev-src");
         WriteDevModDirectory(devDir, "acme.switch", "1.0.0", "from-dir-v1");
-
         var dirInstall = await packageStore.ImportDirectoryAsync(devDir);
         var dirFingerprint = await ModPackageStore.ComputeDirectoryFingerprintAsync(devDir);
 
@@ -485,87 +484,81 @@ public sealed class ModStateStoreTests
             ModInstallIntent.Explicit,
             localDirectoryPath: devDir,
             localDirectoryFingerprint: dirFingerprint);
-
-        var zipInstall = await ImportZipAsync(packageStore, "acme.switch", "2.0.0", "from-zip-v2");
         store.RecordInstallOrUpdate(
             "acme.switch",
-            zipInstall,
+            await ImportZipAsync(packageStore, "acme.switch", "2.0.0", "from-zip-v2"),
             ModStateRecord.LocalZipSourceId,
             ModInstallIntent.Explicit);
 
-        // Mutate the old development directory after switching provenance to local-zip.
-        WriteDevModDirectory(devDir, "acme.switch", "1.1.0", "from-dir-v1.1");
-
-        var restarted = new ModStateStore(statePath, packageStore);
-        restarted.Load();
-        var diagnostics = await restarted.ReconcileStartupAsync();
-
-        var record = restarted.State.Mods["acme.switch"];
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(diagnostics, Is.Empty);
-            Assert.That(record.SourceId, Is.EqualTo(ModStateRecord.LocalZipSourceId));
-            Assert.That(record.LocalDirectoryPath, Is.Null);
-            Assert.That(record.LocalDirectoryFingerprint, Is.Null);
-            Assert.That(restarted.TryOpenActiveInstallation("acme.switch", out var active), Is.True);
-            Assert.That(active?.Manifest.Version, Is.EqualTo("2.0.0"));
-        }
-    }
-
-    [Test]
-    public async Task ReconcileStartupAsync_AfterSwitchingFromLocalDirectoryToRepoThenAnotherRepo_ClearsStaleMetadata()
-    {
-        var packageStore = CreatePackageStore();
-        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
-        var devDir = Path.Combine(_root, "dev-repo-src");
-        WriteDevModDirectory(devDir, "acme.repo", "1.0.0", "dev");
-
-        var dirInstall = await packageStore.ImportDirectoryAsync(devDir);
-        var dirFingerprint = await ModPackageStore.ComputeDirectoryFingerprintAsync(devDir);
-
-        var store = new ModStateStore(statePath, packageStore);
-        store.Load();
+        var repoDir = Path.Combine(_root, "dev-repo-src");
+        WriteDevModDirectory(repoDir, "acme.repo", "1.0.0", "dev");
         store.RecordInstallOrUpdate(
             "acme.repo",
-            dirInstall,
+            await packageStore.ImportDirectoryAsync(repoDir),
             ModStateRecord.LocalDirectorySourceId,
             ModInstallIntent.Explicit,
-            localDirectoryPath: devDir,
-            localDirectoryFingerprint: dirFingerprint);
-
-        var repoAInstall = await ImportZipAsync(packageStore, "acme.repo", "2.0.0", "repo-a");
+            localDirectoryPath: repoDir,
+            localDirectoryFingerprint: await ModPackageStore.ComputeDirectoryFingerprintAsync(repoDir));
         store.RecordInstallOrUpdate(
             "acme.repo",
-            repoAInstall,
+            await ImportZipAsync(packageStore, "acme.repo", "2.0.0", "repo-a"),
             "official",
             ModInstallIntent.Explicit,
             channel: "beta",
             pinnedVersion: "2.0.0");
-
-        var repoBInstall = await ImportZipAsync(packageStore, "acme.repo", "3.0.0", "repo-b");
         store.RecordInstallOrUpdate(
             "acme.repo",
-            repoBInstall,
+            await ImportZipAsync(packageStore, "acme.repo", "3.0.0", "repo-b"),
             "community",
             ModInstallIntent.Explicit);
 
-        WriteDevModDirectory(devDir, "acme.repo", "1.5.0", "dev-newer-timestamp");
+        var staleDir = Path.Combine(_root, "stale-dev-src");
+        WriteDevModDirectory(staleDir, "acme.stale", "1.0.0", "stale-v1");
+        store.RecordInstallOrUpdate(
+            "acme.stale",
+            await ImportZipAsync(packageStore, "acme.stale", "2.0.0", "zip-v2"),
+            ModStateRecord.LocalZipSourceId,
+            ModInstallIntent.Explicit);
+        // Simulate pre-fix state file where SourceId already changed to local-zip but stale LocalDirectory fields remained.
+        store.State.Mods["acme.stale"].LocalDirectoryPath = staleDir;
+        store.State.Mods["acme.stale"].LocalDirectoryFingerprint = "stale-fingerprint";
+        store.Save();
+
+        WriteDevModDirectory(devDir, "acme.switch", "1.1.0", "from-dir-v1.1");
+        WriteDevModDirectory(repoDir, "acme.repo", "1.5.0", "dev-newer-timestamp");
 
         var restarted = new ModStateStore(statePath, packageStore);
         restarted.Load();
         var diagnostics = await restarted.ReconcileStartupAsync();
 
-        var record = restarted.State.Mods["acme.repo"];
+        var reloaded = new ModStateStore(statePath, packageStore);
+        reloaded.Load();
+        var switchRecord = reloaded.State.Mods["acme.switch"];
+        var repoRecord = reloaded.State.Mods["acme.repo"];
+        var staleRecord = reloaded.State.Mods["acme.stale"];
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(diagnostics, Is.Empty);
-            Assert.That(record.SourceId, Is.EqualTo("community"));
-            Assert.That(record.PreferredChannel, Is.Null);
-            Assert.That(record.PinnedVersion, Is.Null);
-            Assert.That(record.LocalDirectoryPath, Is.Null);
-            Assert.That(record.LocalDirectoryFingerprint, Is.Null);
-            Assert.That(restarted.TryOpenActiveInstallation("acme.repo", out var active), Is.True);
-            Assert.That(active?.Manifest.Version, Is.EqualTo("3.0.0"));
+            Assert.That(switchRecord.SourceId, Is.EqualTo(ModStateRecord.LocalZipSourceId));
+            Assert.That(switchRecord.LocalDirectoryPath, Is.Null);
+            Assert.That(switchRecord.LocalDirectoryFingerprint, Is.Null);
+            Assert.That(reloaded.TryOpenActiveInstallation("acme.switch", out var activeSwitch), Is.True);
+            Assert.That(activeSwitch?.Manifest.Version, Is.EqualTo("2.0.0"));
+
+            Assert.That(repoRecord.SourceId, Is.EqualTo("community"));
+            Assert.That(repoRecord.PreferredChannel, Is.Null);
+            Assert.That(repoRecord.PinnedVersion, Is.Null);
+            Assert.That(repoRecord.LocalDirectoryPath, Is.Null);
+            Assert.That(repoRecord.LocalDirectoryFingerprint, Is.Null);
+            Assert.That(reloaded.TryOpenActiveInstallation("acme.repo", out var activeRepo), Is.True);
+            Assert.That(activeRepo?.Manifest.Version, Is.EqualTo("3.0.0"));
+
+            Assert.That(staleRecord.SourceId, Is.EqualTo(ModStateRecord.LocalZipSourceId));
+            Assert.That(staleRecord.LocalDirectoryPath, Is.Null);
+            Assert.That(staleRecord.LocalDirectoryFingerprint, Is.Null);
+            Assert.That(reloaded.TryOpenActiveInstallation("acme.stale", out var activeStale), Is.True);
+            Assert.That(activeStale?.Manifest.Version, Is.EqualTo("2.0.0"));
         }
     }
 
@@ -617,42 +610,6 @@ public sealed class ModStateStoreTests
             Assert.That(record.LocalDirectoryPath, Is.Null);
             Assert.That(record.LocalDirectoryFingerprint, Is.Null);
             Assert.That(restarted.TryOpenActiveInstallation("acme.pending.switch", out var active), Is.True);
-            Assert.That(active?.Manifest.Version, Is.EqualTo("2.0.0"));
-        }
-    }
-
-    [Test]
-    public async Task ReconcileStartupAsync_WithStaleLocalDirectoryFieldsOnNonLocalRecord_ClearsFieldsWithoutSyncingDirectory()
-    {
-        var packageStore = CreatePackageStore();
-        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
-        var staleDir = Path.Combine(_root, "stale-dev-src");
-        WriteDevModDirectory(staleDir, "acme.stale", "1.0.0", "stale-v1");
-
-        var zipInstall = await ImportZipAsync(packageStore, "acme.stale", "2.0.0", "zip-v2");
-        var store = new ModStateStore(statePath, packageStore);
-        store.Load();
-        store.RecordInstallOrUpdate("acme.stale", zipInstall, ModStateRecord.LocalZipSourceId, ModInstallIntent.Explicit);
-
-        // Simulate pre-fix state file where SourceId already changed to local-zip but stale LocalDirectory fields remained.
-        store.State.Mods["acme.stale"].LocalDirectoryPath = staleDir;
-        store.State.Mods["acme.stale"].LocalDirectoryFingerprint = "stale-fingerprint";
-        store.Save();
-
-        var restarted = new ModStateStore(statePath, packageStore);
-        restarted.Load();
-        var diagnostics = await restarted.ReconcileStartupAsync();
-
-        var reloaded = new ModStateStore(statePath, packageStore);
-        reloaded.Load();
-        var record = reloaded.State.Mods["acme.stale"];
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(diagnostics, Is.Empty);
-            Assert.That(record.SourceId, Is.EqualTo(ModStateRecord.LocalZipSourceId));
-            Assert.That(record.LocalDirectoryPath, Is.Null);
-            Assert.That(record.LocalDirectoryFingerprint, Is.Null);
-            Assert.That(reloaded.TryOpenActiveInstallation("acme.stale", out var active), Is.True);
             Assert.That(active?.Manifest.Version, Is.EqualTo("2.0.0"));
         }
     }
