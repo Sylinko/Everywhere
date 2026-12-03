@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Everywhere.Modding.Testing\Everywhere.Modding.Testing.csproj"/>
+    <None Include="LICENSE" Pack="true" PackagePath=""/>
   </ItemGroup>
 
 </Project>

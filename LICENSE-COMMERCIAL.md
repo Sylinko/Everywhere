@@ -6,7 +6,7 @@
 
 1. **Open-Source License (`AGPL-3.0-only`)**:
    - The Everywhere host application and first-party mods are licensed under the **GNU Affero General Public License, Version 3** (see [LICENSE](LICENSE)), subject to the **Mod Interface Additional Permission** under GNU AGPLv3 Section 7 for qualifying independent third-party mods (see [EXCEPTIONS](EXCEPTIONS)).
-   - Designated SDK, contract, versioning, and packaging libraries (including `Everywhere.Versioning`, `Everywhere.Modding.Abstractions`, `Everywhere.Modding.Packaging`, and `Everywhere.Modding.Sdk`, as indicated by their respective directory `LICENSE` files) are licensed separately under the **Apache License, Version 2.0 (`Apache-2.0`)**.
+   - Designated SDK, contract, versioning, packaging, and testing libraries (including `Everywhere.Versioning`, `Everywhere.Modding.Abstractions`, `Everywhere.Modding.Packaging`, `Everywhere.Modding.Sdk`, `Everywhere.Modding.Testing`, and `Everywhere.Modding.Testing.NUnit`, as indicated by their respective directory `LICENSE` files) are licensed separately under the **Apache License, Version 2.0 (`Apache-2.0`)**.
 
 2. **Commercial License**:
    - A separate, paid commercial license granted by the copyright holders or an authorized commercial licensor under a mutually executed written agreement.

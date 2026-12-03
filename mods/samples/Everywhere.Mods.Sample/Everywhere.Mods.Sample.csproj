@@ -14,7 +14,7 @@
     <EverywhereModEntryType>Everywhere.Mods.Sample.NavigationMod</EverywhereModEntryType>
     <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
     <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
-    <EverywhereModRepository>https://github.com/DearVa/Everywhere</EverywhereModRepository>
+    <EverywhereModRepository>https://github.com/Sylinko/Everywhere</EverywhereModRepository>
     <EverywhereModRepositoryDirectory>mods/samples/Everywhere.Mods.Sample</EverywhereModRepositoryDirectory>
     <EverywhereModLicense>Apache-2.0</EverywhereModLicense>
     <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
