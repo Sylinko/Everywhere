@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Headless.NUnit;
 using Avalonia.VisualTree;
 using Everywhere.Configuration;
 using Everywhere.I18N;
@@ -197,7 +198,7 @@ public sealed class ModDiagnosticLocalizationTests
             });
     }
 
-    [Test]
+    [AvaloniaTest]
     public void ModDiagnosticFormatter_WhenDetailNewlinesChange_DoesNotAlterUserSummary()
     {
         var previousLocale = LocaleManager.CurrentLocale;
@@ -233,7 +234,7 @@ public sealed class ModDiagnosticLocalizationTests
         }
     }
 
-    [Test]
+    [AvaloniaTest]
     public void DevHostModOperationResponse_MessagePackRoundTrip_PreservesDynamicLocaleKeyAcrossLocaleSwitch()
     {
         var previousLocale = LocaleManager.CurrentLocale;

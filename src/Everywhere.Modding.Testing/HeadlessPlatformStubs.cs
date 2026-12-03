@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -147,12 +146,6 @@ internal sealed class HeadlessLinkFileOperations : ILinkFileOperations
 
 internal sealed class HeadlessPlatformUpdateHandler : IPlatformUpdateHandler
 {
-    public string OsIdentifier => RuntimeInformation.RuntimeIdentifier;
-
-    public UpdateAssetMetadata? SelectAsset(IEnumerable<UpdateAssetMetadata> assets, string versionString) => null;
-
-    public string GetDownloadType() => "zip";
-
     public Task ExecuteUpdateAsync(string assetPath, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public bool TryParseUpdatePackageVersion(string fileName, out SemanticVersion? version)
@@ -160,6 +153,23 @@ internal sealed class HeadlessPlatformUpdateHandler : IPlatformUpdateHandler
         version = null;
         return false;
     }
+}
+
+internal sealed class HeadlessUpdateReleaseSource : IUpdateReleaseSource
+{
+    public Task<SoftwareUpdateMetadata> GetReleaseAsync(
+        UpdateChannel channel,
+        string? fullTag,
+        CancellationToken cancellationToken
+    ) => Task.FromException<SoftwareUpdateMetadata>(new NotSupportedException("Update discovery is disabled in headless mod tests."));
+
+    public Task<IReadOnlyList<SoftwareUpdateRelease>> GetHistoryAsync(
+        UpdateChannel channel,
+        CancellationToken cancellationToken
+    ) => Task.FromResult<IReadOnlyList<SoftwareUpdateRelease>>([]);
+
+    public SoftwareUpdateMetadata.UpdateAsset ResolveAsset(UpdateChannel channel, string tag, UpdateAssetMetadata asset) =>
+        new(asset.Name, asset.Digest, asset.Size, string.Empty, string.Empty);
 }
 
 #pragma warning disable CS0067
