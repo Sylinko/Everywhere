@@ -276,8 +276,229 @@ public sealed class ModStateStoreTests
         Assert.That(ModStateStore.RequiresLicenseAcceptance(reloaded.State.Mods["mod.eula"], "MIT", false, "hash1"), Is.False);
     }
 
+    [Test]
+    public async Task RecordUninstall_WhenStateFileSaveIsBlocked_PreservesActiveFilesDataAndDurableState()
+    {
+        var packageStore = CreatePackageStore();
+        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
+        var store = new ModStateStore(statePath, packageStore);
+        store.Load();
+
+        var v1 = await ImportZipAsync(packageStore, "acme.locked.uninstall", "1.0.0", "payload-v1");
+        store.RecordInstallOrUpdate("acme.locked.uninstall", v1, "official", ModInstallIntent.Explicit);
+        var dataDir = packageStore.GetDataDirectory(v1);
+        Directory.CreateDirectory(dataDir);
+        var dataFile = Path.Combine(dataDir, "user.json");
+        await File.WriteAllTextAsync(dataFile, "{\"keep\":true}");
+
+        using (BlockStateReplacement(statePath))
+        {
+            Assert.Catch(() => store.RecordUninstall("acme.locked.uninstall", isRestartRequired: false, shouldDeleteData: true));
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Directory.Exists(v1.Directory), Is.True);
+            Assert.That(File.Exists(dataFile), Is.True);
+            Assert.That(store.State.Mods.ContainsKey("acme.locked.uninstall"), Is.True);
+            Assert.That(store.TryOpenActiveInstallation("acme.locked.uninstall", out var reopened), Is.True);
+            Assert.That(reopened?.Manifest.Version, Is.EqualTo("1.0.0"));
+        }
+
+        var reloaded = new ModStateStore(statePath, packageStore);
+        reloaded.Load();
+        Assert.That(reloaded.TryOpenActiveInstallation("acme.locked.uninstall", out _), Is.True);
+    }
+
+    [Test]
+    public async Task RecordInstallOrUpdate_LocalDirectoryReplacementWhenSaveIsBlocked_PreservesCachedInstallation()
+    {
+        var packageStore = CreatePackageStore();
+        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
+        var store = new ModStateStore(statePath, packageStore);
+        store.Load();
+
+        var v1 = await ImportZipAsync(packageStore, "acme.local.savefail", "1.0.0", "v1");
+        store.RecordInstallOrUpdate(
+            "acme.local.savefail",
+            v1,
+            ModStateRecord.LocalDirectorySourceId,
+            ModInstallIntent.Explicit,
+            localDirectoryPath: Path.Combine(_root, "dev-src"),
+            localDirectoryFingerprint: "fp-1");
+
+        var v2 = await ImportZipAsync(packageStore, "acme.local.savefail", "1.1.0", "v2");
+        using (BlockStateReplacement(statePath))
+        {
+            Assert.Catch(() => store.RecordInstallOrUpdate(
+                "acme.local.savefail",
+                v2,
+                ModStateRecord.LocalDirectorySourceId,
+                ModInstallIntent.Explicit,
+                localDirectoryPath: Path.Combine(_root, "dev-src"),
+                localDirectoryFingerprint: "fp-2"));
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Directory.Exists(v1.Directory), Is.True);
+            Assert.That(store.TryOpenActiveInstallation("acme.local.savefail", out var active), Is.True);
+            Assert.That(active?.Manifest.Version, Is.EqualTo("1.0.0"));
+        }
+
+        var reloaded = new ModStateStore(statePath, packageStore);
+        reloaded.Load();
+        Assert.That(reloaded.TryOpenActiveInstallation("acme.local.savefail", out var diskActive), Is.True);
+        Assert.That(diskActive?.Manifest.Version, Is.EqualTo("1.0.0"));
+    }
+
+    [Test]
+    public async Task TryRollback_WhenStateFileSaveIsBlocked_PreservesActiveAndPreviousSlots()
+    {
+        var packageStore = CreatePackageStore();
+        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
+        var store = new ModStateStore(statePath, packageStore);
+        store.Load();
+
+        var v1 = await ImportZipAsync(packageStore, "acme.rollback.savefail", "1.0.0", "v1");
+        var v2 = await ImportZipAsync(packageStore, "acme.rollback.savefail", "2.0.0", "v2");
+        store.RecordInstallOrUpdate("acme.rollback.savefail", v1, "official", ModInstallIntent.Explicit);
+        store.RecordInstallOrUpdate("acme.rollback.savefail", v2, "official", ModInstallIntent.Explicit);
+
+        using (BlockStateReplacement(statePath))
+        {
+            Assert.Catch(() => store.TryRollback("acme.rollback.savefail"));
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Directory.Exists(v1.Directory), Is.True);
+            Assert.That(Directory.Exists(v2.Directory), Is.True);
+            Assert.That(store.State.Mods["acme.rollback.savefail"].ActiveInstallation?.Version, Is.EqualTo("2.0.0"));
+            Assert.That(store.State.Mods["acme.rollback.savefail"].PreviousInstallation?.Version, Is.EqualTo("1.0.0"));
+        }
+
+        var reloaded = new ModStateStore(statePath, packageStore);
+        reloaded.Load();
+        Assert.That(reloaded.TryOpenActiveInstallation("acme.rollback.savefail", out var active), Is.True);
+        Assert.That(active?.Manifest.Version, Is.EqualTo("2.0.0"));
+        Assert.That(reloaded.State.Mods["acme.rollback.savefail"].PreviousInstallation?.Version, Is.EqualTo("1.0.0"));
+    }
+
+    [Test]
+    public async Task ReconcileStartupAsync_CommittedRetirementIntentAndReferencedProtection_SweepsOnlyUnreferencedEntries()
+    {
+        var packageStore = CreatePackageStore();
+        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
+        var store = new ModStateStore(statePath, packageStore);
+        store.Load();
+
+        var livePrev = await ImportZipAsync(packageStore, "acme.live", "1.0.0", "v1");
+        var liveActive = await ImportZipAsync(packageStore, "acme.live", "2.0.0", "v2");
+        var pendingBase = await ImportZipAsync(packageStore, "acme.pending", "1.0.0", "p1");
+        var pendingTarget = await ImportZipAsync(packageStore, "acme.pending", "2.0.0", "p2");
+        var orphanRetired = await ImportZipAsync(packageStore, "acme.orphan", "1.0.0", "orphan");
+        var orphanDataDir = packageStore.GetDataDirectory(orphanRetired);
+        Directory.CreateDirectory(orphanDataDir);
+        await File.WriteAllTextAsync(Path.Combine(orphanDataDir, "prefs.json"), "{}");
+
+        store.RecordInstallOrUpdate("acme.live", livePrev, "official", ModInstallIntent.Explicit);
+        store.RecordInstallOrUpdate("acme.live", liveActive, "official", ModInstallIntent.Explicit);
+        store.RecordInstallOrUpdate("acme.pending", pendingBase, "official", ModInstallIntent.Explicit);
+        store.RecordInstallOrUpdate("acme.pending", pendingTarget, "official", ModInstallIntent.Explicit, isRestartRequired: true);
+
+        // Model interrupted retirement cleanup plus stray retired references pointing at active/previous/pending slots.
+        store.State.RetiredDirectories.Add(Path.GetRelativePath(packageStore.RootDirectory, orphanRetired.Directory).Replace('\\', '/'));
+        store.State.RetiredDirectories.Add(Path.GetRelativePath(packageStore.RootDirectory, liveActive.Directory).Replace('\\', '/'));
+        store.State.RetiredDirectories.Add(Path.GetRelativePath(packageStore.RootDirectory, livePrev.Directory).Replace('\\', '/'));
+        store.State.RetiredDirectories.Add(Path.GetRelativePath(packageStore.RootDirectory, pendingTarget.Directory).Replace('\\', '/'));
+        store.State.RetiredDataModIds.Add("acme.orphan");
+        store.Save();
+
+        var restarted = new ModStateStore(statePath, packageStore);
+        restarted.Load();
+        var diagnostics = await restarted.ReconcileStartupAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(diagnostics, Is.Empty);
+            Assert.That(Directory.Exists(orphanRetired.Directory), Is.False);
+            Assert.That(Directory.Exists(orphanDataDir), Is.False);
+            Assert.That(Directory.Exists(livePrev.Directory), Is.True);
+            Assert.That(Directory.Exists(liveActive.Directory), Is.True);
+            Assert.That(Directory.Exists(pendingBase.Directory), Is.True);
+            Assert.That(Directory.Exists(pendingTarget.Directory), Is.True);
+            Assert.That(restarted.State.RetiredDirectories, Is.Empty);
+            Assert.That(restarted.State.RetiredDataModIds, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task CommitPendingChanges_WhenCleanupProgressSaveFails_KeepsCommittedStateAndRetriesOnRestart()
+    {
+        var packageStore = CreatePackageStore();
+        var statePath = Path.Combine(_root, ModStateStore.DefaultFileName);
+        var store = new ModStateStore(statePath, packageStore);
+        store.Load();
+
+        var live = await ImportZipAsync(packageStore, "acme.keep", "1.0.0", "keep");
+        store.RecordInstallOrUpdate("acme.keep", live, "official", ModInstallIntent.Explicit);
+
+        // Model committed durable state where directories were swept on disk,
+        // then cleanup-progress Save() could not remove RetiredDirectories before exit.
+        store.State.RetiredDirectories.Add("packages/already-removed-slot");
+        store.State.RetiredDataModIds.Add("acme.removed");
+        store.Save();
+
+        var nextRun = new ModStateStore(statePath, packageStore);
+        nextRun.Load();
+        var diagnostics = await nextRun.ReconcileStartupAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(diagnostics, Is.Empty);
+            Assert.That(nextRun.State.RetiredDirectories, Is.Empty);
+            Assert.That(nextRun.State.RetiredDataModIds, Is.Empty);
+            Assert.That(Directory.Exists(live.Directory), Is.True);
+            Assert.That(nextRun.TryOpenActiveInstallation("acme.keep", out var kept), Is.True);
+            Assert.That(kept?.Manifest.Version, Is.EqualTo("1.0.0"));
+        }
+    }
+
     private ModPackageStore CreatePackageStore() =>
         new(Path.Combine(_root, "runtime"), Path.Combine(_root, "data"), Path.Combine(_root, "staging"));
+
+    private static IDisposable BlockStateReplacement(string statePath) => new StateSaveBlocker(statePath);
+
+    private sealed class StateSaveBlocker : IDisposable
+    {
+        private readonly FileStream? _windowsLock;
+        private readonly string? _unixDirectory;
+        private readonly UnixFileMode _previousMode;
+
+        public StateSaveBlocker(string statePath)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                _windowsLock = new FileStream(statePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            else
+            {
+                _unixDirectory = Path.GetDirectoryName(statePath)!;
+                _previousMode = File.GetUnixFileMode(_unixDirectory);
+                File.SetUnixFileMode(_unixDirectory, _previousMode & ~UnixFileMode.UserWrite);
+            }
+        }
+
+        public void Dispose()
+        {
+            _windowsLock?.Dispose();
+            if (_unixDirectory is not null && !OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(_unixDirectory, _previousMode);
+            }
+        }
+    }
 
     private static async Task<ModInstallation> ImportZipAsync(ModPackageStore store, string modId, string version, string payload)
     {
