@@ -1146,6 +1146,163 @@ public sealed class ModManagerTests
         }
     }
 
+    // Order-independent batch pruning: dropping an invalid override A2 then B2 must re-evaluate restored baseline
+    // A1 -> B1 -> C1 so a valid consumer Z1 depending on A1 succeeds regardless of batch order.
+    [TestCase("A2,B2,Z1")]
+    [TestCase("B2,A2,Z1")]
+    [TestCase("Z1,A2,B2")]
+    public async Task LocalBatchImport_WhenInvalidOverridesShadowRestorableChain_ProducesIdenticalResultAcrossInputOrders(string order)
+    {
+        await using var harness = new Harness();
+        var c1Zip = Path.Combine(harness.Root, "ord-c1.zip");
+        var b1Zip = Path.Combine(harness.Root, "ord-b1.zip");
+        var a1Zip = Path.Combine(harness.Root, "ord-a1.zip");
+        var a2Zip = Path.Combine(harness.Root, "ord-a2.zip");
+        var b2Zip = Path.Combine(harness.Root, "ord-b2.zip");
+        var z1Zip = Path.Combine(harness.Root, "ord-z1.zip");
+
+        File.WriteAllBytes(c1Zip, CreateFixtureZipBytes("acme.ord.c", "1.0.0"));
+        File.WriteAllBytes(
+            b1Zip,
+            CreateFixtureZipBytes(
+                "acme.ord.b",
+                "1.0.0",
+                dependencies: [new ModDependency { Id = "acme.ord.c", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            a1Zip,
+            CreateFixtureZipBytes(
+                "acme.ord.a",
+                "1.0.0",
+                dependencies: [new ModDependency { Id = "acme.ord.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            a2Zip,
+            CreateFixtureZipBytes(
+                "acme.ord.a",
+                "2.0.0",
+                dependencies: [new ModDependency { Id = "acme.ord.missing.x", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            b2Zip,
+            CreateFixtureZipBytes(
+                "acme.ord.b",
+                "2.0.0",
+                dependencies: [new ModDependency { Id = "acme.ord.missing.y", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            z1Zip,
+            CreateFixtureZipBytes(
+                "acme.ord.z",
+                "1.0.0",
+                dependencies: [new ModDependency { Id = "acme.ord.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+
+        await using var manager = harness.CreateManager();
+        await manager.InitializeAsync(CancellationToken.None);
+
+        Assert.That(
+            (await manager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(c1Zip, ModLocalImportKind.Zip),
+                new ModLocalImportItem(b1Zip, ModLocalImportKind.Zip),
+                new ModLocalImportItem(a1Zip, ModLocalImportKind.Zip)
+            ])).Status,
+            Is.EqualTo(ModOperationStatus.Applied));
+
+        var batchItems = order.Split(',')
+            .Select(tag => tag switch
+            {
+                "A2" => new ModLocalImportItem(a2Zip, ModLocalImportKind.Zip),
+                "B2" => new ModLocalImportItem(b2Zip, ModLocalImportKind.Zip),
+                "Z1" => new ModLocalImportItem(z1Zip, ModLocalImportKind.Zip),
+                _ => throw new ArgumentOutOfRangeException(nameof(order))
+            })
+            .ToArray();
+
+        var result = await manager.ImportLocalBatchAsync(batchItems);
+
+        var packagesRoot = Path.Combine(harness.Root, "cache", "packages", "packages");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.a" && d.Code == "MissingDependency"), Is.True);
+            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.b" && d.Code == "MissingDependency"), Is.True);
+            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.ord.z"), Is.False);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.z").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.a").Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.a").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.b").Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.b").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.ord.c").State, Is.EqualTo(ModState.Active));
+            Assert.That(Directory.GetDirectories(Path.Combine(packagesRoot, "acme.ord.a")), Has.Length.EqualTo(1));
+            Assert.That(Directory.GetDirectories(Path.Combine(packagesRoot, "acme.ord.b")), Has.Length.EqualTo(1));
+        }
+    }
+
+    // Mutually conflicting baseline overrides {A2->B1, B2->A1} must converge synchronously in Stage 2
+    // without oscillating, restoring A1/B1 so Z1->A1 activates cleanly across input orders.
+    [TestCase("A2,B2,Z1")]
+    [TestCase("B2,A2,Z1")]
+    public async Task LocalBatchImport_WhenOverridesMutuallyConflictWithBaseline_DropsBothOverridesAndActivatesBaselineConsumer(string order)
+    {
+        await using var harness = new Harness();
+        var a1Zip = Path.Combine(harness.Root, "mut-a1.zip");
+        var b1Zip = Path.Combine(harness.Root, "mut-b1.zip");
+        var a2Zip = Path.Combine(harness.Root, "mut-a2.zip");
+        var b2Zip = Path.Combine(harness.Root, "mut-b2.zip");
+        var z1Zip = Path.Combine(harness.Root, "mut-z1.zip");
+
+        File.WriteAllBytes(a1Zip, CreateFixtureZipBytes("acme.mut.a", "1.0.0"));
+        File.WriteAllBytes(b1Zip, CreateFixtureZipBytes("acme.mut.b", "1.0.0"));
+        File.WriteAllBytes(
+            a2Zip,
+            CreateFixtureZipBytes(
+                "acme.mut.a",
+                "2.0.0",
+                dependencies: [new ModDependency { Id = "acme.mut.b", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            b2Zip,
+            CreateFixtureZipBytes(
+                "acme.mut.b",
+                "2.0.0",
+                dependencies: [new ModDependency { Id = "acme.mut.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+        File.WriteAllBytes(
+            z1Zip,
+            CreateFixtureZipBytes(
+                "acme.mut.z",
+                "1.0.0",
+                dependencies: [new ModDependency { Id = "acme.mut.a", Version = "[1.0.0,2.0.0)", Assemblies = [] }]));
+
+        await using var manager = harness.CreateManager();
+        await manager.InitializeAsync(CancellationToken.None);
+
+        Assert.That(
+            (await manager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(a1Zip, ModLocalImportKind.Zip),
+                new ModLocalImportItem(b1Zip, ModLocalImportKind.Zip)
+            ])).Status,
+            Is.EqualTo(ModOperationStatus.Applied));
+
+        var batchItems = order.Split(',')
+            .Select(tag => tag switch
+            {
+                "A2" => new ModLocalImportItem(a2Zip, ModLocalImportKind.Zip),
+                "B2" => new ModLocalImportItem(b2Zip, ModLocalImportKind.Zip),
+                "Z1" => new ModLocalImportItem(z1Zip, ModLocalImportKind.Zip),
+                _ => throw new ArgumentOutOfRangeException(nameof(order))
+            })
+            .ToArray();
+
+        var result = await manager.ImportLocalBatchAsync(batchItems);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Status, Is.EqualTo(ModOperationStatus.CompletedWithErrors));
+            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.mut.a" && d.Code == "MissingDependency"), Is.True);
+            Assert.That(result.Diagnostics.Any(static d => d.ModId == "acme.mut.b" && d.Code == "MissingDependency"), Is.True);
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.z").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.a").Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single(static m => m.Id == "acme.mut.b").Version, Is.EqualTo("1.0.0"));
+        }
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,
