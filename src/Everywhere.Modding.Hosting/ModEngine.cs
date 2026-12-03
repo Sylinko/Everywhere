@@ -103,6 +103,59 @@ public sealed class ModEngine : IAsyncDisposable
     }
 
     /// <summary>
+    /// Stops all remaining active mods via <see cref="ModStopReason.Unload"/> and attempts
+    /// collectible assembly release, even when an earlier transition already flagged restart-required.
+    /// Does not modify persisted installation state; <see cref="DisposeAsync"/> remains reserved for process exit.
+    /// </summary>
+    public async Task<ModApplyResult> UnloadAllAsync(CancellationToken cancellationToken = default)
+    {
+        if (ModActivation.IsInCallback)
+        {
+            throw new InvalidOperationException("Mod lifecycle callbacks cannot recursively unload mods.");
+        }
+
+        ObjectDisposedException.ThrowIf(_isDisposing, this);
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            ObjectDisposedException.ThrowIf(_isDisposing, this);
+            if (!IsRestartRequired)
+            {
+                return await ApplyChangesAsync(new ModSelection([], _host)).ConfigureAwait(false);
+            }
+
+            foreach (var (id, info) in _snapshots)
+            {
+                _snapshots[id] = info with
+                {
+                    IsEnabled = false,
+                    State = info.State == ModState.Skipped ? ModState.Inactive : info.State,
+                    SkipReason = null
+                };
+            }
+
+            if (_plan is not { } previous || _activations.Count == 0)
+            {
+                return Result(ModApplyStatus.RestartRequired, []);
+            }
+
+            var diagnostics = new List<ModDiagnostic>();
+            var retirement = new ModRetirementPlan(new ModSelection([], _host), previous, _activations.Keys);
+            if (await StopAsync(retirement.ModOrder, diagnostics).ConfigureAwait(false))
+            {
+                await ReleaseAsync(retirement.AssemblyOrder, diagnostics).ConfigureAwait(false);
+            }
+
+            return RequireRestart(diagnostics);
+        }
+        finally
+        {
+            _operation.Release();
+        }
+    }
+
+    /// <summary>
     /// Releases remaining mod instances for process exit, without reversing registrations,
     /// unloading assemblies or checking collection. Await completion before ending host ownership.
     /// This is ordinary asynchronous disposal, not a bounded or UI-dependent shutdown phase.

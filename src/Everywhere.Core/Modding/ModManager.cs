@@ -1423,6 +1423,47 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         }
     }
 
+    /// <summary>
+    /// Stops and unloads all currently active mods via <see cref="ModStopReason.Unload"/>
+    /// without mutating persisted installation state.
+    /// </summary>
+    public async Task<ModApplyResult> UnloadAllAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeState) != 0, this);
+
+        ModApplyResult applyResult;
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeState) != 0, this);
+            if (_engine is null)
+            {
+                return new ModApplyResult
+                {
+                    Status = ModApplyStatus.Applied,
+                    ActiveModIds = [],
+                    ResidentAssemblyNames = [],
+                    Diagnostics = []
+                };
+            }
+
+            applyResult = await _engine.UnloadAllAsync(cancellationToken).ConfigureAwait(false);
+            if (applyResult.Diagnostics.Length > 0 || !IsRestartRequired)
+            {
+                RecordApplyResult("unload-all", applyResult);
+            }
+
+            RefreshSnapshotsLocked();
+        }
+        finally
+        {
+            _operation.Release();
+        }
+
+        OnStateChanged();
+        return applyResult;
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {

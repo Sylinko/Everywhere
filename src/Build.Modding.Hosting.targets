@@ -18,7 +18,9 @@
 
   <Target Name="EverywhereExportModHost" DependsOnTargets="Build;EverywhereWriteModHostDescriptor" Returns="@(_EverywhereHostDescriptor)">
     <ItemGroup>
-      <_EverywhereHostDescriptor Include="$(_EverywhereDescriptorPath)" />
+      <_EverywhereHostDescriptor Include="$(_EverywhereDescriptorPath)">
+        <PackageProbeFolders>$(NuGetPackageFolders)</PackageProbeFolders>
+      </_EverywhereHostDescriptor>
     </ItemGroup>
   </Target>
 

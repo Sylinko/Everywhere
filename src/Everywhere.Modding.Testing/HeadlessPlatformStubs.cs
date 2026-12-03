@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -230,4 +231,26 @@ internal sealed class HeadlessChatPluginDisplaySink : IChatPluginDisplaySink
     public Task AppendBlockAsync(ChatPluginDisplayBlock block) => Task.CompletedTask;
 
     public Task AppendBlocksAsync(IEnumerable<ChatPluginDisplayBlock> blocks) => Task.CompletedTask;
+}
+
+internal sealed class HeadlessSecretStore : NativeSecretStore
+{
+    private readonly ConcurrentDictionary<(string Service, string Account), string> _entries = new();
+
+    public override string? GetSecret(string service, string account) =>
+        _entries.GetValueOrDefault((service, account));
+
+    public override void SetSecret(string service, string account, string secret) =>
+        _entries[(service, account)] = secret;
+
+    public override void DeleteSecret(string service, string account) =>
+        _entries.TryRemove((service, account), out _);
+
+    public override IReadOnlyList<string> EnumerateAccounts(string service) =>
+    [
+        .. _entries.Keys
+            .Where(key => string.Equals(key.Service, service, StringComparison.Ordinal))
+            .Select(static key => key.Account)
+            .Order(StringComparer.Ordinal)
+    ];
 }

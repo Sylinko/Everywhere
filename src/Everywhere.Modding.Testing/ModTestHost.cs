@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using Avalonia;
@@ -37,6 +38,7 @@ namespace Everywhere.Modding.Testing;
 public sealed class ModTestHost : IModTestContext, IAsyncDisposable
 {
     private static readonly AsyncLocal<IModTestContext?> CurrentContext = new();
+    private static readonly Lock SecretStoreBootstrapGate = new();
 
     /// <summary>
     /// Gets the active <see cref="IModTestContext"/> for the current <c>[EverywhereModTest]</c> execution scope.
@@ -47,6 +49,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
 
     private readonly HeadlessUnitTestSession _avaloniaSession;
     private readonly HostServiceContainer _services;
+    private readonly ModManager _modManager;
     private readonly string _profileRoot;
     private readonly Func<AssemblyLoadContext, AssemblyName, Assembly?>? _whiteBoxResolver;
     private readonly ThemeStateSnapshot _themeSnapshot;
@@ -66,6 +69,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
     {
         _avaloniaSession = avaloniaSession;
         _services = services;
+        _modManager = modManager;
         _profileRoot = profileRoot;
         _themeSnapshot = themeSnapshot;
         _whiteBoxResolver = whiteBoxResolver;
@@ -93,6 +97,11 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
 
     /// <inheritdoc />
     public IReadOnlyList<string> StagedModPaths { get; }
+
+    /// <summary>
+    /// Gets the <see cref="ModEngine"/> unload result captured during host disposal, if teardown ran.
+    /// </summary>
+    public ModApplyResult? TeardownResult { get; private set; }
 
     /// <inheritdoc />
     public string GetModDataDirectory(string modId)
@@ -155,6 +164,8 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
     {
         var host = await CreateAsync(options, cancellationToken).ConfigureAwait(false);
         Exception? unhandledUiException = null;
+        Exception? bodyException = null;
+        Exception? disposeException = null;
         DispatcherUnhandledExceptionEventHandler unhandledHandler = (_, e) =>
         {
             e.Handled = true;
@@ -164,26 +175,64 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         Dispatcher.UIThread.UnhandledException += unhandledHandler;
         try
         {
-            await host.InvokeOnUIThreadAsync(
-                async () =>
+            if (options.ShouldRunOnUIThread)
+            {
+                await host.InvokeOnUIThreadAsync(
+                        async () =>
+                        {
+                            using (EnterScope(host))
+                            {
+                                await body(host);
+                            }
+                        },
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                using (EnterScope(host))
                 {
-                    using (EnterScope(host))
-                    {
-                        await body(host);
-                    }
-                },
-                cancellationToken).ConfigureAwait(false);
+                    await body(host).ConfigureAwait(false);
+                }
+            }
+
             await host.DrainUIAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            bodyException = ex;
         }
         finally
         {
             Dispatcher.UIThread.UnhandledException -= unhandledHandler;
-            await host.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await host.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                disposeException = ex;
+            }
+        }
+
+        if (bodyException is not null && disposeException is not null)
+        {
+            throw new AggregateException("Test execution and mod host teardown both failed.", bodyException, disposeException);
+        }
+
+        if (bodyException is not null)
+        {
+            ExceptionDispatchInfo.Capture(bodyException).Throw();
+        }
+
+        if (disposeException is not null)
+        {
+            ExceptionDispatchInfo.Capture(disposeException).Throw();
         }
 
         if (unhandledUiException is not null)
         {
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(unhandledUiException).Throw();
+            ExceptionDispatchInfo.Capture(unhandledUiException).Throw();
         }
     }
 
@@ -290,6 +339,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
             AssemblyLoadContext.Default.Resolving -= _whiteBoxResolver;
         }
 
+        Exception? teardownFailure = null;
         try
         {
             await InvokeOnUIThreadCoreAsync(
@@ -297,7 +347,20 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                     {
                         try
                         {
-                            await _services.DisposeAsync().ConfigureAwait(false);
+                            try
+                            {
+                                // Run unload inside the headless Avalonia dispatch loop so its UI message pump
+                                // processes Dispatcher.UIThread callbacks during registration cleanup and sweep.
+                                var teardownResult = await _modManager.UnloadAllAsync(CancellationToken.None);
+                                TeardownResult = teardownResult;
+                                teardownFailure = CreateTeardownFailureException(teardownResult);
+                            }
+                            catch (Exception ex)
+                            {
+                                teardownFailure = ex;
+                            }
+
+                            await _services.DisposeAsync();
                         }
                         finally
                         {
@@ -313,6 +376,11 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         {
             TryDeleteDirectory(_profileRoot);
         }
+
+        if (teardownFailure is not null)
+        {
+            ExceptionDispatchInfo.Capture(teardownFailure).Throw();
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -323,6 +391,8 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         CancellationToken cancellationToken
     )
     {
+        EnsureSecretStoreInitialized();
+
         var avaloniaSession = ModTestAvaloniaSession.GetOrStart(testAssembly);
         var discoveredStagedModPaths = options.DevModPaths.Count > 0
             ? options.DevModPaths
@@ -400,6 +470,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
         options.ConfigureServices?.Invoke(services);
 
         var container = new HostServiceContainer(services);
+        ModManager? resolvedModManager = null;
         ThemeStateSnapshot themeSnapshot = default;
         Func<AssemblyLoadContext, AssemblyName, Assembly?>? whiteBoxResolver = null;
         try
@@ -410,7 +481,7 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                     themeSnapshot = ThemeStateSnapshot.Capture();
                     await InitializeCoreServicesOfflineAsync(container, cancellationToken).ConfigureAwait(false);
 
-                    var resolvedModManager = container.GetRequiredService<ModManager>();
+                    resolvedModManager = container.GetRequiredService<ModManager>();
                     await resolvedModManager.InitializeAsync(cancellationToken).ConfigureAwait(false);
                     resolvedModManager.NotifyApplicationReady();
                     return resolvedModManager;
@@ -448,7 +519,19 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                     {
                         try
                         {
-                            await container.DisposeAsync().ConfigureAwait(false);
+                            if (resolvedModManager is not null)
+                            {
+                                try
+                                {
+                                    await resolvedModManager.UnloadAllAsync(CancellationToken.None);
+                                }
+                                catch
+                                {
+                                    // Preserve the original startup failure while still stopping any partially activated mods.
+                                }
+                            }
+
+                            await container.DisposeAsync();
                         }
                         finally
                         {
@@ -462,6 +545,41 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
             TryDeleteDirectory(profileRoot);
             throw;
         }
+    }
+
+    private static void EnsureSecretStoreInitialized()
+    {
+        lock (SecretStoreBootstrapGate)
+        {
+            try
+            {
+                _ = NativeSecretStore.Instance;
+            }
+            catch (InvalidOperationException)
+            {
+                NativeSecretStore.Initialize(new HeadlessSecretStore());
+            }
+        }
+    }
+
+    private static Exception? CreateTeardownFailureException(ModApplyResult result)
+    {
+        var blockingDiagnostics = result.Diagnostics
+            .Where(static diagnostic => !string.Equals(diagnostic.Code, "CollectionUnconfirmed", StringComparison.Ordinal))
+            .Select(static diagnostic => diagnostic.ModId is { Length: > 0 } modId
+                ? $"{modId} ({diagnostic.Code}): {diagnostic.Detail}"
+                : $"{diagnostic.Code}: {diagnostic.Detail}")
+            .ToList();
+
+        if (result.ActiveModIds.Length > 0)
+        {
+            blockingDiagnostics.Add($"Mods remained active after teardown: {string.Join(", ", result.ActiveModIds)}.");
+        }
+
+        return blockingDiagnostics.Count > 0
+            ? new InvalidOperationException(
+                $"Mod test host teardown failed:{Environment.NewLine}{string.Join(Environment.NewLine, blockingDiagnostics)}")
+            : null;
     }
 
     private static async Task InitializeCoreServicesOfflineAsync(

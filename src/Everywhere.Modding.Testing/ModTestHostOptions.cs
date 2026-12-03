@@ -38,6 +38,11 @@ public sealed record ModTestHostOptions
     public bool ShouldAllowModLoadFailure { get; init; }
 
     /// <summary>
+    /// Gets whether <see cref="ModTestHost.RunAsync"/> dispatches the test body onto Avalonia's UI thread. Defaults to <c>true</c>.
+    /// </summary>
+    public bool ShouldRunOnUIThread { get; init; } = true;
+
+    /// <summary>
     /// Gets whether standard <c>Everywhere.Core</c> settings, storage, chat, modding, and UI services are registered.
     /// </summary>
     public bool ShouldRegisterCoreServices { get; init; } = true;

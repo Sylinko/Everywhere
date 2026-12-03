@@ -27,13 +27,15 @@ public sealed class HostReferenceSet
     public string Directory { get; }
 
     /// <summary>
-    /// Gets application and third-party managed references, excluding framework runtime-pack implementations.
+    /// Gets application and third-party managed references, excluding framework runtime-pack implementations
+    /// (which <c>net11.0</c> mods reference via their target framework pack rather than directly).
     /// </summary>
     public IReadOnlyDictionary<string, string> Assemblies { get; }
 
     /// <summary>
-    /// Gets all declared managed runtime assemblies, including framework runtime packs.
-    /// Packaging uses this set to exclude host-provided runtime files without referencing them for compilation.
+    /// Gets all declared managed runtime assemblies, including framework and platform-projection runtime packs
+    /// (for example <c>Microsoft.Windows.SDK.NET.Ref</c>). Packaging uses this set to exclude host-provided runtime
+    /// files from mod archives, and installed-host assembly resolution relies on the host deploying these files.
     /// </summary>
     public IReadOnlyDictionary<string, string> RuntimeAssemblies { get; }
 

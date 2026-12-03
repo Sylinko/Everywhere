@@ -108,7 +108,9 @@
     </MSBuild>
     <PropertyGroup Condition="'$(_EverywhereIsSourceHost)' == 'true'">
       <_EverywhereHostDirectory>@(_EverywhereHostDescriptor->'%(RootDir)%(Directory).')</_EverywhereHostDirectory>
-      <_EverywherePackageProbeFolders Condition="'$(NuGetPackageFolders)' != ''">$([System.String]::Copy('$(NuGetPackageFolders)').Replace('\', '/'))</_EverywherePackageProbeFolders>
+      <_EverywhereHostPackageProbeFolders>@(_EverywhereHostDescriptor->'%(PackageProbeFolders)')</_EverywhereHostPackageProbeFolders>
+      <_EverywhereRawPackageProbeFolders>$(_EverywhereHostPackageProbeFolders);$(NuGetPackageFolders)</_EverywhereRawPackageProbeFolders>
+      <_EverywherePackageProbeFolders Condition="'$(_EverywhereRawPackageProbeFolders)' != ';'">$([System.String]::Copy('$(_EverywhereRawPackageProbeFolders)').Replace('\', '/'))</_EverywherePackageProbeFolders>
     </PropertyGroup>
     <Exec Condition="'$(_EverywherePackageProbeFolders)' != ''"
           Command="dotnet &quot;$(EverywhereModToolsDirectory)/Everywhere.Modding.Sdk.dll&quot; import &quot;$(_EverywhereHostDirectory)&quot; &quot;$(_EverywhereHostReferences)&quot; &quot;$(_EverywherePackageProbeFolders)&quot;"/>
