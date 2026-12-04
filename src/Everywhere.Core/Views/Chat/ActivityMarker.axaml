@@ -13,7 +13,7 @@
           <Border
             x:Name="PART_HeaderBorder" DockPanel.Dock="Top"
             Margin="-4,-2" Padding="4,2"
-            Background="Transparent"
+            Background="{DynamicResource TransparentColor}"
             CornerRadius="{DynamicResource MdCornerRadius}"
             UseLayoutRounding="False">
             <Border.Transitions>
@@ -54,9 +54,10 @@
                 VerticalAlignment="Stretch"
                 HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                 VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                shadui:ButtonAssist.CheckedBackground="Transparent"
+                shadui:ButtonAssist.CheckedBackground="{DynamicResource TransparentColor}"
                 shadui:ButtonAssist.CheckedForeground="{DynamicResource ForegroundColor}"
-                shadui:ButtonAssist.HoverBackground="Transparent" Background="Transparent"
+                shadui:ButtonAssist.HoverBackground="{DynamicResource TransparentColor}"
+                Background="{DynamicResource TransparentColor}"
                 BorderThickness="0" CornerRadius="0"
                 Foreground="{DynamicResource MutedColor}"
                 IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"

@@ -1192,16 +1192,12 @@
                     <StackPanel
                       VerticalAlignment="Center" ClipToBounds="False"
                       Orientation="Horizontal">
-                      <v:ContextUsageRing
-                        Margin="0,0,6,0" VerticalAlignment="Center"
-                        IndicatorBrush="{DynamicResource PrimaryColor}"
-                        IsIndeterminate="{Binding ChatContextManager.Current.ContextCompaction.IsRunning}"
+                      <Button
+                        Classes="Ghost Rounded" Margin="0,0,4,0"
+                        VerticalAlignment="Center" Focusable="False"
                         IsVisible="{Binding ChatContextManager.Current.Presentation.HasMessages}"
-                        Size="{DynamicResource FontSizeL}"
-                        StrokeThickness="2"
-                        TrackBrush="{DynamicResource GhostColor}"
-                        Value="{Binding ChatContextManager.Current.ContextUsage.Snapshot.UsageRatio}">
-                        <v:ContextUsageRing.Styles>
+                        ToolTip.Tip="{I18N {x:Static LocaleKey.ChatInputArea_ContextUsage_Header}}">
+                        <Button.Styles>
                           <Style Selector="FlyoutPresenter">
                             <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
                             <Style.Animations>
@@ -1222,9 +1218,9 @@
                               </Animation>
                             </Style.Animations>
                           </Style>
-                        </v:ContextUsageRing.Styles>
+                        </Button.Styles>
 
-                        <v:ContextUsageRing.Flyout>
+                        <Button.Flyout>
                           <Flyout Placement="Top">
                             <StackPanel
                               Width="220" Margin="12"
@@ -1298,8 +1294,7 @@
                                 TextWrapping="Wrap"/>
 
                               <Button
-                                Classes="Secondary Compact" Margin="-6,0,-6,-6"
-                                HorizontalAlignment="Stretch"
+                                Classes="Secondary Compact" HorizontalAlignment="Stretch"
                                 shadui:ButtonAssist.IconSize="{DynamicResource FontSizeM}"
                                 shadui:ButtonAssist.ShowProgress="{Binding ChatContextManager.Current.ContextCompaction.IsRunning}"
                                 Command="{Binding CompactContextCommand}"
@@ -1307,8 +1302,18 @@
                                 CornerRadius="{DynamicResource FullCornerRadius}"/>
                             </StackPanel>
                           </Flyout>
-                        </v:ContextUsageRing.Flyout>
-                      </v:ContextUsageRing>
+                        </Button.Flyout>
+
+                        <shadui:ProgressRing
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          IndicatorBrush="{DynamicResource PrimaryColor}"
+                          IsHitTestVisible="False"
+                          IsIndeterminate="{Binding ChatContextManager.Current.ContextCompaction.IsRunning}"
+                          Size="{DynamicResource FontSizeL}"
+                          StrokeThickness="2"
+                          TrackBrush="{DynamicResource GhostColor}"
+                          Value="{Binding ChatContextManager.Current.ContextUsage.Snapshot.UsageRatio}"/>
+                      </Button>
 
                       <StackPanel
                         VerticalAlignment="Center" ClipToBounds="False"
