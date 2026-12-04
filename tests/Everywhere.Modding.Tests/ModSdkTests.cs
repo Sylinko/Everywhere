@@ -641,7 +641,18 @@ public sealed class ModSdkTests
             else
             {
                 Assert.That(version.Artifact.Url, Is.EqualTo("../fixture.meta-1.0.0/fixture.meta-1.0.0.zip"));
-                Assert.That(version.LicenseUrl, Is.Null);
+                Assert.That(version.Readme["en"], Is.EqualTo("../fixture.meta-1.0.0/readme.en.md"));
+                Assert.That(
+                    File.ReadAllText(Path.Combine(siteDir, "release-assets", "fixture.meta-1.0.0", "readme.en.md")),
+                    Is.EqualTo("# Guide"));
+                Assert.That(version.LicenseUrl, Is.EqualTo("../fixture.meta-1.0.0/license.txt"));
+                Assert.That(
+                    File.ReadAllText(Path.Combine(siteDir, "release-assets", "fixture.meta-1.0.0", "license.txt")),
+                    Is.EqualTo("Proprietary test license."));
+                Assert.That(version.ThirdPartyLicenseUrls, Is.EqualTo(["../fixture.meta-1.0.0/third-party-1.txt"]));
+                Assert.That(
+                    File.ReadAllText(Path.Combine(siteDir, "release-assets", "fixture.meta-1.0.0", "third-party-1.txt")),
+                    Is.EqualTo("MIT dependency notice."));
             }
         });
     }
@@ -1069,6 +1080,238 @@ public sealed class ModSdkTests
         finally
         {
             Environment.SetEnvironmentVariable("NUGET_PACKAGES", prevNugetPackages);
+        }
+    }
+
+    /// <summary>
+    /// Release-layout builds flatten localized READMEs (deduplicating aliases pointing to the same file)
+    /// and number duplicate-basename third-party notices cleanly while keeping GitHub and CNB relative URLs symmetric.
+    /// </summary>
+    [Test]
+    public async Task BuildIndex_ReleaseLayout_FlattensMultilingualReadmesAndDuplicateThirdPartyNames()
+    {
+        var tools = Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "bin", _configuration, "net11.0", "Everywhere.Modding.Sdk.dll");
+        var packagePath = Path.Combine(_root, "acme.i18n-1.2.0.zip");
+
+        var manifest = new ModManifest
+        {
+            SchemaVersion = 1,
+            Id = "acme.i18n",
+            Version = "1.2.0",
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["en"] = "I18N Fixture",
+                ["zh-Hans"] = "国际化测试"
+            },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["en"] = "Validates release layout document flattening."
+            },
+            Author = "Acme",
+            Readme = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["en"] = "docs/README.md",
+                ["zh-Hans"] = "docs/README.zh.md",
+                ["zh-CN"] = "docs/README.zh.md"
+            },
+            License = new ModLicense
+            {
+                Spdx = "Apache-2.0",
+                File = "LICENSE",
+                IsAcceptanceRequired = true,
+                ThirdPartyFiles = ["notices/a/LICENSE", "notices/b/LICENSE.md"]
+            },
+            Entry = new UniversalModEntry
+            {
+                Assembly = "Acme.I18N.dll",
+                Type = "Acme.I18N.Entry",
+                Assemblies = ["Acme.I18N.dll"],
+                Framework = "net11.0",
+                ModApiVersion = "[1.0.0,2.0.0)"
+            }
+        };
+
+        using (var zip = ZipFile.Open(packagePath, ZipArchiveMode.Create))
+        {
+            await WriteZipEntryAsync(zip, ModManifestFile.FileName, JsonSerializer.Serialize(manifest));
+            await WriteZipEntryAsync(zip, "Acme.I18N.dll", "fake-pe");
+            await WriteZipEntryAsync(zip, "docs/README.md", "# English README");
+            await WriteZipEntryAsync(zip, "docs/README.zh.md", "# 中文说明");
+            await WriteZipEntryAsync(zip, "LICENSE", "Apache 2.0 text");
+            await WriteZipEntryAsync(zip, "notices/a/LICENSE", "Notice A");
+            await WriteZipEntryAsync(zip, "notices/b/LICENSE.md", "Notice B");
+        }
+
+        var siteDir = Path.Combine(_root, "site");
+        var indexPath = Path.Combine(siteDir, "index.json");
+        var specPath = Path.Combine(_root, "spec.json");
+        var specJson = $$"""
+                         {
+                           "format": 1,
+                           "id": "everywhere.official",
+                           "title": { "en": "Official Registry", "zh-Hans": "官方源" },
+                           "mirrors": ["https://cnb.cool/sylinko/everywhere-mod-registry/-/releases/download/index/index.json"],
+                           "layout": "release",
+                           "packages": [
+                             {
+                               "path": {{JsonSerializer.Serialize(packagePath)}}
+                             }
+                           ]
+                         }
+                         """;
+        await File.WriteAllTextAsync(specPath, specJson);
+
+        var buildResult = await RunAsync(_root, tools, "build-index", specPath, indexPath);
+        Assert.That(buildResult.ExitCode, Is.Zero, buildResult.Output);
+
+        var githubIndexUri = new Uri("https://github.com/Sylinko/everywhere-mod-registry/releases/download/index/index.json");
+        var cnbIndexUri = new Uri("https://cnb.cool/sylinko/everywhere-mod-registry/-/releases/download/index/index.json");
+        var index = ModIndexFile.Read(indexPath, cnbIndexUri);
+        var version = index.Mods.Single().Versions.Single();
+        var releaseAssetsDir = Path.Combine(siteDir, "release-assets", "acme.i18n-1.2.0");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(version.Readme["en"], Is.EqualTo("../acme.i18n-1.2.0/readme.en.md"));
+            Assert.That(version.Readme["zh-CN"], Is.EqualTo("../acme.i18n-1.2.0/readme.zh-cn.md"));
+            Assert.That(version.Readme["zh-Hans"], Is.EqualTo("../acme.i18n-1.2.0/readme.zh-cn.md"));
+            Assert.That(Directory.GetFiles(releaseAssetsDir, "readme.*").Length, Is.EqualTo(2));
+            Assert.That(File.ReadAllText(Path.Combine(releaseAssetsDir, "readme.en.md")), Is.EqualTo("# English README"));
+            Assert.That(File.ReadAllText(Path.Combine(releaseAssetsDir, "readme.zh-cn.md")), Is.EqualTo("# 中文说明"));
+
+            Assert.That(version.LicenseUrl, Is.EqualTo("../acme.i18n-1.2.0/license.txt"));
+            Assert.That(File.ReadAllText(Path.Combine(releaseAssetsDir, "license.txt")), Is.EqualTo("Apache 2.0 text"));
+
+            Assert.That(
+                version.ThirdPartyLicenseUrls,
+                Is.EqualTo(["../acme.i18n-1.2.0/third-party-1.txt", "../acme.i18n-1.2.0/third-party-2.md"]));
+            Assert.That(File.ReadAllText(Path.Combine(releaseAssetsDir, "third-party-1.txt")), Is.EqualTo("Notice A"));
+            Assert.That(File.ReadAllText(Path.Combine(releaseAssetsDir, "third-party-2.md")), Is.EqualTo("Notice B"));
+
+            Assert.That(
+                ModIndexFile.ResolveAssetUri(githubIndexUri, version.Artifact.Url).AbsoluteUri,
+                Is.EqualTo("https://github.com/Sylinko/everywhere-mod-registry/releases/download/acme.i18n-1.2.0/acme.i18n-1.2.0.zip"));
+            Assert.That(
+                ModIndexFile.ResolveAssetUri(cnbIndexUri, version.Readme["zh-Hans"]).AbsoluteUri,
+                Is.EqualTo("https://cnb.cool/sylinko/everywhere-mod-registry/-/releases/download/acme.i18n-1.2.0/readme.zh-cn.md"));
+        });
+
+        static async Task WriteZipEntryAsync(ZipArchive archive, string entryName, string content)
+        {
+            var entry = archive.CreateEntry(entryName);
+            await using var writer = new StreamWriter(entry.Open());
+            await writer.WriteAsync(content);
+        }
+    }
+
+    /// <summary>
+    /// Ensures <c>release</c> layout index generation rejects duplicate effective release tags
+    /// before extracting flattened documentation files, while allowing distinct custom tags.
+    /// </summary>
+    [Test]
+    public async Task BuildIndex_ReleaseLayout_RejectsDuplicateReleaseTagsAcrossModsAndVersions()
+    {
+        var tools = Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "bin", _configuration, "net11.0", "Everywhere.Modding.Sdk.dll");
+        var zipA1 = Path.Combine(_root, "acme.alpha-1.0.0.zip");
+        var zipA2 = Path.Combine(_root, "acme.alpha-2.0.0.zip");
+        var zipB1 = Path.Combine(_root, "acme.beta-1.0.0.zip");
+
+        await CreateMinimalZipAsync(zipA1, "acme.alpha", "1.0.0", "# Alpha v1");
+        await CreateMinimalZipAsync(zipA2, "acme.alpha", "2.0.0", "# Alpha v2");
+        await CreateMinimalZipAsync(zipB1, "acme.beta", "1.0.0", "# Beta v1");
+
+        // 1. Duplicate custom tag across different mods fails without extracting colliding files.
+        var crossModSite = Path.Combine(_root, "site-cross-mod");
+        var crossModSpec = Path.Combine(_root, "spec-cross-mod.json");
+        await WriteReleaseSpecAsync(
+            crossModSpec,
+            (zipA1, "shared-tag"),
+            (zipB1, "SHARED-TAG"));
+        var crossModResult = await RunAsync(_root, tools, "build-index", crossModSpec, Path.Combine(crossModSite, "index.json"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(crossModResult.ExitCode, Is.Not.Zero);
+            Assert.That(crossModResult.Output, Does.Contain("DuplicateReleaseTag"));
+            Assert.That(Directory.Exists(Path.Combine(crossModSite, "release-assets")), Is.False);
+        });
+
+        // 2. Duplicate custom tag across different versions of the same mod fails.
+        var sameModSite = Path.Combine(_root, "site-same-mod");
+        var sameModSpec = Path.Combine(_root, "spec-same-mod.json");
+        await WriteReleaseSpecAsync(
+            sameModSpec,
+            (zipA1, "alpha-latest"),
+            (zipA2, "alpha-latest"));
+        var sameModResult = await RunAsync(_root, tools, "build-index", sameModSpec, Path.Combine(sameModSite, "index.json"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(sameModResult.ExitCode, Is.Not.Zero);
+            Assert.That(sameModResult.Output, Does.Contain("DuplicateReleaseTag"));
+        });
+
+        // 3. Distinct custom tags succeed cleanly without overwriting either mod's README.
+        var validSite = Path.Combine(_root, "site-valid");
+        var validSpec = Path.Combine(_root, "spec-valid.json");
+        await WriteReleaseSpecAsync(
+            validSpec,
+            (zipA1, "custom-alpha-v1"),
+            (zipB1, "custom-beta-v1"));
+        var validResult = await RunAsync(_root, tools, "build-index", validSpec, Path.Combine(validSite, "index.json"));
+        Assert.That(validResult.ExitCode, Is.Zero, validResult.Output);
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                File.ReadAllText(Path.Combine(validSite, "release-assets", "custom-alpha-v1", "readme.en.md")),
+                Is.EqualTo("# Alpha v1"));
+            Assert.That(
+                File.ReadAllText(Path.Combine(validSite, "release-assets", "custom-beta-v1", "readme.en.md")),
+                Is.EqualTo("# Beta v1"));
+        });
+
+        static async Task CreateMinimalZipAsync(string path, string id, string version, string readmeText)
+        {
+            var manifest = new ModManifest
+            {
+                SchemaVersion = 1,
+                Id = id,
+                Version = version,
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = id },
+                Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Fixture" },
+                Readme = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "README.md" },
+                Entry = new UniversalModEntry
+                {
+                    Assembly = "Mod.dll",
+                    Type = "Mod.Entry",
+                    Assemblies = ["Mod.dll"],
+                    Framework = "net11.0",
+                    ModApiVersion = "[1.0.0,2.0.0)"
+                }
+            };
+
+            using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+            await WriteZipAsync(zip, ModManifestFile.FileName, JsonSerializer.Serialize(manifest));
+            await WriteZipAsync(zip, "Mod.dll", "fake");
+            await WriteZipAsync(zip, "README.md", readmeText);
+        }
+
+        static async Task WriteZipAsync(ZipArchive archive, string entryName, string content)
+        {
+            var entry = archive.CreateEntry(entryName);
+            await using var writer = new StreamWriter(entry.Open());
+            await writer.WriteAsync(content);
+        }
+
+        static Task WriteReleaseSpecAsync(string specPath, params (string Path, string ReleaseTag)[] entries)
+        {
+            var payload = new
+            {
+                format = 1,
+                id = "fixture.repo",
+                title = new Dictionary<string, string> { ["en"] = "Fixture" },
+                layout = "release",
+                packages = entries.Select(item => new { path = item.Path, releaseTag = item.ReleaseTag }).ToArray()
+            };
+            return File.WriteAllTextAsync(specPath, JsonSerializer.Serialize(payload));
         }
     }
 

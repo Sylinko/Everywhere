@@ -1170,6 +1170,29 @@ public sealed class ModManagerTests
         }
     }
 
+    [TestCase("builtin", true)]
+    [TestCase("official", true)]
+    [TestCase("local-zip", true)]
+    [TestCase("local-dir", true)]
+    [TestCase("everywhere", true)]
+    [TestCase("everywhere.official", true)]
+    [TestCase("everywhere-canary", true)]
+    [TestCase("everywhere_dev", true)]
+    [TestCase("sylinko", true)]
+    [TestCase("sylinko.mods", true)]
+    [TestCase("sylinko-cn", true)]
+    [TestCase("SYLINKO_TEAM", true)]
+    [TestCase("community.sylinko", true)]
+    [TestCase("my-sylinko-tools", true)]
+    [TestCase("mysylinko", true)]
+    [TestCase("acme", false)]
+    [TestCase("my-everywhere-mods", false)]
+    [TestCase("http-12345678", false)]
+    public void IsReservedSourceId_SystemAndBrandReservedPrefixes_ReturnsExpectedResult(string candidate, bool expected)
+    {
+        Assert.That(ModManager.IsReservedSourceId(candidate), Is.EqualTo(expected));
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,

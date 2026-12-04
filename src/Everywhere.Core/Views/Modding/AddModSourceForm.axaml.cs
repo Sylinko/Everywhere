@@ -13,8 +13,6 @@ namespace Everywhere.Views.Modding;
 /// </summary>
 public sealed partial class AddModSourceForm : UserControl
 {
-    private const string BuiltInSourceId = "builtin";
-
     /// <summary>
     /// Gets or sets the repository index URL or local folder path.
     /// </summary>
@@ -91,8 +89,7 @@ public sealed partial class AddModSourceForm : UserControl
         }
 
         var normalizedId = CustomId.Trim().ToLowerInvariant();
-        if (normalizedId is BuiltInSourceId or ModManager.OfficialSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId ||
-            !ModValidationRules.IsValidIdentifier(normalizedId))
+        if (ModManager.IsReservedSourceId(normalizedId) || !ModValidationRules.IsValidIdentifier(normalizedId))
         {
             ErrorMessage = LocaleKey.ModPage_SourcesDialog_Validation_InvalidId.I18N();
             return false;

@@ -82,6 +82,7 @@ internal static class ModIndexBuilder
 
         var inspected = new List<InspectedPackage>(spec.Packages.Length);
         var seenVersions = new HashSet<(string ModId, string NormalizedVersion)>();
+        var seenReleaseTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var packageSpec in spec.Packages)
         {
@@ -95,6 +96,18 @@ internal static class ModIndexBuilder
                 throw new ModValidationException(
                     "DuplicateModVersion",
                     $"Duplicate mod version '{item.Manifest.Id}@{item.Manifest.Version}' in index build specification.");
+            }
+
+            if (spec.Layout == "release")
+            {
+                var releaseTag = ResolveReleaseTag(item.Spec, item.Manifest.Id, item.NormalizedVersion);
+                ValidateReleaseTag(releaseTag);
+                if (!seenReleaseTags.Add(releaseTag))
+                {
+                    throw new ModValidationException(
+                        "DuplicateReleaseTag",
+                        $"Duplicate release tag '{releaseTag}' in index build specification.");
+                }
             }
 
             inspected.Add(item);
@@ -281,9 +294,51 @@ internal static class ModIndexBuilder
         }
         else
         {
-            var tag = item.Spec.ReleaseTag ?? $"{manifest.Id}-{item.NormalizedVersion}";
+            var tag = ResolveReleaseTag(item.Spec, manifest.Id, item.NormalizedVersion);
             ValidateReleaseTag(tag);
-            artifactUrl = item.Spec.ArtifactUrl ?? $"../{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(Path.GetFileName(item.PackagePath))}";
+            var encodedTag = Uri.EscapeDataString(tag);
+            artifactUrl = item.Spec.ArtifactUrl ?? $"../{encodedTag}/{Uri.EscapeDataString(Path.GetFileName(item.PackagePath))}";
+
+            using var archive = ZipFile.OpenRead(item.PackagePath);
+            var releaseAssetPrefix = $"release-assets/{tag}";
+            var extractedReadmeAssets = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            foreach (var (language, relativePath) in manifest.Readme.OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!extractedReadmeAssets.TryGetValue(relativePath, out var assetName))
+                {
+                    var extension = GetFlatTextExtension(relativePath, ".md");
+                    assetName = $"readme.{language.ToLowerInvariant()}{extension}";
+                    ExtractEntryToOutput(archive, relativePath, outputDirectory, $"{releaseAssetPrefix}/{assetName}");
+                    extractedReadmeAssets[relativePath] = assetName;
+                }
+
+                readmeUrls.Add(language, $"../{encodedTag}/{Uri.EscapeDataString(assetName)}");
+            }
+
+            if (manifest.License is { } license)
+            {
+                if (license.File is not null)
+                {
+                    var licenseAssetName = $"license{GetFlatTextExtension(license.File, ".txt")}";
+                    ExtractEntryToOutput(archive, license.File, outputDirectory, $"{releaseAssetPrefix}/{licenseAssetName}");
+                    licenseUrl = $"../{encodedTag}/{Uri.EscapeDataString(licenseAssetName)}";
+                }
+
+                if (license.ThirdPartyFiles.Length > 0)
+                {
+                    var urls = new List<string>(license.ThirdPartyFiles.Length);
+                    for (var i = 0; i < license.ThirdPartyFiles.Length; i++)
+                    {
+                        var noticePath = license.ThirdPartyFiles[i];
+                        var noticeAssetName = $"third-party-{i + 1}{GetFlatTextExtension(noticePath, ".txt")}";
+                        ExtractEntryToOutput(archive, noticePath, outputDirectory, $"{releaseAssetPrefix}/{noticeAssetName}");
+                        urls.Add($"../{encodedTag}/{Uri.EscapeDataString(noticeAssetName)}");
+                    }
+
+                    thirdPartyLicenseUrls = [.. urls];
+                }
+            }
         }
 
         var signature = privateKeyPem is null
@@ -380,6 +435,25 @@ internal static class ModIndexBuilder
         return targetRelative;
     }
 
+    private static string GetFlatTextExtension(string archivePath, string defaultExtension)
+    {
+        var extension = Path.GetExtension(archivePath);
+        if (string.IsNullOrEmpty(extension) || extension.Length > 16 || extension[0] != '.')
+        {
+            return defaultExtension;
+        }
+
+        for (var i = 1; i < extension.Length; i++)
+        {
+            if (!char.IsAsciiLetterOrDigit(extension[i]))
+            {
+                return defaultExtension;
+            }
+        }
+
+        return extension.ToLowerInvariant();
+    }
+
     private static string GetIconMimeType(string iconPath) =>
         Path.GetExtension(iconPath).ToLowerInvariant() switch
         {
@@ -389,6 +463,9 @@ internal static class ModIndexBuilder
             ".webp" => "image/webp",
             _ => throw new ModValidationException("InvalidIcon", $"Unsupported icon extension for '{iconPath}'.")
         };
+
+    private static string ResolveReleaseTag(ModIndexPackageSpec spec, string modId, string normalizedVersion) =>
+        spec.ReleaseTag ?? $"{modId}-{normalizedVersion}";
 
     private static void ValidateReleaseTag(string tag)
     {
