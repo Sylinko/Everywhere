@@ -21,6 +21,16 @@ public static class ShellIntegrationScript
     /// </summary>
     private static string WrapperDirectory => RuntimeConstants.EnsureWritableDataFolderPath("plugins", "terminal");
 
+    private static readonly (string Key, string Value)[] NonInteractiveEnvironmentDefaults =
+    [
+        ("NO_COLOR", "1"),
+        ("PAGER", "cat"),
+        ("GIT_PAGER", "cat"),
+        ("GH_PAGER", "cat"),
+        ("MANPAGER", "cat"),
+        ("GIT_TERMINAL_PROMPT", "0")
+    ];
+
     /// <summary>
     /// Returns the full path to the PowerShell shell integration script if it exists, null otherwise.
     /// </summary>
@@ -107,13 +117,16 @@ public static class ShellIntegrationScript
     {
         var env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["NO_COLOR"] = "1",
             ["TERM"] = "xterm-256color",
             ["HISTFILE"] = "/dev/null",
             ["HISTSIZE"] = "0",
             ["HISTFILESIZE"] = "0",
             ["SAVEHIST"] = "0"
         };
+        foreach (var (key, value) in NonInteractiveEnvironmentDefaults)
+        {
+            env[key] = value;
+        }
 
         switch (shellType)
         {
@@ -172,6 +185,7 @@ public static class ShellIntegrationScript
             contentBuilder.Append("source ").Append(QuotePosix(scriptPath)).Append('\n');
         }
 
+        AppendNonInteractiveEnvironmentExports(contentBuilder);
         WriteWrapperIfChanged(wrapperZshrc, contentBuilder.ToString());
         return wrapperDirectory;
     }
@@ -199,7 +213,16 @@ public static class ShellIntegrationScript
             contentBuilder.Append("source ").Append(QuotePosix(scriptPath)).Append('\n');
         }
 
+        AppendNonInteractiveEnvironmentExports(contentBuilder);
         WriteWrapperIfChanged(wrapperBashrc, contentBuilder.ToString());
+    }
+
+    private static void AppendNonInteractiveEnvironmentExports(StringBuilder builder)
+    {
+        foreach (var (key, value) in NonInteractiveEnvironmentDefaults)
+        {
+            builder.Append("export ").Append(key).Append('=').Append(value).Append('\n');
+        }
     }
 
     private static string QuotePosix(string path) => "'" + path.Replace("'", "'\\''") + "'";

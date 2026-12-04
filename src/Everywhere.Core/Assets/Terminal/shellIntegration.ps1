@@ -18,6 +18,10 @@ if ($ExecutionContext.SessionState.LanguageMode -ne "FullLanguage") {
 $EverywhereUtf8NoBomEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $EverywhereUtf8NoBomEncoding
 $OutputEncoding = $EverywhereUtf8NoBomEncoding
+$ProgressPreference = 'SilentlyContinue'
+if ($PSStyle) {
+	$PSStyle.OutputRendering = 'PlainText'
+}
 
 # Disable all history providers to prevent them from interfering with our history tracking
 try {

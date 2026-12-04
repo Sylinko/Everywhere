@@ -20,6 +20,17 @@ __everywhere_disable_history() {
 
 __everywhere_disable_history
 
+__everywhere_configure_non_interactive_env() {
+    export NO_COLOR=1
+    export PAGER=cat
+    export GIT_PAGER=cat
+    export GH_PAGER=cat
+    export MANPAGER=cat
+    export GIT_TERMINAL_PROMPT=0
+}
+
+__everywhere_configure_non_interactive_env
+
 __everywhere_last_history_id=""
 __everywhere_in_command_execution=""
 __everywhere_in_prompt=""

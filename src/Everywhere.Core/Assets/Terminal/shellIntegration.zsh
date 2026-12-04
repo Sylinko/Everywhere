@@ -20,6 +20,17 @@ __everywhere_disable_history() {
 
 __everywhere_disable_history
 
+__everywhere_configure_non_interactive_env() {
+	export NO_COLOR=1
+	export PAGER=cat
+	export GIT_PAGER=cat
+	export GH_PAGER=cat
+	export MANPAGER=cat
+	export GIT_TERMINAL_PROMPT=0
+}
+
+__everywhere_configure_non_interactive_env
+
 # Nonce for command verification
 __everywhere_nonce="$EVERYWHERE_NONCE"
 unset EVERYWHERE_NONCE
