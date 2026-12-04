@@ -5,7 +5,9 @@
     <_EverywhereHasExternalAvalonia Condition="'$(AvaloniaBuildTasksLocation)' != '' or '$(EverywhereEnableBundledAvalonia)' != 'true'">true</_EverywhereHasExternalAvalonia>
     <_EverywhereBundledAvaloniaBuildTasksLocation>$(EverywhereModToolsDirectory)/bundled/avalonia/Avalonia.Build.Tasks.dll</_EverywhereBundledAvaloniaBuildTasksLocation>
     <AvaloniaBuildTasksLocation Condition="'$(_EverywhereHasExternalAvalonia)' != 'true'">$(_EverywhereBundledAvaloniaBuildTasksLocation)</AvaloniaBuildTasksLocation>
-    <_EverywhereUseBundledAvaloniaTargets Condition="'$(_EverywhereHasExternalAvalonia)' != 'true' And Exists('$(AvaloniaBuildTasksLocation)')">true</_EverywhereUseBundledAvaloniaTargets>
+    <!-- Do not check Exists('$(AvaloniaBuildTasksLocation)') during evaluation: in-repo mods build
+         Everywhere.Modding.Sdk via ProjectReference during ResolveReferences, after evaluation. -->
+    <_EverywhereUseBundledAvaloniaTargets Condition="'$(_EverywhereHasExternalAvalonia)' != 'true'">true</_EverywhereUseBundledAvaloniaTargets>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
@@ -123,12 +125,15 @@
     <ItemGroup>
       <AvaloniaResource Include="@(AvaloniaXaml)"/>
     </ItemGroup>
+    <Error Condition="'$(DesignTimeBuild)' != 'true' And !Exists('$(AvaloniaBuildTasksLocation)')"
+           Text="Bundled Avalonia build tasks were not found at '$(AvaloniaBuildTasksLocation)'."/>
     <GenerateAvaloniaResourcesTask
+      Condition="'$(DesignTimeBuild)' != 'true' Or Exists('$(AvaloniaBuildTasksLocation)')"
       Output="$(AvaloniaResourcesTemporaryFilePath)"
       Root="$(MSBuildProjectDirectory)"
       Resources="@(AvaloniaResource)"
       ReportImportance="$(AvaloniaXamlReportImportance)"/>
-    <ItemGroup>
+    <ItemGroup Condition="'$(DesignTimeBuild)' != 'true' Or Exists('$(AvaloniaBuildTasksLocation)')">
       <FileWrites Include="$(AvaloniaResourcesTemporaryFilePath)"/>
     </ItemGroup>
   </Target>
@@ -178,6 +183,8 @@
       Lines="@(ReferencePathWithRefAssemblies)"
       Overwrite="true"/>
 
+    <Error Condition="!Exists('$(AvaloniaBuildTasksLocation)')"
+           Text="Bundled Avalonia build tasks were not found at '$(AvaloniaBuildTasksLocation)'."/>
     <CompileAvaloniaXamlTask
       AssemblyFile="@(IntermediateAssembly)"
       References="@(ReferencePathWithRefAssemblies)"
