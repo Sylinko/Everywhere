@@ -26,6 +26,80 @@
 
   <Import Project="..\Build.Patches.targets"/>
 
+  <!--
+    Workaround for MonoMod.ILHelpers 1.1.0 shipping a NuGet PDB whose GUID does not match its
+    IL-rewritten assembly (PE 69084662-01d5-7d1f-096b-3c8f561ce5ae vs PDB c5be6711-4024-4f80-91c8-a56e50b2f0d0).
+    Even with LinkMode=None, Microsoft.macOS.Sdk runs LoadAssemblies (via PrepareAssemblies / ILLink),
+    which reads PDBs adjacent to each input DLL and aborts with MT2511 (SymbolsNotMatchingException).
+    Stage a PDB-free copy in IntermediateOutputPath and repoint ResolvedFileToPublish,
+    RuntimeCopyLocalItems, and RuntimePackAsset before _ComputeAssembliesToPostprocessOnPublish
+    so LoadAssemblies loads the assembly without the broken NuGet PDB while preserving all join metadata.
+  -->
+  <Target Name="_IsolateMonoModILHelpersWithoutBrokenPdb"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          BeforeTargets="ILLink;_ComputeResolvedFilesToPublishTypes;_ComputeAssembliesToPostprocessOnPublish"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_MonoModILHelpersSource Include="@(ResolvedFileToPublish)"
+                               Condition="'%(Filename)%(Extension)' == 'MonoMod.ILHelpers.dll'"/>
+      <_MonoModILHelpersSource Include="@(RuntimeCopyLocalItems)"
+                               Condition="'@(_MonoModILHelpersSource)' == '' And '%(Filename)%(Extension)' == 'MonoMod.ILHelpers.dll'"/>
+    </ItemGroup>
+
+    <PropertyGroup Condition="'@(_MonoModILHelpersSource)' != ''">
+      <_MonoModILHelpersNoPdbDir>$(IntermediateOutputPath)NoPdb/</_MonoModILHelpersNoPdbDir>
+      <_MonoModILHelpersNoPdbPath>$(_MonoModILHelpersNoPdbDir)MonoMod.ILHelpers.dll</_MonoModILHelpersNoPdbPath>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_MonoModILHelpersNoPdbDir)" Condition="'@(_MonoModILHelpersSource)' != ''"/>
+    <Delete Files="$(_MonoModILHelpersNoPdbDir)MonoMod.ILHelpers.pdb"
+            Condition="'@(_MonoModILHelpersSource)' != '' And Exists('$(_MonoModILHelpersNoPdbDir)MonoMod.ILHelpers.pdb')"/>
+    <Copy SourceFiles="@(_MonoModILHelpersSource)"
+          DestinationFolder="$(_MonoModILHelpersNoPdbDir)"
+          SkipUnchangedFiles="true"
+          Condition="'@(_MonoModILHelpersSource)' != ''"/>
+
+    <ItemGroup Condition="'@(_MonoModILHelpersSource)' != ''">
+      <_MonoModILHelpersReplacement Include="$(_MonoModILHelpersNoPdbPath)"/>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Filename)%(Extension)' == 'MonoMod.ILHelpers.pdb'"/>
+      <FileWrites Include="$(_MonoModILHelpersNoPdbPath)"/>
+    </ItemGroup>
+
+    <Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask
+        Condition="'@(_MonoModILHelpersReplacement)' != ''"
+        OriginalItems="@(ResolvedFileToPublish)"
+        ReplacementItems="@(_MonoModILHelpersReplacement)">
+      <Output TaskParameter="ItemsToRemove" ItemName="_MonoModILHelpersPublishToRemove"/>
+      <Output TaskParameter="ItemsToAdd" ItemName="_MonoModILHelpersPublishToAdd"/>
+    </Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask>
+
+    <Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask
+        Condition="'@(_MonoModILHelpersReplacement)' != ''"
+        OriginalItems="@(RuntimeCopyLocalItems)"
+        ReplacementItems="@(_MonoModILHelpersReplacement)">
+      <Output TaskParameter="ItemsToRemove" ItemName="_MonoModILHelpersRuntimeToRemove"/>
+      <Output TaskParameter="ItemsToAdd" ItemName="_MonoModILHelpersRuntimeToAdd"/>
+    </Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask>
+
+    <Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask
+        Condition="'@(_MonoModILHelpersReplacement)' != ''"
+        OriginalItems="@(RuntimePackAsset)"
+        ReplacementItems="@(_MonoModILHelpersReplacement)">
+      <Output TaskParameter="ItemsToRemove" ItemName="_MonoModILHelpersPackToRemove"/>
+      <Output TaskParameter="ItemsToAdd" ItemName="_MonoModILHelpersPackToAdd"/>
+    </Everywhere.BuildTask.Patcher.ReplaceItemsByFileNameTask>
+
+    <ItemGroup Condition="'@(_MonoModILHelpersReplacement)' != ''">
+      <ResolvedFileToPublish Remove="@(_MonoModILHelpersPublishToRemove)"/>
+      <ResolvedFileToPublish Include="@(_MonoModILHelpersPublishToAdd)"/>
+      <RuntimeCopyLocalItems Remove="@(_MonoModILHelpersRuntimeToRemove)"/>
+      <RuntimeCopyLocalItems Include="@(_MonoModILHelpersRuntimeToAdd)"/>
+      <RuntimePackAsset Remove="@(_MonoModILHelpersPackToRemove)"/>
+      <RuntimePackAsset Include="@(_MonoModILHelpersPackToAdd)"/>
+    </ItemGroup>
+  </Target>
+
   <!-- Workaround for TextMateSharp.Grammars libonigwrap.dylib failing in install_name_tool due to lack of header padding -->
   <Target Name="_SkipInstallNameToolForLibOnigWrap" BeforeTargets="_InstallNameTool">
     <Message Text="Skipping install_name_tool for libonigwrap.dylib to avoid 'larger updated load commands do not fit' error..." Importance="high"/>
