@@ -45,6 +45,34 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     /// </summary>
     public const int MaxLocalBatchImportCount = 100;
 
+    /// <summary>
+    /// Returns whether <paramref name="sourceId"/> matches a system-reserved slot identifier,
+    /// the reserved <c>everywhere</c> prefix namespace, or contains <c>sylinko</c> in any position.
+    /// </summary>
+    internal static bool IsReservedSourceId(string sourceId)
+    {
+        if (string.IsNullOrWhiteSpace(sourceId)) return false;
+
+        var normalized = sourceId.Trim();
+        if (string.Equals(normalized, BuiltInSourceId, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, OfficialSourceId, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, ModStateRecord.LocalZipSourceId, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, ModStateRecord.LocalDirectorySourceId, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (normalized.Contains("sylinko", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return string.Equals(normalized, "everywhere", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("everywhere.", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("everywhere-", StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith("everywhere_", StringComparison.OrdinalIgnoreCase);
+    }
+
     private const int MaxRuntimeFaultDiagnosticsPerMod = 10;
     private static readonly AsyncLocal<ProtectedActivationFrame?> ProtectedActivationFrames = new();
 
@@ -1185,8 +1213,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 probeSource = new LocalDirectoryModSource(sourceId, directoryPath, isSignatureRequired: false, trustedPublicKey: null);
             }
 
-            if (sourceId is BuiltInSourceId or OfficialSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId ||
-                !ModValidationRules.IsValidIdentifier(sourceId))
+            if (IsReservedSourceId(sourceId) || !ModValidationRules.IsValidIdentifier(sourceId))
             {
                 return Failed($"Source identifier '{sourceId}' is invalid or reserved.");
             }
