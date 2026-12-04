@@ -9,14 +9,6 @@ on:
         description: Published release tag, including v
         required: true
         type: string
-  workflow_call:
-    inputs:
-      tag:
-        required: true
-        type: string
-    secrets:
-      EVERYWHERE_AUR_DISPATCH_TOKEN:
-        required: false
 
 permissions:
   contents: read
