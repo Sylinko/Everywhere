@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Themes_LightTheme_Header" xml:space="preserve">
+    <value>淺色模式主題</value>
+  </data>
+  <data name="Themes_LightTheme_Description" xml:space="preserve">
+    <value>Everywhere 處於淺色外觀時套用的預設或自訂主題。</value>
+  </data>
+  <data name="Themes_DarkTheme_Header" xml:space="preserve">
+    <value>深色模式主題</value>
+  </data>
+  <data name="Themes_DarkTheme_Description" xml:space="preserve">
+    <value>Everywhere 處於深色外觀時套用的預設或自訂主題。</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Header" xml:space="preserve">
+    <value>以全域主題色覆寫主題主色</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Description" xml:space="preserve">
+    <value>啟用後，將使用顯示設定中的主題色覆寫目前主題預設的主強調色。</value>
+  </data>
+  <data name="Themes_CustomThemes_Header" xml:space="preserve">
+    <value>自訂 JSON 主題</value>
+  </data>
+  <data name="Themes_CustomThemes_Description" xml:space="preserve">
+    <value>從模組資料資料夾載入 *.json 主題定義檔。</value>
+  </data>
+  <data name="Themes_CustomThemes_OpenFolderButton_Content" xml:space="preserve">
+    <value>開啟資料夾</value>
+  </data>
+  <data name="Themes_CustomThemes_ReloadButton_Content" xml:space="preserve">
+    <value>重新載入</value>
+  </data>
+  <data name="Themes_DefaultLight_Name" xml:space="preserve">
+    <value>預設（淺色）</value>
+  </data>
+  <data name="Themes_DefaultDark_Name" xml:space="preserve">
+    <value>預設（深色）</value>
+  </data>
+</root>

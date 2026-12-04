@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Fornisce strumenti per sviluppatori per gestire sessioni isolate di Mod Dev Host, ispezionare i percorsi dell'host e amministrare i mod in DevHost o nell'istanza principale.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Sessione isolata di Dev Host {0} avviata</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Sessione isolata di Dev Host {0} arrestata</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Mod Creator</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Avvio del Mod Dev Host isolato...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Avvia, arresta o ispeziona stato e percorsi di ambiente delle sessioni isolate di Mod Dev Host.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Gestisci Mod Dev Host</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Elenca, importa/ricarica, abilita, disabilita o disinstalla mod in un Dev Host isolato o nell'istanza principale di Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Gestisci mod</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Azione mod {1} completata con stato: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Operazione dello strumento Mod Creator non riuscita.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>Sessione isolata di Mod Dev Host non trovata.</value>
+  </data>
+</root>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Themes_LightTheme_Header" xml:space="preserve">
+    <value>Светлая тема</value>
+  </data>
+  <data name="Themes_LightTheme_Description" xml:space="preserve">
+    <value>Встроенная или пользовательская тема, применяемая в светлом режиме Everywhere.</value>
+  </data>
+  <data name="Themes_DarkTheme_Header" xml:space="preserve">
+    <value>Тёмная тема</value>
+  </data>
+  <data name="Themes_DarkTheme_Description" xml:space="preserve">
+    <value>Встроенная или пользовательская тема, применяемая в тёмном режиме Everywhere.</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Header" xml:space="preserve">
+    <value>Переопределять акцентный цвет темы</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Description" xml:space="preserve">
+    <value>Использовать цвет темы из настроек отображения вместо основного цвета активной темы.</value>
+  </data>
+  <data name="Themes_CustomThemes_Header" xml:space="preserve">
+    <value>Пользовательские JSON-темы</value>
+  </data>
+  <data name="Themes_CustomThemes_Description" xml:space="preserve">
+    <value>Загружать файлы тем *.json из папки данных мода.</value>
+  </data>
+  <data name="Themes_CustomThemes_OpenFolderButton_Content" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="Themes_CustomThemes_ReloadButton_Content" xml:space="preserve">
+    <value>Перезагрузить</value>
+  </data>
+  <data name="Themes_DefaultLight_Name" xml:space="preserve">
+    <value>По умолчанию (светлая)</value>
+  </data>
+  <data name="Themes_DefaultDark_Name" xml:space="preserve">
+    <value>По умолчанию (тёмная)</value>
+  </data>
+</root>

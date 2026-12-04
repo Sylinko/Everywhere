@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Yalıtılmış Mod Dev Host oturumlarını yönetmek, ana ortam yollarını incelemek ve DevHost veya ana örnekte modları yönetmek için geliştirici araçları sağlar.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Yalıtılmış Dev Host oturumu {0} başlatıldı</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Yalıtılmış Dev Host oturumu {0} durduruldu</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Mod Oluşturucu</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Yalıtılmış Mod Dev Host başlatılıyor...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Yalıtılmış Mod Dev Host oturumlarını başlatır, durdurur veya durum ve ana ortam yollarını inceler.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Mod Dev Host Yönet</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Yalıtılmış Dev Host veya ana Everywhere örneğinde modları listeler, içe aktarır/yeniden yükler, etkinleştirir, devre dışı bırakır veya kaldırır.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Mod Yönet</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] {1} mod işlemi tamamlandı, durum: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Mod oluşturucu işlemi başarısız oldu.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>Belirtilen yalıtılmış Mod Dev Host oturumu bulunamadı.</value>
+  </data>
+</root>

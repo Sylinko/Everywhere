@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>격리된 Mod Dev Host 세션 관리, 호스트 경로 조회, DevHost 또는 기본 인스턴스에서의 모드 관리를 위한 개발자 도구를 제공합니다.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>격리된 Dev Host 세션 {0} 시작됨</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>격리된 Dev Host 세션 {0} 중지됨</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>모드 제작 도구</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>격리된 모드 Dev Host 시작 중...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>격리된 Mod Dev Host 세션을 시작·중지하거나 상태와 호스트 환경 경로를 확인합니다.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Mod Dev Host 관리</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>격리된 Dev Host 또는 기본 Everywhere 인스턴스에서 모드를 조회, 가져오기/다시 로드, 활성화, 비활성화 또는 제거합니다.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>모드 관리</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] 모드 작업 {1} 완료 (상태: {2})</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>모드 제작 도구 작업에 실패했습니다.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>지정한 격리 Mod Dev Host 세션을 찾을 수 없습니다.</value>
+  </data>
+</root>

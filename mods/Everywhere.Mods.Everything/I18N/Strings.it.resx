@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Cerca file con Everything.</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Eseguibile di Everything</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Percorso assoluto facoltativo di Everything.exe. Usato solo se l'istanza richiesta non è in esecuzione. Lascia vuoto per individuare un'installazione esistente. Le modifiche si applicano alla ricerca successiva.</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Nome istanza di Everything</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>Nome esatto facoltativo dell'istanza. Lascia vuoto per usare l'istanza predefinita di Everything 1.4 o l'istanza 1.5a. Le modifiche si applicano alla ricerca successiva.</value>
+  </data>
 </root>

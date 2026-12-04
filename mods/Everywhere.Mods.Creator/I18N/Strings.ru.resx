@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Предоставляет инструменты разработчика для управления изолированными сессиями Mod Dev Host, просмотра путей хоста и управления модами в DevHost или основном экземпляре.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Запущена изолированная сессия Dev Host {0}</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Остановлена изолированная сессия Dev Host {0}</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Конструктор модов</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Запуск изолированного Mod Dev Host...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Запуск, остановка и проверка состояния и путей окружения изолированных сессий Mod Dev Host.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Управление Mod Dev Host</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Просмотр, импорт/перезагрузка, включение, отключение и удаление модов в изолированном Dev Host или основном экземпляре Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Управление модом</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Действие мода {1} завершено со статусом: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Сбой операции инструмента разработки модов.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>Указанная изолированная сессия Mod Dev Host не найдена.</value>
+  </data>
+</root>

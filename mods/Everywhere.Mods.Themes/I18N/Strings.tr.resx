@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Themes_LightTheme_Header" xml:space="preserve">
+    <value>Açık tema</value>
+  </data>
+  <data name="Themes_LightTheme_Description" xml:space="preserve">
+    <value>Everywhere açık moddayken uygulanan hazır veya özel tema.</value>
+  </data>
+  <data name="Themes_DarkTheme_Header" xml:space="preserve">
+    <value>Koyu tema</value>
+  </data>
+  <data name="Themes_DarkTheme_Description" xml:space="preserve">
+    <value>Everywhere koyu moddayken uygulanan hazır veya özel tema.</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Header" xml:space="preserve">
+    <value>Tema aksan rengini geçersiz kıl</value>
+  </data>
+  <data name="Themes_ShouldOverrideAccentColor_Description" xml:space="preserve">
+    <value>Etkin temanın ana rengi yerine Görüntü Ayarları'nda yapılandırılan aksan rengini kullanır.</value>
+  </data>
+  <data name="Themes_CustomThemes_Header" xml:space="preserve">
+    <value>Özel JSON temaları</value>
+  </data>
+  <data name="Themes_CustomThemes_Description" xml:space="preserve">
+    <value>Mod veri klasöründeki *.json tema dosyalarını yükler.</value>
+  </data>
+  <data name="Themes_CustomThemes_OpenFolderButton_Content" xml:space="preserve">
+    <value>Klasörü aç</value>
+  </data>
+  <data name="Themes_CustomThemes_ReloadButton_Content" xml:space="preserve">
+    <value>Yeniden yükle</value>
+  </data>
+  <data name="Themes_DefaultLight_Name" xml:space="preserve">
+    <value>Varsayılan (Açık)</value>
+  </data>
+  <data name="Themes_DefaultDark_Name" xml:space="preserve">
+    <value>Varsayılan (Koyu)</value>
+  </data>
+</root>

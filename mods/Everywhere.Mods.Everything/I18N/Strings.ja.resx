@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Everything を使用してファイルを検索します。</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Everything 実行ファイル</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Everything.exe の絶対パス（任意）。指定したインスタンスが起動していない場合にのみ使用されます。空欄の場合はインストール済みの実行ファイルを自動検索します。変更は次回の検索から反映されます。</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Everything インスタンス名</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>正確なインスタンス名（任意）。空欄の場合は Everything 1.4 の既定インスタンスまたは 1.5a インスタンスを使用します。変更は次回の検索から反映されます。</value>
+  </data>
 </root>

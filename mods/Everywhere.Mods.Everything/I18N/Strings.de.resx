@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Verwenden Sie Everything, um Dateien zu suchen.</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Everything-Programmdatei</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Optionaler absoluter Pfad zu Everything.exe. Wird nur verwendet, wenn die angeforderte Instanz nicht läuft. Leer lassen, um automatisch nach einer Installation zu suchen. Änderungen greifen ab der nächsten Suche.</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Everything-Instanzname</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>Optionaler exakter Instanzname. Leer lassen, um die Standardinstanz von Everything 1.4 oder die Instanz 1.5a zu verwenden. Änderungen greifen ab der nächsten Suche.</value>
+  </data>
 </root>

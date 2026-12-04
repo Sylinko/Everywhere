@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>透過 Everything 搜尋檔案。</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Everything 執行檔路徑</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>選填 Everything.exe 的絕對路徑，僅在指定執行個體未執行時用於啟動。留空則自動搜尋已安裝的程式。變更將於下次查詢時生效。</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Everything 執行個體名稱</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>選填精確的執行個體名稱。留空則使用 Everything 1.4 預設執行個體或 1.5a 執行個體。變更將於下次查詢時生效。</value>
+  </data>
 </root>

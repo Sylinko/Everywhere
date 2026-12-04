@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Stellt Entwicklerwerkzeuge bereit, um isolierte Mod Dev Host-Sitzungen zu verwalten, Host-Pfade zu prüfen und Mods in DevHost oder der Hauptinstanz zu steuern.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Isolierte Dev-Host-Sitzung {0} gestartet</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Isolierte Dev-Host-Sitzung {0} gestoppt</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Mod Creator</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Isolierter Mod-Dev-Host wird gestartet...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Startet, stoppt oder prüft Status und Host-Umgebungspfade isolierter Mod Dev Host-Sitzungen.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Mod Dev Host verwalten</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Listet, importiert/lädt neu, aktiviert, deaktiviert oder deinstalliert Mods in einem isolierten Dev Host oder der Hauptinstanz von Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Mod verwalten</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Mod-Aktion {1} abgeschlossen, Status: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Vorgang des Mod-Entwicklerwerkzeugs fehlgeschlagen.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>Die angegebene isolierte Mod-Dev-Host-Sitzung wurde nicht gefunden.</value>
+  </data>
+</root>

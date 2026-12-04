@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Fornece ferramentas de desenvolvimento para gerenciar sessões isoladas do Mod Dev Host, inspecionar caminhos do host e administrar mods no DevHost ou na instância principal.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Sessão isolada do Dev Host {0} iniciada</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Sessão isolada do Dev Host {0} encerrada</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Criador de Mods</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Iniciando Mod Dev Host isolado...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Inicia, encerra ou consulta o status e os caminhos do ambiente de sessões isoladas do Mod Dev Host.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Gerenciar Mod Dev Host</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Lista, importa/recarrega, ativa, desativa ou desinstala mods em um Dev Host isolado ou na instância principal do Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Gerenciar mod</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Ação de mod {1} concluída com status: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>A operação da ferramenta Criador de Mods falhou.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>A sessão isolada do Mod Dev Host especificada não foi encontrada.</value>
+  </data>
+</root>

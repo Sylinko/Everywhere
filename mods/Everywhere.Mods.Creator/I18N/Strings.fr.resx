@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Fournit des outils de développement pour gérer des sessions isolées de Mod Dev Host, inspecter les chemins de l'hôte et administrer les mods dans DevHost ou l'instance principale.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Session Dev Host isolée {0} lancée</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Session Dev Host isolée {0} arrêtée</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Créateur de Mods</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Démarrage du Mod Dev Host isolé...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Lance, arrête ou inspecte l'état et les chemins d'environnement des sessions isolées de Mod Dev Host.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Gérer le Mod Dev Host</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Liste, importe/recharge, active, désactive ou désinstalle des mods dans un Dev Host isolé ou dans l'instance principale d'Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Gérer le mod</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Action de mod {1} terminée avec le statut : {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>L'opération de l'outil de création de mods a échoué.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>La session isolée de Mod Dev Host spécifiée est introuvable.</value>
+  </data>
+</root>

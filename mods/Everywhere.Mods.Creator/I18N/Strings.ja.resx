@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>分離された Mod Dev Host セッションの管理、ホストパスの確認、および DevHost やメインインスタンスでの Mod 管理を行う開発者向けツールを提供します。</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>分離 Dev Host セッション {0} を起動しました</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>分離 Dev Host セッション {0} を停止しました</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Mod クリエイター</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>分離 Mod Dev Host を起動しています...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>分離された Mod Dev Host セッションの起動・停止、および状態やホスト環境パスの確認を行います。</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Mod Dev Host の管理</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>分離 Dev Host またはメインの Everywhere インスタンスで Mod の一覧表示、インポート/再読み込み、有効化、無効化、アンインストールを行います。</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Mod の管理</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Mod 操作 {1} が完了しました（ステータス：{2}）</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Mod クリエイターの操作に失敗しました。</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>指定された分離 Mod Dev Host セッションが見つかりません。</value>
+  </data>
+</root>

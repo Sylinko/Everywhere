@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Искать файлы с помощью Everything.</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Исполняемый файл Everything</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Необязательный абсолютный путь к Everything.exe. Используется только если запрошенный экземпляр не запущен. Оставьте пустым для автоматического поиска установленной копии. Изменения вступят в силу при следующем поиске.</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Имя экземпляра Everything</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>Необязательное точное имя экземпляра. Оставьте пустым, чтобы использовать экземпляр Everything 1.4 по умолчанию или экземпляр 1.5a. Изменения вступят в силу при следующем поиске.</value>
+  </data>
 </root>

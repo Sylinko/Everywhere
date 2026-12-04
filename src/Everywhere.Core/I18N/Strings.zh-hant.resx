@@ -1142,13 +1142,13 @@
         <value>{0} 個網址</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>無法啟動 MCP &quot;{0}&quot;</value>
+        <value>無法啟動 MCP "{0}"</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>無效的 MCP 配置。</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>找不到 MCP 命令 &quot;{0}&quot;。請安裝它，或者修改命令路徑。</value>
+        <value>找不到 MCP 命令 "{0}"。請安裝它，或者修改命令路徑。</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
         <value>這個 MCP 伺服器需要 {0}。請先安裝它再啟動伺服器。</value>
@@ -3348,32 +3348,110 @@
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>模組或組件衝突</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>存在衝突的組件或模組識別碼，導致此模組無法載入。</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>必要相依模組「{0}」目前已停用，請先啟用該模組。</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>所需依賴模組無法使用</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>一個或多個必要相依模組未能啟用。</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>以下必要相依模組未能啟用：{0}。</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>模組異常（{0}）</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>請展開技術詳細資料以檢視診斷資訊。</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>與目前的 Everywhere 版本不相容</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>此模組套件需要不同的主程式版本、Mod API 版本或 .NET 執行階段。</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>模組檔案遺失或已損毀</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>無法開啟已快取的模組套件檔案，請嘗試重新安裝或修復此模組。</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>模組載入失敗</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>模組組件未通過驗證或無法正常載入。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>開發資料夾「{0}」中的模組 ID 已變更為「{1}」。</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>本機開發資料夾異常</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>找不到追蹤的本機開發資料夾，已保留上次快取的模組套件。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>找不到本機開發資料夾「{0}」，已保留上次快取的模組套件。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>無法從追蹤的本機開發資料夾同步變更。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>無法同步本機開發資料夾「{0}」。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>匯入本機模組套件失敗</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>本機模組壓縮檔或資料夾未通過驗證或無法讀取。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>無法匯入「{0}」。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>缺少必要相依模組「{0}」。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>需要相容的相依模組「{0}」（{1}）。</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>模組初始化失敗</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>模組在啟動初始化期間發生錯誤或逾時。</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>停用模組時發生異常</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>模組在卸載停用期間發生錯誤或逾時。</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>等待重新啟動以釋放資源</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>仍有使用中的資源保留於記憶體中，將於重新啟動 Everywhere 後釋放。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>無法在模組自身呼叫中變更該模組</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>使用中的模組無法在自身呼叫執行期間停用、解除安裝或重新載入自身。請透過「模組」頁面或外部控制器操作。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>無法在呼叫執行期間停用使用中的模組（{0}）。請透過「模組」頁面或外部控制器操作。</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>無法儲存模組狀態</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>執行階段的模組變更已套用，但狀態檔案未能寫入。請重新啟動 Everywhere 以同步狀態。</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>放開以批次安裝 {0} 個模組</value>
@@ -3440,6 +3518,9 @@
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>選擇模組套件 (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>此模組目前沒有可用的封裝版本。</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>不支援目前的系統平台（{0}）。</value>
@@ -5996,7 +6077,7 @@
         <value>目前引擎設定不完整，點擊卡片進行設定。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>如果不確定該如何設定，請保持預設。必須以 &quot;http(s)://&quot; 開頭。</value>
+        <value>如果不確定該如何設定，請保持預設。必須以 "http(s)://" 開頭。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API 網址</value>

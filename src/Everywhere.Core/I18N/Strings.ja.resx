@@ -1142,7 +1142,7 @@
         <value>{0} リンク</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>MCP &quot;{0}&quot;の起動に失敗しました。</value>
+        <value>MCP "{0}"の起動に失敗しました。</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>無効なMCP構成です。</value>
@@ -3348,32 +3348,110 @@
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod またはアセンブリの競合</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>アセンブリまたは Mod 識別子が競合しているため、この Mod を読み込めませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>必須の依存 Mod「{0}」が現在無効になっています。この Mod を有効にするには、先に有効化してください。</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>必要な依存 Mod が利用できません</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>1 つ以上の必須依存 Mod が有効になっていません。</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>必須の依存 Mod を有効化できませんでした：{0}。</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Mod の問題（{0}）</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>診断情報を確認するには技術詳細を開いてください。</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>このバージョンの Everywhere と互換性がありません</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>このパッケージには異なるホストバージョン、Mod API バージョン、または .NET ランタイムが必要です。</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>Mod ファイルが見つからないか破損しています</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>キャッシュされたパッケージファイルを開けませんでした。この Mod の再インストールまたは修復をお試しください。</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Mod の読み込みに失敗しました</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>Mod アセンブリの検証に失敗したか、正常に読み込めませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>開発フォルダー「{0}」の Mod ID が「{1}」に変更されました。</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>ローカル開発フォルダーの問題</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>追跡中のローカル開発フォルダーが見つからないため、前回キャッシュしたパッケージを維持しています。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>追跡中のローカル開発フォルダー「{0}」が見つからないため、前回キャッシュしたパッケージを維持しています。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>追跡中のローカル開発フォルダーから変更を同期できませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>ローカル開発フォルダー「{0}」を同期できませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>ローカルパッケージのインポートに失敗しました</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>ローカルの Mod アーカイブまたはフォルダーの検証に失敗したか、読み取れませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>「{0}」をインポートできませんでした。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>必須の依存 Mod「{0}」が見つかりません。</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>互換性のある依存 Mod「{0}」（{1}）が必要です。</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod の初期化に失敗しました</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>起動時の初期化中に Mod がエラーを送出したか、タイムアウトしました。</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Mod の停止処理中にエラーが発生しました</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>アンロード処理中に Mod がエラーを送出したか、タイムアウトしました。</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>リソース解放のため再起動待ち</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>アクティブなリソースがメモリ上に残っています。Everywhere を再起動すると解放されます。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>実行中の Mod は自身を変更できません</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>実行中の Mod は自身の呼び出し中に無効化・アンインストール・再読み込みを行えません。「Mod」ページまたは外部コントローラーから操作してください。</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>実行中の呼び出しからアクティブな Mod（{0}）を停止できません。「Mod」ページまたは外部コントローラーから操作してください。</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Mod の状態を保存できませんでした</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>実行時の Mod 変更は適用されましたが、状態ファイルを保存できませんでした。状態を同期するため Everywhere を再起動してください。</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>ドロップして {0} 個の Mod を一括インストール</value>
@@ -3440,6 +3518,9 @@
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Mod パッケージ (.zip) を選択</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>この Mod には利用可能なパッケージ版がありません。</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>現在のプラットフォーム（{0}）ではサポートされていません。</value>

@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Everything ile dosyaları arayın.</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Everything çalıştırılabilir dosyası</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Everything.exe için isteğe bağlı tam yol. Yalnızca istenen örnek çalışmıyorsa kullanılır. Kurulu kopyayı otomatik bulmak için boş bırakın. Değişiklikler bir sonraki aramada geçerli olur.</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Everything örnek adı</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>İsteğe bağlı tam örnek adı. Varsayılan Everything 1.4 örneğini veya 1.5a örneğini kullanmak için boş bırakın. Değişiklikler bir sonraki aramada geçerli olur.</value>
+  </data>
 </root>

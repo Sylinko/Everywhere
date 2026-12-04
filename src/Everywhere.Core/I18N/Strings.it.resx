@@ -1142,7 +1142,7 @@
         <value>{0} Link</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>Impossibile avviare MCP &quot;{0}&quot;</value>
+        <value>Impossibile avviare MCP "{0}"</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Configurazione MCP non valida.</value>
@@ -2187,7 +2187,7 @@
 “{0}” scomparirà per sempre! (Davvero molto tempo!)</value>
     </data>
     <data name="CustomAssistantPageViewModel_DeleteCustomAssistant_UsedBySystemAssistants_Dialog_Message" xml:space="preserve">
-        <value>Sei sicuro di voler eliminare l&apos;assistente corrente?
+        <value>Sei sicuro di voler eliminare l'assistente corrente?
 “{0}” è utilizzato dai seguenti assistenti di sistema: {1}.
 Eliminandolo, “{0}” scomparirà definitivamente e questi assistenti torneranno su Automatico.</value>
     </data>
@@ -2995,7 +2995,7 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
         <value>Assistente mancante</value>
     </data>
     <data name="HybridAssistant_MissingCustomAssistant_ToolTip" xml:space="preserve">
-        <value>Impossibile trovare l&apos;assistente selezionato. Verrà usato il fallback automatico finché non verrà selezionato un assistente valido.</value>
+        <value>Impossibile trovare l'assistente selezionato. Verrà usato il fallback automatico finché non verrà selezionato un assistente valido.</value>
     </data>
     <data name="HybridAssistant_SelectionMode_Auto" xml:space="preserve">
         <value>Selezione automatica</value>
@@ -3010,13 +3010,13 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
         <value>Manuale</value>
     </data>
     <data name="HybridAssistant_ValidationError_ImageInputNotSupported" xml:space="preserve">
-        <value>Il modello selezionato non supporta l&apos;input di immagini.</value>
+        <value>Il modello selezionato non supporta l'input di immagini.</value>
     </data>
     <data name="HybridAssistant_ValidationError_InvalidConfiguration" xml:space="preserve">
         <value>La configurazione personalizzata è incompleta o non valida.</value>
     </data>
     <data name="HybridAssistant_ValidationError_MissingCustomAssistant" xml:space="preserve">
-        <value>L&apos;assistente selezionato non è stato trovato. Verrà usato il fallback automatico.</value>
+        <value>L'assistente selezionato non è stato trovato. Verrà usato il fallback automatico.</value>
     </data>
     <data name="HybridAssistant_ValidationError_NotConfigured" xml:space="preserve">
         <value>Nessun modello è stato ancora configurato.</value>
@@ -3153,7 +3153,7 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Eliminandola, la chiave verrà rimossa da tale configurazione finché non ne verrà selezionata un’altra.
 
-Eliminare definitivamente &quot;{0}&quot;?</value>
+Eliminare definitivamente "{0}"?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Questa chiave API è attualmente utilizzata da 1 configurazione:</value>
@@ -3161,13 +3161,13 @@ Eliminare definitivamente &quot;{0}&quot;?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Eliminandola, la chiave verrà rimossa da queste configurazioni finché non ne verrà selezionata un’altra.
 
-Eliminare definitivamente &quot;{0}&quot;?</value>
+Eliminare definitivamente "{0}"?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Questa chiave API è attualmente utilizzata da {0} configurazioni:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>Eliminare definitivamente &quot;{0}&quot;?
+        <value>Eliminare definitivamente "{0}"?
 Questa azione non può essere annullata.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3348,32 +3348,110 @@ Continuando verranno attivati anch'essi.</value>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflitto tra mod o assembly</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>Un conflitto di assembly o identificatori di mod ha impedito il caricamento di questo mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>La dipendenza richiesta «{0}» è attualmente disabilitata. Abilitala per attivare questo mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Dipendenza richiesta non disponibile</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>Una o più dipendenze richieste non sono attive.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>Impossibile attivare le dipendenze richieste: {0}.</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Problema del mod ({0})</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>Consulta i dettagli tecnici per le informazioni diagnostiche.</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>Incompatibile con questa versione di Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>Questo pacchetto richiede una diversa versione dell'host, della Mod API o del runtime .NET.</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>File del mod mancanti o danneggiati</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>Impossibile aprire i file nella cache del pacchetto. Prova a reinstallare o riparare questo mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Caricamento del mod non riuscito</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>L'assembly del mod non ha superato la convalida o non può essere caricato correttamente.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>La cartella di sviluppo «{0}» ha cambiato il proprio ID mod in «{1}».</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>Problema con la cartella di sviluppo locale</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>La cartella di sviluppo locale monitorata non è stata trovata; viene mantenuto l'ultimo pacchetto in cache.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>La cartella di sviluppo locale «{0}» non è stata trovata; viene mantenuto l'ultimo pacchetto in cache.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>Impossibile sincronizzare le modifiche dalla cartella di sviluppo locale monitorata.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>Impossibile sincronizzare la cartella di sviluppo locale «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>Importazione del pacchetto locale non riuscita</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>L'archivio o la cartella locale del mod non ha superato la convalida o non è leggibile.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>Impossibile importare «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>Manca la dipendenza richiesta «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>Richiede la dipendenza compatibile «{0}» ({1}).</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Inizializzazione del mod non riuscita</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>Il mod ha generato un errore o ha superato il timeout durante l'inizializzazione.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Arresto corretto del mod non riuscito</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>Il mod ha generato un errore o ha superato il timeout durante la scaricatura.</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>In attesa di riavvio per rilasciare le risorse</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>Alcune risorse attive sono ancora in memoria e verranno rilasciate al riavvio di Everywhere.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>Un mod attivo non può modificare sé stesso</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>Un mod attivo non può disabilitarsi, disinstallarsi o ricaricarsi durante una propria chiamata. Usa la pagina Mod o un controller esterno.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>Impossibile arrestare i mod attivi ({0}) durante una chiamata attiva verso di essi. Usa la pagina Mod o un controller esterno.</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Salvataggio dello stato dei mod non riuscito</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>Le modifiche di runtime sono state applicate, ma non è stato possibile salvare il file di stato. Riavvia Everywhere per riallineare lo stato.</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Rilascia qui {0} mod per installarli</value>
@@ -3440,6 +3518,9 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Seleziona pacchetto mod (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>Nessuna versione pacchettizzata disponibile per questo mod.</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>Non supportato sulla piattaforma attuale ({0}).</value>
@@ -4849,52 +4930,52 @@ Rotellina o tasti numerici per cambiare modalità di selezione</value>
         <value>Selezione del testo</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
-        <value>Impossibile leggere la chiave del dizionario delle impostazioni &quot;{0}&quot; come &quot;{1}&quot;.</value>
+        <value>Impossibile leggere la chiave del dizionario delle impostazioni "{0}" come "{1}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
-        <value>Il dizionario delle impostazioni &quot;{0}&quot; è immutabile e non può essere sostituito.</value>
+        <value>Il dizionario delle impostazioni "{0}" è immutabile e non può essere sostituito.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
-        <value>La lista delle impostazioni &quot;{0}&quot; richiede un array JSON.</value>
+        <value>La lista delle impostazioni "{0}" richiede un array JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
-        <value>Il dizionario delle impostazioni &quot;{0}&quot; richiede un oggetto JSON.</value>
+        <value>Il dizionario delle impostazioni "{0}" richiede un oggetto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
-        <value>L'oggetto delle impostazioni &quot;{0}&quot; richiede un oggetto JSON.</value>
+        <value>L'oggetto delle impostazioni "{0}" richiede un oggetto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
-        <value>La lista delle impostazioni &quot;{0}&quot; è immutabile e non può essere sostituita.</value>
+        <value>La lista delle impostazioni "{0}" è immutabile e non può essere sostituita.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
-        <value>Impossibile assegnare null al valore delle impostazioni non nullable &quot;{0}&quot;.</value>
+        <value>Impossibile assegnare null al valore delle impostazioni non nullable "{0}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
-        <value>L'oggetto delle impostazioni &quot;{0}&quot; è nullo e non può essere creato.</value>
+        <value>L'oggetto delle impostazioni "{0}" è nullo e non può essere creato.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
-        <value>Impossibile analizzare il documento delle impostazioni &quot;{0}&quot;; è stato creato un nuovo documento in memoria.</value>
+        <value>Impossibile analizzare il documento delle impostazioni "{0}"; è stato creato un nuovo documento in memoria.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
-        <value>Il valore impostato &quot;{0}&quot; può essere null, ma la sua proprietà non è scrivibile e non può essere svuotata.</value>
+        <value>Il valore impostato "{0}" può essere null, ma la sua proprietà non è scrivibile e non può essere svuotata.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
-        <value>Impossibile leggere il valore delle impostazioni &quot;{0}&quot; come &quot;{1}&quot;.</value>
+        <value>Impossibile leggere il valore delle impostazioni "{0}" come "{1}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
-        <value>L'albero serializzato &quot;{0}&quot; non può essere sostituito perché la proprietà non è scrivibile.</value>
+        <value>L'albero serializzato "{0}" non può essere sostituito perché la proprietà non è scrivibile.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
-        <value>Membro delle impostazioni sconosciuto &quot;{0}&quot;.</value>
+        <value>Membro delle impostazioni sconosciuto "{0}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
-        <value>Il tipo &quot;{0}&quot; della proprietà delle impostazioni &quot;{1}&quot; non è supportato.</value>
+        <value>Il tipo "{0}" della proprietà delle impostazioni "{1}" non è supportato.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
-        <value>Impossibile scrivere il JSON delle impostazioni in &quot;{0}&quot; (tentativo {1}, lunghezza contenuto {2} byte).</value>
+        <value>Impossibile scrivere il JSON delle impostazioni in "{0}" (tentativo {1}, lunghezza contenuto {2} byte).</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
-        <value>Impossibile scrivere il percorso delle impostazioni &quot;{0}&quot;.</value>
+        <value>Impossibile scrivere il percorso delle impostazioni "{0}".</value>
     </data>
     <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
         <value>Visualizza documento</value>
@@ -5003,9 +5084,6 @@ Rotellina o tasti numerici per cambiare modalità di selezione</value>
     </data>
     <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
         <value>Impossibile rileggere le skill.</value>
-    </data>
-    <data name="SkillPage_RescanSuccessToast_Title" xml:space="preserve">
-        <value>Skill rilette.</value>
     </data>
     <data name="SkillPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Cerca skill…</value>
@@ -5353,7 +5431,7 @@ Data di rilascio: {2}</value>
         <value>Comprensione delle immagini</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Quando l’assistente selezionato nella chat delega attività tramite lo strumento &quot;Delega a un subagente&quot;, questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
+        <value>Quando l’assistente selezionato nella chat delega attività tramite lo strumento "Delega a un subagente", questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistente</value>
@@ -5714,7 +5792,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>Chiudi avviso</value>
     </data>
     <data name="ToolApproval_Failed" xml:space="preserve">
-        <value>Revisione dell&apos;approvazione non riuscita: {0}</value>
+        <value>Revisione dell'approvazione non riuscita: {0}</value>
     </data>
     <data name="ToolApproval_FullAccess" xml:space="preserve">
         <value>Accesso completo</value>
@@ -5999,7 +6077,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>La configurazione è incompleta. Fai clic su questa scheda per configurarla.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Lasciare questo valore predefinito se non si sa cosa fare. Deve iniziare con &quot;http(s)://&quot;.</value>
+        <value>Lasciare questo valore predefinito se non si sa cosa fare. Deve iniziare con "http(s)://".</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API Url</value>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>提供模組開發工具組，支援管理隔離的 Mod Dev Host 工作階段、查詢主程式路徑，以及於沙箱或主實例中管理模組。</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>已啟動隔離開發宿主工作階段 {0}</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>已停止隔離開發宿主工作階段 {0}</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>模組創作套件</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>正在啟動隔離模組開發宿主...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>啟動、停止或查詢隔離 Mod Dev Host 工作階段的狀態與主程式環境路徑。</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>管理模組開發宿主</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>於隔離 Dev Host 或主 Everywhere 實例中列出、匯入/重新載入、啟用、停用或解除安裝模組。</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>管理模組</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] 模組操作 {1} 已完成，狀態：{2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>模組創作工具操作失敗。</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>找不到指定的隔離模組開發宿主工作階段。</value>
+  </data>
+</root>

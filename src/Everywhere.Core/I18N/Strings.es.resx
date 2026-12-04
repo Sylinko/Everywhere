@@ -1142,7 +1142,7 @@
         <value>{0} Enlaces</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>No se pudo iniciar MCP &quot;{0}&quot;</value>
+        <value>No se pudo iniciar MCP "{0}"</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Configuración MCP inválida.</value>
@@ -3153,7 +3153,7 @@ Si continúa, la otra copia desactivará el modo de servicio.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Al eliminarla, se borrará la clave de esa configuración hasta que selecciones otra.
 
-¿Eliminar &quot;{0}&quot; permanentemente?</value>
+¿Eliminar "{0}" permanentemente?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Esta clave API está siendo utilizada actualmente por 1 configuración:</value>
@@ -3161,13 +3161,13 @@ Si continúa, la otra copia desactivará el modo de servicio.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Al eliminarla, se borrará la clave de esas configuraciones hasta que selecciones otra.
 
-¿Eliminar &quot;{0}&quot; permanentemente?</value>
+¿Eliminar "{0}" permanentemente?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Esta clave API está siendo utilizada actualmente por {0} configuraciones:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>¿Eliminar &quot;{0}&quot; permanentemente?
+        <value>¿Eliminar "{0}" permanentemente?
 Esta acción no se puede deshacer.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3348,32 +3348,110 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflicto de mod o ensamblado</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>Un conflicto de ensamblados o identificadores de mod impidió cargar este mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>La dependencia requerida «{0}» está desactivada. Actívala para habilitar este mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Dependencia requerida no disponible</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>Una o más dependencias requeridas no están activas.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>No se pudieron activar las dependencias requeridas: {0}.</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Incidencia del mod ({0})</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>Revisa los detalles técnicos para ver la información de diagnóstico.</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>Incompatible con esta versión de Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>Este paquete requiere una versión distinta del host, de la Mod API o del entorno de ejecución .NET.</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>Archivos del mod faltantes o dañados</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>No se pudieron abrir los archivos en caché del paquete. Prueba a reinstalar o reparar este mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Error al cargar el mod</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>El ensamblado del mod no superó la validación o no pudo cargarse correctamente.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>La carpeta de desarrollo «{0}» cambió su ID de mod a «{1}».</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>Problema con la carpeta de desarrollo local</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>No se encontró la carpeta de desarrollo local vinculada; se conserva el último paquete en caché.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>No se encontró la carpeta de desarrollo local «{0}»; se conserva el último paquete en caché.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>No se pudieron sincronizar los cambios desde la carpeta de desarrollo local vinculada.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>No se pudo sincronizar la carpeta de desarrollo local «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>Error al importar paquete local</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>El archivo o carpeta local del mod no superó la validación o no pudo leerse.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>No se pudo importar «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>Falta la dependencia requerida «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>Requiere la dependencia compatible «{0}» ({1}).</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Error al inicializar el mod</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>El mod lanzó un error o agotó el tiempo de espera durante la inicialización.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Error al detener el mod correctamente</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>El mod lanzó un error o agotó el tiempo de espera al descargarse.</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Esperando reinicio para liberar recursos</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>Aún quedan recursos activos en memoria y se liberarán al reiniciar Everywhere.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>Un mod activo no puede modificarse a sí mismo</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>Un mod activo no puede desactivarse, desinstalarse ni recargarse durante su propia ejecución. Usa la página Mods o un controlador externo.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>No se pueden detener los mods activos ({0}) durante una llamada en curso hacia ellos. Usa la página Mods o un controlador externo.</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Error al guardar el estado de los mods</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>Los cambios en tiempo de ejecución se aplicaron, pero no se pudo guardar el archivo de estado. Reinicia Everywhere para sincronizarlo.</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Suelta {0} mods aquí para instalarlos</value>
@@ -3440,6 +3518,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Seleccionar paquete del mod (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>No hay versiones empaquetadas disponibles para este mod.</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>No compatible con la plataforma actual ({0}).</value>
@@ -5347,7 +5428,7 @@ Fecha de lanzamiento: {2}</value>
         <value>Comprensión de imágenes</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Delegar en un subagente&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
+        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta "Delegar en un subagente", este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subasistente</value>
@@ -5993,7 +6074,7 @@ Copia el comando siguiente y ejecútalo en el terminal para actualizar.</value>
         <value>La configuración está incompleta. Haz clic en esta tarjeta para configurarla.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Déjelo en el valor predeterminado si no sabe qué hacer. Debe comenzar con &quot;http(s)://&quot;.</value>
+        <value>Déjelo en el valor predeterminado si no sabe qué hacer. Debe comenzar con "http(s)://".</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>URL de la API</value>

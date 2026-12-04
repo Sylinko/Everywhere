@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Creator_Description" xml:space="preserve">
+    <value>Ofrece herramientas de desarrollo para gestionar sesiones aisladas de Mod Dev Host, inspeccionar rutas del host y administrar mods en DevHost o en la instancia principal.</value>
+  </data>
+  <data name="Creator_DevHostLaunched" xml:space="preserve">
+    <value>Sesión aislada de Dev Host {0} iniciada</value>
+  </data>
+  <data name="Creator_DevHostStopped" xml:space="preserve">
+    <value>Sesión aislada de Dev Host {0} detenida</value>
+  </data>
+  <data name="Creator_Header" xml:space="preserve">
+    <value>Creador de Mods</value>
+  </data>
+  <data name="Creator_LaunchingDevHost" xml:space="preserve">
+    <value>Iniciando Mod Dev Host aislado...</value>
+  </data>
+  <data name="Creator_ManageDevHost_Description" xml:space="preserve">
+    <value>Inicia, detiene o consulta el estado y las rutas del entorno de sesiones aisladas de Mod Dev Host.</value>
+  </data>
+  <data name="Creator_ManageDevHost_Header" xml:space="preserve">
+    <value>Gestionar Mod Dev Host</value>
+  </data>
+  <data name="Creator_ManageMod_Description" xml:space="preserve">
+    <value>Lista, importa/recarga, activa, desactiva o desinstala mods en un Dev Host aislado o en la instancia principal de Everywhere.</value>
+  </data>
+  <data name="Creator_ManageMod_Header" xml:space="preserve">
+    <value>Gestionar mod</value>
+  </data>
+  <data name="Creator_ModActionCompleted" xml:space="preserve">
+    <value>[{0}] Acción de mod {1} completada con estado: {2}</value>
+  </data>
+  <data name="Creator_OperationFailed_ErrorMessage" xml:space="preserve">
+    <value>Error en la operación de la herramienta de creación de mods.</value>
+  </data>
+  <data name="Creator_SessionNotFound_ErrorMessage" xml:space="preserve">
+    <value>No se encontró la sesión aislada de Mod Dev Host especificada.</value>
+  </data>
+</root>

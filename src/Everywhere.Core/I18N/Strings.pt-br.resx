@@ -1115,7 +1115,7 @@
         <value>Permitir que “{0}” seja executado?</value>
     </data>
     <data name="ChatPluginConsentRequest_Common_Header" xml:space="preserve">
-        <value>Permitir que &quot;{0}&quot; seja executado? Ele requer a permissão &quot;{1}&quot;</value>
+        <value>Permitir que "{0}" seja executado? Ele requer a permissão "{1}"</value>
     </data>
     <data name="ChatPluginConsentRequest_MCP_BypassServerApproval_Header" xml:space="preserve">
         <value>Sempre permitir todas as ferramentas de “{0}”</value>
@@ -1142,13 +1142,13 @@
         <value>{0} links</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>Não foi possível iniciar o MCP &quot;{0}&quot;</value>
+        <value>Não foi possível iniciar o MCP "{0}"</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Configuração MCP inválida.</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>Comando MCP &quot;{0}&quot; não encontrado. Por favor, instale-o ou modifique o caminho do comando.</value>
+        <value>Comando MCP "{0}" não encontrado. Por favor, instale-o ou modifique o caminho do comando.</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
         <value>Este servidor MCP requer {0}. Por favor, instale-o antes de iniciar o servidor.</value>
@@ -1181,7 +1181,7 @@
         <value>Importados {0} Servidores MCP</value>
     </data>
     <data name="ChatPluginPageViewModel_RemoveMcpPlugin_ConfirmationMessage" xml:space="preserve">
-        <value>Você tem certeza que deseja remover &quot;{0}&quot;?</value>
+        <value>Você tem certeza que deseja remover "{0}"?</value>
     </data>
     <data name="ChatPluginPage_AddMcpPluginButton_Content" xml:space="preserve">
         <value>Adicionar</value>
@@ -1202,10 +1202,10 @@
         <value>Isenções permanentes salvas ao aprovar ferramentas ou confiar em um servidor MCP. Revogue qualquer regra a qualquer momento.</value>
     </data>
     <data name="ChatPluginPage_BypassRules_Empty" xml:space="preserve">
-        <value>Nenhuma regra de &quot;Permitir sempre&quot; salva ainda.</value>
+        <value>Nenhuma regra de "Permitir sempre" salva ainda.</value>
     </data>
     <data name="ChatPluginPage_BypassRules_Header" xml:space="preserve">
-        <value>Regras salvas de &quot;Permitir sempre&quot;</value>
+        <value>Regras salvas de "Permitir sempre"</value>
     </data>
     <data name="ChatPluginPage_BypassRules_Revoke_ToolTip" xml:space="preserve">
         <value>Revogar regra</value>
@@ -2521,7 +2521,7 @@ Ao excluí-lo, “{0}” desaparecerá permanentemente e esses assistentes volta
         <value>Incluir Raciocínio</value>
     </data>
     <data name="GoogleOptions_ThinkingBudget_Description" xml:space="preserve">
-        <value>Limite de tokens de raciocínio do modelo Gemini 2.5; &quot;0&quot; desativa o raciocínio, &quot;-1&quot; ativa o raciocínio dinâmico.</value>
+        <value>Limite de tokens de raciocínio do modelo Gemini 2.5; "0" desativa o raciocínio, "-1" ativa o raciocínio dinâmico.</value>
     </data>
     <data name="GoogleOptions_ThinkingBudget_Header" xml:space="preserve">
         <value>Orçamento de Raciocínio</value>
@@ -2653,7 +2653,7 @@ Ao excluí-lo, “{0}” desaparecerá permanentemente e esses assistentes volta
         <value>O modelo forneceu um valor inválido para o parâmetro “{0}”, possivelmente devido a uma alucinação do modelo.</value>
     </data>
     <data name="HandledFunctionInvokingException_ArgumentMissing" xml:space="preserve">
-        <value>Parâmetro obrigatório &quot;{0}&quot; ausente ao chamar a ferramenta. Isso pode ser causado por uma alucinação do modelo.</value>
+        <value>Parâmetro obrigatório "{0}" ausente ao chamar a ferramenta. Isso pode ser causado por uma alucinação do modelo.</value>
     </data>
     <data name="HandledFunctionInvokingException_FunctionCallingDisabled" xml:space="preserve">
         <value>As chamadas de ferramentas pelo modelo foram bloqueadas.</value>
@@ -3153,7 +3153,7 @@ Se continuar, a outra cópia encerrará o modo de serviço.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Excluí-la limpará a chave dessa configuração até que outra chave seja selecionada.
 
-Excluir &quot;{0}&quot; permanentemente?</value>
+Excluir "{0}" permanentemente?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Esta chave de API está atualmente em uso por 1 configuração:</value>
@@ -3161,13 +3161,13 @@ Excluir &quot;{0}&quot; permanentemente?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Excluí-la limpará a chave dessas configurações até que outra chave seja selecionada.
 
-Excluir &quot;{0}&quot; permanentemente?</value>
+Excluir "{0}" permanentemente?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Esta chave de API está atualmente em uso por {0} configurações:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>Excluir &quot;{0}&quot; permanentemente?
+        <value>Excluir "{0}" permanentemente?
 Esta ação não pode ser desfeita.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3234,7 +3234,7 @@ Esta ação não pode ser desfeita.</value>
         <value>Já existe um item com este nome.</value>
     </data>
     <data name="McpTransportConfiguration_Name_ValidationErrorMessage_Regex" xml:space="preserve">
-        <value>Apenas números, letras e os caracteres &quot;-&quot; e &quot;_&quot; são permitidos.</value>
+        <value>Apenas números, letras e os caracteres "-" e "_" são permitidos.</value>
     </data>
     <data name="MistralOptions_IncludeReasoningContent_Description" xml:space="preserve">
         <value>Incluir conteúdo de raciocínio/pensamento na resposta</value>
@@ -3348,32 +3348,110 @@ Continuar também os ativará.</value>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflito de mod ou assembly</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>Assemblies ou identificadores de mod conflitantes impediram o carregamento deste mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>A dependência necessária '{0}' está desativada no momento. Ative-a para habilitar este mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Dependência necessária indisponível</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>Uma ou mais dependências necessárias não estão ativas.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>Não foi possível ativar as dependências necessárias: {0}.</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Problema no mod ({0})</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>Consulte os detalhes técnicos para ver informações de diagnóstico.</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>Incompatível com esta versão do Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>Este pacote exige uma versão diferente do host, da Mod API ou do runtime .NET.</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>Arquivos do mod ausentes ou corrompidos</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>Não foi possível abrir os arquivos em cache do pacote. Tente reinstalar ou reparar este mod.</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Falha ao carregar o mod</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>O assembly do mod falhou na validação ou não pôde ser carregado corretamente.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>A pasta de desenvolvimento '{0}' alterou o ID do mod para '{1}'.</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>Problema na pasta de desenvolvimento local</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>A pasta de desenvolvimento local monitorada não foi encontrada; mantendo o último pacote em cache.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>A pasta de desenvolvimento local '{0}' não foi encontrada; mantendo o último pacote em cache.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>Não foi possível sincronizar as alterações da pasta de desenvolvimento local monitorada.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>Não foi possível sincronizar a pasta de desenvolvimento local '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>Falha ao importar pacote local</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>O arquivo ou a pasta local do mod falhou na validação ou não pôde ser lido.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>Não foi possível importar '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>Falta a dependência necessária '{0}'.</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>Requer a dependência compatível '{0}' ({1}).</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Falha ao inicializar o mod</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>O mod gerou um erro ou excedeu o tempo limite durante a inicialização.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Falha ao interromper o mod corretamente</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>O mod gerou um erro ou excedeu o tempo limite ao ser descarregado.</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Aguardando reinício para liberar recursos</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>Recursos ativos ainda permanecem na memória e serão liberados após reiniciar o Everywhere.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>Um mod ativo não pode modificar a si mesmo</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>Um mod ativo não pode se desativar, desinstalar ou recarregar durante sua própria chamada. Use a página Mods ou um controlador externo.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>Não é possível encerrar os mods ativos ({0}) durante uma chamada em andamento para eles. Use a página Mods ou um controlador externo.</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Falha ao salvar o estado dos mods</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>As alterações em tempo de execução foram aplicadas, mas o arquivo de estado não pôde ser salvo. Reinicie o Everywhere para sincronizar.</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Solte {0} mods aqui para instalar</value>
@@ -3440,6 +3518,9 @@ Continuar também os ativará.</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Selecionar pacote do mod (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>Não há versões empacotadas disponíveis para este mod.</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>Não suportado na plataforma atual ({0}).</value>
@@ -4261,7 +4342,7 @@ Opção B: oferece mais segurança nos casos-limite e é ideal para manutenção
         <value>Esforço de raciocínio (reasoning_effort)</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>Alternativas compatíveis com OpenAI, como &quot;enabled&quot; ou &quot;disabled&quot;. Deixe em branco por padrão.</value>
+        <value>Alternativas compatíveis com OpenAI, como "enabled" ou "disabled". Deixe em branco por padrão.</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>Tipo de raciocínio (thinking.type)</value>
@@ -4273,7 +4354,7 @@ Opção B: oferece mais segurança nos casos-limite e é ideal para manutenção
         <value>Esforço de raciocínio (reasoning.effort)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningSummary_Description" xml:space="preserve">
-        <value>Solicite um resumo de raciocínio para modelos suportados, como &quot;auto&quot;. Deixe em branco por padrão.</value>
+        <value>Solicite um resumo de raciocínio para modelos suportados, como "auto". Deixe em branco por padrão.</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningSummary_Header" xml:space="preserve">
         <value>Resumo do raciocínio (reasoning.summary)</value>
@@ -4849,52 +4930,52 @@ Use a roda do mouse ou as teclas numéricas para alternar o modo de seleção.</
         <value>Seleção de texto</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
-        <value>Falha ao ler a chave do dicionário de configurações &quot;{0}&quot; como &quot;{1}&quot;.</value>
+        <value>Falha ao ler a chave do dicionário de configurações "{0}" como "{1}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
-        <value>O dicionário de configurações &quot;{0}&quot; é imutável e não pode ser substituído.</value>
+        <value>O dicionário de configurações "{0}" é imutável e não pode ser substituído.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
-        <value>A lista de configurações &quot;{0}&quot; requer um array JSON.</value>
+        <value>A lista de configurações "{0}" requer um array JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
-        <value>O dicionário de configurações &quot;{0}&quot; requer um objeto JSON.</value>
+        <value>O dicionário de configurações "{0}" requer um objeto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
-        <value>O objeto de configurações &quot;{0}&quot; requer um objeto JSON.</value>
+        <value>O objeto de configurações "{0}" requer um objeto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
-        <value>A lista de configurações &quot;{0}&quot; é imutável e não pode ser substituída.</value>
+        <value>A lista de configurações "{0}" é imutável e não pode ser substituída.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
-        <value>Não é possível atribuir null ao valor de configuração não anulável &quot;{0}&quot;.</value>
+        <value>Não é possível atribuir null ao valor de configuração não anulável "{0}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
-        <value>O objeto de configurações &quot;{0}&quot; está vazio e não pode ser criado.</value>
+        <value>O objeto de configurações "{0}" está vazio e não pode ser criado.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
-        <value>Falha ao analisar o documento de configuração &quot;{0}&quot;, um novo documento na memória foi criado.</value>
+        <value>Falha ao analisar o documento de configuração "{0}", um novo documento na memória foi criado.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
-        <value>O valor da configuração &quot;{0}&quot; pode ser nulo, mas sua propriedade não é gravável e não pode ser limpa.</value>
+        <value>O valor da configuração "{0}" pode ser nulo, mas sua propriedade não é gravável e não pode ser limpa.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
-        <value>Falha ao ler o valor de configuração &quot;{0}&quot; como &quot;{1}&quot;.</value>
+        <value>Falha ao ler o valor de configuração "{0}" como "{1}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
-        <value>A subárvore serializada &quot;{0}&quot; não pode ser substituída, pois a propriedade não é gravável.</value>
+        <value>A subárvore serializada "{0}" não pode ser substituída, pois a propriedade não é gravável.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
-        <value>Membro de configuração desconhecido &quot;{0}&quot;.</value>
+        <value>Membro de configuração desconhecido "{0}".</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
-        <value>O tipo &quot;{0}&quot; da propriedade de configuração &quot;{1}&quot; não é suportado.</value>
+        <value>O tipo "{0}" da propriedade de configuração "{1}" não é suportado.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
-        <value>Falha ao escrever o JSON de configurações em &quot;{0}&quot; (tentativa {1}, comprimento do conteúdo {2} bytes).</value>
+        <value>Falha ao escrever o JSON de configurações em "{0}" (tentativa {1}, comprimento do conteúdo {2} bytes).</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
-        <value>Falha ao escrever o caminho de configuração &quot;{0}&quot;.</value>
+        <value>Falha ao escrever o caminho de configuração "{0}".</value>
     </data>
     <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
         <value>Exibir documento</value>
@@ -5344,13 +5425,13 @@ Data de lançamento: {2}</value>
         <value>Permitir que o assistente de aprovação leia arquivos</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>Um especialista visual acionado pelo assistente principal quando necessário. Quando o assistente principal não oferece suporte a imagens, a ferramenta &quot;Visualizar Imagem&quot; delega a análise a este assistente. Certifique-se de que o modelo escolhido tenha visão computacional.</value>
+        <value>Um especialista visual acionado pelo assistente principal quando necessário. Quando o assistente principal não oferece suporte a imagens, a ferramenta "Visualizar Imagem" delega a análise a este assistente. Certifique-se de que o modelo escolhido tenha visão computacional.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Compreensão de imagens</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Quando o assistente selecionado no chat delega tarefas por meio da ferramenta &quot;Delegar a um subagente&quot;, este assistente as processa em um contexto independente e retorna os resultados.</value>
+        <value>Quando o assistente selecionado no chat delega tarefas por meio da ferramenta "Delegar a um subagente", este assistente as processa em um contexto independente e retorna os resultados.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistente</value>
@@ -5699,7 +5780,7 @@ Copie o comando abaixo e execute-o no terminal para atualizar.</value>
         <value>Ao especificar um assistente de aprovação separadamente, o conteúdo da aprovação será processado pelo serviço utilizado por esse assistente. A aprovação da IA ainda pode cometer erros, você pode mudar de modo a qualquer momento.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerBody" xml:space="preserve">
-        <value>Por padrão, o assistente selecionado no chat é usado; você também pode especificar um separadamente nas configurações de &quot;Assistente do sistema&quot;.</value>
+        <value>Por padrão, o assistente selecionado no chat é usado; você também pode especificar um separadamente nas configurações de "Assistente do sistema".</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerTitle" xml:space="preserve">
         <value>Escolha Quem Aprovará</value>

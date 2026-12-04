@@ -1142,7 +1142,7 @@
         <value>{0} Ссылки</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>Не удалось запустить MCP &quot;{0}&quot;</value>
+        <value>Не удалось запустить MCP "{0}"</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Недействительная конфигурация MCP.</value>
@@ -3348,32 +3348,110 @@
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Конфликт модов или сборок</value>
     </data>
+    <data name="ModPage_Diagnostic_Conflict_Summary" xml:space="preserve">
+        <value>Конфликтующие сборки или идентификаторы модов помешали загрузке этого мода.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyDisabled_Summary" xml:space="preserve">
+        <value>Требуемая зависимость «{0}» сейчас отключена. Включите её, чтобы активировать этот мод.</value>
+    </data>
     <data name="ModPage_Diagnostic_DependencyFailed" xml:space="preserve">
         <value>Требуемая зависимость недоступна</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_Summary" xml:space="preserve">
+        <value>Одна или несколько требуемых зависимостей не активны.</value>
+    </data>
+    <data name="ModPage_Diagnostic_DependencyFailed_WithTargets_Summary" xml:space="preserve">
+        <value>Не удалось активировать требуемые зависимости: {0}.</value>
     </data>
     <data name="ModPage_Diagnostic_Generic" xml:space="preserve">
         <value>Ошибка мода ({0})</value>
     </data>
+    <data name="ModPage_Diagnostic_Generic_Summary" xml:space="preserve">
+        <value>Раскройте технические сведения для просмотра диагностической информации.</value>
+    </data>
     <data name="ModPage_Diagnostic_IncompatibleHost" xml:space="preserve">
         <value>Несовместимо с текущей версией Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_IncompatibleHost_Summary" xml:space="preserve">
+        <value>Этот пакет требует другую версию хоста, Mod API или среды выполнения .NET.</value>
     </data>
     <data name="ModPage_Diagnostic_InstallationMissing" xml:space="preserve">
         <value>Файлы мода отсутствуют или повреждены</value>
     </data>
+    <data name="ModPage_Diagnostic_InstallationMissing_Summary" xml:space="preserve">
+        <value>Не удалось открыть кэшированные файлы пакета. Попробуйте переустановить или восстановить этот мод.</value>
+    </data>
     <data name="ModPage_Diagnostic_LoadFailed" xml:space="preserve">
         <value>Не удалось загрузить мод</value>
+    </data>
+    <data name="ModPage_Diagnostic_LoadFailed_Summary" xml:space="preserve">
+        <value>Сборка мода не прошла проверку или не смогла корректно загрузиться.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryIdMismatch_Summary" xml:space="preserve">
+        <value>В папке разработки «{0}» идентификатор мода изменился на «{1}».</value>
     </data>
     <data name="ModPage_Diagnostic_LocalDirectoryIssue" xml:space="preserve">
         <value>Проблема с локальной папкой разработки</value>
     </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_Summary" xml:space="preserve">
+        <value>Отслеживаемая локальная папка разработки не найдена; сохранён последний кэшированный пакет.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectoryMissing_WithPath_Summary" xml:space="preserve">
+        <value>Отслеживаемая локальная папка разработки «{0}» не найдена; сохранён последний кэшированный пакет.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_Summary" xml:space="preserve">
+        <value>Не удалось синхронизировать изменения из отслеживаемой локальной папки разработки.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalDirectorySyncFailed_WithPath_Summary" xml:space="preserve">
+        <value>Не удалось синхронизировать локальную папку разработки «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed" xml:space="preserve">
+        <value>Не удалось импортировать локальный пакет</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_Summary" xml:space="preserve">
+        <value>Локальный архив или папка мода не прошли проверку или недоступны для чтения.</value>
+    </data>
+    <data name="ModPage_Diagnostic_LocalImportFailed_WithTarget_Summary" xml:space="preserve">
+        <value>Не удалось импортировать «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_Summary" xml:space="preserve">
+        <value>Отсутствует требуемая зависимость «{0}».</value>
+    </data>
+    <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
+        <value>Требуется совместимая зависимость «{0}» ({1}).</value>
+    </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Не удалось инициализировать мод</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeFailed_Summary" xml:space="preserve">
+        <value>Мод вызвал ошибку или превысил время ожидания при инициализации.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed" xml:space="preserve">
         <value>Не удалось корректно остановить мод</value>
     </data>
+    <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
+        <value>Мод вызвал ошибку или превысил время ожидания при выгрузке.</value>
+    </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Ожидание перезапуска для освобождения ресурсов</value>
+    </data>
+    <data name="ModPage_Diagnostic_PendingUnload_Summary" xml:space="preserve">
+        <value>Активные ресурсы всё ещё находятся в памяти и будут освобождены после перезапуска Everywhere.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked" xml:space="preserve">
+        <value>Активный мод не может изменять сам себя</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_Summary" xml:space="preserve">
+        <value>Активный мод не может отключить, удалить или перезагрузить себя во время собственного вызова. Воспользуйтесь страницей «Моды» или внешним контроллером.</value>
+    </data>
+    <data name="ModPage_Diagnostic_SelfRetirementBlocked_WithMods_Summary" xml:space="preserve">
+        <value>Невозможно остановить активные моды ({0}) во время выполняемого к ним вызова. Воспользуйтесь страницей «Моды» или внешним контроллером.</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed" xml:space="preserve">
+        <value>Не удалось сохранить состояние модов</value>
+    </data>
+    <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
+        <value>Изменения в среде выполнения применены, но файл состояния не удалось сохранить. Перезапустите Everywhere для синхронизации состояния.</value>
     </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Перетащите {0} модов сюда для установки</value>
@@ -3440,6 +3518,9 @@
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Выберите пакет мода (.zip)</value>
+    </data>
+    <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
+        <value>Для этого мода нет доступных версий пакета.</value>
     </data>
     <data name="ModPage_Incompatible_Platform" xml:space="preserve">
         <value>Не поддерживается на текущей платформе ({0}).</value>
@@ -5347,7 +5428,7 @@
         <value>Понимание изображений</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Когда выбранный в чате ассистент делегирует задачи с помощью инструмента &quot;Поручить субагенту&quot;, этот ассистент обрабатывает их в независимом контексте и возвращает результаты.</value>
+        <value>Когда выбранный в чате ассистент делегирует задачи с помощью инструмента "Поручить субагенту", этот ассистент обрабатывает их в независимом контексте и возвращает результаты.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Подассистент</value>
@@ -5993,7 +6074,7 @@
         <value>Конфигурация не завершена. Нажмите на эту карточку для настройки.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Оставьте это значение по умолчанию, если не знаете, что делать. Должно начинаться с &quot;http(s)://&quot;.</value>
+        <value>Оставьте это значение по умолчанию, если не знаете, что делать. Должно начинаться с "http(s)://".</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API Url</value>

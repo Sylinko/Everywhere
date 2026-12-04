@@ -17,4 +17,16 @@
   <data name="Everything_SearchFiles_Description" xml:space="preserve">
     <value>Usa Everything para buscar archivos.</value>
   </data>
+  <data name="Everything_ExecutablePath_Header" xml:space="preserve">
+    <value>Ejecutable de Everything</value>
+  </data>
+  <data name="Everything_ExecutablePath_Description" xml:space="preserve">
+    <value>Ruta absoluta opcional a Everything.exe. Solo se usa si la instancia solicitada no está en ejecución. Déjalo vacío para detectar una copia instalada. Los cambios se aplican en la siguiente búsqueda.</value>
+  </data>
+  <data name="Everything_InstanceName_Header" xml:space="preserve">
+    <value>Nombre de instancia de Everything</value>
+  </data>
+  <data name="Everything_InstanceName_Description" xml:space="preserve">
+    <value>Nombre exacto opcional de la instancia. Déjalo vacío para usar la instancia predeterminada de Everything 1.4 o la instancia 1.5a. Los cambios se aplican en la siguiente búsqueda.</value>
+  </data>
 </root>
