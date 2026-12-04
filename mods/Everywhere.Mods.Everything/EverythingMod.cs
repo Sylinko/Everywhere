@@ -56,7 +56,8 @@ public sealed class EverythingMod : IMod, IAsyncDisposable
         _plugin = new EverythingChatPlugin(
             _connection,
             settings,
-            context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId));
+            context.Services.GetRequiredService<ILoggerFactory>().CreateLogger(context.ModId),
+            context.InstallationDirectory);
         _pluginRegistration = context.Services.GetRequiredService<IChatPluginManager>().RegisterChatPlugin(_plugin);
         context.Register(_pluginRegistration);
     }

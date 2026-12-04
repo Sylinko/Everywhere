@@ -14,7 +14,7 @@
     <EverywhereModDefaultEnabled>false</EverywhereModDefaultEnabled>
     <EverywhereModEntryType>Everywhere.Mods.Creator.CreatorMod</EverywhereModEntryType>
     <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
-    <EverywhereModIcon>Assets/Creator.svg</EverywhereModIcon>
+    <EverywhereModIcon>Assets/Creator.png</EverywhereModIcon>
     <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
     <EverywhereModRepository>https://github.com/Sylinko/Everywhere</EverywhereModRepository>
     <EverywhereModRepositoryDirectory>mods/Everywhere.Mods.Creator</EverywhereModRepositoryDirectory>
@@ -47,7 +47,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets/Creator.svg"/>
     <Content Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 
