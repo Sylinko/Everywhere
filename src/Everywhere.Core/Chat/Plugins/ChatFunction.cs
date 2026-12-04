@@ -38,7 +38,7 @@ public abstract class ChatFunction
     /// <summary>
     /// Gets whether calls to this function bypass approval when no user override exists.
     /// </summary>
-    public bool IsDefaultBypassApproval { get; protected init; }
+    public bool IsDefaultBypassApproval => CanBypassApproval && Permissions <= ChatFunctionPermissions.BypassApproval;
 
     /// <summary>
     /// Gets whether persistent rules may bypass approval for this function.
@@ -138,7 +138,6 @@ public sealed class NativeChatFunction : ChatFunction
         ValidateFunctionName(function.Name);
         Function = function;
         Permissions = permissions;
-        IsDefaultBypassApproval = permissions <= ChatFunctionPermissions.BypassApproval;
         CanBypassApproval = true;
         OutputSpillOptions = ToolOutputSpillOptions.Default;
         HeaderKey = headerKey ?? new DirectLocaleKey(function.Name);
@@ -152,7 +151,6 @@ public sealed class NativeChatFunction : ChatFunction
         Delegate method,
         ChatFunctionPermissions permissions,
         TablerIconKind? icon = null,
-        bool? isDefaultBypassApproval = null,
         bool canBypassApproval = true,
         bool isExperimental = false,
         bool supportsParallelInvoke = false,
@@ -198,7 +196,6 @@ public sealed class NativeChatFunction : ChatFunction
 
         Permissions = permissions;
         Icon = icon;
-        IsDefaultBypassApproval = isDefaultBypassApproval ?? permissions <= ChatFunctionPermissions.BypassApproval;
         CanBypassApproval = canBypassApproval;
         IsExperimental = isExperimental;
         SupportsParallelInvoke = supportsParallelInvoke;
@@ -227,7 +224,6 @@ public sealed class NativeChatFunction : ChatFunction
         DescriptionKey = source.DescriptionKey;
         Icon = source.Icon;
         Permissions = source.Permissions;
-        IsDefaultBypassApproval = source.IsDefaultBypassApproval;
         CanBypassApproval = source.CanBypassApproval;
         IsExperimental = source.IsExperimental;
         SupportsParallelInvoke = source.SupportsParallelInvoke;

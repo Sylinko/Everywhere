@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Everywhere.Chat.Permissions;
 using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Everywhere.Harness;
 
@@ -47,7 +48,7 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
                 ExecuteAsync,
                 ChatFunctionPermissions.FileAccess,
                 TablerIconKind.BrandOffice,
-                isDefaultBypassApproval: true));
+                beforeCallHook: CreateCommandPreview));
     }
 
     [ChatFunction("officecli")]
@@ -149,5 +150,16 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
         builder.Append("</result>");
 
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// Renders the command line argument as a code block for approval prompts and fallback display.
+    /// </summary>
+    private static ChatPluginDisplayBlock? CreateCommandPreview(FunctionCallContent content)
+    {
+        return content.Arguments?.TryGetString("commandLine", out var commandLine) == true &&
+            !string.IsNullOrWhiteSpace(commandLine) ?
+            new ChatPluginCodeBlockDisplayBlock(commandLine, "bash") :
+            null;
     }
 }

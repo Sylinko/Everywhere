@@ -8,6 +8,7 @@ using Everywhere.Automation;
 using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
+using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
@@ -20,6 +21,7 @@ using Tabler.Avalonia;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using NSubstitute;
 using LocaleKey = Everywhere.Core.I18N.LocaleKey;
@@ -219,6 +221,48 @@ public sealed class ChatToolConsentTests
         Assert.That(harness.ExecutionCount, Is.EqualTo(1));
     }
 
+    /// <summary>
+    /// Verifies that <see cref="OfficeCLIPlugin"/> prompts with a command-line preview in Ask mode and blocks execution when denied
+    /// (regression test for GHSA-g685-p4v7-x6j9).
+    /// </summary>
+    [AvaloniaTest]
+    public async Task OfficeCLI_AskMode_PromptsWithCommandPreviewAndBlocksExecutionWhenDenied()
+    {
+        const string commandLine = "view sample.docx screenshot -o C:/outside/victim.txt";
+        var officePlugin = new OfficeCLIPlugin(NullLogger<OfficeCLIPlugin>.Instance);
+        var officeFunction = officePlugin.GetChatFunctions().Single();
+        using var harness = new ConsentHarness(
+            isMcp: false,
+            ToolApprovalMode.Ask,
+            consentHook: null,
+            plugin: officePlugin,
+            function: officeFunction,
+            arguments: new Dictionary<string, object?> { ["commandLine"] = commandLine });
+
+        var displayBlock = harness.Context.ChatFunction.BeforeCallHook?.Invoke(harness.Context.FunctionCallContent);
+        var invocation = harness.InvokeAsync(displayBlock);
+        var request = await harness.GetRequestAsync();
+
+        var previewBlock = request.DisplayBlock as ChatPluginCodeBlockDisplayBlock
+            ?? throw new AssertionException("Missing command preview block.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(previewBlock.Code, Is.EqualTo(commandLine));
+            Assert.That(previewBlock.Language, Is.EqualTo("bash"));
+        }
+
+        request.Command.Execute(ConsentDecision.Deny());
+        var result = await invocation;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.Error, Is.Null);
+            Assert.That(harness.Context.FunctionCallChatMessage.DisplaySink.Items, Has.Count.EqualTo(1));
+            Assert.That(harness.Context.FunctionCallChatMessage.DisplaySink.Items[0], Is.SameAs(previewBlock));
+            Assert.That(harness.Context.FunctionCallChatMessage.IsWaitingForUserInput, Is.False);
+        }
+    }
+
     private sealed class ConsentHarness : IDisposable
     {
         public Settings Settings { get; } = new(Substitute.For<IServiceProvider>());
@@ -240,12 +284,15 @@ public sealed class ChatToolConsentTests
             ToolApprovalMode mode,
             PermissionConsentHook? consentHook,
             BeforeCallHook? beforeCallHook = null,
-            Func<ToolApprovalResult>? reviewResultFactory = null)
+            Func<ToolApprovalResult>? reviewResultFactory = null,
+            ChatPlugin? plugin = null,
+            ChatFunction? function = null,
+            IDictionary<string, object?>? arguments = null)
         {
-            _plugin = isMcp ?
+            _plugin = plugin ?? (isMcp ?
                 new McpChatPlugin(new StdioMcpTransportConfiguration { Name = "Remote", Command = "npx" }) :
-                new TestPlugin();
-            ChatFunction function = isMcp ?
+                new TestPlugin());
+            var targetFunction = function ?? (isMcp ?
                 CreateMcpFunction() :
                 new NativeChatFunction(
                     () =>
@@ -256,9 +303,9 @@ public sealed class ChatToolConsentTests
                     ChatFunctionPermissions.All,
                     beforeCallHook: beforeCallHook,
                     permissionConsentHook: consentHook,
-                    functionName: "consent_probe");
+                    functionName: "consent_probe"));
 
-            var snapshot = _plugin.CreateSnapshot(new NumberedDeduplicator(), new NumberedDeduplicator(), [function]);
+            var snapshot = _plugin.CreateSnapshot(new NumberedDeduplicator(), new NumberedDeduplicator(), [targetFunction]);
             var binding = snapshot.Bindings[0];
 
             _chatData = new ChatData();
@@ -287,7 +334,7 @@ public sealed class ChatToolConsentTests
                 isConversationTurn: true,
                 _chatData.SelectedNodes[^1]);
 
-            var call = new FunctionCallContent(Guid.NewGuid().ToString(), binding.Declaration.Name);
+            var call = new FunctionCallContent(Guid.NewGuid().ToString(), binding.Declaration.Name, arguments);
             var reviewer = Substitute.For<IToolApprovalReviewer>();
             reviewer.ReviewApprovalAsync(
                     Arg.Any<FunctionCallContext>(),

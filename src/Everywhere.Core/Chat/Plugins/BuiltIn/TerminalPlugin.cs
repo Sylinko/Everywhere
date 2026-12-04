@@ -115,7 +115,6 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             ExecuteInTerminalAsync,
             configuredFunction.Permissions,
             icon: configuredFunction.Icon,
-            isDefaultBypassApproval: configuredFunction.IsDefaultBypassApproval,
             canBypassApproval: configuredFunction.CanBypassApproval,
             isExperimental: configuredFunction.IsExperimental,
             supportsParallelInvoke: configuredFunction.SupportsParallelInvoke,
