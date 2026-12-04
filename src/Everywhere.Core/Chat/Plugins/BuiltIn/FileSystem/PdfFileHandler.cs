@@ -16,7 +16,7 @@ public sealed class PdfFileHandler : LocalFileHandler
         if (fileSystemInfo is not FileInfo { Exists: true }) return false;
         if (Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return true;
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, ReadOnlyFileShare);
         var header = new byte[5];
         return await stream.ReadAsync(header, cancellationToken) == header.Length &&
             header.AsSpan().SequenceEqual("%PDF-"u8);

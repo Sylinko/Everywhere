@@ -145,6 +145,11 @@ public abstract class LocalFileHandler : FileHandler
             LocaleKey.BuiltInChatPlugin_FileSystem_EnsureFileInfo_PathNotExist_ErrorMessage);
     }
 
+    /// <summary>
+    /// Allows read-only inspection of files held open for writing or log rotation on Windows.
+    /// </summary>
+    protected const FileShare ReadOnlyFileShare = FileShare.ReadWrite | FileShare.Delete;
+
     protected static FileStream Open(
         FileHandlerContext context,
         FileMode mode,

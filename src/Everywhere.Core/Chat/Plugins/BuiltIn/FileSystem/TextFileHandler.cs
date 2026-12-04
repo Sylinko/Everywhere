@@ -14,7 +14,7 @@ public sealed class TextFileHandler : LocalFileHandler
         if (fileSystemInfo is DirectoryInfo) return false;
         if (fileSystemInfo is FileInfo { Exists: false }) return true;
 
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, ReadOnlyFileShare);
         return await EncodingDetector.DetectEncodingAsync(stream, cancellationToken: cancellationToken) is not null;
     }
 
@@ -31,7 +31,7 @@ public sealed class TextFileHandler : LocalFileHandler
                     100));
         }
 
-        await using var stream = Open(context, FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using var stream = Open(context, FileMode.Open, FileAccess.Read, ReadOnlyFileShare);
         var encoding = await EncodingDetector.DetectEncodingAsync(stream, cancellationToken: cancellationToken) ??
             throw new HandledException(
                 new InvalidDataException(
@@ -88,7 +88,7 @@ public sealed class TextFileHandler : LocalFileHandler
         var file = EnsureFile(context);
         if (file.Length > 10L * 1024 * 1024) return new FileContentSearchResult([], LimitHit: true);
 
-        await using var stream = Open(context, FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using var stream = Open(context, FileMode.Open, FileAccess.Read, ReadOnlyFileShare);
         var encoding = await EncodingDetector.DetectEncodingAsync(stream, cancellationToken: cancellationToken);
         if (encoding is null) return new FileContentSearchResult([]);
         stream.Seek(0, SeekOrigin.Begin);

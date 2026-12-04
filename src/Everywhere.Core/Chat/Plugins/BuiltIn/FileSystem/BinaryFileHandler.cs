@@ -32,7 +32,7 @@ public sealed class BinaryFileHandler : LocalFileHandler
 
         var startByte = ToZeroBasedOffset(offset);
         var maxBytes = Math.Clamp(limit == 2000 ? 10240 : limit, 1, 1024 * 1024);
-        await using var stream = Open(context, FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using var stream = Open(context, FileMode.Open, FileAccess.Read, ReadOnlyFileShare);
         stream.Seek(startByte, SeekOrigin.Begin);
         var items = new List<FileReadResult.Item>();
         var buffer = new byte[Math.Min(32, maxBytes)];

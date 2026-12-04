@@ -211,6 +211,77 @@ public class FileHandlerTests
         }
     }
 
+    [Test]
+    public async Task TextHandler_ReadAndSearch_SucceedsWhileWriterHoldsOpenHandle()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".log");
+        try
+        {
+            await using (var writer = new FileStream(
+                             path,
+                             FileMode.Create,
+                             FileAccess.ReadWrite,
+                             FileShare.ReadWrite | FileShare.Delete))
+            await using (var streamWriter = new StreamWriter(writer, leaveOpen: true))
+            {
+                await streamWriter.WriteLineAsync("first line");
+                await streamWriter.WriteLineAsync("target log entry");
+                await streamWriter.FlushAsync();
+
+                var factory = CreateLocalFactory();
+                var context = await factory.CreateAsync(path, Path.GetTempPath());
+                var readResult = await context.Handler.ReadAsync(context, 1, 10, CancellationToken.None);
+                var searchResult = await context.Handler.SearchContentAsync(
+                    context,
+                    new Regex("target", RegexOptions.CultureInvariant),
+                    CancellationToken.None);
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(context.Handler, Is.TypeOf<TextFileHandler>());
+                    Assert.That(readResult.Items.Select(item => item.Content), Is.EqualTo((string[])["first line", "target log entry"]));
+                    Assert.That(searchResult.Matches.Single().Preview, Is.EqualTo("target log entry"));
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
+    public async Task BinaryHandler_Read_SucceedsWhileWriterHoldsOpenHandle()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".bin");
+        byte[] payload = [0x00, 0x01, 0xFF, 0xFE, 0x00, 0x02];
+        try
+        {
+            await using (var writer = new FileStream(
+                             path,
+                             FileMode.Create,
+                             FileAccess.ReadWrite,
+                             FileShare.ReadWrite | FileShare.Delete))
+            {
+                await writer.WriteAsync(payload);
+                await writer.FlushAsync();
+
+                var context = await CreateLocalFactory().CreateAsync(path, Path.GetTempPath());
+                var readResult = await context.Handler.ReadAsync(context, 1, payload.Length, CancellationToken.None);
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(context.Handler, Is.TypeOf<BinaryFileHandler>());
+                    Assert.That(readResult.Items.Single().Content, Is.EqualTo("00-01-FF-FE-00-02"));
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static FileHandlerContextFactory CreateLocalFactory() =>
         new([new PdfFileHandler(), new TextFileHandler(), new BinaryFileHandler()]);
 
