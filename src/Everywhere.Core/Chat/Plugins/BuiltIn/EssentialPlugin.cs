@@ -138,16 +138,23 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         Launch an isolated subagent to handle self-contained complex tasks autonomously, such as multi-file research, investigation, or parallelizable subtasks that would otherwise clutter the main context.
         The subagent has access to the same tools except it CANNOT call run_subagent.
         Each invocation is stateless and cannot see the parent conversation, so include all necessary context, constraints, file paths, and expected output format in the prompt.
+        Set runInBackground to true for independent or parallelizable subtasks that do not need to block the current turn.
         """)]
     [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Header, LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Description)]
     private async Task<string> RunSubagentAsync(
         [FromChatServices] IChatService chatService,
         [FromChatServices] Assistant assistant,
         [FromChatServices] IChatPluginUserInterface userInterface,
+        [FromChatServices] IChatPluginExecutionContext executionContext,
         [FromChatServices] ChatContext chatContext,
         [Description("Self-contained task instructions for the subagent, including objective, relevant context, constraints, and expected output format.")]
         string prompt,
         [Description("A concise title for the agent's task")] string title,
+        [Description(
+            "Set true to start the subagent in the background and return a job ID immediately; " +
+            "you will be notified automatically with a <background-job> message when it completes. " +
+            "Leave false (default) to wait for the result in the foreground when you need it before continuing.")]
+        bool runInBackground = false,
         CancellationToken cancellationToken = default
     )
     {
@@ -162,10 +169,19 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         var forkedChatContext = nestedContext.Data;
 
         // Display the chat data in the UI
-        await userInterface.SetActivityPreviewAsync(new ChatPluginSubagentActivityPreview(forkedChatContext));
+        if (!runInBackground)
+        {
+            await userInterface.SetActivityPreviewAsync(new ChatPluginSubagentActivityPreview(forkedChatContext));
+        }
+
         await userInterface.DisplaySink.AppendSubagentAsync(forkedChatContext);
 
         var specializedAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.SubagentAssistant, assistant);
+
+        if (runInBackground)
+        {
+            executionContext.TryMoveToBackground();
+        }
 
         // The subagent has its own ChatData and FunctionCallContext. Do not let the parent
         // tool's ambient invocation context leak into nested kernel-service resolution while the

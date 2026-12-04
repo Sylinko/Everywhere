@@ -248,6 +248,179 @@ public sealed class QueueAndSteerTests
     }
 
     [AvaloniaTest]
+    public async Task RunSubagent_WhenRunInBackgroundIsTrue_DetachesImmediatelyWithDisplayBlockAndWakesOnCompletion()
+    {
+        var essentialSettings = new Settings(Substitute.For<IServiceProvider>());
+        var essential = new EssentialPlugin(
+            essentialSettings,
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                essentialSettings),
+            Substitute.For<IBlobStorage>());
+        using var harness = new TestChatHarness(extraPlugin: essential);
+
+        var subagentRequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var subagentRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        harness.ConfigureHandler(async (_, body, ct) =>
+        {
+            var bodyText = body.GetRawText();
+            if (!bodyText.Contains("Parent background subagent start", StringComparison.Ordinal))
+            {
+                subagentRequestStarted.TrySetResult();
+                await subagentRelease.Task.WaitAsync(ct);
+                return CreateTextSseResponse("Subagent result ready");
+            }
+
+            if (bodyText.Contains("Subagent result ready", StringComparison.Ordinal))
+            {
+                return CreateTextSseResponse("Final parent answer with subagent result.");
+            }
+
+            if (bodyText.Contains("job_id: bg-1", StringComparison.Ordinal))
+            {
+                return CreateTextSseResponse("Waiting for background subagent.");
+            }
+
+            return CreateToolBatchSseResponse((
+                "c-subagent-bg",
+                "run_subagent",
+                JsonSerializer.Serialize(new
+                {
+                    prompt = "Inspect background subtask",
+                    title = "Background research",
+                    runInBackground = true
+                })));
+        });
+
+        var root = harness.Root;
+        await harness.ChatService.SubmitMessageAsync(
+            root,
+            new UserChatMessage("Parent background subagent start", []),
+            harness.Assistant,
+            ChatInputDeliveryMode.Queue);
+
+        await subagentRequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await WaitUntilAsync(() => !root.HasForegroundOperation && root.IsBusy && root.BackgroundJobs.ActiveJobs.Count == 1, TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+
+        var job = root.BackgroundJobs.ActiveJobs.Single();
+        var subagentBlock = job.SourceMessage?.DisplayBlocks.OfType<ChatPluginSubagentDisplayBlock>().SingleOrDefault();
+        Assert.Multiple(() =>
+        {
+            Assert.That(job.JobId, Is.EqualTo("bg-1"));
+            Assert.That(job.ToolName, Is.EqualTo("run_subagent"));
+            Assert.That(job.Label, Is.EqualTo("Background research"));
+            Assert.That(subagentBlock, Is.Not.Null);
+        });
+
+        subagentRelease.TrySetResult();
+        await WaitUntilAsync(
+            () => !root.IsBusy && root.Data.SelectedNodes.Any(n => n.Message is BackgroundJobNotificationChatMessage),
+            TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+
+        var notification = root.Data.SelectedNodes.Select(n => n.Message).OfType<BackgroundJobNotificationChatMessage>().Single();
+        var finalAssistantText = root.Data.SelectedNodes
+            .Select(n => n.Message)
+            .OfType<AssistantChatMessage>()
+            .Last()
+            .ToString();
+        Assert.Multiple(() =>
+        {
+            Assert.That(job.IsCompleted, Is.True);
+            Assert.That(job.IsSuccess, Is.True);
+            Assert.That(notification.JobId, Is.EqualTo("bg-1"));
+            Assert.That(notification.IsSuccess, Is.True);
+            Assert.That(notification.Output, Does.Contain("Subagent result ready"));
+            Assert.That(finalAssistantText, Does.Contain("Final parent answer with subagent result."));
+        });
+    }
+
+    [AvaloniaTest]
+    public async Task RunSubagent_WhenRunInBackgroundIsFalse_WaitsInForegroundAndReturnsOutputDirectly()
+    {
+        var essentialSettings = new Settings(Substitute.For<IServiceProvider>());
+        var essential = new EssentialPlugin(
+            essentialSettings,
+            new AssistantSpecializationResolver(
+                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                essentialSettings),
+            Substitute.For<IBlobStorage>());
+        using var harness = new TestChatHarness(extraPlugin: essential);
+
+        var subagentRequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var subagentRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        harness.ConfigureHandler(async (_, body, ct) =>
+        {
+            var bodyText = body.GetRawText();
+            if (!bodyText.Contains("Parent foreground subagent start", StringComparison.Ordinal))
+            {
+                subagentRequestStarted.TrySetResult();
+                await subagentRelease.Task.WaitAsync(ct);
+                return CreateTextSseResponse("Foreground subagent output");
+            }
+
+            if (bodyText.Contains("Foreground subagent output", StringComparison.Ordinal))
+            {
+                return CreateTextSseResponse("Parent finished using direct subagent output.");
+            }
+
+            return CreateToolBatchSseResponse((
+                "c-subagent-fg",
+                "run_subagent",
+                JsonSerializer.Serialize(new
+                {
+                    prompt = "Inspect foreground subtask",
+                    title = "Foreground research"
+                })));
+        });
+
+        var root = harness.Root;
+        await harness.ChatService.SubmitMessageAsync(
+            root,
+            new UserChatMessage("Parent foreground subagent start", []),
+            harness.Assistant,
+            ChatInputDeliveryMode.Queue);
+
+        await subagentRequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.HasForegroundOperation, Is.True);
+            Assert.That(root.BackgroundJobs.ActiveJobs, Is.Empty);
+        });
+
+        subagentRelease.TrySetResult();
+        await WaitUntilAsync(() => !root.IsBusy, TimeSpan.FromSeconds(5));
+        Dispatcher.UIThread.RunJobs();
+
+        var toolResultText = root.Data.SelectedNodes
+            .Select(n => n.Message)
+            .OfType<AssistantChatMessage>()
+            .SelectMany(m => m.Items)
+            .OfType<AssistantChatMessageFunctionCallSpan>()
+            .SelectMany(s => s.FunctionCalls)
+            .SelectMany(fc => fc.Results)
+            .Single()
+            .Result?
+            .ToString();
+        var finalAssistantText = root.Data.SelectedNodes
+            .Select(n => n.Message)
+            .OfType<AssistantChatMessage>()
+            .Last()
+            .ToString();
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.BackgroundJobs.ListJobs(), Is.Empty);
+            Assert.That(root.Data.SelectedNodes.Any(n => n.Message is BackgroundJobNotificationChatMessage), Is.False);
+            Assert.That(toolResultText, Is.EqualTo("Foreground subagent output"));
+            Assert.That(finalAssistantText, Does.Contain("Parent finished using direct subagent output."));
+        });
+    }
+
+    [AvaloniaTest]
     public async Task SubmitMessage_WhenBusyAndQueued_DrainsSequentiallyWithPreservedPrefix()
     {
         using var harness = new TestChatHarness();
