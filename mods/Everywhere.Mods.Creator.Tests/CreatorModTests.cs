@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Avalonia.Svg.Skia;
+using Avalonia.Media.Imaging;
 using Everywhere.AI;
 using Everywhere.Chat;
 using Everywhere.Chat.Permissions;
@@ -77,13 +77,18 @@ public sealed class CreatorModTests
         {
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(encoded.Format, Is.EqualTo(ChatPluginImageFormat.Svg));
+                Assert.That(encoded.Format, Is.EqualTo(ChatPluginImageFormat.Bitmap));
                 Assert.That(encoded.Data.IsEmpty, Is.False);
+                Assert.That(encoded.Data.Length, Is.LessThanOrEqualTo(32 * 1024));
             }
 
             using var stream = new MemoryStream(encoded.Data.ToArray(), writable: false);
-            using var svgSource = SvgSource.LoadFromStream(stream);
-            Assert.That(svgSource.Picture, Is.Not.Null);
+            using var bitmap = new Bitmap(stream);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(bitmap.PixelSize.Width, Is.EqualTo(128));
+                Assert.That(bitmap.PixelSize.Height, Is.EqualTo(128));
+            }
         }
     }
 

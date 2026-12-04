@@ -83,9 +83,7 @@ public sealed class CreatorChatPlugin : ModChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.Sparkles;
 
     /// <inheritdoc />
-    public override ChatPluginBeautifulIcon? BeautifulIcon => CachedBeautifulIcon;
-
-    private static readonly ChatPluginBeautifulIcon? CachedBeautifulIcon = LoadBeautifulIcon();
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; }
 
     /// <summary>
     /// Initializes a new <see cref="CreatorChatPlugin"/> bound to host modding services.
@@ -94,13 +92,15 @@ public sealed class CreatorChatPlugin : ModChatPlugin
         IModDevHostService devHostService,
         IModManager modManager,
         ILogger logger,
-        string modId
+        string modId,
+        string installationDirectory
     ) : base("creator")
     {
         _devHostService = devHostService;
         _modManager = modManager;
         _logger = logger;
         _modId = modId;
+        BeautifulIcon = LoadBeautifulIcon(installationDirectory);
 
         var serializerOptions = CreatorJsonSerializerContext.Default.Options;
         _functionsSource.Edit(list =>
@@ -729,10 +729,16 @@ public sealed class CreatorChatPlugin : ModChatPlugin
             new ArgumentException(message, paramName));
     }
 
-    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon()
+    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon(string installationDirectory)
     {
-        using var stream = typeof(CreatorChatPlugin).Assembly.GetManifestResourceStream("Everywhere.Mods.Creator.Assets.Creator.svg");
-        return stream is null ? null : ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
+        var iconPath = Path.Combine(installationDirectory, "Assets", "Creator.png");
+        if (!File.Exists(iconPath))
+        {
+            return null;
+        }
+
+        using var stream = File.OpenRead(iconPath);
+        return ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Bitmap);
     }
 
     private static DevHostStatusResult CreateStatusResult(

@@ -26,12 +26,10 @@ public sealed class EverythingChatPlugin : ModChatPlugin
     public override TablerIconKind? Icon => TablerIconKind.FolderSearch;
 
     /// <inheritdoc />
-    public override ChatPluginBeautifulIcon? BeautifulIcon => CachedBeautifulIcon;
+    public override ChatPluginBeautifulIcon? BeautifulIcon { get; }
 
     /// <inheritdoc />
     public override IReadOnlyList<SettingsItem> SettingsItems => _settings.SettingsItems;
-
-    private static readonly ChatPluginBeautifulIcon? CachedBeautifulIcon = LoadBeautifulIcon();
 
     private readonly EverythingConnection _connection;
     private readonly EverythingSettings _settings;
@@ -43,19 +41,27 @@ public sealed class EverythingChatPlugin : ModChatPlugin
     public EverythingChatPlugin(
         EverythingConnection connection,
         EverythingSettings settings,
-        ILogger logger
+        ILogger logger,
+        string installationDirectory
     ) : base("everything")
     {
         _connection = connection;
         _settings = settings;
         _logger = logger;
+        BeautifulIcon = LoadBeautifulIcon(installationDirectory);
         _functionsSource.Add(new NativeChatFunction(SearchFilesAsync, ChatFunctionPermissions.FileRead));
     }
 
-    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon()
+    private static ChatPluginBeautifulIcon.EncodedImage? LoadBeautifulIcon(string installationDirectory)
     {
-        using var stream = typeof(EverythingChatPlugin).Assembly.GetManifestResourceStream("Everywhere.Mods.Everything.Assets.Everything.svg");
-        return stream is null ? null : ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
+        var iconPath = Path.Combine(installationDirectory, "Assets", "Everything.svg");
+        if (!File.Exists(iconPath))
+        {
+            return null;
+        }
+
+        using var stream = File.OpenRead(iconPath);
+        return ChatPluginBeautifulIcon.FromStream(stream, ChatPluginImageFormat.Svg);
     }
 
     /// <summary>
