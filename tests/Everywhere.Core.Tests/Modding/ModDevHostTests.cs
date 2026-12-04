@@ -1,8 +1,12 @@
+using Everywhere.AI;
+using Everywhere.Cloud;
 using Everywhere.Common;
+using Everywhere.Initialization;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.ModDevHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Everywhere.Core.Tests.Modding;
 
@@ -164,6 +168,23 @@ public sealed class ModDevHostTests
             {
                 Directory.Delete(expectedProfileDir, recursive: true);
             }
+        }
+    }
+
+    [Test]
+    public void AddCloudClient_WhenOffline_RegistersContractsWithoutNetworkInitializers()
+    {
+        var offlineServices = new ServiceCollection().AddCloudClient(isOffline: true);
+        var onlineServices = new ServiceCollection().AddCloudClient();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(offlineServices.Any(descriptor => descriptor.ServiceType == typeof(ICloudClient)), Is.True);
+            Assert.That(offlineServices.Any(descriptor => descriptor.ServiceType == typeof(IChatSyncService)), Is.True);
+            Assert.That(offlineServices.Any(descriptor => descriptor.ServiceType == typeof(IOfficialModelProvider)), Is.True);
+            Assert.That(offlineServices.Any(descriptor => descriptor.ServiceType == typeof(CloudNotificationSource)), Is.True);
+            Assert.That(offlineServices.Count(descriptor => descriptor.ServiceType == typeof(AsyncInitializerRegistration)), Is.Zero);
+            Assert.That(onlineServices.Count(descriptor => descriptor.ServiceType == typeof(AsyncInitializerRegistration)), Is.EqualTo(4));
         }
     }
 

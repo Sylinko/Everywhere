@@ -220,7 +220,7 @@ public static class Program
         .ConfigureNetwork()
         .AddViewsAndViewModels()
         .AddDatabaseAndStorage()
-        .AddCloudClient()
+        .AddCloudClient(isOffline: devHostOptions is { IsDevHost: true })
         .AddChatEssentials()
         .AddModding(new ModManagerOptions
         {

@@ -245,7 +245,7 @@ public static class Program
                 .ConfigureNetwork()
                 .AddViewsAndViewModels()
                 .AddDatabaseAndStorage()
-                .AddCloudClient()
+                .AddCloudClient(isOffline: true)
                 .AddChatEssentials()
                 .AddModding(
                     new ModManagerOptions

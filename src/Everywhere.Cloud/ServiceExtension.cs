@@ -11,10 +11,17 @@ public static class ServiceExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddCloudClient()
+        /// <summary>
+        /// Registers official cloud services. Pass <paramref name="isOffline"/> as <see langword="true"/>
+        /// to keep DI service contracts resolvable while skipping background cloud initializers (for isolated dev hosts).
+        /// </summary>
+        public IServiceCollection AddCloudClient(bool isOffline = false)
         {
             services.AddSingleton<CloudNotificationSource>();
-            services.AddAsyncInitializer<CloudNotificationSource>();
+            if (!isOffline)
+            {
+                services.AddAsyncInitializer<CloudNotificationSource>();
+            }
             // Guests use a public transport; authenticated requests reuse the normal token pipeline below.
             services.AddHttpClient(
                     CloudNotificationSource.AnonymousHttpClientName,
@@ -35,16 +42,25 @@ public static class ServiceExtension
 
             services.AddSingleton<OAuthCloudClient>();
             services.AddSingleton<ICloudClient>(x => x.GetRequiredService<OAuthCloudClient>());
-            services.AddAsyncInitializer<OAuthCloudClient>();
+            if (!isOffline)
+            {
+                services.AddAsyncInitializer<OAuthCloudClient>();
+            }
             services.AddTransient<ChatSyncPageViewModel>();
             services.AddSingleton<ChatSyncPage>();
             services.AddSingleton<ChatSyncService>();
             services.AddSingleton<IChatSyncService>(x => x.GetRequiredService<ChatSyncService>());
-            services.AddAsyncInitializer<ChatSyncService>();
+            if (!isOffline)
+            {
+                services.AddAsyncInitializer<ChatSyncService>();
+            }
 
             services.AddSingleton<OfficialModelProvider>();
             services.AddSingleton<IOfficialModelProvider>(x => x.GetRequiredService<OfficialModelProvider>());
-            services.AddAsyncInitializer<OfficialModelProvider>();
+            if (!isOffline)
+            {
+                services.AddAsyncInitializer<OfficialModelProvider>();
+            }
 
             AddAuthenticatedHttpClient(services, nameof(ICloudClient), CloudConstants.AIGatewayBaseUrl, TimeSpan.FromSeconds(30));
             AddAuthenticatedHttpClient(services, nameof(CloudNotificationSource), CloudConstants.CloudBaseUrl, TimeSpan.FromSeconds(15));
