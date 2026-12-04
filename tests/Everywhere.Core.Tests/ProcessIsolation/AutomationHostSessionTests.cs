@@ -861,14 +861,45 @@ public sealed class AutomationHostSessionTests
         using var movedCapture = await firstDestination.Context.CaptureAnchorAsync(firstDestination);
         using var remainingCapture = await secondSource.Context.CaptureAnchorAsync(secondSource);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(firstSource.IsClosed, Is.True);
             Assert.That(firstDestination.IsClosed, Is.False);
             Assert.That(secondSource.IsClosed, Is.False);
             Assert.That(ReadCapture(movedCapture), Is.EqualTo(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
             Assert.That(ReadCapture(remainingCapture), Is.EqualTo(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }));
-        });
+        }
+    }
+
+    [Test]
+    public async Task ChatVisualService_ListWindowsWithoutExplicitEnsureTurn_PublishesOnNewAndReplacedContexts()
+    {
+        await using var firstPair = await TestConnectionPair.CreateAsync();
+        await using var firstSession = new AutomationHostSession(new TestBackend());
+        firstSession.Bind(firstPair.Server);
+        firstPair.Server.Start();
+        firstPair.Client.Start();
+
+        var source = new TestHostConnectionSource(firstPair.Client);
+        using var visualService = new ChatVisualService(source);
+        using var visualState = new ChatVisualState();
+
+        var firstResult = await visualService.ListWindowsAsync(visualState);
+        Assert.That(firstResult.Value.RepresentedTargetCount, Is.GreaterThanOrEqualTo(0));
+
+        await using var secondPair = await TestConnectionPair.CreateAsync();
+        await using var secondSession = new AutomationHostSession(new TestBackend());
+        secondSession.Bind(secondPair.Server);
+        secondPair.Server.Start();
+        secondPair.Client.Start();
+        source.Current = secondPair.Client;
+
+        var secondResult = await visualService.ListWindowsAsync(visualState);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(secondResult.VisualContextId, Is.Not.EqualTo(firstResult.VisualContextId));
+            Assert.That(secondResult.Value.RepresentedTargetCount, Is.GreaterThanOrEqualTo(0));
+        }
     }
 
     private static async Task WaitForAsync(Func<bool> predicate)

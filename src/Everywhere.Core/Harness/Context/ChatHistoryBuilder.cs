@@ -591,7 +591,8 @@ public static partial class ChatHistoryBuilder
                                             new MEAI.FunctionResultContent(
                                                 callId,
                                                 $"Error: No result found for function call ID '{callId}'. " +
-                                                "This may caused by an error during function execution or user cancellation."));
+                                                "The tool may have been interrupted before returning (for example due to an error, cancellation, or host restart), " +
+                                                "so partial side effects may already exist. Verify state before retrying."));
                                     }
 
                                     switch (persistedResult)

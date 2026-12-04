@@ -1032,6 +1032,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         using var activity = _activitySource.StartActivity();
         activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
+        await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
+
         if (customAssistant is null)
         {
             await chatContext.DispatchAsync(() =>

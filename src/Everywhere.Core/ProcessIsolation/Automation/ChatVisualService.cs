@@ -211,6 +211,9 @@ public sealed class ChatVisualService : IDisposable
             RemoteVisualContext? previous;
             try
             {
+                // Guarantee every ChatVisualService-owned context (including subagents, wake turns, and
+                // post-reconnect replacements) starts with an active turn before any target publication.
+                await replacement.EnsureTurnAsync(cancellationToken).ConfigureAwait(false);
                 previous = state.ReplaceContext(connection, replacement);
             }
             catch
