@@ -27,9 +27,11 @@ workflow. In the upstream repository this is `Sylinko/Everywhere`; no fork or
 contributor-owned release source is hardcoded.
 
 `aur-publish.yml` optionally notifies the independent AUR maintainer after
-`release: published`, covering stable and prereleases. The Linux build also
-notifies after the Linux build succeeds, covering releases published before their
-assets finished uploading. Drafts and releases without an x64 archive are skipped.
+`release: published`, covering stable and prereleases. It also supports manual
+`workflow_dispatch` (for example, after rebuilding and uploading Linux packages
+to an already-published release); `release.yml` itself does not dispatch AUR
+notifications while creating drafts. Drafts and releases without an x64 archive
+are skipped.
 The notifier sends only the release tag; it does not push to AUR.
 
 To opt in, the upstream maintainer sets `AUR_MIRROR_REPOSITORY` to the AUR
