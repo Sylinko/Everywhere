@@ -62,15 +62,6 @@
     <Project Path="mods/samples/Everywhere.Mods.Sample/Everywhere.Mods.Sample.csproj" />
     <Project Path="mods/samples/Everywhere.Mods.Sample.Tests/Everywhere.Mods.Sample.Tests.csproj" />
   </Folder>
-  <Folder Name="/modding/web-search/">
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Jina/Everywhere.Mods.WebSearch.Jina.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Keenable/Everywhere.Mods.WebSearch.Keenable.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Serply/Everywhere.Mods.WebSearch.Serply.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.UniFuncs/Everywhere.Mods.WebSearch.UniFuncs.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Parallel/Everywhere.Mods.WebSearch.Parallel.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Sofya/Everywhere.Mods.WebSearch.Sofya.csproj" />
-    <Project Path="mods/web-search/Everywhere.Mods.WebSearch.Tests/Everywhere.Mods.WebSearch.Tests.csproj" />
-  </Folder>
   <Folder Name="/patches/">
     <File Path="patches/Directory.Packages.props" />
     <Project Path="patches/Everywhere.BuildTask.Patcher/Everywhere.BuildTask.Patcher.csproj" />

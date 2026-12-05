@@ -19,15 +19,27 @@
           BeforeTargets="GetAssemblyAttributes;CoreCompile"
           DependsOnTargets="ResolveProjectReferences"
           Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_EverywhereStageHostPath Condition="'$(EverywhereHost)' != ''">$([System.IO.Path]::GetFullPath('$(EverywhereHost)', '$(MSBuildProjectDirectory)'))</_EverywhereStageHostPath>
+      <_EverywhereTestedModPropertiesToRemove>$([System.String]::Copy('$(_EverywhereHostPropertiesToRemove)').Replace(';EverywhereHost;', ';'))</_EverywhereTestedModPropertiesToRemove>
+    </PropertyGroup>
     <ItemGroup>
       <_EverywhereStageTargetProject Include="$(EverywhereTestedMod)" Condition="'$(EverywhereTestedMod)' != ''"/>
       <_EverywhereStageTargetProject Include="@(EverywhereTestedModProject)"/>
     </ItemGroup>
     <MSBuild Projects="@(_EverywhereStageTargetProject)"
              Targets="EverywhereStage"
-             RemoveProperties="$(_EverywhereHostPropertiesToRemove);TargetFramework"
+             Properties="EverywhereHost=$(_EverywhereStageHostPath)"
+             RemoveProperties="$(_EverywhereTestedModPropertiesToRemove);TargetFramework"
              BuildInParallel="$(BuildInParallel)"
-             Condition="'@(_EverywhereStageTargetProject)' != ''">
+             Condition="'@(_EverywhereStageTargetProject)' != '' And '$(_EverywhereStageHostPath)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_EverywhereStagedDevMod"/>
+    </MSBuild>
+    <MSBuild Projects="@(_EverywhereStageTargetProject)"
+             Targets="EverywhereStage"
+             RemoveProperties="$(_EverywhereTestedModPropertiesToRemove);TargetFramework"
+             BuildInParallel="$(BuildInParallel)"
+             Condition="'@(_EverywhereStageTargetProject)' != '' And '$(_EverywhereStageHostPath)' == ''">
       <Output TaskParameter="TargetOutputs" ItemName="_EverywhereStagedDevMod"/>
     </MSBuild>
   </Target>

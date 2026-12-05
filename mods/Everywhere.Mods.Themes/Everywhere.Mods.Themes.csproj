@@ -4,11 +4,11 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <EverywhereModToolsDirectory>$(MSBuildThisFileDirectory)../../src/Everywhere.Modding.Sdk/bin/$(Configuration)/net11.0</EverywhereModToolsDirectory>
     <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)../../src/Everywhere.Core/Everywhere.Core.csproj</EverywhereHost>
-    <EverywhereHostVersion Condition="'$(EverywhereHostVersion)' == ''">[0.9.0-0,)</EverywhereHostVersion>
+    <EverywhereHostVersion Condition="'$(EverywhereHostVersion)' == ''">[1.0.0-0,)</EverywhereHostVersion>
     <EverywhereModId>everywhere.themes</EverywhereModId>
     <EverywhereModCategory>appearance</EverywhereModCategory>
     <EverywhereModEntryType>Everywhere.Mods.Themes.ThemesMod</EverywhereModEntryType>
