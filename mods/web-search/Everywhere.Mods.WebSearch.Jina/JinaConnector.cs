@@ -1,8 +1,12 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Everywhere.Web;
 
-namespace Everywhere.Web;
+namespace Everywhere.Mods.WebSearch.Jina;
 
+/// <summary>
+/// Web search connector for the Jina Search API (https://jina.ai).
+/// </summary>
 public sealed partial class JinaConnector(string apiKey, HttpClient httpClient, Uri uri)
     : WebSearchClient<JinaConnector.Response>(httpClient, new Range(0, 50))
 {
@@ -54,19 +58,19 @@ public sealed partial class JinaConnector(string apiKey, HttpClient httpClient, 
     public sealed class Item
     {
         /// <summary>
-        ///     The title of the search result.
+        /// Gets or sets the title of the search result.
         /// </summary>
         [JsonPropertyName("title")]
         public string Title { get; set; } = string.Empty;
 
         /// <summary>
-        ///     The description/snippet of the search result.
+        /// Gets or sets the description/snippet of the search result.
         /// </summary>
         [JsonPropertyName("description")]
         public string Description { get; set; } = string.Empty;
 
         /// <summary>
-        ///     The URL of the search result.
+        /// Gets or sets the URL of the search result.
         /// </summary>
         [JsonPropertyName("url")]
         public string Url { get; set; } = string.Empty;

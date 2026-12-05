@@ -110,6 +110,21 @@ public class _20260103124001_0_5_6 : SettingsMigration, ISettingsMigrationMetada
         return FlattenCustomizable(proxyObj, "Endpoint");
     }
 
+    private static readonly Dictionary<string, string> LegacyProviderIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Official"] = WebSearchEngineProviderIds.Official,
+        ["AnySearch"] = WebSearchEngineProviderIds.AnySearch,
+        ["Bocha"] = WebSearchEngineProviderIds.Bocha,
+        ["Brave"] = WebSearchEngineProviderIds.Brave,
+        ["Google"] = "Google",
+        ["Jina"] = "Jina",
+        ["Keenable"] = "Keenable",
+        ["SearXNG"] = WebSearchEngineProviderIds.SearXng,
+        ["Serply"] = "Serply",
+        ["Tavily"] = WebSearchEngineProviderIds.Tavily,
+        ["UniFuncs"] = "UniFuncs",
+    };
+
     private static bool MigrateTask4(JsonObject root)
     {
         var webSearchEngineNode = GetPathNode(root, "Plugin.WebSearchEngine");
@@ -136,7 +151,7 @@ public class _20260103124001_0_5_6 : SettingsMigration, ISettingsMigrationMetada
             if (providerObj.TryGetPropertyValue("Id", out var idNode) && idNode is JsonValue idValue)
             {
                 var idStr = idValue.GetValue<string>();
-                if (!Enum.TryParse<WebSearchEngineProviderId>(idStr, out var id)) continue;
+                if (!LegacyProviderIds.TryGetValue(idStr, out var id)) continue;
 
                 providerObj.Remove("Id");
 

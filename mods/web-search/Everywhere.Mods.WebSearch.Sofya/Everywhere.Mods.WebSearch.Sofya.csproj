@@ -1,0 +1,55 @@
+<Project>
+
+  <Import Project="../../../src/Everywhere.Modding.Sdk/Sdk/Sdk.props"/>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <EverywhereModToolsDirectory>$(MSBuildThisFileDirectory)../../../src/Everywhere.Modding.Sdk/bin/$(Configuration)/net11.0</EverywhereModToolsDirectory>
+    <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)../../../src/Everywhere.Core/Everywhere.Core.csproj</EverywhereHost>
+    <EverywhereHostVersion Condition="'$(EverywhereHostVersion)' == ''">[0.9.0-0,)</EverywhereHostVersion>
+    <EverywhereModId>everywhere.websearch.sofya</EverywhereModId>
+    <EverywhereModCategory>search</EverywhereModCategory>
+    <EverywhereModDefaultEnabled>false</EverywhereModDefaultEnabled>
+    <EverywhereModEntryType>Everywhere.Mods.WebSearch.Sofya.SofyaWebSearchMod</EverywhereModEntryType>
+    <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
+    <EverywhereModIcon>Assets/Sofya.svg</EverywhereModIcon>
+    <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
+    <EverywhereModRepository>https://github.com/Sylinko/Everywhere</EverywhereModRepository>
+    <EverywhereModRepositoryDirectory>mods/web-search/Everywhere.Mods.WebSearch.Sofya</EverywhereModRepositoryDirectory>
+    <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
+    <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
+    <EverywhereEnableI18N>false</EverywhereEnableI18N>
+    <RootNamespace>Everywhere.Mods.WebSearch.Sofya</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EverywhereModLocalization Include="en">
+      <Name>Sofya Web Search</Name>
+      <Description>Adds Sofya as an optional web search engine provider.</Description>
+      <Readme>README.md</Readme>
+    </EverywhereModLocalization>
+    <EverywhereModLocalization Include="zh-hans">
+      <Name>Sofya 网络搜索</Name>
+      <Description>将 Sofya 添加为可选的网络搜索引擎提供商。</Description>
+      <Readme>README.zh-Hans.md</Readme>
+    </EverywhereModLocalization>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="../../../src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      ExcludeAssets="all"
+      GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+
+  <Import Project="../../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>
+
+</Project>

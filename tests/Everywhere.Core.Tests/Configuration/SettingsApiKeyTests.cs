@@ -44,9 +44,9 @@ public sealed class SettingsApiKeyTests
             }
         };
         var search = settings.Plugin.WebSearchEngine;
-        search.SelectedProviderId = WebSearchEngineProviderId.Official;
-        ((ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.Brave]).ApiKey = key.Id;
-        ((OptionalApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.AnySearch]).ApiKey = key.Id;
+        search.SelectedProviderId = WebSearchEngineProviderIds.Official;
+        ((ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderIds.Brave]).ApiKey = key.Id;
+        ((OptionalApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderIds.AnySearch]).ApiKey = key.Id;
 
         await Assert.ThrowsAsync<HandledException>(() => settings.RemoveApiKeyAsync(settings.Model.ApiKeys, key));
 
@@ -96,8 +96,8 @@ public sealed class SettingsApiKeyTests
             }
         };
         var search = settings.Plugin.WebSearchEngine;
-        var brave = (ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.Brave];
-        var anySearch = (OptionalApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderId.AnySearch];
+        var brave = (ApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderIds.Brave];
+        var anySearch = (OptionalApiKeyWebSearchEngineProvider)search.Providers[WebSearchEngineProviderIds.AnySearch];
         brave.ApiKey = key.Id;
         anySearch.ApiKey = key.Id;
 
@@ -157,7 +157,7 @@ public sealed class SettingsApiKeyTests
                 Configuration = { ApiKey = modelKey.Id }
             }
         };
-        var brave = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderId.Brave];
+        var brave = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderIds.Brave];
         brave.ApiKey = modelKey.Id;
 
         Assert.That(settings.FindApiKeyReferences(settings.Model.ApiKeys, duplicate), Is.Empty);

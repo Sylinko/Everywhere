@@ -598,9 +598,6 @@
     <data name="BuiltInChatPlugin_Web_Description" xml:space="preserve">
         <value>Provides the ability to browse the web, such as searching and retrieving web content.</value>
     </data>
-    <data name="BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage" xml:space="preserve">
-        <value>Google search engine ID not set. Please configure it in the tool settings.</value>
-    </data>
     <data name="BuiltInChatPlugin_Web_Header" xml:space="preserve">
         <value>Web</value>
     </data>
@@ -6084,12 +6081,6 @@ Copy the command below and run it in your terminal to update.</value>
     </data>
     <data name="WebSearchEngineProvider_Official" xml:space="preserve">
         <value>Everywhere Cloud</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Description" xml:space="preserve">
-        <value>Provides a programmable search engine ID. Please refer to the documentation for details.</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Header" xml:space="preserve">
-        <value>Search Engine ID</value>
     </data>
     <data name="WebSearchEngineSettings_SelectedProvider_Description" xml:space="preserve">
         <value>Select the service provider for web search engines.</value>

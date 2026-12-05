@@ -100,6 +100,7 @@ public static class ServiceExtensions
             services
                 .AddSingleton<Settings>()
                 .AddSingleton<IModSettingsRegistry, ModSettingsRegistry>()
+                .AddSingleton<IWebSearchEngineRegistry, WebSearchEngineRegistry>()
                 .AddAsyncInitializer<SettingsInitializer>()
                 .AddTransient<SoftwareUpdateControl>()
                 .AddTransient<HostsStatusControl>()

@@ -450,14 +450,15 @@ public sealed class ToolOutputWriterTests
     [Test]
     public void BuiltInPlugins_ConfigureAutoSpillOptions_ConsistentWithContracts()
     {
-        var services = new ServiceCollection().BuildServiceProvider();
-        var settings = new Settings(services);
+        var settings = new Settings(new ServiceCollection().BuildServiceProvider());
+        var registry = new WebSearchEngineRegistry(settings);
         using var fileSystem = new FileSystemPlugin(
             settings,
             new FileHandlerContextFactory([]),
             NullLogger<FileSystemPlugin>.Instance);
         using var web = new WebPlugin(
             settings,
+            registry,
             Substitute.For<IWebBrowserHost>(),
             Substitute.For<IHttpClientFactory>(),
             NullLogger<WebPlugin>.Instance);

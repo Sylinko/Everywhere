@@ -184,7 +184,9 @@ public static class SettingsExtensions
         VisitSystemAssistant(settings.SystemAssistant.ImageUnderstanding, LocaleKey.SystemAssistantSettings_ImageUnderstanding_Header);
         VisitSystemAssistant(settings.TextSelection.Assistant, LocaleKey.TextSelectionSettings_Assistant_Header);
 
-        foreach (var provider in settings.Plugin.WebSearchEngine.Providers.Values)
+        IEnumerable<IWebSearchEngineProvider> webSearchProviders = settings.GetService<IWebSearchEngineRegistry>()?.Providers
+            ?? settings.Plugin.WebSearchEngine.Providers.Values.AsEnumerable();
+        foreach (var provider in webSearchProviders)
         {
             switch (provider)
             {
@@ -212,7 +214,12 @@ public static class SettingsExtensions
         void AddSearchProviderReference(IWebSearchEngineProvider provider)
         {
             uses?.Add(provider.HeaderKey);
-            references?.Add(new ApiKeyReference(provider.HeaderKey, IconUrl: provider.IconUrl));
+            var hasIconUrl = !string.IsNullOrWhiteSpace(provider.IconUrl);
+            references?.Add(
+                new ApiKeyReference(
+                    provider.HeaderKey,
+                    Icon: hasIconUrl ? null : CreateDefaultTablerIcon(TablerIconKind.WorldSearch),
+                    IconUrl: hasIconUrl ? provider.IconUrl : null));
         }
 
         static ColoredIcon CreateDefaultTablerIcon(TablerIconKind kind) => new(ColoredIconType.Tabler) { Kind = kind };

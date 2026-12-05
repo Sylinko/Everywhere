@@ -598,9 +598,6 @@
     <data name="BuiltInChatPlugin_Web_Description" xml:space="preserve">
         <value>Предоставляет возможность просматривать веб-страницы, например поиск и извлечение веб-контента.</value>
     </data>
-    <data name="BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage" xml:space="preserve">
-        <value>Не установлен идентификатор поискового движка Google, пожалуйста, настройте его в настройках инструментов.</value>
-    </data>
     <data name="BuiltInChatPlugin_Web_Header" xml:space="preserve">
         <value>Веб</value>
     </data>
@@ -6081,12 +6078,6 @@
     </data>
     <data name="WebSearchEngineProvider_Official" xml:space="preserve">
         <value>Everywhere Cloud</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Description" xml:space="preserve">
-        <value>Предоставляет ID программируемой поисковой системы, подробности смотрите в документации.</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Header" xml:space="preserve">
-        <value>ID поисковой системы</value>
     </data>
     <data name="WebSearchEngineSettings_SelectedProvider_Description" xml:space="preserve">
         <value>Выберите поставщика услуг для поисковых систем.</value>

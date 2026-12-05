@@ -598,9 +598,6 @@
     <data name="BuiltInChatPlugin_Web_Description" xml:space="preserve">
         <value>ウェブを閲覧する能力を提供します。検索やウェブコンテンツの取得などが含まれます。</value>
     </data>
-    <data name="BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage" xml:space="preserve">
-        <value>Google検索エンジンIDが設定されていません。ツール設定で構成してください。</value>
-    </data>
     <data name="BuiltInChatPlugin_Web_Header" xml:space="preserve">
         <value>ウェブ</value>
     </data>
@@ -6084,12 +6081,6 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="WebSearchEngineProvider_Official" xml:space="preserve">
         <value>Everywhere Cloud</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Description" xml:space="preserve">
-        <value>プログラム可能な検索エンジンIDを提供します。詳細はドキュメントを参照してください。</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Header" xml:space="preserve">
-        <value>検索エンジンID</value>
     </data>
     <data name="WebSearchEngineSettings_SelectedProvider_Description" xml:space="preserve">
         <value>ウェブ検索エンジンのサービスプロバイダーを選択します。</value>

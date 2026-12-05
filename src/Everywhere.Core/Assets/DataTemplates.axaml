@@ -4,7 +4,7 @@
   xmlns:c="clr-namespace:Everywhere.Configuration" xmlns:common="clr-namespace:Everywhere.Common"
   xmlns:interop="clr-namespace:Everywhere.Interop" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
   xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views">
+  xmlns:tabler="clr-namespace:Tabler.Avalonia;assembly=Tabler.Avalonia" xmlns:v="clr-namespace:Everywhere.Views">
   <DataTemplate
     x:Key="{x:Type aai:ModelProviderTemplate}"
     x:DataType="aai:ModelProviderTemplate">
@@ -94,13 +94,24 @@
     x:Key="{x:Type c:IWebSearchEngineProvider}"
     x:DataType="c:IWebSearchEngineProvider">
     <DockPanel HorizontalSpacing="6">
-      <Image
+      <Panel
         DockPanel.Dock="Left"
         Width="{DynamicResource FontSizeXl}"
         Height="{DynamicResource FontSizeXl}"
-        VerticalAlignment="Center" md:AsyncImageLoader.SizeToContent="Manual"
-        md:AsyncImageLoader.Source="{Binding IconUrl}"
-        mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }" Stretch="UniformToFill"/>
+        VerticalAlignment="Center">
+        <tabler:TablerIcon
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+          Kind="WorldSearch"
+          Size="{DynamicResource FontSizeL}"/>
+        <Image
+          md:AsyncImageLoader.SizeToContent="Manual"
+          md:AsyncImageLoader.Source="{Binding IconUrl}"
+          mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"
+          IsVisible="{Binding IconUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+          Stretch="UniformToFill"/>
+      </Panel>
 
       <TextBlock
         VerticalAlignment="Center"

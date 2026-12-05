@@ -1,13 +1,15 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Everywhere.Extensions;
+using Everywhere.Web;
 
-namespace Everywhere.Web;
+namespace Everywhere.Mods.WebSearch.Keenable;
 
 /// <summary>
-///     Web search connector for the Keenable Search API (https://docs.keenable.ai/api-reference/search).
-///     The API key is optional. With a key, requests go to the configured endpoint with an <c>X-API-Key</c> header.
-///     Without one, they go to the keyless <c>/public</c> path under it, which is rate limited per IP address.
-///     Both paths require an <c>X-Keenable-Title</c> header naming the application, and accept 1 to 50 results.
+/// Web search connector for the Keenable Search API (https://docs.keenable.ai/api-reference/search).
+/// The API key is optional. With a key, requests go to the configured endpoint with an <c>X-API-Key</c> header.
+/// Without one, they go to the keyless <c>/public</c> path under it, which is rate limited per IP address.
+/// Both paths require an <c>X-Keenable-Title</c> header naming the application, and accept 1 to 50 results.
 /// </summary>
 public sealed partial class KeenableConnector(string? apiKey, HttpClient httpClient, Uri uri)
     : WebSearchClient<KeenableConnector.Response>(httpClient, new Range(1, 50))
@@ -70,25 +72,25 @@ public sealed partial class KeenableConnector(string? apiKey, HttpClient httpCli
     public sealed class Result
     {
         /// <summary>
-        ///     The title of the page.
+        /// Gets the title of the page.
         /// </summary>
         [JsonPropertyName("title")]
         public string? Title { get; init; }
 
         /// <summary>
-        ///     The URL of the page.
+        /// Gets the URL of the page.
         /// </summary>
         [JsonPropertyName("url")]
         public string? Url { get; init; }
 
         /// <summary>
-        ///     The page's meta description, which can be empty.
+        /// Gets the page's meta description, which can be empty.
         /// </summary>
         [JsonPropertyName("description")]
         public string? Description { get; init; }
 
         /// <summary>
-        ///     The page text that matches the query.
+        /// Gets the page text that matches the query.
         /// </summary>
         [JsonPropertyName("snippet")]
         public string? Snippet { get; init; }

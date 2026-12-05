@@ -1,11 +1,12 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Everywhere.Web;
 
-namespace Everywhere.Web;
+namespace Everywhere.Mods.WebSearch.Serply;
 
 /// <summary>
-///     Web search connector for the Serply Google SERP API (https://serply.io/docs).
-///     Serply returns at most 10 results per request, so the count is clamped to that range.
+/// Web search connector for the Serply Google SERP API (https://serply.io/docs).
+/// Serply returns at most 10 results per request, so the count is clamped to that range.
 /// </summary>
 public sealed partial class SerplyConnector(string apiKey, HttpClient httpClient, Uri uri)
     : WebSearchClient<SerplyConnector.Response>(httpClient, new Range(0, 10))
@@ -49,19 +50,19 @@ public sealed partial class SerplyConnector(string apiKey, HttpClient httpClient
     public sealed class Result
     {
         /// <summary>
-        ///     The title of the search result.
+        /// Gets the title of the search result.
         /// </summary>
         [JsonPropertyName("title")]
         public string? Title { get; init; }
 
         /// <summary>
-        ///     The URL of the search result.
+        /// Gets the URL of the search result.
         /// </summary>
         [JsonPropertyName("link")]
         public string? Link { get; init; }
 
         /// <summary>
-        ///     The description/snippet of the search result.
+        /// Gets the description/snippet of the search result.
         /// </summary>
         [JsonPropertyName("description")]
         public string? Description { get; init; }

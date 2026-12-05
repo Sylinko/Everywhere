@@ -9,22 +9,25 @@ public partial class WebSearchEngineQuickSettingsControl : ComboBox
 {
     protected override Type StyleKeyOverride => typeof(ComboBox);
 
-    private readonly WebSearchEngineSettings _settings;
+    private readonly WebSearchEngineSelection _selection;
 
     private INotifyDataErrorInfo? _observedProviderErrors;
     private INotifyPropertyChanged? _observedProviderPropertyChanged;
     private bool _isSubscribed;
     private bool _isRefreshingValidation;
 
-    public WebSearchEngineQuickSettingsControl(WebSearchEngineSettings settings)
+    public WebSearchEngineQuickSettingsControl(WebSearchEngineSelection selection)
     {
-        _settings = settings;
+        _selection = selection;
         InitializeComponent();
 
-        ItemsSource = settings.Providers.Values;
+        this[!ItemsSourceProperty] = CompiledBinding.Create(
+            static (WebSearchEngineSelection x) => x.AvailableProviders,
+            source: selection,
+            mode: BindingMode.OneWay);
         this[!SelectedItemProperty] = CompiledBinding.Create(
-            (WebSearchEngineSettings x) => x.SelectedProvider,
-            source: settings,
+            static (WebSearchEngineSelection x) => x.SelectedProvider,
+            source: selection,
             mode: BindingMode.TwoWay);
     }
 
@@ -34,8 +37,8 @@ public partial class WebSearchEngineQuickSettingsControl : ComboBox
         if (_isSubscribed) return;
 
         _isSubscribed = true;
-        _settings.PropertyChanged += HandleSettingsPropertyChanged;
-        AttachProvider(_settings.SelectedProvider);
+        _selection.PropertyChanged += HandleSelectionPropertyChanged;
+        AttachProvider(_selection.SelectedProvider);
         RefreshValidation();
     }
 
@@ -45,18 +48,19 @@ public partial class WebSearchEngineQuickSettingsControl : ComboBox
         if (!_isSubscribed) return;
 
         _isSubscribed = false;
-        _settings.PropertyChanged -= HandleSettingsPropertyChanged;
+        _selection.PropertyChanged -= HandleSelectionPropertyChanged;
         DetachProvider();
     }
 
-    private void HandleSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void HandleSelectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not nameof(WebSearchEngineSettings.SelectedProvider) and not nameof(WebSearchEngineSettings.SelectedProviderId))
+        if (e.PropertyName is not nameof(WebSearchEngineSelection.SelectedProvider)
+            and not nameof(WebSearchEngineSelection.AvailableProviders))
         {
             return;
         }
 
-        AttachProvider(_settings.SelectedProvider);
+        AttachProvider(_selection.SelectedProvider);
         RefreshValidation();
     }
 
@@ -112,7 +116,7 @@ public partial class WebSearchEngineQuickSettingsControl : ComboBox
         _isRefreshingValidation = true;
         try
         {
-            var provider = _settings.SelectedProvider;
+            var provider = _selection.SelectedProvider;
             if (provider is null)
             {
                 DataValidationErrors.SetErrors(this, [LocaleKey.BuiltInChatPlugin_Web_NoWebSearchEngineProviderSelected_ErrorMessage.I18N()]);

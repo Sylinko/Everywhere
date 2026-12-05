@@ -2,6 +2,12 @@
   <ItemGroup>
     <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Themes\Everywhere.Mods.Themes.csproj"/>
     <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Creator\Everywhere.Mods.Creator.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.Jina\Everywhere.Mods.WebSearch.Jina.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.Keenable\Everywhere.Mods.WebSearch.Keenable.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.Serply\Everywhere.Mods.WebSearch.Serply.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.UniFuncs\Everywhere.Mods.WebSearch.UniFuncs.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.Parallel\Everywhere.Mods.WebSearch.Parallel.csproj"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\web-search\Everywhere.Mods.WebSearch.Sofya\Everywhere.Mods.WebSearch.Sofya.csproj"/>
   </ItemGroup>
 
   <ItemGroup>

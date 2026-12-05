@@ -598,9 +598,6 @@
     <data name="BuiltInChatPlugin_Web_Description" xml:space="preserve">
         <value>提供浏览网络的能力，如搜索、检索网页内容等。</value>
     </data>
-    <data name="BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage" xml:space="preserve">
-        <value>未设置谷歌搜索引擎 ID，请在工具设置中配置。</value>
-    </data>
     <data name="BuiltInChatPlugin_Web_Header" xml:space="preserve">
         <value>网络</value>
     </data>
@@ -6082,12 +6079,6 @@
     </data>
     <data name="WebSearchEngineProvider_Official" xml:space="preserve">
         <value>Everywhere 云搜索</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Description" xml:space="preserve">
-        <value>提供可编程搜索引擎 ID，详情请参考文档。</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Header" xml:space="preserve">
-        <value>搜索引擎 ID</value>
     </data>
     <data name="WebSearchEngineSettings_SelectedProvider_Description" xml:space="preserve">
         <value>选择用于网络搜索引擎的服务提供商。</value>

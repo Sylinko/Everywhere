@@ -13,29 +13,29 @@ using Everywhere.Web;
 
 namespace Everywhere.Configuration;
 
-[TypeConverter(typeof(FallbackEnumConverter))]
-public enum WebSearchEngineProviderId
+/// <summary>
+/// Well-known built-in web search engine provider identifiers.
+/// </summary>
+public static class WebSearchEngineProviderIds
 {
-    Official,
-    AnySearch,
-    Bocha,
-    Brave,
-    Google,
-    Jina,
-    Keenable,
-    SearXNG,
-    Serply,
-    Tavily,
-    UniFuncs,
+    public const string Official = "Official";
+    public const string AnySearch = "AnySearch";
+    public const string Bocha = "Bocha";
+    public const string Brave = "Brave";
+    public const string SearXng = "SearXNG";
+    public const string Tavily = "Tavily";
 }
 
+/// <summary>
+/// Represents a web search provider selectable in Web Search settings.
+/// </summary>
 public interface IWebSearchEngineProvider
 {
-    WebSearchEngineProviderId Id { get; }
+    string Id { get; }
 
     IDynamicLocaleKey HeaderKey { get; }
 
-    string IconUrl { get; }
+    string? IconUrl { get; }
 
     string? DocumentsUrl { get; }
 
@@ -76,7 +76,7 @@ public sealed partial class OfficialWebSearchEngineProvider(IServiceProvider ser
 {
     [JsonIgnore]
     [SettingsItemIgnore]
-    public WebSearchEngineProviderId Id => WebSearchEngineProviderId.Official;
+    public string Id => WebSearchEngineProviderIds.Official;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -103,16 +103,20 @@ public sealed partial class OfficialWebSearchEngineProvider(IServiceProvider ser
     public IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new OfficialConnector(httpClientFactory.CreateClient(nameof(ICloudClient)), Settings);
 
-    public override bool Equals(object? obj) => obj is IWebSearchEngineProvider provider && Id == provider.Id;
+    public override bool Equals(object? obj) =>
+        obj is IWebSearchEngineProvider provider && string.Equals(Id, provider.Id, StringComparison.OrdinalIgnoreCase);
 
-    public override int GetHashCode() => Id.GetHashCode();
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Id);
 }
 
-public abstract class ThirdPartyWebSearchEngineProvider : ObservableValidator, IWebSearchEngineProvider
+// Use ObservableObject + explicit INotifyDataErrorInfo instead of ObservableValidator so
+// System.ComponentModel.DataAnnotations.ValidationAttributeStore does not permanently pin
+// collectible mod provider Type instances across hot reloads.
+public abstract class ThirdPartyWebSearchEngineProvider : ObservableObject, INotifyDataErrorInfo, IWebSearchEngineProvider
 {
     [JsonIgnore]
     [SettingsItemIgnore]
-    public abstract WebSearchEngineProviderId Id { get; }
+    public abstract string Id { get; }
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -120,18 +124,64 @@ public abstract class ThirdPartyWebSearchEngineProvider : ObservableValidator, I
 
     [JsonIgnore]
     [SettingsItemIgnore]
-    public abstract string IconUrl { get; }
+    public abstract string? IconUrl { get; }
 
     [JsonIgnore]
     [SettingsItemIgnore]
     public abstract string? DocumentsUrl { get; }
 
+    [JsonIgnore]
     public abstract SettingsItems SettingsItems { get; }
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public bool HasErrors => _errors.Count > 0;
+
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+
+    private readonly Dictionary<string, string> _errors = new(StringComparer.Ordinal);
+
+    public IEnumerable GetErrors(string? propertyName)
+    {
+        if (string.IsNullOrEmpty(propertyName))
+        {
+            return _errors.Values.ToArray();
+        }
+
+        return _errors.TryGetValue(propertyName, out var error) ? (string[])[error] : [];
+    }
 
     public bool Validate()
     {
-        ValidateAllProperties();
+        ValidateProperties();
         return !HasErrors;
+    }
+
+    protected virtual void ValidateProperties() { }
+
+    protected void SetPropertyError(string propertyName, string? errorMessage)
+    {
+        var hadErrors = _errors.Count > 0;
+        var changed = string.IsNullOrEmpty(errorMessage)
+            ? _errors.Remove(propertyName)
+            : _errors.TryGetValue(propertyName, out var existing)
+                ? !string.Equals(existing, errorMessage, StringComparison.Ordinal) && UpdateError()
+                : UpdateError();
+
+        if (!changed) return;
+
+        if (_errors.Count > 0 != hadErrors)
+        {
+            OnPropertyChanged(nameof(HasErrors));
+        }
+
+        ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
+
+        bool UpdateError()
+        {
+            _errors[propertyName] = errorMessage;
+            return true;
+        }
     }
 
     public abstract IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory);
@@ -150,16 +200,17 @@ public abstract class ThirdPartyWebSearchEngineProvider : ObservableValidator, I
         return new UriBuilder(uri) { Query = string.Empty }.Uri;
     }
 
-    public override bool Equals(object? obj) => obj is IWebSearchEngineProvider provider && Id == provider.Id;
+    public override bool Equals(object? obj) =>
+        obj is IWebSearchEngineProvider provider && string.Equals(Id, provider.Id, StringComparison.OrdinalIgnoreCase);
 
-    public override int GetHashCode() => Id.GetHashCode();
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(Id);
 }
 
 [GeneratedSettingsItems]
 public abstract partial class OptionalApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId id,
+    string id,
     IDynamicLocaleKey headerKey,
-    string iconUrl,
+    string? iconUrl,
     string? docsUrl,
     string defaultEndPoint,
     ObservableCollection<ApiKey> apiKeys
@@ -167,7 +218,7 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
 {
     [JsonIgnore]
     [SettingsItemIgnore]
-    public override WebSearchEngineProviderId Id { get; } = id;
+    public override string Id { get; } = id;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -175,7 +226,7 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
 
     [JsonIgnore]
     [SettingsItemIgnore]
-    public override string IconUrl { get; } = iconUrl;
+    public override string? IconUrl { get; } = iconUrl;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -203,13 +254,14 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
         LocaleKey.WebSearchEngineProvider_ApiKey_Description)]
     [SettingsItem(Group = "_")]
     public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(
-        new ApiKeyComboBox(apiKeys)
+        () => new ApiKeyComboBox(apiKeys)
         {
             [!ApiKeyComboBox.SelectedIdProperty] = CompiledBinding.Create(
                 (OptionalApiKeyWebSearchEngineProvider x) => x.ApiKey,
                 source: this,
                 mode: BindingMode.TwoWay)
-        });
+        },
+        isCacheEnabled: false);
 
     private SettingsDefaultValueItem ApplyEndPointDefaultValueItem(SettingsStringItem item)
     {
@@ -224,7 +276,7 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
 public sealed class AnySearchWebSearchEngineProvider(
     ObservableCollection<ApiKey> apiKeys
 ) : OptionalApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.AnySearch,
+    WebSearchEngineProviderIds.AnySearch,
     new DirectLocaleKey("AnySearch"),
     "avares://Everywhere.Core/Assets/Icons/anysearch-color.png",
     "https://www.anysearch.com",
@@ -242,9 +294,9 @@ public sealed class AnySearchWebSearchEngineProvider(
 
 [GeneratedSettingsItems]
 public abstract partial class ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId id,
+    string id,
     IDynamicLocaleKey headerKey,
-    string iconUrl,
+    string? iconUrl,
     string? docsUrl,
     string defaultEndPoint,
     ObservableCollection<ApiKey> apiKeys
@@ -252,7 +304,7 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
 {
     [JsonIgnore]
     [SettingsItemIgnore]
-    public override WebSearchEngineProviderId Id { get; } = id;
+    public override string Id { get; } = id;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -260,7 +312,7 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
 
     [JsonIgnore]
     [SettingsItemIgnore]
-    public override string IconUrl { get; } = iconUrl;
+    public override string? IconUrl { get; } = iconUrl;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -280,9 +332,13 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
 
     [ObservableProperty]
     [SettingsItemIgnore]
-    [NotifyDataErrorInfo]
-    [CustomValidation(typeof(ApiKey), nameof(Configuration.ApiKey.Validate))]
     public partial Guid ApiKey { get; set; }
+
+    partial void OnApiKeyChanged(Guid value) => ValidateApiKey(value);
+
+    protected override void ValidateProperties() => ValidateApiKey(ApiKey);
+
+    private void ValidateApiKey(Guid value) => SetPropertyError(nameof(ApiKey), Configuration.ApiKey.Validate(value)?.ErrorMessage);
 
     [JsonIgnore]
     [DynamicLocaleKey(
@@ -290,13 +346,14 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
         LocaleKey.WebSearchEngineProvider_ApiKey_Description)]
     [SettingsItem(Group = "_")]
     public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(
-        new ApiKeyComboBox(apiKeys)
+        () => new ApiKeyComboBox(apiKeys)
         {
             [!ApiKeyComboBox.SelectedIdProperty] = CompiledBinding.Create(
                 (ApiKeyWebSearchEngineProvider x) => x.ApiKey,
                 source: this,
                 mode: BindingMode.TwoWay)
-        });
+        },
+        isCacheEnabled: false);
 
     protected SettingsDefaultValueItem ApplyEndPointDefaultValueItem(SettingsStringItem item)
     {
@@ -318,7 +375,7 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
 public sealed class BochaWebSearchEngineProvider(
     ObservableCollection<ApiKey> apiKeys
 ) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Bocha,
+    WebSearchEngineProviderIds.Bocha,
     new DynamicLocaleKey(LocaleKey.WebSearchEngineProvider_Bocha),
     "avares://Everywhere.Core/Assets/Icons/bocha-color.png",
     "https://open.bochaai.com",
@@ -335,7 +392,7 @@ public sealed class BochaWebSearchEngineProvider(
 public sealed class BraveWebSearchEngineProvider(
     ObservableCollection<ApiKey> apiKeys
 ) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Brave,
+    WebSearchEngineProviderIds.Brave,
     new DirectLocaleKey("Brave"),
     "avares://Everywhere.Core/Assets/Icons/brave-color.png",
     "https://brave.com/search/api",
@@ -350,72 +407,13 @@ public sealed class BraveWebSearchEngineProvider(
 }
 
 [GeneratedSettingsItems]
-public sealed partial class GoogleWebSearchEngineProvider(
-    ObservableCollection<ApiKey> apiKeys
-) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Google,
-    new DirectLocaleKey("Google"),
-    "avares://Everywhere.Core/Assets/Icons/google-color.svg",
-    "https://developers.google.com/custom-search/v1/overview",
-    "https://customsearch.googleapis.com",
-    apiKeys)
-{
-    [ObservableProperty]
-    [DynamicLocaleKey(
-        LocaleKey.WebSearchEngineProvider_SearchEngineId_Header,
-        LocaleKey.WebSearchEngineProvider_SearchEngineId_Description)]
-    [NotifyDataErrorInfo]
-    [CustomValidation(typeof(GoogleWebSearchEngineProvider), nameof(ValidateSearchEngineId))]
-    [SettingsItem(Group = "_")]
-    public partial string? SearchEngineId { get; set; }
-
-    public static ValidationResult? ValidateSearchEngineId(string? searchEngineId)
-    {
-        if (string.IsNullOrWhiteSpace(searchEngineId))
-        {
-            return new ValidationResult(LocaleKey.ValidationErrorMessage_Required.I18N());
-        }
-
-        return ValidationResult.Success;
-    }
-
-    public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
-        new GoogleConnector(
-            EnsureApiKey(ApiKey),
-            SearchEngineId ??
-            throw new HandledException(
-                new UnauthorizedAccessException(
-                    "Google web search requires a Search Engine ID. Ask the user to configure it in Settings > Web Search."),
-                LocaleKey.BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage),
-            httpClientFactory.CreateClient(),
-            EnsureUri(ActualEndPoint));
-}
-
-public sealed class JinaWebSearchEngineProvider(
-    ObservableCollection<ApiKey> apiKeys
-) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Jina,
-    new DirectLocaleKey("Jina"),
-    "avares://Everywhere.Core/Assets/Icons/jina-light.svg",
-    "https://jina.ai",
-    "https://s.jina.ai",
-    apiKeys)
-{
-    public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
-        new JinaConnector(
-            EnsureApiKey(ApiKey),
-            httpClientFactory.CreateClient(),
-            EnsureUri(ActualEndPoint));
-}
-
-[GeneratedSettingsItems]
 public sealed partial class SearXNGWebSearchEngineProvider : ThirdPartyWebSearchEngineProvider
 {
     private const string DefaultEndPoint = "https://searxng.example.com/search";
 
     [JsonIgnore]
     [SettingsItemIgnore]
-    public override WebSearchEngineProviderId Id => WebSearchEngineProviderId.SearXNG;
+    public override string Id => WebSearchEngineProviderIds.SearXng;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -433,10 +431,14 @@ public sealed partial class SearXNGWebSearchEngineProvider : ThirdPartyWebSearch
     [DynamicLocaleKey(
         LocaleKey.WebSearchEngineProvider_EndPoint_Header,
         LocaleKey.WebSearchEngineProvider_EndPoint_Description)]
-    [NotifyDataErrorInfo]
-    [CustomValidation(typeof(SearXNGWebSearchEngineProvider), nameof(ValidateEndPoint))]
     [DefaultValue(DefaultEndPoint)]
     public partial string? EndPoint { get; set; }
+
+    partial void OnEndPointChanged(string? value) => ValidateEndPointProperty(value);
+
+    protected override void ValidateProperties() => ValidateEndPointProperty(EndPoint);
+
+    private void ValidateEndPointProperty(string? value) => SetPropertyError(nameof(EndPoint), ValidateEndPoint(value)?.ErrorMessage);
 
     public static ValidationResult? ValidateEndPoint(string? endPoint)
     {
@@ -459,46 +461,10 @@ public sealed partial class SearXNGWebSearchEngineProvider : ThirdPartyWebSearch
             EnsureUri(string.IsNullOrWhiteSpace(EndPoint) ? DefaultEndPoint : EndPoint));
 }
 
-public sealed class KeenableWebSearchEngineProvider(
-    ObservableCollection<ApiKey> apiKeys
-) : OptionalApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Keenable,
-    new DirectLocaleKey("Keenable"),
-    "avares://Everywhere.Core/Assets/Icons/keenable-color.svg",
-    "https://docs.keenable.ai",
-    "https://api.keenable.ai/v1/search",
-    apiKeys)
-{
-    public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory)
-    {
-        return new KeenableConnector(
-            Configuration.ApiKey.GetKey(ApiKey), // can be null, then the keyless endpoint is used
-            httpClientFactory.CreateClient(),
-            EnsureUri(ActualEndPoint));
-    }
-}
-
-public sealed class SerplyWebSearchEngineProvider(
-    ObservableCollection<ApiKey> apiKeys
-) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Serply,
-    new DirectLocaleKey("Serply"),
-    "avares://Everywhere.Core/Assets/Icons/serply-color.svg",
-    "https://serply.io/docs",
-    "https://api.serply.io/v1/search",
-    apiKeys)
-{
-    public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
-        new SerplyConnector(
-            EnsureApiKey(ApiKey),
-            httpClientFactory.CreateClient(),
-            EnsureUri(ActualEndPoint));
-}
-
 public sealed class TavilyWebSearchEngineProvider(
     ObservableCollection<ApiKey> apiKeys
 ) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.Tavily,
+    WebSearchEngineProviderIds.Tavily,
     new DirectLocaleKey("Tavily"),
     "avares://Everywhere.Core/Assets/Icons/tavily-color.svg",
     "https://tavily.com",
@@ -512,53 +478,14 @@ public sealed class TavilyWebSearchEngineProvider(
             EnsureUri(ActualEndPoint));
 }
 
-public sealed class UniFuncsWebSearchEngineProvider(
-    ObservableCollection<ApiKey> apiKeys
-) : ApiKeyWebSearchEngineProvider(
-    WebSearchEngineProviderId.UniFuncs,
-    new DirectLocaleKey("UniFuncs"),
-    "avares://Everywhere.Core/Assets/Icons/unifuncs-color.png",
-    "https://www.unifuncs.com",
-    "https://api.unifuncs.com/api/web-search/search",
-    apiKeys)
-{
-    public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
-        new UniFuncsConnector(
-            EnsureApiKey(ApiKey),
-            httpClientFactory.CreateClient(),
-            EnsureUri(ActualEndPoint));
-}
-
-[GeneratedSettingsItems]
 public sealed partial class WebSearchEngineSettings : ObservableObject
 {
     [SettingsItemIgnore]
-    public ObservableImmutableDictionary<WebSearchEngineProviderId, IWebSearchEngineProvider> Providers { get; }
+    public ObservableImmutableDictionary<string, IWebSearchEngineProvider> Providers { get; }
 
     [SettingsItemIgnore]
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedProvider))]
-    public partial WebSearchEngineProviderId SelectedProviderId { get; set; } = WebSearchEngineProviderId.AnySearch;
-
-    [JsonIgnore]
-    [DynamicLocaleKey(
-        LocaleKey.WebSearchEngineSettings_SelectedProvider_Header,
-        LocaleKey.WebSearchEngineSettings_SelectedProvider_Description)]
-    [SettingsSelectionItem(
-        $"{nameof(Providers)}.Values",
-        DataTemplateKey = typeof(IWebSearchEngineProvider),
-        Group = LocaleKey.BuiltInChatPlugin_Web_WebSearch_Header,
-        DocumentUrlBindingPath = $"{nameof(SelectedProvider)}.{nameof(IWebSearchEngineProvider.DocumentsUrl)}")]
-    [SettingsItems(IsExpanded = true)]
-    public IWebSearchEngineProvider? SelectedProvider
-    {
-        get => Providers.GetValueOrDefault(SelectedProviderId);
-        set
-        {
-            if (Equals(SelectedProviderId, value?.Id)) return;
-            SelectedProviderId = value?.Id ?? default;
-        }
-    }
+    public partial string SelectedProviderId { get; set; } = WebSearchEngineProviderIds.AnySearch;
 
     [ObservableProperty]
     [SettingsItemIgnore]
@@ -567,24 +494,20 @@ public sealed partial class WebSearchEngineSettings : ObservableObject
     public WebSearchEngineSettings(IServiceProvider serviceProvider)
     {
         ApiKeys = [];
-        Providers = new ObservableImmutableDictionary<WebSearchEngineProviderId, IWebSearchEngineProvider>(
-        [
-            MakeKeyValuePair(new OfficialWebSearchEngineProvider(serviceProvider)),
-            MakeKeyValuePair(new AnySearchWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new BochaWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new BraveWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new GoogleWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new JinaWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new KeenableWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new SearXNGWebSearchEngineProvider()),
-            MakeKeyValuePair(new SerplyWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new TavilyWebSearchEngineProvider(ApiKeys)),
-            MakeKeyValuePair(new UniFuncsWebSearchEngineProvider(ApiKeys)),
-        ]);
+        Providers = new ObservableImmutableDictionary<string, IWebSearchEngineProvider>(
+            [
+                MakeKeyValuePair(new OfficialWebSearchEngineProvider(serviceProvider)),
+                MakeKeyValuePair(new AnySearchWebSearchEngineProvider(ApiKeys)),
+                MakeKeyValuePair(new BochaWebSearchEngineProvider(ApiKeys)),
+                MakeKeyValuePair(new BraveWebSearchEngineProvider(ApiKeys)),
+                MakeKeyValuePair(new SearXNGWebSearchEngineProvider()),
+                MakeKeyValuePair(new TavilyWebSearchEngineProvider(ApiKeys)),
+            ],
+            StringComparer.OrdinalIgnoreCase);
 
-        static KeyValuePair<WebSearchEngineProviderId, IWebSearchEngineProvider> MakeKeyValuePair(IWebSearchEngineProvider provider)
+        static KeyValuePair<string, IWebSearchEngineProvider> MakeKeyValuePair(IWebSearchEngineProvider provider)
         {
-            return new KeyValuePair<WebSearchEngineProviderId, IWebSearchEngineProvider>(provider.Id, provider);
+            return new KeyValuePair<string, IWebSearchEngineProvider>(provider.Id, provider);
         }
     }
 }

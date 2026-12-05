@@ -32,12 +32,14 @@ public sealed class WebPlugin : BuiltInChatPlugin
         new ChatPluginBeautifulIcon.KubaiLayered(KubaiLayeredIconKind.Globe, Color.FromRgb(0x3B, 0x82, 0xF6));
 
     /// <inheritdoc />
-    public override IReadOnlyList<SettingsItem> SettingsItems => [.. _webSearchEngineSettings.SettingsItems, .. _webBrowserSettings.SettingsItems];
+    public override IReadOnlyList<SettingsItem> SettingsItems => [.. _webSearchEngineSelection.SettingsItems, .. _webBrowserSettings.SettingsItems];
 
     /// <inheritdoc />
     public override bool HasQuickSettings => true;
 
     private readonly WebSearchEngineSettings _webSearchEngineSettings;
+    private readonly WebSearchEngineSelection _webSearchEngineSelection;
+    private readonly IWebSearchEngineRegistry _webSearchEngineRegistry;
     private readonly WebBrowserSettings _webBrowserSettings;
     private readonly IWebBrowserHost _webBrowserHost;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -45,12 +47,15 @@ public sealed class WebPlugin : BuiltInChatPlugin
 
     public WebPlugin(
         Settings settings,
+        IWebSearchEngineRegistry webSearchEngineRegistry,
         IWebBrowserHost webBrowserHost,
         IHttpClientFactory httpClientFactory,
         ILogger<WebPlugin> logger
     ) : base("web")
     {
         _webSearchEngineSettings = settings.Plugin.WebSearchEngine;
+        _webSearchEngineRegistry = webSearchEngineRegistry;
+        _webSearchEngineSelection = new WebSearchEngineSelection(_webSearchEngineSettings, _webSearchEngineRegistry);
         _webBrowserSettings = settings.Plugin.WebBrowser;
         _webBrowserHost = webBrowserHost;
         _httpClientFactory = httpClientFactory;
@@ -75,19 +80,22 @@ public sealed class WebPlugin : BuiltInChatPlugin
     }
 
     /// <inheritdoc />
-    public override Control CreateQuickSettingsControl() => new WebSearchEngineQuickSettingsControl(_webSearchEngineSettings);
+    public override Control CreateQuickSettingsControl() => new WebSearchEngineQuickSettingsControl(_webSearchEngineSelection);
+
+    /// <inheritdoc />
+    public override void Dispose()
+    {
+        _webSearchEngineSelection.Dispose();
+        base.Dispose();
+    }
 
     private IWebSearchEngineConnector CreateConnector()
     {
-        if (_webSearchEngineSettings.SelectedProvider is not { } provider)
-        {
+        return _webSearchEngineRegistry.TryCreateConnector(_webSearchEngineSettings.SelectedProviderId, _httpClientFactory) ??
             throw new HandledException(
                 new ArgumentException(
                     "No web-search provider is configured. Ask the user to select one in Settings > Web Search."),
                 LocaleKey.BuiltInChatPlugin_Web_NoWebSearchEngineProviderSelected_ErrorMessage);
-        }
-
-        return provider.CreateConnector(_httpClientFactory);
     }
 
     /// <summary>
@@ -178,9 +186,9 @@ public sealed class WebPlugin : BuiltInChatPlugin
         // would be too aggressive here.
         var validatedUrls = urls
             .AsValueEnumerable()
-            .Select(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ?
-                uri :
-                throw new HandledFunctionInvokingException(
+            .Select(url => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
+                ? uri
+                : throw new HandledFunctionInvokingException(
                     HandledFunctionInvokingExceptionType.ArgumentError,
                     nameof(urls),
                     new ArgumentException($"Invalid URL format: {url}. Only absolute http/https URLs are allowed.")))

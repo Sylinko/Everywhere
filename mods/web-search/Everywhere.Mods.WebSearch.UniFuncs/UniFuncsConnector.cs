@@ -1,8 +1,12 @@
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Everywhere.Web;
 
-namespace Everywhere.Web;
+namespace Everywhere.Mods.WebSearch.UniFuncs;
 
+/// <summary>
+/// Web search connector for the UniFuncs API (https://www.unifuncs.com).
+/// </summary>
 public sealed partial class UniFuncsConnector(string apiKey, HttpClient httpClient, Uri uri)
     : WebSearchClient<UniFuncsConnector.Response>(httpClient, new Range(1, 50))
 {
@@ -65,25 +69,25 @@ public sealed partial class UniFuncsConnector(string apiKey, HttpClient httpClie
     public sealed class WebPage
     {
         /// <summary>
-        ///     The name/title of the web page.
+        /// Gets or sets the name/title of the web page.
         /// </summary>
         [JsonPropertyName("name")]
         public string Name { get; set; } = string.Empty;
 
         /// <summary>
-        ///     The snippet of the web page.
+        /// Gets or sets the snippet of the web page.
         /// </summary>
         [JsonPropertyName("snippet")]
         public string Snippet { get; set; } = string.Empty;
 
         /// <summary>
-        ///     The URL of the web page.
+        /// Gets or sets the URL of the web page.
         /// </summary>
         [JsonPropertyName("url")]
         public string Url { get; set; } = string.Empty;
 
         /// <summary>
-        ///     The summary of the web page.
+        /// Gets or sets the summary of the web page.
         /// </summary>
         [JsonPropertyName("summary")]
         public string? Summary { get; set; }

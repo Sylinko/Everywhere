@@ -598,9 +598,6 @@
     <data name="BuiltInChatPlugin_Web_Description" xml:space="preserve">
         <value>Web'de gezinme yeteneği sağlar; arama, web içeriği alma vb.</value>
     </data>
-    <data name="BuiltInChatPlugin_Web_GoogleSearchEngineIdNotSet_ErrorMessage" xml:space="preserve">
-        <value>Google arama motoru kimliği ayarlanmamış, lütfen araç ayarlarında yapılandırın.</value>
-    </data>
     <data name="BuiltInChatPlugin_Web_Header" xml:space="preserve">
         <value>Web</value>
     </data>
@@ -6081,12 +6078,6 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
     </data>
     <data name="WebSearchEngineProvider_Official" xml:space="preserve">
         <value>Everywhere Cloud</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Description" xml:space="preserve">
-        <value>Programlanabilir arama motoru ID'si sağlayın, ayrıntılar için belgeleri kontrol edin.</value>
-    </data>
-    <data name="WebSearchEngineProvider_SearchEngineId_Header" xml:space="preserve">
-        <value>Arama Motoru Kimliği</value>
     </data>
     <data name="WebSearchEngineSettings_SelectedProvider_Description" xml:space="preserve">
         <value>Web arama motorları için servis sağlayıcısını seçin.</value>

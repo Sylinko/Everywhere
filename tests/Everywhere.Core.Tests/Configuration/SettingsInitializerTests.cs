@@ -81,7 +81,7 @@ public sealed class SettingsInitializerTests
                 engine.Settings.Plugin.McpChatPlugins[Guid.Parse("22222222-2222-2222-2222-222222222222")],
                 Is.TypeOf<HttpMcpTransportConfiguration>());
             Assert.That(
-                ((OfficialWebSearchEngineProvider)engine.Settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderId.Official]).Settings
+                ((OfficialWebSearchEngineProvider)engine.Settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderIds.Official]).Settings
                 .Depth,
                 Is.EqualTo(OfficialConnector.SearchDepth.UltraFast));
             Assert.That(engine.Diagnostics, Is.Empty);
@@ -1142,7 +1142,7 @@ public sealed class SettingsInitializerTests
         {
             await ((IAsyncInitializer)engine).InitializeAsync(default);
             settings.Plugin.WebSearchEngine.ApiKeys.Add(new ApiKey { Id = id, Name = "Tavily test" });
-            var tavily = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderId.Tavily];
+            var tavily = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderIds.Tavily];
             tavily.ApiKey = id;
 
             Assert.That(engine.Diagnostics, Is.Empty);
@@ -1154,7 +1154,7 @@ public sealed class SettingsInitializerTests
         using var reloadedEngine = new SettingsInitializer(reloadedSettings, file.Path, serviceProvider, NullLoggerFactory.Instance);
         await ((IAsyncInitializer)reloadedEngine).InitializeAsync(default);
 
-        var reloadedTavily = (ApiKeyWebSearchEngineProvider)reloadedSettings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderId.Tavily];
+        var reloadedTavily = (ApiKeyWebSearchEngineProvider)reloadedSettings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderIds.Tavily];
         Assert.Multiple(() =>
         {
             Assert.That(reloadedTavily.ApiKey, Is.EqualTo(id));

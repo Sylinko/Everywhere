@@ -2,6 +2,7 @@
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Web;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Everywhere.Configuration;
 
@@ -41,6 +42,8 @@ public sealed partial class Settings(IServiceProvider serviceProvider) : Setting
     public TextSelectionSettings TextSelection { get; } = new(serviceProvider);
 
     public PluginSettings Plugin { get; } = new(serviceProvider);
+
+    internal T? GetService<T>() where T : class => ServiceProvider.GetService<T>();
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
