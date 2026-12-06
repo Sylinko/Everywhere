@@ -144,53 +144,62 @@ public sealed class PersistentKeyValueStorage : IKeyValueStorage, IAsyncInitiali
 
     private void Save()
     {
-        if (_isDisposed || !_isLoaded) return;
-        if (Interlocked.Exchange(ref _isDirty, 0) == 0) return;
-
-        // Snapshot the data outside the lock to minimize blocking time.
-        // ConcurrentDictionary is thread-safe for enumeration/snapshotting.
-        Dictionary<string, byte[]> snapshot;
-        try
-        {
-            snapshot = new Dictionary<string, byte[]>(_store);
-        }
-        catch
-        {
-            // In case of concurrent modification issues
-            return;
-        }
-
         lock (_fileLock)
         {
-            try
+            if (_isDisposed)
             {
-                var data = MessagePackSerializer.Serialize(snapshot);
-
-                // Write to Temp
-                using (var fileStream = new FileStream(_tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                {
-                    fileStream.Write(data, 0, data.Length);
-                    fileStream.Flush(true); // Ensure written to disk
-                }
-
-                // Atomic Move: Temp -> Primary (overwrite primary)
-                File.Move(_tempPath, _primaryPath, overwrite: true);
+                return;
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to save storage");
-            }
+            SaveCore();
         }
     }
 
+    // The caller holds _fileLock through dirty consumption, snapshot capture and replacement.
+    // This prevents an older timer snapshot from overwriting the final disposal snapshot.
+    private void SaveCore()
+    {
+        if (!_isLoaded || Interlocked.Exchange(ref _isDirty, 0) == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var snapshot = new Dictionary<string, byte[]>(_store);
+            var data = MessagePackSerializer.Serialize(snapshot);
+
+            // Write to Temp
+            using (var fileStream = new FileStream(_tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fileStream.Write(data, 0, data.Length);
+                fileStream.Flush(true); // Ensure written to disk
+            }
+
+            // Atomic Move: Temp -> Primary (overwrite primary)
+            File.Move(_tempPath, _primaryPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save storage");
+        }
+    }
+
+    /// <summary>
+    /// Stops scheduled saves, joins an in-progress writer, and flushes pending changes once.
+    /// </summary>
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
-
         _saveExecutor.Dispose();
-
-        // Final save if there are unsaved changes
-        if (Interlocked.Exchange(ref _isDirty, 0) == 1) Save();
+        lock (_fileLock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+            // Timer disposal does not join a callback that has already started. The file gate
+            // drains it, while SaveCore bypasses only the disposed guard for this final write.
+            _isDisposed = true;
+            SaveCore();
+        }
     }
 }
