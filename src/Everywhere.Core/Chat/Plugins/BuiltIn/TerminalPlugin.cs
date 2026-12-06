@@ -315,11 +315,35 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         }
         finally
         {
-            session?.DiscardPendingRead();
-            pty?.Dispose();
-            if (watchdogRegistration is not null)
+            try
             {
-                await watchdogRegistration.DisposeAsync();
+                if (session is not null)
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        await session.CancelPendingReadAsync();
+                    }
+                    else
+                    {
+                        // Unix PTY disposal releases the session; its synchronous read is not
+                        // cancellable in flight. Preserve that ordering instead of waiting on it.
+                        session.DiscardPendingRead();
+                    }
+                }
+            }
+            finally
+            {
+                try
+                {
+                    pty?.Dispose();
+                }
+                finally
+                {
+                    if (watchdogRegistration is not null)
+                    {
+                        await watchdogRegistration.DisposeAsync();
+                    }
+                }
             }
 
             var isBackgrounded = executionContext.IsBackgrounded;

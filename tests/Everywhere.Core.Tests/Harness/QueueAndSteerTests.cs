@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Net;
 using System.Reactive.Disposables;
 using System.Text;
@@ -46,7 +46,7 @@ namespace Everywhere.Core.Tests.Harness;
 /// Covers busy submission queueing, mid-turn steering, opt-in backgroundable tools,
 /// hidden background job management, and approval dialog independence.
 /// </summary>
-public sealed class QueueAndSteerTests
+public sealed partial class QueueAndSteerTests
 {
     [AvaloniaTest]
     public async Task Terminal_WhenForegroundBudgetExpires_DetachesPreservesInteractivePtyAndNotifiesFailureOnce()

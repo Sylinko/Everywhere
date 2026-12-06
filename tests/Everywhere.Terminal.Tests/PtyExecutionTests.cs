@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Porta.Pty;
@@ -1166,7 +1166,7 @@ public class PtyExecutionTests
             timeout: TimeSpan.FromSeconds(15),
             cancellationToken: CancellationToken.None);
         sw.Stop();
-        session.DiscardPendingRead();
+        await session.CancelPendingReadAsync();
 
         Assert.Multiple(() =>
         {

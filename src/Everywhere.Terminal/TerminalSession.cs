@@ -40,6 +40,7 @@ public sealed class TerminalSession
     private static readonly TimeSpan BracketedPasteProbeTimeout = TimeSpan.FromSeconds(3);
 
     private Task<int>? _pendingReadTask;
+    private CancellationTokenSource? _pendingReadCancellation;
     private bool? _isBracketedPasteInputSupported;
 
     public TerminalSession(IPtyConnection pty, TerminalDimensions dimensions, string? shellPath = null)
@@ -65,7 +66,7 @@ public sealed class TerminalSession
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var readTask = _pendingReadTask ??= Pty.ReaderStream.ReadAsync(ReadBuffer, CancellationToken.None).AsTask();
+        var readTask = GetPendingRead();
         if (readTask.IsCompleted)
         {
             return (await CompleteReadAsync(readTask, cancellationToken), null);
@@ -133,7 +134,7 @@ public sealed class TerminalSession
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var readTask = _pendingReadTask ??= Pty.ReaderStream.ReadAsync(ReadBuffer, CancellationToken.None).AsTask();
+        var readTask = GetPendingRead();
         if (readTask.IsCompleted)
         {
             return await CompleteReadAsync(readTask, cancellationToken);
@@ -254,15 +255,61 @@ public sealed class TerminalSession
     }
 
     /// <summary>
-    /// Detaches any uncompleted PTY read task so closing or disposing the PTY cannot produce an UnobservedTaskException.
+    /// Cancels and drains the pending pipe read before the caller disposes the PTY.
+    /// Call only after execution has stopped reading. Idle polling keeps the same read alive;
+    /// teardown must interrupt that read instead of closing its native handle underneath it.
+    /// </summary>
+    public async Task CancelPendingReadAsync()
+    {
+        var pending = _pendingReadTask;
+        var cancellation = _pendingReadCancellation;
+        _pendingReadTask = null;
+        _pendingReadCancellation = null;
+        if (pending is null || cancellation is null)
+        {
+            return;
+        }
+
+        using (cancellation)
+        {
+            await cancellation.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await pending.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+            }
+            catch (IOException)
+            {
+                // Killing the slave can break its pipe before read cancellation wins.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Observes a remaining read without waiting for it before Unix PTY disposal. Unix synchronous
+    /// file reads cannot be interrupted by a cancellation token once their native read has begun.
+    /// Windows callers must use <see cref="CancelPendingReadAsync"/> before closing pipe handles.
     /// </summary>
     public void DiscardPendingRead()
     {
+        var pending = _pendingReadTask;
+        _pendingReadTask = null;
+        _pendingReadCancellation?.Dispose();
+        _pendingReadCancellation = null;
+        pending?.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+    }
+
+    private Task<int> GetPendingRead()
+    {
         if (_pendingReadTask is { } pending)
         {
-            _pendingReadTask = null;
-            pending.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+            return pending;
         }
+
+        _pendingReadCancellation = new CancellationTokenSource();
+        return _pendingReadTask = Pty.ReaderStream.ReadAsync(ReadBuffer, _pendingReadCancellation.Token).AsTask();
     }
 
     internal async ValueTask<PtyTermination?> TryObserveTerminationAsync(TimeSpan timeout, CancellationToken cancellationToken)
@@ -316,6 +363,8 @@ public sealed class TerminalSession
             if (ReferenceEquals(_pendingReadTask, readTask))
             {
                 _pendingReadTask = null;
+                _pendingReadCancellation?.Dispose();
+                _pendingReadCancellation = null;
             }
         }
     }

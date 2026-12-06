@@ -288,7 +288,7 @@ public abstract partial class ExecuteStrategy
                 AllowSynchronousContinuations = false,
             });
 
-        var linkedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var linkedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var scope = CreateExecutionScope(channel.Writer, session, script, shellType, resolvedOptions, linkedCancellationTokenSource.Token);
         var scopeTask = RunScopeAsync();
 
