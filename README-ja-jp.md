@@ -1,259 +1,248 @@
 <a id="readme-top"></a>
 
-<a href="https://github.com/Sylinko/Everywhere/blob/main/README.md">English version »</a>
-<a href="https://github.com/Sylinko/Everywhere/blob/main/README-zh-cn.md">简体中文版本 »</a>
+<p align="right"><a href="README.md">English</a> &nbsp;|&nbsp; <a href="README-zh-cn.md">简体中文</a> &nbsp;|&nbsp; <strong>日本語</strong></p>
 
 <div align="center">
-  <img src="https://github.com/user-attachments/assets/fdc68ffd-9660-4185-a236-6ec985c00e88" alt="Banner"/>
+  <img src="img/Evy/hero-meadow.jpg" alt="Everywhere と Evy" width="960" />
 
-  <h1>いつでも、どこでも。あなたのAI - <code>Everywhere</code></h1>
+  <h3>目の前の文脈を読み取り、タスクの完遂まで自律的に動く</h3>
+  <p>Everywhere は、いつでも呼び出せるデスクトップ AI Agent。<br />開いている画面・選択テキスト・ファイルからそのまま対話を始め、ツールや PC 操作で作業を片付けます。</p>
 
-  <div>
-    <a href="https://trendshift.io/repositories/15106" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15106" alt="Sylinko%2FEverywhere | Trendshift" width="250"/></a>
-    <a href="https://www.producthunt.com/products/everywhere?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-everywhere" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1034853&theme=light&t=1762403775174" alt="Product Hunt" width="250" /></a>
-    <a href="https://hellogithub.com/repository/Sylinko/Everywhere" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=0bd4328c24794902bd6097055cda6f36&claim_uid=LNYEf6O9Qv5JeR2" alt="Featured｜HelloGitHub" width="250" /></a>
-  </div>
+  <p>
+    <strong><a href="https://everywhere.sylinko.com/download">Everywhere をダウンロード</a></strong>
+    &nbsp;&nbsp;
+    <a href="#quick-start">クイックスタート</a>
+    &nbsp;&nbsp;
+    <a href="https://github.com/Sylinko/everywhere-mods">Mod エコシステム</a>
+    &nbsp;&nbsp;
+    <a href="https://everywhere.sylinko.com/docs">公式ドキュメント</a>
+    &nbsp;&nbsp;
+    <a href="https://youtu.be/BGujYa5hbXo">デモを観る</a>
+  </p>
 
-  <br/>
+  <p>Windows・macOS・Linux に対応</p>
 
-  [![.NET 11][.NET 11]][.NET-url][![Avalonia][Avalonia]][Avalonia-url]
-  [![Join Discord](https://dcbadge.limes.pink/api/server/5fyg6nE3yn)](https://discord.gg/5fyg6nE3yn)
-  [![Join QQ Group][QQ-Group]](https://qm.qq.com/cgi-bin/qm/qr?k=wp9aDBBnLc7pYATqT99tB-N2ZP2ETmJC&jump_from=webapi&authKey=97qUJfsQoI70dUNcgBZ0C3HCZeiEn8inLT7pzg8x+KinbQwfIrHFu3dB2+aHMbRD)
-
-  <p align="center">
-    <strong><a href="https://everywhere.sylinko.com">📖 公式ドキュメントを見る</a></strong>
-    &nbsp;&middot;&nbsp;
-    <strong><a href="https://youtu.be/BGujYa5hbXo">🎬 トレーラーを観る</a></strong>
-    &nbsp;&middot;&nbsp;
-    <strong><a href="https://github.com/Sylinko/Everywhere/issues/new?labels=bug&template=bug-report.md">🪲 バグを報告する</a></strong>
-    &nbsp;&middot;&nbsp;
-    <strong><a href="https://github.com/Sylinko/Everywhere/issues/new?labels=enhancement&template=feature-request.md">💡 機能をリクエストする</a></strong>
+  <p>
+    <a href="https://trendshift.io/repositories/15106" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15106" alt="Sylinko/Everywhere | Trendshift" height="42" /></a>
+    <a href="https://www.producthunt.com/products/everywhere?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-everywhere" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1034853&theme=light&t=1762403775174" alt="Product Hunt" height="42" /></a>
+    <a href="https://hellogithub.com/repository/Sylinko/Everywhere" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=0bd4328c24794902bd6097055cda6f36&claim_uid=LNYEf6O9Qv5JeR2" alt="Featured | HelloGitHub" height="42" /></a>
   </p>
 </div>
 
-<details>
-<summary>📖 <b>目次</b></summary>
+<hr />
 
-- [🦄 Everywhere について](#-everywhere-について)
-  - [🌟 利用シーンの例](#-利用シーンの例)
-  - [🛠️ 技術的特徴](#️-技術的特徴)
-- [⚙️ コア技術とアーキテクチャ](#️-コア技術とアーキテクチャ)
-- [📋 システム要件](#-システム要件)
-- [🚀 はじめに](#-はじめに)
-  - [入手とインストール](#入手とインストール)
-  - [ヘルプとコミュニティ](#ヘルプとコミュニティ)
-- [🤝 コントリビューション](#-コントリビューション)
-- [📄 ライセンス](#-ライセンス)
-- [💖 スポンサー](#-スポンサー)
-- [🤩 スペシャルサンクス](#-スペシャルサンクス)
-- [📈 Star History](#-star-history)
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="https://github.com/user-attachments/assets/9e4ca91f-d41b-4df4-9917-bec8dd883d70" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/user-attachments/assets/0855b5a2-b0fc-4bf8-b106-dad0c81b7c00" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/3a30b45f-f83a-4f63-a811-1b493358b68b" />
+  <img width="100%" alt="「光のかたち」展の Web ページを開いたまま Everywhere を呼び出し、現在のページを添付して閉館時間と予約要否を尋ねる画面" src="https://github.com/user-attachments/assets/98656cf0-1111-49cc-b3d6-22e06df012e9" />
+</picture>
+
+<p align="center">普段はシステムトレイに静かに常駐し、必要なときだけ任意のアプリ上でサッと開いて目の前の作業を任せられます</p>
+
+<a id="capabilities"></a>
+
+## 主な機能
+
+### その場で呼び出し、いまの文脈をそのまま共有
+
+バックグラウンドで軽やかに待機し、ちょっとした質問のために別ウィンドウへ作業を切り替える必要はありません。Web 閲覧中でも、動画視聴やフォーラム巡回、コーディング中でも、ショートカットひとつやテキスト選択からそのまま対話を始められます。Web ページなどでは、画面に映っていないスクロール領域の内容まで読み取れます。
+
+- **画面と UI 要素の認識**：構造化された UI ツリーと局所スクリーンショットを組み合わせ、開いているウィンドウ・選択文字・添付ファイルをそのまま理解し、思考の流れを止めません。
+- **選択ツールバーと戦略エンジン**：テキストを選ぶだけで翻訳・解説・リライトがすぐに行えます。元の選択箇所もチャットに引き継がれるため、そのまま深掘り質問や調査・整理へ移れます。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="https://github.com/user-attachments/assets/4fdfea59-f80f-4d0c-9102-7827b95eebb5" />
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/user-attachments/assets/f69b0ec2-8c11-4214-8901-d98f4d8b8aaf" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/f91e964f-cc71-4b23-8d09-47df89a7a24e" />
+    <img width="100%" alt="写真の解説記事で「ブルーアワー」を選択して「説明/定義」をクリックし、続けてスマホで白飛びせずに夜景を撮るコツを質問する流れ" src="https://github.com/user-attachments/assets/43010ca2-5820-4b04-97dd-ed22158f1600" />
+  </picture>
+</p>
+
+### 軽快な入り口、本格的な実行力
+
+- **Web 検索とローカルファイル**：Web 検索や本文抽出に加え、ファイル名からローカルファイルを即座に見つけ出し（Windows では Everything 連携に対応）、閲覧・検索・編集からプロジェクト丸ごとの作成までこなします。
+- **ターミナルと OS 連携**：コマンドやスクリプトの実行、デスクトップウィンドウや UI コントロールの読み取り、必要に応じたクリック・入力・ショートカット送信を実行。macOS ではリマインダーやカレンダーの読み書きにもネイティブ対応します。
+- **Office ドキュメント操作**：内蔵の **OfficeCLI** により、Microsoft Office がなくても Word・Excel・PowerPoint ファイルを直接作成・解析・編集できます。
+- **長期タスクとサブエージェント**：ToDo リストでの計画立案、サブエージェントやバックグラウンドジョブへの委任、不足情報の確認質問、長い会話の自動要約圧縮に対応します。
+
+<a id="mods"></a>
+
+## モデル・Agent Harness・Mod エコシステム
+
+### 主要モデルをすぐに利用可能
+
+すぐ使える **Everywhere Cloud** に加え、**OpenAI**、**Anthropic (Claude)**、**Google (Gemini)**、**Mistral**、**DeepSeek**、**Moonshot AI (Kimi)**、**MiniMax**、**Z.ai / Zhipu (GLM)**、**OpenRouter**、**SiliconFlow**、任意の OpenAI 互換 API、ローカルの **Ollama** へ自由に切り替えられます。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/918f515f-abf0-4265-9f0d-89eed7686264" />
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/ad709003-e4ec-437b-a14e-79f906f5c44d" />
+    <img alt="Everywhere が対応する主なモデルプロバイダー" src="https://github.com/user-attachments/assets/918f515f-abf0-4265-9f0d-89eed7686264" width="100%" />
+  </picture>
+</p>
+
+### デスクトップ特化の Agent Harness
+
+重量級の外部フレームワークに頼らず、`Microsoft.Extensions.AI` 上にデスクトップ環境向けの軽量な **Agent Harness** を自社設計しました。
+
+- **マルチプロトコル直結と会話途中のモデル切替**：OpenAI Responses、Anthropic、Gemini（Interactions API を含む）、Mistral、Ollama 向けのステートレスアダプターを備え、思考署名やツール呼び出し履歴を保持。長い会話の途中で別プロバイダーへ切り替えても履歴の整合性が崩れません。
+- **プレフィックス固定と長期タスク制御**：会話エポックごとにシステムプロンプトとツール宣言の先頭部分を固定して KV キャッシュを安定させ、変化する状態だけを末尾へ追記。自動圧縮・ToDo 管理・サブエージェント・バックグラウンド実行で長い作業も確実に完走します。
+- **承認境界の分離とオープンプロトコル**：ツール宣言と実行処理をホスト側で分離し、ファイル編集やコマンド実行前には既定で確認を求めます（AI 承認アシスタントによる自動判定やフルアクセスへの切替も可能）。各ツール規約に沿った `SKILL.md` の自動検出や `Stdio`・`HTTP`・`SSE` の MCP サーバーにもネイティブ対応しています。
+
+### マルチソース対応のオープンな Mod エコシステム
+
+Minecraft（Fabric）や PC ゲームの Mod のように、検索エンジン・チャットツール・テーマ・自動化機能を必要に応じて追加できます。有効化・無効化は即座に反映され、アプリの再起動すら不要です。コミュニティも拡大中です——ぜひ[ご参加ください](https://github.com/Sylinko/everywhere-mods)。
+
+`Everywhere.Modding.Sdk` は **Apache-2.0** で公開されており、[EXCEPTIONS](EXCEPTIONS) の追加許諾により、仕様に準拠したサードパーティ製 Mod は **MIT・Apache-2.0・商用ライセンス**のいずれでも配布できます。公開先もひとつに縛られず、公式カタログへの投稿、独自リポジトリでのリリース、自社署名フィードのホスティングから選べます。
+
+```mermaid
+flowchart LR
+  Author(["Mod 作者"]) -->|"ルート A<br/>ソース PR を投稿"| Mods["Sylinko/everywhere-mods<br/>コミュニティソース集"]
+  Mods -->|"CI 自動ビルド・同期"| Registry["everywhere-mod-registry<br/>公式署名フィード (GitHub / CNB)"]
+  Author -->|"ルート B<br/>独自リポ + mod.json PR"| Registry
+  Author -->|"ルート C<br/>自社署名 index.json"| Custom["独自 HTTPS フィード<br/>審査不要"]
+  Registry -->|"標準内蔵ストア"| App["Everywhere 本体"]
+  Custom -->|"URL を手動追加"| App
+```
+
+- **アプリ内で Mod を作成**：組み込みの公式 Mod **`everywhere.creator`** を有効にすれば、チャットから AI に雛形生成・ビルド・動作確認まで任せられます。欲しい機能がないなら、自分で作ってみませんか！
+- **Mod を探す・投稿する**：ソース集やスタータープロンプト、要望ウィッシュリストは [`Sylinko/everywhere-mods`](https://github.com/Sylinko/everywhere-mods)、独立リポジトリからの `mod.json` 登録 PR は [`Sylinko/everywhere-mod-registry`](https://github.com/Sylinko/everywhere-mod-registry) をご覧ください。
+- **開発ガイド**：[`docs/Modding.md`](docs/Modding.md) および内蔵 `everywhere-mod` スキル仕様書を参照してください。
+
+<a id="examples"></a>
+
+## 日常の活用シーン
+
+### 見ている Web ページから発表スライドと調査メモを作る
+
+> レインガーデン（雨庭）と透水性舗装を比較して発表用の PPT を作り、適用場所とメンテナンス要点を Word の調査メモにまとめて。
+
+ブラウザ上でそのまま Everywhere を呼び出して現在のページを渡し、2 つの手法を別々のサブエージェントで並列調査。最後に内蔵 OfficeCLI で `.pptx` スライドと `.docx` メモを整え、デスクトップへ保存します。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/34d51564-6c79-4f4d-80d4-be980d93011c" />
+  <img width="100%" alt="レインガーデンと透水性舗装を並列調査し、生成された発表スライドと調査メモを並べて表示する画面" src="https://github.com/user-attachments/assets/af7f19a8-15dc-4636-b2c6-2e94d9c48b2a" />
+</picture>
+
+### 気になった言葉から、そのまま週末の旅行プランへ
+
+> 今週末に南岬へ 1 泊 2 日で行きたい。旅行記をいくつか調べて、移動ルートをチェックリストにしてデスクトップへ保存して。
+
+旅行記を読んでいて見かけた「アイランドホッピング」を選択し、「説明／定義」をクリック。行ってみたくなったら同じ吹き出しのまま休暇日数を伝えるだけで、他の体験記も調べ上げてルートと復路入りの Markdown リストを書き出してくれます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/5b2531e5-1413-4a1a-a352-8aa1c4ea4b46" />
+  <img width="100%" alt="旅行記事の「島めぐり」を選択後、そのまま週末ルート案と Markdown チェックリストを作成・保存する画面" src="https://github.com/user-attachments/assets/40a898bd-53c4-4ba3-ad1b-2a51be4f0a1c" />
+</picture>
+
+### エラーをその場で診断し、実行前にコマンドを確認
+
+> なぜ開発サーバーが立ち上がらないのか調べて。動いている別サービスは止めずに、何か実行する前にコマンドを見せて。
+
+エラーが出ているターミナル画面をそのまま Everywhere に渡すと、ポート `5173` の競合を見抜いて既存プロセスを止めずに `5174` での起動を提案。「承認を求める」モードなら、実行予定のコマンドを確認してから「許可」または「拒否」を選べます。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/f98d5925-14e7-4f15-abe7-d1e687266ba0" />
+  <img width="100%" alt="ポート 5173 の使用中エラーに対し、5174 でプレビューを起動する PowerShell コマンドを提示して承認を待つ画面" src="https://github.com/user-attachments/assets/0254082c-26ca-4d2e-aa08-49d3ee44a9e5" />
+</picture>
+
+<a id="quick-start"></a>
+
+## クイックスタート
+
+1. **インストール**：[ダウンロードページ](https://everywhere.sylinko.com/download) または [GitHub Releases](https://github.com/Sylinko/Everywhere/releases) からインストーラーを取得します。
+2. **モデルを接続**：初回セットアップに沿って Everywhere Cloud、独自の API エンドポイント、またはローカルの Ollama を選びます。
+3. **呼び出して開始**：グローバルショートカットを設定し、任意のアプリ上で Everywhere を開いて画面の文脈やファイルを渡し、やりたいことを伝えます。
+4. **ツールや Mod を有効化**：ツール呼び出し対応モデルを選び、使いたいチャットツールや Mod をオンにします。
+
+詳しい手順は[クイックスタートガイド](https://everywhere.sylinko.com/docs/quick-start)をご覧ください。macOS では案内に従い「アクセシビリティ」と「画面収録」権限を許可してください。
+
+### 動作要件
+
+| プラットフォーム | 最小要件 | 提供形式 |
+| --- | --- | --- |
+| **Windows** | Windows 10（`10.0.19041.0` 以上） | x64 インストーラー / ポータブル `.zip` |
+| **macOS** | macOS Sonoma `14.0` 以上 | Apple Silicon（`arm64`）/ Intel（`x64`）`.pkg` |
+| **Linux** | Hyprland 環境向けに最適化 | ワンラインスクリプト / DEB / RPM / AUR |
+
+日本語・英語・簡体字中国語・繁体字中国語・韓国語・ドイツ語・フランス語・スペイン語・ポルトガル語・ロシア語・イタリア語・トルコ語の 12 言語 UI とライト／ダークテーマに対応しています。
+
+<a id="evy"></a>
+
+## Evy について
+
+<p align="left">
+  <img src="https://github.com/user-attachments/assets/aeba837c-7bca-4acb-9bf8-71f14cce7e50" alt="Evy — Everywhere 公式マスコット" width="480" />
+</p>
+
+**エブリ（Evy）** は Everywhere の AI ナビゲーター兼看板娘！好奇心旺盛で頼れるパートナーで、頭には光るグラデーションの Everywhere ヘアピンをつけています。[TRADEMARK.md](TRADEMARK.md) に沿ってクレジットを明記いただければ、非商用のファンアート・アイコン・壁紙・動画などの制作とコミュニティへのシェアを大歓迎します。
+
+<details>
+<summary>Evy 公式キャラクター設定画を見る</summary>
+
+<br/>
+<p align="center">
+  <img src="img/Evy/evy-character-sheet.jpg" alt="Evy 公式キャラクターデザインシート" width="760" />
+</p>
 
 </details>
 
-<br/>
+<a id="support"></a>
 
-## 🦄 Everywhere について
+## Everywhere を応援する
 
-**Everywhere** は、コンテキスト認識能力を備えたインタラクティブな AI アシスタントです。洗練されたモダンな UI と強力な統合機能を特徴としています。従来の AI ツールとは異なり、Everywhere は画面上のあらゆるものを瞬時に認識して理解します。スクリーンショットもコピーもアプリの切り替えも不要——ショートカットキーを押すだけで、その場で必要なサポートが得られ、シームレスな AI アシスタント体験を提供します。
+日々の作業で Everywhere が役に立ったら、右上の **Star** を押していただけると、同じようなデスクトップ AI エージェントを探している人にも届きやすくなります。
 
-<img width="100%" alt="Strategy Engine" src="https://github.com/user-attachments/assets/2b45476b-ff8a-4b0f-8df0-1a16a47cc27b" />
+Everywhere は現在も活発に開発を進めています。継続的な開発やインフラ維持を支援いただける場合は、[GitHub Sponsors](https://github.com/sponsors/Sylinko) または [Afdian（愛発電）](https://afdian.com/a/DearVa) からのサポートもぜひご検討ください。
 
-### 🌟 利用シーンの例
+<a id="community"></a>
 
-<br/>
+## ドキュメント・コミュニティ・開発への参加
 
-> **🩺 トラブルシューティングの専門家**
->
-> PC の使用中にエラーメッセージに遭遇したものの、解決方法がわからない。そんなときはエラーメッセージの横で <kbd>Everywhere</kbd> を呼び出し、*「このエラーは何？どうやって解決すればいい？」*と入力するだけで、**Everywhere** がその場でメッセージのコンテキストを取得し、的確な解決策を提示します。
+- **公式ドキュメント**：[everywhere.sylinko.com/docs](https://everywhere.sylinko.com/docs)
+- **コミュニティ**：[Discord](https://discord.gg/5fyg6nE3yn) または [QQ ユーザーグループ](https://qm.qq.com/cgi-bin/qm/qr?k=wp9aDBBnLc7pYATqT99tB-N2ZP2ETmJC&jump_from=webapi&authKey=97qUJfsQoI70dUNcgBZ0C3HCZeiEn8inLT7pzg8x+KinbQwfIrHFu3dB2+aHMbRD)
+- **フィードバック**：[バグを報告する](https://github.com/Sylinko/Everywhere/issues/new?labels=bug&template=bug-report.md) または [機能をリクエストする](https://github.com/Sylinko/Everywhere/issues/new?labels=enhancement&template=feature-request.md)
+- **コントリビュート**：Pull Request を送る前に [CONTRIBUTING.md](.github/CONTRIBUTING.md) と[ローカルビルドガイド](docs/build.md)をご確認ください。
 
-> **📰 Web ページの即時要約**
->
-> 長い技術記事を読んでいて、要点だけ知りたいとき。Web ページ上で <kbd>Everywhere</kbd> を呼び出して*「短く要約して」*と尋ねるだけで、全文を読まずに主要な論点を即座に得られます。
+[![.NET 11][.NET 11]][.NET-url] [![Avalonia][Avalonia]][Avalonia-url]
 
-> **🌐 即時翻訳**
->
-> 文献調査中に外国語の単語に出くわしたら？テキストをハイライトするか、その上で <kbd>Everywhere</kbd> を呼び出して*「日本語に翻訳して」*と伝えるだけで、別の翻訳ツールを開くことなく即座に翻訳が表示されます。
-
-> **✉️ メール下書きのサポート**
->
-> 重要なビジネスメールのトーンに自信がないとき。下書きの上で <kbd>Everywhere</kbd> を呼び出し、*「このメールをもっとプロフェッショナルにして」*と入力すれば、カジュアルな文章が洗練されたビジネス文書に生まれ変わります。
-
-> **❔ これって本当？**
->
-> 真偽が不確かな情報に出会ったら？該当するテキストを選択して <kbd>Everywhere</kbd> を呼び出し、*「これは本当？」*と尋ねるだけで、**Everywhere** が素早く検索して情報の信頼性を検証します。
-
-### 🛠️ 技術的特徴
-
-<table align="center">
-  <thead>
-    <tr>
-      <th style="width:30%">カテゴリ</th>
-      <th style="width:45%">✅ 現在サポート中</th>
-      <th style="width:25%">🚧 開発中</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><b>🤖 豊富なモデルエコシステム</b></td>
-      <td>
-        • Everywhere クラウドサービス<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="OpenAI" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/openai.svg"> OpenAI<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="Anthropic" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/anthropic.svg"> Anthropic (Claude)<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="Google" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/gemini-color.svg"> Google (Gemini)<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="DeepSeek" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/deepseek-color.svg"> DeepSeek<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="Moonshot" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/moonshot.svg"> Moonshot (Kimi)<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="MiniMax" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/minimax-color.svg"> MiniMax<br>
-        • <img style="margin-top:3px;margin-bottom:-3px;" alt="Ollama" src="https://registry.npmmirror.com/@lobehub/icons-static-svg/latest/files/icons/ollama.svg"> ローカルデプロイ (Ollama)<br>
-        • カスタム API エンドポイントとの互換性<br>
-      </td>
-    </tr>
-    <tr>
-      <td><b>⚙️ 強力なエージェントシステム</b></td>
-      <td>
-        • Web ブラウザ<br>
-        • サブエージェントのディスパッチ<br>
-        • ローカルファイルシステム<br>
-        • ターミナルスクリプトの実行<br>
-        • MCP ツール<br>
-        • Everything 高速検索 <i>(Windows)</i><br>
-        • システムアプリとの統合 <i>(macOS)</i>
-      </td>
-      <td>
-        • メモリーシステム<br>
-      </td>
-    </tr>
-    <tr>
-      <td><b>🫧 シームレスなインタラクション</b></td>
-      <td>
-        • 究極のモダンなすりガラス UI<br>
-        • インテリジェントなコンテキスト認識<br>
-        • グローバルシステムホットキー<br>
-        • テキスト選択インタラクション<br>
-        • リッチな Markdown と数式のレンダリング
-      </td>
-      <td>
-        • マウスショートカット<br>
-        • 音声インタラクション<br>
-      </td>
-    </tr>
-    <tr>
-      <td><b>🖥️ マルチプラットフォーム</b></td>
-      <td>
-        • 🪟 Windows<br>
-        • 🍎 macOS<br>
-        • 🐧 Linux <i>（コミュニティ保守）</i>
-      </td>
-      <td>
-        • 🐧 その他の Linux デスクトップ・ARM64
-      </td>
-    </tr>
-    <tr>
-      <td><b>🌐 多言語（i18n）サポート</b></td>
-      <td>
-        • 簡体字/繁体字中国語<br>
-        • English、Deutsch、Español<br>
-        • Français、Italiano、日本語<br>
-        • 한국어、Русский、Türkçe<br>
-      </td>
-      <td>
-        一部は AI 支援による翻訳です。<br>翻訳への貢献・修正を歓迎します！<br>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## ⚙️ コア技術とアーキテクチャ
-
-- **👁️ 広範なコンテキスト認識**: 従来の画面マルチモーダルのサポートに加え、低レベルのアクセシビリティ API と UI オートメーション技術を深く統合しています。これにより、多種多様なソフトウェアからアクティブな構造化環境データを低侵襲かつ正確に抽出できます。
-- **🧠 シナリオ呼び出しと戦略エンジン**: 🚧 作業のリズムを乱すワークフローを完全に終わらせたい——それが開発の原点です。これまで LLM を使うには、選択＆コピー → AI ウィンドウへの切り替え → 貼り付け → 意図を手入力、という手順が必要でした。戦略エンジンによる高度な機能により、ショートカットで呼び出された Everywhere は、閲覧中のシナリオやアプリを瞬時に認識します。要望を説明する必要なく、コンテキストにぴったり合ったショートカット実行戦略を提示し、真のフロー状態を実現します。
-- **🧱 コア品質へのこだわり**: 私たちはソフトウェアのパフォーマンス、コード品質、セキュリティを重視しています。システムのコア基盤から、モダンなアーキテクチャ設計と緻密なシステムエンジニアリングを通じて、「Vibe Coding」への単純な依存や盲目的なアジャイルの積み重ねを根本から拒否します。すべてのコード行が丁寧に書かれ、細部まで磨き上げられています。
-
-## 📋 システム要件
-
-| プラットフォーム | 最小システム要件          |
-| --------------- | ------------------------- |
-| 🪟 Windows       | Windows 10 (10.0.19041.0) |
-| 🍎 macOS         | Sonoma 14.0               |
-| 🐧 Linux         | 64-bit Ubuntu 24.04+ / Debian 13+ / Fedora 40+ / Arch *（コミュニティ保守）* |
-
-## 🚀 はじめに
-
-### 入手とインストール
-
-> [!TIP]
-> [公式サイト](https://everywhere.sylinko.com/download)から、お使いのシステムに適したバージョンを直接ダウンロードすることをおすすめします。
-
-**Windows**
-- `Everywhere-Windows-x64-Setup-vx.x.x.exe`: ウィザード形式のフルインストーラーパッケージ *（推奨）*。
-- `Everywhere-Windows-x64-vx.x.x.zip`: ポータブル版（インストール不要）の zip パッケージ。
-
-**macOS**
-- `Everywhere-macOS-arm64-vx.x.x.pkg`: Apple Silicon（M シリーズ）Mac デバイス向け。
-- `Everywhere-macOS-x64-vx.x.x.pkg`: Intel Mac デバイス向け。
-
-**Linux *（コミュニティ保守）***
-- **ターミナルインストールスクリプト** *（推奨）*: `curl -fsSL https://aka.sylinko.com/get-everywhere.sh | sh`（Ubuntu/Debian・Fedora・Arch Linux に対応、`ew update` で更新可能）。
-- **Arch Linux (AUR)**: `paru -S everywhere-bin` または `yay -S everywhere-bin`。
-- **直接パッケージ**: `.deb`・`.rpm`・`.tar.zst` を[ダウンロードページ](https://everywhere.sylinko.com/download)から取得できます。
-
-### ヘルプとコミュニティ
-
-> [!NOTE]
-> はじめての方や、MCP のような高度な統合機能をお探しの方は、まず公式ガイドをご覧になることを強くおすすめします！
-
-- **📖 公式ドキュメント**: [https://everywhere.sylinko.com](https://everywhere.sylinko.com)
-- **👾 Discord コミュニティ**: [チャンネルに参加してサポートを受ける](https://discord.gg/5fyg6nE3yn)
-- **💬 中国語ユーザーグループ**: [クリックして QQ グループに参加](https://qm.qq.com/cgi-bin/qm/qr?k=wp9aDBBnLc7pYATqT99tB-N2ZP2ETmJC&jump_from=webapi&authKey=97qUJfsQoI70dUNcgBZ0C3HCZeiEn8inLT7pzg8x+KinbQwfIrHFu3dB2+aHMbRD)
-
-## 🤝 コントリビューション
-
-私たちはオープンソースを愛しており、皆さんの素晴らしいアイデアやコードの貢献（プルリクエスト）を歓迎します！コードスタイルのガイドラインとローカルでのコンパイル手順については [CONTRIBUTING.md](.github/CONTRIBUTING.md) をご覧ください。
-
-開発環境のセットアップとプロジェクトのローカルビルドの詳細な手順については、[ビルドガイド](docs/build.md)をご確認ください。
-
-**プロジェクトの創成期から成長期にかけて貢献してくださった、すべての素晴らしいコントリビューターの皆さんに心から感謝します：**
+コード貢献、不具合報告、翻訳、アイデアをお寄せいただいたすべての皆さまに感謝します：
 
 <a href="https://github.com/Sylinko/Everywhere/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Sylinko/Everywhere" alt="Everywhere Contributors Image" />
+  <img src="https://contrib.rocks/image?repo=Sylinko/Everywhere" alt="Everywhere コントリビューター一覧" />
 </a>
 
-## 📄 ライセンス
+## スポンサー・謝辞
 
-Everywhere は、**GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** と **Sylinko Inc. の商用ライセンス** による**デュアルライセンス**で提供されています：
+<a href="https://share.302.ai/5rzmPr"><img src="img/Sponsors/302-ai-en.jpg" width="600" alt="302.ai スポンサー" /></a>
 
-- **オープンソースライセンス**: **GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** の下で公開されています。詳細は [LICENSE](LICENSE) をご覧ください。
-- **商用ライセンス**: クローズドソースでの商用配布、AGPLv3 の開示義務を伴わない商用利用、またはエンタープライズ向け条件が必要な場合は、[LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) をご確認のうえ [contact@sylinko.com](mailto:contact@sylinko.com) まで **Sylinko Inc.** にお問い合わせください。
-- **Mod エコシステム追加許可**: 公開された Mod インターフェースおよびプラットフォーム整合性要件を満たす独立したサードパーティ製 Mod は、GNU AGPLv3 第 7 条に基づく **Mod Interface Additional Permission**（[EXCEPTIONS](EXCEPTIONS)）により、`Apache-2.0` や独自ライセンスを含む任意のライセンスで配布できます。指定された Modding SDK、バージョニング、契約パッケージは **Apache-2.0** で提供されます。
-- **ブランド・ビジュアル資産**: 公式ブランド名およびロゴ・アイコン類はオープンソースコードライセンスの対象外です。対象資産一覧と命名ガイドラインは [TRADEMARK.md](TRADEMARK.md) をご覧ください。
-- *サードパーティ依存関係とオープンソースコンポーネントのライセンスについては、[ThirdPartyNotices.txt](ThirdPartyNotices.txt) を参照してください。*
+[302.AI](https://share.302.ai/5rzmPr) は、主要モデルの統合 API とすぐ使える AI アプリケーションを提供する従量課金制のエンタープライズ AI プラットフォームです。
 
-## 💖 スポンサー
+- コード署名証明書は [Certum 中国](https://www.certumcodesign.cn/) 様よりご支援いただきました。
 
-<a href="https://share.302.ai/5rzmPr"><img src="https://raw.githubusercontent.com/Sylinko/Everywhere/refs/heads/main/img/Sponsors/302-ai-en.jpg" width="600" alt="302.ai Sponsor"/></a><br/>
+## ライセンス
 
-[302.AI](https://share.302.ai/5rzmPr) は、従量課金制のエンタープライズ向け AI リソースハブです。市場で最新かつ最も包括的な AI モデルと API に加え、すぐに使える多彩なオンライン AI アプリケーションを提供しています。
+Everywhere は **GNU Affero General Public License v3.0（`AGPL-3.0-only`）** と **Sylinko Inc.** が提供する**商用ライセンス**の**デュアルライセンス**です：
 
-## 🤩 スペシャルサンクス
+- **オープンソースライセンス**：本体ソースコードは **GNU AGPLv3（`AGPL-3.0-only`）** のもとで公開されています（詳細は [LICENSE](LICENSE)）。
+- **商用ライセンス**：クローズドソース配布や AGPLv3 開示義務を伴わない商用ホスティング、エンタープライズ契約については [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) をご覧いただくか [contact@sylinko.com](mailto:contact@sylinko.com) までお問い合わせください。
+- **Mod エコシステム追加許諾**：公開 Mod インターフェースおよび整合性境界を満たすサードパーティ製 Mod は、AGPLv3 第 7 条の追加許諾（[EXCEPTIONS](EXCEPTIONS)）により、`MIT`・`Apache-2.0`・商用ライセンスなど任意のライセンスで配布できます。`Everywhere.Modding.Sdk` 等は **Apache-2.0** です。
+- **ブランド・アートワーク・マスコット**：**Sylinko** および **Everywhere** の公式ブランド資産は **Sylinko Inc.** が権利を保有し、マスコット **Evy（エブリ）**（`img/Evy/**`）の権利は **The Everywhere Authors** / 該当権利者が保有します（`All Rights Reserved`、非商用ファンアートは歓迎）。詳細は [TRADEMARK.md](TRADEMARK.md) を参照してください。
+- サードパーティコンポーネントの通知は [ThirdPartyNotices.txt](ThirdPartyNotices.txt) に記載しています。
 
-本プロジェクトのコード署名証明書は [Certum China](https://www.certumcodesign.cn/) のご厚意によりスポンサーいただいており、オープンソースコミュニティへの多大な貢献を続けています。
-
-バナーのかわいいロゴをデザインしてくれた [pasical](https://github.com/pasical) に感謝します。
-
-## 📈 Star History
-
-<br/>
+## Star History
 
 <a href="https://www.star-history.com/?type=date&repos=Sylinko%2FEverywhere">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
- </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
+  </picture>
 </a>
 
-<br/>
-
-<p align="right"><a href="#readme-top">⬆️ トップに戻る</a></p>
+<p align="right"><a href="#readme-top">先頭に戻る ↑</a></p>
 
 <!-- MARKDOWN LINKS & IMAGES -->
 
@@ -261,4 +250,3 @@ Everywhere は、**GNU Affero General Public License v3.0 (`AGPL-3.0-only`)** �
 [.NET-url]: https://dotnet.microsoft.com/
 [Avalonia]: https://img.shields.io/badge/Avalonia-1c2e5f?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB3aWR0aD0iODYiIGhlaWdodD0iODYiIHZpZXdCb3g9IjAgMCA4NiA4NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGcgY2xpcC1wYXRoPSJ1cmwoI2NsaXAwXzU5OV8xMTA3KSI+CjxwYXRoIGQ9Ik03NC44NTM1IDg1LjgyMzFDNzUuMDI2MyA4NS44MjMxIDc1LjE5NTQgODUuODIzMSA3NS4zNjc5IDg1LjgyMzFDODAuNzM0NyA4NS44MjMxIDg1LjE0MzkgODEuODAyNyA4NS43NjE0IDc2LjYwMTlMODUuODM1NyA0MS43NjA0Qzg1LjIyNTUgMTguNTkzMSA2Ni4yNTM3IDAgNDIuOTM5MyAwQzE5LjIzOTkgMCAwLjAyNzcxIDE5LjIxMjIgMC4wMjc3MSA0Mi45MTE2QzAuMDI3NzEgNjYuMzU3MyAxOC44MzA5IDg1LjQxOCA0Mi4xOCA4NS44MjMxSDc0Ljg1MzVaIiBmaWxsPSIjRjlGOUZCIi8+CjxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBkPSJNNDMuMDU4NSAxNC42MTQzQzI5LjU1MTMgMTQuNjE0MyAxOC4yNTU1IDI0LjA4MiAxNS40NDU0IDM2Ljc0MzJDMTguMTM1NyAzNy40OTc1IDIwLjEwODcgMzkuOTY3OSAyMC4xMDg3IDQyLjg5OTJDMjAuMTA4NyA0NS44MzA1IDE4LjEzNTcgNDguMzAxIDE1LjQ0NTQgNDkuMDU1MkMxOC4yNTU1IDYxLjcxNjQgMjkuNTUxMyA3MS4xODQyIDQzLjA1ODUgNzEuMTg0MkM0Ny45NzU0IDcxLjE4NDIgNTIuNTk5MyA2OS45Mjk2IDU2LjYyNzYgNjcuNzIzVjcwLjk5MjZINzEuMzQzNVY0NC4wNzE2QzcxLjM1NjkgNDMuNzEzOCA3MS4zNDM1IDQzLjI2MDMgNzEuMzQzNSA0Mi44OTkyQzcxLjM0MzUgMjcuMjc3OSA1OC42Nzk5IDE0LjYxNDMgNDMuMDU4NSAxNC42MTQzWk0yOS41MDk2IDQyLjg5OTJDMjkuNTA5NiAzNS40MTY0IDM1LjU3NTcgMjkuMzUwMyA0My4wNTg1IDI5LjM1MDNDNTAuNTQxNCAyOS4zNTAzIDU2LjYwNzQgMzUuNDE2NCA1Ni42MDc0IDQyLjg5OTJDNTYuNjA3NCA1MC4zODIxIDUwLjU0MTQgNTYuNDQ4MSA0My4wNTg1IDU2LjQ0ODFDMzUuNTc1NyA1Ni40NDgxIDI5LjUwOTYgNTAuMzgyMSAyOS41MDk2IDQyLjg5OTJaIiBmaWxsPSIjMTYxQzJEIi8+CjxwYXRoIGQ9Ik0xOC4xMDUgNDIuODgwNUMxOC4xMDUgNDUuMzgwMyAxNi4wNzg1IDQ3LjQwNjggMTMuNTc4NyA0Ny40MDY4QzExLjA3ODkgNDcuNDA2OCA5LjA1MjM3IDQ1LjM4MDMgOS4wNTIzNyA0Mi44ODA1QzkuMDUyMzcgNDAuMzgwNyAxMS4wNzg5IDM4LjM1NDIgMTMuNTc4NyAzOC4zNTQyQzE2LjA3ODUgMzguMzU0MiAxOC4xMDUgNDAuMzgwNyAxOC4xMDUgNDIuODgwNVoiIGZpbGw9IiMxNjFDMkQiLz4KPC9nPgo8ZGVmcz4KPGNsaXBQYXRoIGlkPSJjbGlwMF81OTlfMTEwNyI+CjxyZWN0IHdpZHRoPSI4NiIgaGVpZ2h0PSI4NiIgZmlsbD0id2hpdGUiLz4KPC9jbGlwUGF0aD4KPC9kZWZzPgo8L3N2Zz4K
 [Avalonia-url]: https://avaloniaui.net/
-[QQ-Group]: https://img.shields.io/badge/加入-QQ_群-EB1923?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGhlaWdodD0iODYiIHdpZHRoPSI4NiIgdmlld0JveD0iMCAwIDEyMCAxNDUiPjxwYXRoIGZpbGw9IiNmYWFiMDciIGQ9Ik02MC41MDMgMTQyLjIzN2MtMTIuNTMzIDAtMjQuMDM4LTQuMTk1LTMxLjQ0NS0xMC40Ni0zLjc2MiAxLjEyNC04LjU3NCAyLjkzMi0xMS42MSA1LjE3NS0yLjYgMS45MTgtMi4yNzUgMy44NzQtMS44MDcgNC42NjMgMi4wNTYgMy40NyAzNS4yNzMgMi4yMTYgNDQuODYyIDEuMTM2em0wIDBjMTIuNTM1IDAgMjQuMDM5LTQuMTk1IDMxLjQ0Ny0xMC40NiAzLjc2IDEuMTI0IDguNTczIDIuOTMyIDExLjYxIDUuMTc1IDIuNTk4IDEuOTE4IDIuMjc0IDMuODc0IDEuODA1IDQuNjYzLTIuMDU2IDMuNDctMzUuMjcyIDIuMjE2LTQ0Ljg2MiAxLjEzNnptMCAwIi8+PHBhdGggZD0iTTYwLjU3NiA2Ny4xMTljMjAuNjk4LS4xNCAzNy4yODYtNC4xNDcgNDIuOTA3LTUuNjgzIDEuMzQtLjM2NyAyLjA1Ni0xLjAyNCAyLjA1Ni0xLjAyNC4wMDUtLjE4OS4wODUtMy4zNy4wODUtNS4wMUMxMDUuNjI0IDI3Ljc2OCA5Mi41OC4wMDEgNjAuNSAwIDI4LjQyLjAwMSAxNS4zNzUgMjcuNzY5IDE1LjM3NSA1NS40MDFjMCAxLjY0Mi4wOCA0LjgyMi4wODYgNS4wMSAwIDAgLjU4My42MTUgMS42NS45MTMgNS4xOSAxLjQ0NCAyMi4wOSA1LjY1IDQzLjMxMiA1Ljc5NXptNTYuMjQ1IDIzLjAyYy0xLjI4My00LjEyOS0zLjAzNC04Ljk0NC00LjgwOC0xMy41NjggMCAwLTEuMDItLjEyNi0xLjUzNy4wMjMtMTUuOTEzIDQuNjIzLTM1LjIwMiA3LjU3LTQ5LjkgNy4zOTJoLS4xNTNjLTE0LjYxNi4xNzUtMzMuNzc0LTIuNzM3LTQ5LjYzNC03LjMxNS0uNjA2LS4xNzUtMS44MDItLjEtMS44MDItLjEtMS43NzQgNC42MjQtMy41MjUgOS40NC00LjgwOCAxMy41NjgtNi4xMTkgMTkuNjktNC4xMzYgMjcuODM4LTIuNjI3IDI4LjAyIDMuMjM5LjM5MiAxMi42MDYtMTQuODIxIDEyLjYwNi0xNC44MjEgMCAxNS40NTkgMTMuOTU3IDM5LjE5NSA0NS45MTggMzkuNDEzaC44NDhjMzEuOTYtLjIxOCA0NS45MTctMjMuOTU0IDQ1LjkxNy0zOS40MTMgMCAwIDkuMzY4IDE1LjIxMyAxMi42MDcgMTQuODIyIDEuNTA4LS4xODMgMy40OTEtOC4zMzItMi42MjctMjguMDIxIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQ5LjA4NSA0MC44MjRjLTQuMzUyLjE5Ny04LjA3LTQuNzYtOC4zMDQtMTEuMDYzLS4yMzYtNi4zMDUgMy4wOTgtMTEuNTc2IDcuNDUtMTEuNzczIDQuMzQ3LS4xOTUgOC4wNjQgNC43NiA4LjMgMTEuMDY1LjIzOCA2LjMwNi0zLjA5NyAxMS41NzctNy40NDYgMTEuNzcxbTMxLjEzMy0xMS4wNjNjLS4yMzMgNi4zMDItMy45NTEgMTEuMjYtOC4zMDMgMTEuMDYzLTQuMzUtLjE5NS03LjY4NC01LjQ2NS03LjQ0Ni0xMS43Ny4yMzYtNi4zMDUgMy45NTItMTEuMjYgOC4zLTExLjA2NiA0LjM1Mi4xOTcgNy42ODYgNS40NjggNy40NDkgMTEuNzczIi8+PHBhdGggZmlsbD0iI2ZhYWIwNyIgZD0iTTg3Ljk1MiA0OS43MjVDODYuNzkgNDcuMTUgNzUuMDc3IDQ0LjI4IDYwLjU3OCA0NC4yOGgtLjE1NmMtMTQuNSAwLTI2LjIxMiAyLjg3LTI3LjM3NSA1LjQ0NmEuODYzLjg2MyAwIDAwLS4wODUuMzY3Ljg4Ljg4IDAgMDAuMTYuNDk2Yy45OCAxLjQyNyAxMy45ODUgOC40ODcgMjcuMyA4LjQ4N2guMTU2YzEzLjMxNCAwIDI2LjMxOS03LjA1OCAyNy4yOTktOC40ODdhLjg3My44NzMgMCAwMC4xNi0uNDk4Ljg1Ni44NTYgMCAwMC0uMDg1LS4zNjUiLz48cGF0aCBkPSJNNTQuNDM0IDI5Ljg1NGMuMTk5IDIuNDktMS4xNjcgNC43MDItMy4wNDYgNC45NDMtMS44ODMuMjQyLTMuNTY4LTEuNTgtMy43NjgtNC4wNy0uMTk3LTIuNDkyIDEuMTY3LTQuNzA0IDMuMDQzLTQuOTQ0IDEuODg2LS4yNDQgMy41NzQgMS41OCAzLjc3MSA0LjA3bTExLjk1Ni44MzNjLjM4NS0uNjg5IDMuMDA0LTQuMzEyIDguNDI3LTIuOTkzIDEuNDI1LjM0NyAyLjA4NC44NTcgMi4yMjMgMS4wNTcuMjA1LjI5Ni4yNjIuNzE4LjA1MyAxLjI4Ni0uNDEyIDEuMTI2LTEuMjYzIDEuMDk1LTEuNzM0Ljg3NS0uMzA1LS4xNDItNC4wODItMi42Ni03LjU2MiAxLjA5Ny0uMjQuMjU3LS42NjguMzQ2LTEuMDczLjA0LS40MDctLjMwOC0uNTc0LS45My0uMzM0LTEuMzYyIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTYwLjU3NiA4My4wOGgtLjE1M2MtOS45OTYuMTItMjIuMTE2LTEuMjA0LTMzLjg1NC0zLjUxOC0xLjAwNCA1LjgxOC0xLjYxIDEzLjEzMi0xLjA5IDIxLjg1MyAxLjMxNiAyMi4wNDMgMTQuNDA3IDM1LjkgMzQuNjE0IDM2LjFoLjgyYzIwLjIwOC0uMiAzMy4yOTgtMTQuMDU3IDM0LjYxNi0zNi4xLjUyLTguNzIzLS4wODctMTYuMDM1LTEuMDkyLTIxLjg1NC0xMS43MzkgMi4zMTUtMjMuODYyIDMuNjQtMzMuODYgMy41MTgiLz48cGF0aCBmaWxsPSIjZWIxOTIzIiBkPSJNMzIuMTAyIDgxLjIzNXYyMS42OTNzOS45MzcgMi4wMDQgMTkuODkzLjYxNlY4My41MzVjLTYuMzA3LS4zNTctMTMuMTA5LTEuMTUyLTE5Ljg5My0yLjMiLz48cGF0aCBmaWxsPSIjZWIxOTIzIiBkPSJNMTA1LjUzOSA2MC40MTJzLTE5LjMzIDYuMTAyLTQ0Ljk2MyA2LjI3NWgtLjE1M2MtMjUuNTkxLS4xNzItNDQuODk2LTYuMjU1LTQ0Ljk2Mi02LjI3NUw4Ljk4NyA3Ni41N2MxNi4xOTMgNC44ODIgMzYuMjYxIDguMDI4IDUxLjQzNiA3Ljg0NWguMTUzYzE1LjE3NS4xODMgMzUuMjQyLTIuOTYzIDUxLjQzNy03Ljg0NXptMCAwIi8+PC9zdmc+
