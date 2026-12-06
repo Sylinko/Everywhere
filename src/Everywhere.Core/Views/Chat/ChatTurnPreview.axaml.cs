@@ -47,6 +47,11 @@ public sealed partial class ChatTurnPreview : UserControl
     private ChatTurnNavigationIndex? _index;
     private ChatTurnNavigationIndex.Entry? _entry;
     private int _isRefreshQueued;
+    private readonly Dictionary<AssistantChatMessageTextSpan, ChatTextSubscription> _subscriptions = [];
+    private readonly List<AssistantChatMessage> _assistants = [];
+    private readonly List<AssistantChatMessageTextSpan> _textSpans = [];
+    private readonly HashSet<AssistantChatMessageTextSpan> _answerDependencies = [];
+    private readonly Dictionary<AssistantChatMessageTextSpan, bool> _statusTextDependencies = [];
     private CancellationTokenSource? _loadCancellation;
 
     /// <summary>
@@ -125,6 +130,15 @@ public sealed partial class ChatTurnPreview : UserControl
     /// </summary>
     private void Release()
     {
+        foreach (var subscription in _subscriptions.Values)
+        {
+            subscription.Dispose();
+        }
+        _subscriptions.Clear();
+        _assistants.Clear();
+        _textSpans.Clear();
+        _answerDependencies.Clear();
+        _statusTextDependencies.Clear();
         _loadCancellation?.Cancel();
         _loadCancellation = null;
         _questionSource = null;
@@ -146,11 +160,11 @@ public sealed partial class ChatTurnPreview : UserControl
 
     private void HandleIndexChanged() => Refresh();
 
-    private void Refresh()
+    private void Refresh(bool shouldReconcileSources = true)
     {
         if (_entry is not { } entry) return;
         var nodes = entry.Turn.SelectedNodes;
-        if (nodes.AsValueEnumerable().Any(node => !node.IsMessageLoaded))
+        if (shouldReconcileSources && nodes.AsValueEnumerable().Any(node => !node.IsMessageLoaded))
         {
             // A retained turn can acquire a cold alternative during sync. Join whole-turn
             // loading once for this card; detaching only cancels this reader's wait.
@@ -161,8 +175,19 @@ public sealed partial class ChatTurnPreview : UserControl
             return;
         }
 
-        var messages = nodes.AsValueEnumerable().Select(node => node.Message).ToList();
-        var assistants = messages.AsValueEnumerable().OfType<AssistantChatMessage>().ToList();
+        if (shouldReconcileSources)
+        {
+            _assistants.Clear();
+            _textSpans.Clear();
+            foreach (var node in nodes)
+            {
+                if (node.Message is AssistantChatMessage assistant)
+                {
+                    _assistants.Add(assistant);
+                    _textSpans.AddRange(assistant.Items.OfType<AssistantChatMessageTextSpan>());
+                }
+            }
+        }
         var question = entry.Node.Message switch
         {
             UserChatMessage user when !string.IsNullOrWhiteSpace(user.Content) => user.Content,
@@ -172,23 +197,46 @@ public sealed partial class ChatTurnPreview : UserControl
         };
         question = question.TruncateUtf16(512);
         var answer = new StringBuilder();
-        foreach (var message in assistants)
+        _answerDependencies.Clear();
+        foreach (var span in _textSpans)
         {
-            // Limit preview allocation independently of the size of the retained turn.
-            foreach (var span in message.Items.AsValueEnumerable().OfType<AssistantChatMessageTextSpan>())
+            var remaining = 768 - answer.Length - (answer.Length > 0 ? 1 : 0);
+            if (remaining <= 0)
             {
-                var remaining = 768 - answer.Length - (answer.Length > 0 ? 1 : 0);
-                if (remaining <= 0) break;
-                var text = span.ContentMarkdownBuilder.GetPrefix(remaining);
-                if (string.IsNullOrWhiteSpace(text)) continue;
-
-                if (answer.Length > 0) answer.Append(' ');
-                answer.Append(text);
-                if (answer.Length >= 768) break;
+                break;
             }
-            if (answer.Length >= 768) break;
+            _answerDependencies.Add(span);
+            ObserveContent(span);
+            var text = span.ContentMarkdownBuilder.GetPrefix(remaining);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                continue;
+            }
+            if (answer.Length > 0)
+            {
+                answer.Append(' ');
+            }
+            answer.Append(text);
+        }
+        _statusTextDependencies.Clear();
+        if (_assistants.LastOrDefault() is { } latest)
+        {
+            for (var index = latest.Items.Count - 1; index >= 0; index--)
+            {
+                if (latest.Items[index] is not AssistantChatMessageTextSpan text)
+                {
+                    break;
+                }
+                ObserveContent(text);
+                _statusTextDependencies.Add(text, text.HasOutputContent);
+                if (text.HasOutputContent)
+                {
+                    break;
+                }
+            }
         }
 
+        ReconcileContentSubscriptions();
         var answerSource = answer.ToString();
         if (_questionSource != question)
         {
@@ -202,8 +250,8 @@ public sealed partial class ChatTurnPreview : UserControl
         }
 
         Answer.IsVisible = !string.IsNullOrWhiteSpace(Answer.Text);
-        var (status, isError) = GetStatus(assistants.LastOrDefault(), Answer.IsVisible);
-        if (assistants.Count == 0 && messages.AsValueEnumerable().OfType<ActionChatMessage>().LastOrDefault() is { } pendingAction)
+        var (status, isError) = GetStatus(_assistants.LastOrDefault(), Answer.IsVisible);
+        if (_assistants.Count == 0 && nodes.Select(node => node.Message).OfType<ActionChatMessage>().LastOrDefault() is { } pendingAction)
         {
             status = pendingAction.ErrorMessageKey?.ToString() ?? pendingAction.HeaderKey?.ToString();
             isError = pendingAction.ErrorMessageKey is not null;
@@ -219,9 +267,17 @@ public sealed partial class ChatTurnPreview : UserControl
     {
         if (assistant is null) return (null, false);
         if (assistant.ErrorMessageKey is { } error) return (error.ToString().TruncateUtf16(512), true);
-        var lastSpan = assistant.Items
-            .AsValueEnumerable()
-            .LastOrDefault(span => span is not AssistantChatMessageTextSpan text || text.ContentMarkdownBuilder.Length > 0);
+        var lastSpan = default(AssistantChatMessageSpan);
+        for (var index = assistant.Items.Count - 1; index >= 0; index--)
+        {
+            var candidate = assistant.Items[index];
+            if (candidate is AssistantChatMessageTextSpan { HasOutputContent: false })
+            {
+                continue;
+            }
+            lastSpan = candidate;
+            break;
+        }
         if (lastSpan is AssistantChatMessageFunctionCallSpan functions)
         {
             var call = functions.Items.AsValueEnumerable().LastOrDefault();
@@ -242,18 +298,45 @@ public sealed partial class ChatTurnPreview : UserControl
             false);
     }
 
-    private static string FormatActivityStatus(string header, bool isBusy) => isBusy ?
-        header :
-        new StringBuilder(header).Append('\n').Append(LocaleKey.ChatPresentationRowPresenter_NoResponse.I18N()).ToString();
+    private static string FormatActivityStatus(string header, bool isBusy) => isBusy
+        ? header
+        : new StringBuilder(header).Append('\n').Append(LocaleKey.ChatPresentationRowPresenter_NoResponse.I18N()).ToString();
+
+    private void ReconcileContentSubscriptions()
+    {
+        var sources = _answerDependencies.Concat(_statusTextDependencies.Keys).ToHashSet();
+        foreach (var removed in _subscriptions.Keys.Except(sources).ToArray())
+        {
+            _subscriptions[removed].Dispose();
+            _subscriptions.Remove(removed);
+        }
+    }
+
+    private void ObserveContent(AssistantChatMessageTextSpan span)
+    {
+        if (!_subscriptions.ContainsKey(span))
+        {
+            // Subscribe before the first read, including sources newly exposed by clearing an
+            // earlier prefix. A concurrent append is then captured now or by the queued callback.
+            _subscriptions.Add(span, new ChatTextSubscription(span.ContentMarkdownBuilder, () => HandleContentChanged(span)));
+        }
+    }
+
+    private void HandleContentChanged(AssistantChatMessageTextSpan span)
+    {
+        if (_answerDependencies.Contains(span) ||
+            _statusTextDependencies.TryGetValue(span, out var hadContent) && span.HasOutputContent != hadContent)
+        {
+            Refresh(shouldReconcileSources: false);
+        }
+    }
 
     private void HandleTurnInvalidated(object? sender, EventArgs e)
     {
-        // Clear the ingress flag before capture so a concurrent append schedules another pass.
         if (Interlocked.Exchange(ref _isRefreshQueued, 1) != 0)
         {
             return;
         }
-
         Dispatcher.UIThread.Post(
             () =>
             {

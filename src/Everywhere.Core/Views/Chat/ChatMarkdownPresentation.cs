@@ -17,7 +17,7 @@ namespace Everywhere.Views;
 /// Refresh, preparation, and disposal are UI-thread-owned. Only parsing a captured text snapshot
 /// runs on a worker. Window cancellation stops a caller's wait, not the shared parse.
 /// </remarks>
-public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : ObservableObject, IDisposable
+public sealed partial class ChatMarkdownPresentation : ObservableObject, IDisposable
 {
     /// <summary>
     /// Gets the latest accepted document. Parsing does not change the chat model or persistence state.
@@ -26,7 +26,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
     public partial MarkdownDocumentUpdate? DocumentUpdate { get; private set; }
 
     /// <summary>
-    /// Prevents excessive refreshes when many tokens arrive in a short time. The first parse of a new version
+    /// Limits streaming refresh frequency without postponing the first parse or explicit preparation.
     /// </summary>
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(33);
 
@@ -35,7 +35,20 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
     private long _lastCommitTimestamp;
     private int _committedLength;
     private bool _isDisposed;
-    private long _epoch = source.Epoch;
+    private long _epoch;
+    private readonly ChatTextBuffer _source;
+    private readonly ChatTextSubscription _subscription;
+
+    /// <summary>
+    /// Owns observation for a retained output row or an explicitly realized detail renderer.
+    /// Initial preparation remains explicit; subsequent source changes refresh this cache only.
+    /// </summary>
+    public ChatMarkdownPresentation(ChatTextBuffer source)
+    {
+        _source = source;
+        _subscription = new ChatTextSubscription(source, Refresh);
+        _epoch = source.Epoch;
+    }
 
     /// <summary>
     /// Requests the latest source value without queuing one parse for every streamed token.
@@ -48,7 +61,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
         }
 
         InvalidateReplacedDocument();
-        if (DocumentUpdate?.Version == source.Version || _parseTask is { IsCompleted: false } || _refreshTimer is { IsEnabled: true })
+        if (DocumentUpdate?.Version == _source.Version || _parseTask is { IsCompleted: false } || _refreshTimer is { IsEnabled: true })
         {
             return;
         }
@@ -61,7 +74,8 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
                 // Sample the latest snapshot when the timer fires. More tokens do not postpone it.
                 if (_refreshTimer is null)
                 {
-                    _refreshTimer = new DispatcherTimer(DispatcherPriority.Render);
+                    // A due refresh must not keep replenishing work ahead of pending input.
+                    _refreshTimer = new DispatcherTimer(DispatcherPriority.Background);
                     _refreshTimer.Tick += delegate
                     {
                         if (!_isDisposed)
@@ -87,7 +101,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
     /// </summary>
     public async Task PrepareAsync(CancellationToken cancellationToken)
     {
-        var targetVersion = source.Version;
+        var targetVersion = _source.Version;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -104,9 +118,9 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
 
     private void InvalidateReplacedDocument()
     {
-        if (_epoch != source.Epoch)
+        if (_epoch != _source.Epoch)
         {
-            _epoch = source.Epoch;
+            _epoch = _source.Epoch;
             _refreshTimer?.Stop();
             _committedLength = 0;
             DocumentUpdate = null;
@@ -122,7 +136,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
             return _parseTask;
         }
 
-        var task = ParseAsync(source.CaptureSnapshot());
+        var task = ParseAsync(_source.CaptureSnapshot());
         _parseTask = task;
         ObserveParseAsync(task).Detach();
         return task;
@@ -130,7 +144,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
 
     private void Commit(ChatTextSnapshot snapshot, MarkdownDocument document)
     {
-        if (_isDisposed || source.Epoch != snapshot.Epoch)
+        if (_isDisposed || _source.Epoch != snapshot.Epoch)
         {
             return;
         }
@@ -208,7 +222,9 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
     private async Task ParseAsync(ChatTextSnapshot snapshot)
     {
         var document = await Task.Run(() => Markdown.Parse(snapshot.Text, MarkdownUpdateProducer.DefaultPipeline)).ConfigureAwait(false);
-        await Dispatcher.UIThread.InvokeAsync(() => Commit(snapshot, document));
+        // Every visual update yields to pending input, including explicit preparation and catch-up.
+        // Keep this commit in the shared task so waiting for UI capacity cannot queue more parses.
+        await Dispatcher.UIThread.InvokeAsync(() => Commit(snapshot, document), DispatcherPriority.Background);
     }
 
     private async Task ObserveParseAsync(Task task)
@@ -231,6 +247,7 @@ public sealed partial class ChatMarkdownPresentation(ChatTextBuffer source) : Ob
     public void Dispose()
     {
         _isDisposed = true;
+        _subscription.Dispose();
         _refreshTimer?.Stop();
         _committedLength = 0;
         DocumentUpdate = null;

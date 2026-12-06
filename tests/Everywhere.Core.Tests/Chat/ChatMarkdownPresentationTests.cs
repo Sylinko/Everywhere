@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Rendering.Composition;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Everywhere.Chat;
 using Everywhere.Views;
@@ -135,6 +136,40 @@ public sealed class ChatMarkdownPresentationTests
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
         // Four nominal 33 ms intervals, with room for timer rounding and first-callback jitter.
         Assert.That(Stopwatch.GetElapsedTime(timestamps[0], timestamps[^1]), Is.GreaterThan(TimeSpan.FromMilliseconds(75)));
+        Assert.That(presentation.DocumentUpdate?.Version, Is.EqualTo(source.Version));
+    }
+
+    [AvaloniaTest]
+    public async Task Prepare_WhenInputIsQueuedBeforePublication_HandlesInputBeforeCommitting()
+    {
+        var source = new ChatTextBuffer().Append("pending output");
+        using var presentation = new ChatMarkdownPresentation(source);
+        var events = new List<string>();
+        presentation.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ChatMarkdownPresentation.DocumentUpdate))
+            {
+                events.Add("commit");
+            }
+        };
+
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(Dispatcher.UIThread.HasJobsWithPriority(DispatcherPriority.Background), Is.False);
+        var prepared = presentation.PrepareAsync(CancellationToken.None);
+
+        // Keep the UI thread occupied until the worker queues publication, then add pending input.
+        // This reproduces the priority inversion without depending on expensive layout or frame timing.
+        Assert.That(SpinWait.SpinUntil(
+            () => Dispatcher.UIThread.HasJobsWithPriority(DispatcherPriority.Background),
+            TimeSpan.FromSeconds(5)), Is.True);
+        var input = Dispatcher.UIThread.InvokeAsync(() => events.Add("input"), DispatcherPriority.Input);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
+
+        Assert.That(events, Is.EqualTo(new[] { "input" }));
+        Assert.That(prepared.IsCompleted, Is.False);
+        await input;
+        await prepared.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.That(events, Is.EqualTo(new[] { "input", "commit" }));
         Assert.That(presentation.DocumentUpdate?.Version, Is.EqualTo(source.Version));
     }
 

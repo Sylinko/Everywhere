@@ -830,13 +830,17 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 .OfType<AssistantChatMessageFunctionCallSpan>()
                 .SelectMany(span => span.Items)
                 .Cast<object>()
-                .Concat(activeSpans.OfType<AssistantChatMessageReasoningSpan>().Where(static span => span.HasOutputContent))
+                .Concat(activeSpans.OfType<AssistantChatMessageReasoningSpan>())
                 .Concat(_nodes.Select(static node => node.Message).OfType<BackgroundJobNotificationChatMessage>())
                 .Concat(activities)
                 .ToHashSet(ReferenceEqualityComparer.Instance);
             foreach (var removed in _activityRows.Keys.AsValueEnumerable().Where(source => !activeActivities.Contains(source)).ToArray())
             {
-                _activityRows.Remove(removed);
+                if (_activityRows.Remove(removed, out var row) && row is ReasoningActivityItemPresentationRow reasoningRow)
+                {
+                    reasoningRow.PresenceChanged -= HandleInvalidated;
+                    reasoningRow.Dispose();
+                }
             }
 
             foreach (var removed in _outputRows.Keys.AsValueEnumerable().Where(span => !activeSpans.Contains(span)).ToArray())
@@ -852,6 +856,16 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 if (_groupRows.Remove(removed, out var group))
                 {
                     _groupsAwaitingFinalPlacement.Remove(group);
+                }
+            }
+
+            // Presence is presentation-owned. Retain even empty reasoning sources so their first
+            // token can enter the timeline without a model-level whole-turn content notification.
+            foreach (var assistant in _nodes.Select(node => node.Message).OfType<AssistantChatMessage>())
+            {
+                foreach (var reasoning in assistant.Items.OfType<AssistantChatMessageReasoningSpan>())
+                {
+                    GetReasoningRow(assistant, reasoning);
                 }
             }
 
@@ -1477,7 +1491,9 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         {
             if (!_activityRows.TryGetValue(reasoning, out var row))
             {
-                row = new ReasoningActivityItemPresentationRow(assistant, reasoning, ReasoningHeader);
+                var reasoningRow = new ReasoningActivityItemPresentationRow(assistant, reasoning, ReasoningHeader);
+                reasoningRow.PresenceChanged += HandleInvalidated;
+                row = reasoningRow;
                 _activityRows.Add(reasoning, row);
             }
 
@@ -1555,6 +1571,12 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             }
 
             _outputRows.Clear();
+            foreach (var row in _activityRows.Values.OfType<ReasoningActivityItemPresentationRow>())
+            {
+                row.PresenceChanged -= HandleInvalidated;
+                row.Dispose();
+            }
+            _activityRows.Clear();
             _visibleRows.Dispose();
         }
     }

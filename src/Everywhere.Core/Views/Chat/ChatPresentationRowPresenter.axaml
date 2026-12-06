@@ -335,7 +335,7 @@
                     <SelectableTextBlock
                       FontSize="{DynamicResource FontSizeS}"
                       Foreground="{DynamicResource MutedColor}"
-                      Text="{Binding State.Text}"
+                      Text="{Binding Text}"
                       TextWrapping="Wrap"/>
                   </ScrollViewer>
                 </DataTemplate>

@@ -197,7 +197,7 @@ public sealed partial class ChatMessageNode : IDisposable
         ChoiceIndex = choiceIndex;
     }
 
-    internal void NotifyMessageChanged(bool isDurable)
+    internal void NotifyMessageChanged(bool isDurable, bool shouldInvalidatePresentation = true)
     {
         if (_message is ContextCompressionChatMessage { HasSummary: true } compression)
         {
@@ -209,7 +209,7 @@ public sealed partial class ChatMessageNode : IDisposable
             DateModified = DateTimeOffset.UtcNow;
         }
 
-        _data?.NotifyNodeChanged(this, isDurable ? ChatNodeChangeKind.Payload : ChatNodeChangeKind.None);
+        _data?.NotifyNodeChanged(this, isDurable ? ChatNodeChangeKind.Payload : ChatNodeChangeKind.None, shouldInvalidatePresentation);
     }
 
     internal void AddChild(Guid childId)

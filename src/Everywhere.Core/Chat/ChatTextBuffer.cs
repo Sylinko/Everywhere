@@ -46,6 +46,11 @@ public sealed class ChatTextBuffer
     private string? _snapshot = string.Empty;
     private long _version;
     private long _epoch;
+    private readonly StringBuilder _normalizedPrefix = new();
+    private int _normalizedLimit;
+    private int _normalizedCursor;
+    private bool _hasPendingSpace;
+    private bool _isNormalizedPrefixComplete;
 
     /// <summary>
     /// Appends text and invalidates its owner synchronously.
@@ -89,6 +94,10 @@ public sealed class ChatTextBuffer
             _snapshot = string.Empty;
             _version++;
             _epoch++;
+            _normalizedPrefix.Clear();
+            _normalizedCursor = 0;
+            _hasPendingSpace = false;
+            _isNormalizedPrefixComplete = false;
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
@@ -135,6 +144,54 @@ public sealed class ChatTextBuffer
         }
 
         return builder.ToString(0, prefixLength);
+    }
+
+    /// <summary>
+    /// Reads a whitespace-normalized prefix incrementally. The read cursor also advances through
+    /// whitespace, so a long blank prefix is scanned once, not again for each arriving token.
+    /// Changing the limit or clearing the stream restarts this derived preview.
+    /// </summary>
+    public string GetNormalizedPrefix(int maximumLength)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(maximumLength);
+        using var scope = _lock.EnterScope();
+        if (_normalizedLimit != maximumLength)
+        {
+            _normalizedLimit = maximumLength;
+            _normalizedPrefix.Clear();
+            _normalizedCursor = 0;
+            _hasPendingSpace = false;
+            _isNormalizedPrefixComplete = false;
+        }
+        var length = _builder?.Length ?? _snapshot?.Length ?? 0;
+        while (!_isNormalizedPrefixComplete && _normalizedCursor < length)
+        {
+            var ch = _builder is { } builder ? builder[_normalizedCursor] : (_snapshot ?? string.Empty)[_normalizedCursor];
+            _normalizedCursor++;
+            if (char.IsWhiteSpace(ch))
+            {
+                _hasPendingSpace = _normalizedPrefix.Length > 0;
+                continue;
+            }
+            if (_normalizedPrefix.Length + (_hasPendingSpace ? 1 : 0) >= maximumLength)
+            {
+                _isNormalizedPrefixComplete = true;
+                break;
+            }
+            if (_hasPendingSpace)
+            {
+                _normalizedPrefix.Append(' ');
+                _hasPendingSpace = false;
+            }
+            _normalizedPrefix.Append(ch);
+            _isNormalizedPrefixComplete = _normalizedPrefix.Length >= maximumLength;
+        }
+        var result = _normalizedPrefix.ToString();
+        if (result.Length > 0 && char.IsHighSurrogate(result[^1]))
+        {
+            return result[..^1];
+        }
+        return result;
     }
 
     /// <inheritdoc />

@@ -162,21 +162,22 @@ public abstract partial class ActivityItemPresentationRow : ChatPresentationRow
 /// The owning assistant supplies runtime liveness; the Group independently tracks waits
 /// between model calls. Both values are captured in the same render pass.
 /// </remarks>
-public sealed class ReasoningActivityItemPresentationRow(
-    AssistantChatMessage assistant,
-    AssistantChatMessageReasoningSpan reasoning,
-    IDynamicLocaleKey headerKey
-) : ActivityItemPresentationRow
+public sealed class ReasoningActivityItemPresentationRow : ActivityItemPresentationRow, IDisposable
 {
-    public AssistantChatMessage Assistant { get; } = assistant;
+    public AssistantChatMessage Assistant { get; }
 
-    public AssistantChatMessageReasoningSpan ReasoningSpan { get; } = reasoning;
+    public AssistantChatMessageReasoningSpan ReasoningSpan { get; }
 
-    public IDynamicLocaleKey HeaderKey { get; } = headerKey;
+    public IDynamicLocaleKey HeaderKey { get; }
 
     public override object Source => ReasoningSpan;
 
     public ChatReasoningState State => _state;
+
+    /// <summary>
+    /// Reads full detail only when a realized expanded view requests it.
+    /// </summary>
+    public string Text => ReasoningSpan.ReasoningMarkdownBuilder.ToString();
 
     public override DateTimeOffset CreatedAt => State.CreatedAt;
 
@@ -184,20 +185,69 @@ public sealed class ReasoningActivityItemPresentationRow(
 
     public override bool IsRunning => State.IsRunning;
 
-    private ChatReasoningState _state = ChatReasoningState.Capture(assistant, reasoning, null);
+    /// <summary>
+    /// Requests chronological reconciliation only when empty/nonempty presence changes.
+    /// Empty spans remain observed even though they have no visible activity row.
+    /// </summary>
+    public event EventHandler? PresenceChanged;
+
+    private readonly ChatTextSubscription _subscription;
+    private ChatReasoningState _state;
+    private bool _hasOutputContent;
+    private long _textVersion;
 
     /// <summary>
-    /// Captures current values, reusing text when an unrelated turn change invalidates the row.
+    /// Retains the source connection for the materialized turn, independently of detail expansion.
+    /// </summary>
+    public ReasoningActivityItemPresentationRow(
+        AssistantChatMessage assistant,
+        AssistantChatMessageReasoningSpan reasoning,
+        IDynamicLocaleKey headerKey)
+    {
+        Assistant = assistant;
+        ReasoningSpan = reasoning;
+        HeaderKey = headerKey;
+        _subscription = new ChatTextSubscription(reasoning.ReasoningMarkdownBuilder, RefreshContent);
+        _state = ChatReasoningState.Capture(assistant, reasoning);
+        _hasOutputContent = reasoning.HasOutputContent;
+        _textVersion = reasoning.ReasoningMarkdownBuilder.Version;
+    }
+
+    /// <summary>
+    /// Compares preview and lifecycle values without materializing the complete text.
     /// </summary>
     public override void Refresh()
     {
         var wasRunning = IsRunning;
-        SetProperty(ref _state, ChatReasoningState.Capture(Assistant, ReasoningSpan, _state), nameof(State));
+        SetProperty(ref _state, ChatReasoningState.Capture(Assistant, ReasoningSpan), nameof(State));
         if (wasRunning != IsRunning)
         {
             OnPropertyChanged(nameof(IsRunning));
         }
+        var version = ReasoningSpan.ReasoningMarkdownBuilder.Version;
+        if (_textVersion != version)
+        {
+            _textVersion = version;
+            if (IsExpanded)
+            {
+                OnPropertyChanged(nameof(Text));
+            }
+        }
     }
+
+    private void RefreshContent()
+    {
+        var hasOutputContent = ReasoningSpan.HasOutputContent;
+        Refresh();
+        if (_hasOutputContent != hasOutputContent)
+        {
+            _hasOutputContent = hasOutputContent;
+            PresenceChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _subscription.Dispose();
 }
 
 /// <summary>Projects one function-call message while retaining its original display blocks.</summary>
@@ -356,7 +406,7 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
 
     public ActivityItemPresentationRow LatestItem => Items[^1];
 
-    public DateTimeOffset CreatedAt => Items.Min(item => item.CreatedAt);
+    public DateTimeOffset CreatedAt => _header.CreatedAt;
 
     /// <summary>
     /// Gets the effective end of this process segment. A trailing Group can remain active after its
@@ -364,41 +414,22 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
     /// the end of that presentation interval prevents the elapsed time from jumping backwards to
     /// the earlier tool completion time when the continuation finally arrives.
     /// </summary>
-    public DateTimeOffset? FinishedAt
-    {
-        get
-        {
-            if (IsRunning) return null;
-
-            var finishedAt = _presentationFinishedAt;
-            foreach (var item in Items)
-            {
-                if (item.FinishedAt is not { } itemFinishedAt || finishedAt is { } currentFinishedAt && currentFinishedAt >= itemFinishedAt)
-                {
-                    continue;
-                }
-
-                finishedAt = itemFinishedAt;
-            }
-
-            return finishedAt;
-        }
-    }
+    public DateTimeOffset? FinishedAt => _header.FinishedAt;
 
     /// <summary>
     /// Gets whether this is the current active process segment. Item state remains authoritative
     /// for every activity in the segment, including parallel calls that are not the latest item;
-    /// <see cref="_isAwaitingContinuation"/> only keeps the outer Group active during the real gap
+    /// the captured continuation flag only keeps the outer Group active during the real gap
     /// between a completed tool and the model's next output.
     /// </summary>
-    public bool IsRunning => Items.AsValueEnumerable().Any(item => item.IsRunning) || _isAwaitingContinuation;
+    public bool IsRunning => _header.IsRunning;
 
     /// <summary>
     /// Gets whether at least one active child activity is blocked on explicit user interaction.
     /// Continuation waits do not qualify: they keep the Group alive while the model responds, but
     /// do not ask the user to take action.
     /// </summary>
-    public bool IsWaitingForUserInput => IsRunning && Items.AsValueEnumerable().Any(item => item.IsWaitingForUserInput);
+    public bool IsWaitingForUserInput => _header.IsWaitingForUserInput;
 
     /// <summary>
     /// Gets or sets whether the timeline is currently visible. This is presentation-only state and
@@ -418,8 +449,7 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
     private readonly BindableList<ActivityItemPresentationRow> _items = [];
 
     private bool _hasReceivedItems;
-    private bool _lastKnownIsRunning;
-    private bool _isAwaitingContinuation;
+    private HeaderState _header;
     private bool _hasUserToggledExpansion;
     private bool _isApplyingAutoExpansion;
     private DateTimeOffset? _presentationFinishedAt;
@@ -447,12 +477,10 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
 
         // Child snapshots have already refreshed. Retain the previous group state so completion
         // is detected before applying the new membership and continuation state together.
-        var wasRunning = _hasReceivedItems && _lastKnownIsRunning;
+        var wasRunning = _hasReceivedItems && IsRunning;
 
         ReconcileItems(items);
-        _isAwaitingContinuation = isAwaitingContinuation;
-
-        var isRunning = IsRunning;
+        var isRunning = isAwaitingContinuation || items.Any(item => item.IsRunning);
         // Expansion defaults are applied once. Subsequent progress, membership changes and
         // completion must not overwrite a user's explicit toggle on this stable group.
         if (!_hasReceivedItems)
@@ -473,8 +501,7 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
         }
 
         _hasReceivedItems = true;
-        _lastKnownIsRunning = isRunning;
-        Refresh();
+        RefreshHeader(isRunning);
         return wasRunning && !isRunning;
     }
 
@@ -499,16 +526,48 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
         }
     }
 
-    private void Refresh()
+    private void RefreshHeader(bool isRunning)
     {
-        // Items is a stable bindable list. Its own collection notifications describe membership
-        // changes; raising PropertyChanged for the same list would encourage an ItemsControl to
-        // rebind and needlessly recreate the local timeline.
-        OnPropertyChanged(nameof(LatestItem));
-        OnPropertyChanged(nameof(CreatedAt));
-        OnPropertyChanged(nameof(FinishedAt));
-        OnPropertyChanged(nameof(IsRunning));
-        OnPropertyChanged(nameof(IsWaitingForUserInput));
+        var createdAt = Items[0].CreatedAt;
+        var finishedAt = _presentationFinishedAt;
+        var isWaitingForUserInput = false;
+        foreach (var item in Items)
+        {
+            if (item.CreatedAt < createdAt)
+            {
+                createdAt = item.CreatedAt;
+            }
+            if (item.FinishedAt is { } time && (finishedAt is null || time > finishedAt))
+            {
+                finishedAt = time;
+            }
+            isWaitingForUserInput |= item.IsWaitingForUserInput;
+        }
+
+        var previous = _header;
+        _header = new HeaderState(LatestItem, createdAt, isRunning ? null : finishedAt, isRunning, isRunning && isWaitingForUserInput);
+        // Items publishes its own membership diff. Only changed header values notify bindings;
+        // unrelated lifecycle passes must not restart every historical group's visual work.
+        if (!ReferenceEquals(previous.LatestItem, _header.LatestItem))
+        {
+            OnPropertyChanged(nameof(LatestItem));
+        }
+        if (previous.CreatedAt != _header.CreatedAt)
+        {
+            OnPropertyChanged(nameof(CreatedAt));
+        }
+        if (previous.FinishedAt != _header.FinishedAt)
+        {
+            OnPropertyChanged(nameof(FinishedAt));
+        }
+        if (previous.IsRunning != _header.IsRunning)
+        {
+            OnPropertyChanged(nameof(IsRunning));
+        }
+        if (previous.IsWaitingForUserInput != _header.IsWaitingForUserInput)
+        {
+            OnPropertyChanged(nameof(IsWaitingForUserInput));
+        }
     }
 
     private void ResetItemExpansion()
@@ -549,6 +608,14 @@ public sealed class ActivityGroupPresentationRow : ChatPresentationRow
             _items.Insert(prefix + i, desired[prefix + i]);
         }
     }
+
+    private readonly record struct HeaderState(
+        ActivityItemPresentationRow? LatestItem,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset? FinishedAt,
+        bool IsRunning,
+        bool IsWaitingForUserInput);
+
 }
 
 /// <summary>Displays a formal text or image span in its original chronological position.</summary>

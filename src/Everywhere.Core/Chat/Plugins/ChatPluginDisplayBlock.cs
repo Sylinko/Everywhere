@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Everywhere.Chat.Links;
 using Everywhere.Terminal;
 using Tabler.Avalonia;
@@ -56,15 +56,18 @@ public abstract partial class ChatPluginDisplayBlock
     public virtual string? ReadLiveOutput() => null;
 
     /// <summary>
-    /// Signals changed values to a realized standalone block, such as consent or terminal status.
-    /// Chat persistence and turn rendering are notified directly through Owner.
+    /// Signals changed values to this block's realized consumers, including consent and terminal
+    /// status. Durability reaches Owner without invalidating unrelated turn presentation.
     /// </summary>
     public event EventHandler? Invalidated;
 
-    protected void NotifyChanged()
+    protected void NotifyChanged(bool hasPresentationChanges = true)
     {
-        Owner?.NotifyMessageChanged(isDurable: true);
-        Invalidated?.Invoke(this, EventArgs.Empty);
+        Owner?.NotifyMessageChanged(isDurable: true, shouldInvalidatePresentation: false);
+        if (hasPresentationChanges)
+        {
+            Invalidated?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     protected void SetProperty<T>(ref T field, T value)
@@ -467,7 +470,11 @@ public sealed partial class ChatPluginSubagentDisplayBlock : ChatPluginDisplayBl
         ChatData.Metadata.DurableChanged += HandleMetadataChanged;
     }
 
-    private void HandleChildChanged(object? sender, EventArgs e) => NotifyChanged();
+    private void HandleChildChanged(object? sender, EventArgs e)
+    {
+        // Embedded content owns its own presentation; only durability reaches the parent.
+        NotifyChanged(hasPresentationChanges: false);
+    }
 
     private void HandleMetadataChanged(object? sender, ChatMetadataField? field)
     {
@@ -475,7 +482,7 @@ public sealed partial class ChatPluginSubagentDisplayBlock : ChatPluginDisplayBl
         // Content activity already arrives through ChatData.DurableChanged.
         if (field == ChatMetadataFields.Topic)
         {
-            HandleChildChanged(sender, EventArgs.Empty);
+            NotifyChanged();
         }
     }
 

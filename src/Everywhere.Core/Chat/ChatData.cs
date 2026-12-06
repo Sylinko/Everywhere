@@ -154,12 +154,19 @@ public sealed partial class ChatData : ObservableObject, IDisposable
         return results;
     }
 
-    internal void NotifyNodeChanged(ChatMessageNode node, ChatNodeChangeKind kind)
+    internal void NotifyNodeChanged(ChatMessageNode node, ChatNodeChangeKind kind, bool shouldInvalidatePresentation = true)
     {
         if (kind != ChatNodeChangeKind.None)
         {
             PersistenceDirtyState.Mark(node, kind);
             NotifyDurableChanged();
+        }
+
+        // Text and detail consumers observe their own sources. Saving/syncing a mutation does
+        // not imply that chronological grouping or the owning turn's aggregates changed.
+        if (!shouldInvalidatePresentation)
+        {
+            return;
         }
 
         if (node.Turn is { } turn)

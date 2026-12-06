@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using Avalonia.Threading;
 using Everywhere.Chat;
 
 namespace Everywhere.Views;
@@ -25,10 +24,8 @@ public sealed class ChatMarkdownRenderer : ChatLinkRenderer
         set => SetValue(SourceProperty, value);
     }
 
-    private ChatTextBuffer? _observedSource;
     private ChatMarkdownPresentation? _presentation;
     private bool _isAttached;
-    private int _isRefreshPosted;
 
     /// <inheritdoc />
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -64,21 +61,13 @@ public sealed class ChatMarkdownRenderer : ChatLinkRenderer
             return;
         }
 
-        _observedSource = source;
         _presentation = new ChatMarkdownPresentation(source);
         _presentation.PropertyChanged += HandlePresentationChanged;
-        source.Changed += HandleSourceChanged;
         _presentation.Refresh();
     }
 
     private void Disconnect()
     {
-        if (_observedSource is not null)
-        {
-            _observedSource.Changed -= HandleSourceChanged;
-            _observedSource = null;
-        }
-
         if (_presentation is not null)
         {
             _presentation.PropertyChanged -= HandlePresentationChanged;
@@ -87,20 +76,6 @@ public sealed class ChatMarkdownRenderer : ChatLinkRenderer
         }
 
         DocumentUpdate = null;
-    }
-
-    private void HandleSourceChanged(object? sender, EventArgs e)
-    {
-        if (Interlocked.Exchange(ref _isRefreshPosted, 1) != 0)
-        {
-            return;
-        }
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            Interlocked.Exchange(ref _isRefreshPosted, 0);
-            _presentation?.Refresh();
-        });
     }
 
     private void HandlePresentationChanged(object? sender, PropertyChangedEventArgs e)

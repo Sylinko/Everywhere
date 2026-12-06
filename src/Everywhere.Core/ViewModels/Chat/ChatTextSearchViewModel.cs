@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -102,6 +102,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     private readonly Dictionary<object, SearchSourceState> _statesBySource = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ChatTurn> _subscribedTurns = new(ReferenceEqualityComparer.Instance);
     private readonly List<ChatTextSearchMatch> _matches = [];
+    private readonly HashSet<SearchSourceState> _projectionCandidates = [];
+    private bool _hasUnloadedNodes;
 
     private ChatContext? _context;
     private CancellationTokenSource? _bodyLoadCancellation;
@@ -196,10 +198,15 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     {
         if (value)
         {
+            ReconcileSources();
             StartRefresh(clearMatches: true);
             return;
         }
 
+        foreach (var state in _sourceStates)
+        {
+            state.SetObserved(false);
+        }
         CancelBodyLoad();
         CancelProjectionRefresh();
         CancelMatch();
@@ -267,6 +274,11 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         }
 
         _subscribedTurns.Clear();
+        foreach (var state in _sourceStates)
+        {
+            state.SetObserved(false);
+        }
+        _projectionCandidates.Clear();
         _statesBySource.Clear();
         _sourceStates.Clear();
     }
@@ -291,6 +303,7 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         Dispatcher.UIThread.VerifyAccess();
         if (_context is not { } context) return;
 
+        _hasUnloadedNodes = context.Data.SelectedNodes.Any(node => !node.IsMessageLoaded);
         var retained = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var selectedTurns = context.Data.SelectedTurns;
         foreach (var turn in selectedTurns)
@@ -327,7 +340,7 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
                         retained.Add(span);
                         if (!_statesBySource.TryGetValue(span, out var markdownState))
                         {
-                            markdownState = SearchSourceState.CreateMarkdown(node, span);
+                            markdownState = SearchSourceState.CreateMarkdown(node, span, HandleContentChanged);
                             _statesBySource.Add(span, markdownState);
                         }
 
@@ -342,6 +355,7 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         foreach (var pair in _statesBySource.ToArray())
         {
             if (retained.Contains(pair.Key)) continue;
+            pair.Value.SetObserved(false);
             _statesBySource.Remove(pair.Key);
         }
 
@@ -353,10 +367,30 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
 
         _sourceStates.Clear();
         _sourceStates.AddRange(nextStates);
+        _projectionCandidates.IntersectWith(nextStates);
+        foreach (var state in nextStates)
+        {
+            state.SetObserved(IsOpen);
+            if (!state.IsProjectionCurrent)
+            {
+                _projectionCandidates.Add(state);
+            }
+        }
     }
 
     private void HandleModelInvalidated(object? sender, EventArgs e) =>
         RequestSourceReconciliation();
+
+    private void HandleContentChanged(SearchSourceState state)
+    {
+        // Subscriptions exist only while search is open. A removed source's queued callback is
+        // discarded by its connection, so this callback never rebuilds membership or scans history.
+        _projectionCandidates.Add(state);
+        if (IsIncluded(state))
+        {
+            StartRefresh(clearMatches: false);
+        }
+    }
 
     private void StartRefresh(bool clearMatches)
     {
@@ -389,7 +423,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         if (_projectionRefreshRunning || !IsOpen || ActivePattern is null) return;
 
         var work = new List<ProjectionWork>();
-        foreach (var state in _sourceStates)
+        _projectionCandidates.RemoveWhere(state => state.IsProjectionCurrent);
+        foreach (var state in _projectionCandidates)
         {
             if (!IsIncluded(state)) continue;
             if (state.TryCreateProjectionWork() is { } item) work.Add(item);
@@ -410,7 +445,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     private async Task RefreshProjectionsAsync(
         IReadOnlyList<ProjectionWork> work,
         long operation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
@@ -457,7 +493,7 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     {
         if (!IsOpen || ActivePattern is not { } pattern) return;
 
-        if (_context is { } context && context.Data.SelectedNodes.AsValueEnumerable().Any(node => !node.IsMessageLoaded))
+        if (_context is { } context && _hasUnloadedNodes)
         {
             if (_bodyLoadCancellation is null || _loadingBranchRevision != context.Data.BranchRevision)
             {
@@ -470,7 +506,7 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
             return;
         }
 
-        if (_sourceStates.AsValueEnumerable().Any(state => IsIncluded(state) && !state.IsProjectionCurrent))
+        if (_projectionCandidates.Any(state => IsIncluded(state) && !state.IsProjectionCurrent))
         {
             EnsureProjections();
             return;
@@ -505,7 +541,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     private async Task LoadSearchBodiesAsync(
         ChatContext context,
         IReadOnlyList<ChatTurn> turns,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
@@ -556,7 +593,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         TextSearchPattern pattern,
         IReadOnlyList<SearchSnapshot> snapshots,
         long generation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
@@ -592,7 +630,8 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
     private static List<ChatTextSearchMatch> BuildMatches(
         TextSearchPattern pattern,
         IReadOnlyList<SearchSnapshot> snapshots,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var nextMatches = new List<ChatTextSearchMatch>();
         foreach (var snapshot in snapshots)
@@ -747,17 +786,38 @@ public sealed partial class ChatTextSearchViewModel : ObservableObject, IDisposa
         private readonly AssistantChatMessageTextSpan? _span;
         private readonly ChatTextBuffer? _markdownSource;
         private MarkdownTextProjection? _projection;
+        private ChatTextSubscription? _subscription;
+        private readonly Action<SearchSourceState>? _contentChanged;
 
-        private SearchSourceState(ChatMessageNode node, AssistantChatMessageTextSpan? span)
+        private SearchSourceState(ChatMessageNode node, AssistantChatMessageTextSpan? span, Action<SearchSourceState>? contentChanged)
         {
             _node = node;
             _span = span;
             _markdownSource = span?.ContentMarkdownBuilder;
+            _contentChanged = contentChanged;
         }
 
-        public static SearchSourceState CreateUser(ChatMessageNode node) => new(node, null);
+        public static SearchSourceState CreateUser(ChatMessageNode node) => new(node, null, null);
 
-        public static SearchSourceState CreateMarkdown(ChatMessageNode node, AssistantChatMessageTextSpan span) => new(node, span);
+        public static SearchSourceState CreateMarkdown(
+            ChatMessageNode node,
+            AssistantChatMessageTextSpan span,
+            Action<SearchSourceState> contentChanged
+        )
+        {
+            return new SearchSourceState(node, span, contentChanged);
+        }
+
+        public void SetObserved(bool isObserved)
+        {
+            if (isObserved && _markdownSource is { } source && _contentChanged is { } changed)
+            {
+                _subscription ??= new ChatTextSubscription(source, () => changed(this));
+                return;
+            }
+            _subscription?.Dispose();
+            _subscription = null;
+        }
 
         public ProjectionWork? TryCreateProjectionWork()
         {

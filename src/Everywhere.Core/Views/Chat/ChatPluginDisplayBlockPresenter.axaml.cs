@@ -1,7 +1,6 @@
 ﻿using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
 using Avalonia.Threading;
-using Everywhere.Chat;
 using Everywhere.Chat.Links;
 using Everywhere.Chat.Plugins;
 
@@ -21,12 +20,17 @@ public partial class ChatPluginDisplayBlockPresenter : ContentControl
     public object? Snapshot
     {
         get => _snapshot;
-        private set => SetAndRaise(SnapshotProperty, ref _snapshot, value);
+        private set
+        {
+            if (!Equals(_snapshot, value))
+            {
+                SetAndRaise(SnapshotProperty, ref _snapshot, value);
+            }
+        }
     }
 
     private object? _snapshot;
-    private ChatTurn? _turn;
-    private ChatPluginDisplayBlock? _standaloneBlock;
+    private ChatPluginDisplayBlock? _observedBlock;
     private int _isRefreshQueued;
 
     /// <inheritdoc />
@@ -69,32 +73,18 @@ public partial class ChatPluginDisplayBlockPresenter : ContentControl
         }
 
         var block = (ChatPluginDisplayBlock)Content;
-        if (block.Owner?.Turn is { } turn)
-        {
-            _turn = turn;
-            turn.Invalidated += HandleInvalidated;
-        }
-        else
-        {
-            _standaloneBlock = block;
-            block.Invalidated += HandleInvalidated;
-        }
+        _observedBlock = block;
+        block.Invalidated += HandleInvalidated;
 
         Snapshot = ChatDisplayBlockState.Capture(Content);
     }
 
     private void ReleaseSource()
     {
-        if (_turn is not null)
+        if (_observedBlock is not null)
         {
-            _turn.Invalidated -= HandleInvalidated;
-            _turn = null;
-        }
-
-        if (_standaloneBlock is not null)
-        {
-            _standaloneBlock.Invalidated -= HandleInvalidated;
-            _standaloneBlock = null;
+            _observedBlock.Invalidated -= HandleInvalidated;
+            _observedBlock = null;
         }
     }
 

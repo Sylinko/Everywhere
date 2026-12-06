@@ -120,7 +120,7 @@ public sealed partial class AssistantChatMessageTextSpan : AssistantChatMessageS
 
     private void HandleContentMarkdownBuilderChanged(object? sender, EventArgs e)
     {
-        NotifyChanged();
+        Owner?.NotifyMessageChanged(isDurable: true, shouldInvalidatePresentation: false);
     }
 
     public void Dispose()
@@ -272,7 +272,7 @@ public sealed partial class AssistantChatMessageReasoningSpan : AssistantChatMes
 
     private void HandleReasoningMarkdownBuilderChanged(object? sender, EventArgs e)
     {
-        NotifyChanged();
+        Owner?.NotifyMessageChanged(isDurable: true, shouldInvalidatePresentation: false);
     }
 
     public void Dispose()
