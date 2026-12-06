@@ -10,22 +10,24 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     <Setter Property="Template">
       <ControlTemplate TargetType="v:ChatPresentationRowPresenter">
-        <ContentPresenter
-          x:Name="PART_RowContentPresenter"
-          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-          Content="{TemplateBinding Content}"
-          ContentTemplate="{TemplateBinding ContentTemplate}">
-          <ContentPresenter.Transitions>
-            <Transitions>
-              <DoubleTransition
-                Easing="CubicEaseOut" Property="Opacity"
-                Duration="0:0:0.16"/>
-              <TransformOperationsTransition
-                Easing="CubicEaseOut" Property="RenderTransform"
-                Duration="0:0:0.18"/>
-            </Transitions>
-          </ContentPresenter.Transitions>
-        </ContentPresenter>
+        <Decorator x:Name="PART_StreamingContent">
+          <ContentPresenter
+            x:Name="PART_RowContentPresenter"
+            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+            Content="{TemplateBinding Content}"
+            ContentTemplate="{TemplateBinding ContentTemplate}">
+            <ContentPresenter.Transitions>
+              <Transitions>
+                <DoubleTransition
+                  Easing="CubicEaseOut" Property="Opacity"
+                  Duration="0:0:0.16"/>
+                <TransformOperationsTransition
+                  Easing="CubicEaseOut" Property="RenderTransform"
+                  Duration="0:0:0.18"/>
+              </Transitions>
+            </ContentPresenter.Transitions>
+          </ContentPresenter>
+        </Decorator>
       </ControlTemplate>
     </Setter>
 

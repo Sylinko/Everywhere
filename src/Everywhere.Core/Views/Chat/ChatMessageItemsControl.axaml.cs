@@ -175,6 +175,8 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
     public ChatMessageItemsControl()
     {
         LayoutUpdated += HandleLayoutUpdated;
+        AddHandler(PointerPressedEvent, HandleStreamingScrollPointerPressed,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     /// <summary>
@@ -253,6 +255,7 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
         {
             case ChatPresentationRowPresenter presentationControl:
             {
+                ClearStreamingScrollVisual(presentationControl);
                 presentationControl.ClearRow();
                 break;
             }

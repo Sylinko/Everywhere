@@ -157,6 +157,7 @@ public sealed partial class ChatMessageItemsControl
 
     private void SuspendNavigation()
     {
+        StopStreamingScroll(0);
         _navigationRevision++;
         _navigationRow = null;
         _isNavigationPrepared = false;
@@ -321,6 +322,7 @@ public sealed partial class ChatMessageItemsControl
 
         SyncScrollViewerParts();
 
+
         // Attachment can precede effective visibility. The first usable layout resumes the
         // existing intent; prepared navigation is positioned here, before rendering.
         if (_navigationTarget is not null && !_isNavigationPrepared && _windowCancellation is null)
@@ -332,6 +334,8 @@ public sealed partial class ChatMessageItemsControl
         {
             PositionViewport();
         }
+
+        UpdateStreamingScroll();
 
         // Tail following and reading position are independent. Pending navigation keeps its anchor.
         CaptureReadingAnchor();
@@ -763,6 +767,15 @@ public sealed partial class ChatMessageItemsControl
         if (!CanUseViewport || direction == 0 || _observedScrollViewer is not { } scrollViewer)
         {
             return;
+        }
+
+        // Reaching the bottom is a navigation decision made from real scroll geometry.
+        // Animation must not rebase that destination upward and accidentally detach the tail.
+        var compensation = direction > 0 && isAtBottom ? 0 : GetLeadingStreamingCompensation();
+        StopStreamingScroll(compensation);
+        if (Math.Abs(compensation) > 0.25)
+        {
+            isAtBottom = IsAtBottom(scrollViewer);
         }
 
         // Ordinary repeated scrolling does not cancel an edge prefetch. It does supersede a jump

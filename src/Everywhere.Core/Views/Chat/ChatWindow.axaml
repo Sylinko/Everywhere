@@ -590,6 +590,7 @@
 
               <v:ChatMessageItemsControl
                 x:Name="ChatMessages" MaxWidth="800"
+                IsStreamingScrollAnimationEnabled="True"
                 Margin="12,8,12,0"
                 md:MarkdownTextBlock.HighlightStyles="{x:Static in:ChatTextSearchHighlightStyles.Instance}"
                 ChatContext="{Binding ChatContextManager.Current}"

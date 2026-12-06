@@ -1,16 +1,18 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Media.Transformation;
 
 namespace Everywhere.Views;
 
 /// <summary>
-/// Hosts one stable flat presentation row and applies presentation-only insertion animation.
+/// Hosts one stable flat presentation row with independent insertion and layout translations.
 /// </summary>
 public sealed class ChatPresentationRowPresenter : ContentControl
 {
     private ContentPresenter? _rowContentPresenter;
+    private Decorator? _streamingContent;
     private bool _animateInsertionPending;
 
     /// <summary>
@@ -26,6 +28,7 @@ public sealed class ChatPresentationRowPresenter : ContentControl
 
     public void ClearRow()
     {
+        ClearStreamingScroll();
         _animateInsertionPending = false;
         Content = null;
         ResetPresenter();
@@ -34,8 +37,33 @@ public sealed class ChatPresentationRowPresenter : ContentControl
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
+        _streamingContent = e.NameScope.Find<Decorator>("PART_StreamingContent");
         _rowContentPresenter = e.NameScope.Find<ContentPresenter>("PART_RowContentPresenter");
         ApplyInsertionAnimationState();
+    }
+
+    /// <summary>
+    /// Moves row content inside a stationary clip expressed in this row's coordinates.
+    /// The inner insertion animation retains its own transform and lifetime.
+    /// </summary>
+    public void SetStreamingScroll(TranslateTransform translation, Rect clip)
+    {
+        if (_streamingContent is not { } content)
+        {
+            return;
+        }
+
+        Clip = new RectangleGeometry(clip);
+        content.RenderTransform = translation;
+    }
+
+    /// <summary>
+    /// Releases view-owned streaming visuals on settling, cancellation or container recycling.
+    /// </summary>
+    public void ClearStreamingScroll()
+    {
+        ClearValue(ClipProperty);
+        _streamingContent?.ClearValue(RenderTransformProperty);
     }
 
     private void ApplyInsertionAnimationState()
