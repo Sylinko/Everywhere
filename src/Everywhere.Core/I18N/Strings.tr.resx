@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Turkish (Turkey) -->
 <root>
     <resheader name="resmimetype">
@@ -1329,6 +1329,9 @@
     </data>
     <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
         <value>Arka planda çalışıyor</value>
+    </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobStopping" xml:space="preserve">
+        <value>Arka plan görevi durduruluyor</value>
     </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>Tamamlanan {0} Etkinlik</value>

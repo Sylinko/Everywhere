@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -72,6 +72,14 @@ public sealed class BackgroundJobWaitingPresentationRow(ChatBackgroundJob job) :
 
     public override bool CanCancel => _isRunning && !_isStopRequested;
 
+    /// <summary>
+    /// Keeps cancellation acknowledgement visible while the terminal is still shutting down.
+    /// </summary>
+    public IDynamicLocaleKey HeaderKey => _isStopRequested ? StoppingHeader : RunningHeader;
+
+    private static readonly IDynamicLocaleKey RunningHeader = new DynamicLocaleKey(LocaleKey.ChatPresentationRowPresenter_BackgroundJobRunning);
+    private static readonly IDynamicLocaleKey StoppingHeader = new DynamicLocaleKey(LocaleKey.ChatPresentationRowPresenter_BackgroundJobStopping);
+
     private DateTimeOffset? _finishedAt = job.FinishedAt;
     private bool _isRunning = !job.IsCompleted;
     private bool _isStopRequested = job.IsStopRequested;
@@ -81,9 +89,14 @@ public sealed class BackgroundJobWaitingPresentationRow(ChatBackgroundJob job) :
     {
         var wasRunning = _isRunning;
         var wasCanCancel = CanCancel;
+        var wasStopRequested = _isStopRequested;
         _finishedAt = Job.FinishedAt;
         _isRunning = !Job.IsCompleted;
         _isStopRequested = Job.IsStopRequested;
+        if (wasStopRequested != _isStopRequested)
+        {
+            OnPropertyChanged(nameof(HeaderKey));
+        }
 
         if (wasRunning != _isRunning)
         {

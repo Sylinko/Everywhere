@@ -26,9 +26,10 @@
 
             <DockPanel HorizontalSpacing="4">
               <Button
-                x:Name="PART_CancelButton" Classes="Ghost Minimal Muted NoScale"
-                DockPanel.Dock="Right" Padding="2"
-                VerticalAlignment="Center"
+                x:Name="PART_CancelButton" Classes="Ghost Minimal Muted NoScale NoPadding"
+                DockPanel.Dock="Right" MinWidth="24"
+                VerticalAlignment="Stretch"
+                BorderThickness="0"
                 Command="{TemplateBinding CancelCommand}"
                 CommandParameter="{TemplateBinding CancelCommandParameter}"
                 CornerRadius="{DynamicResource FullCornerRadius}"

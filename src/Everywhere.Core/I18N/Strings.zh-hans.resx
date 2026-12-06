@@ -1330,6 +1330,9 @@
     <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
         <value>后台运行中</value>
     </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobStopping" xml:space="preserve">
+        <value>正在停止后台任务</value>
+    </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>已完成 {0} 项活动</value>
     </data>

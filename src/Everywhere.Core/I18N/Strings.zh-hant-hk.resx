@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Traditional Chinese - Hong Kong (繁體中文 - 香港) -->
 <root>
     <resheader name="resmimetype">
@@ -1329,6 +1329,9 @@
     </data>
     <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
         <value>背景執行中</value>
+    </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobStopping" xml:space="preserve">
+        <value>正在停止背景工作</value>
     </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>已完成 {0} 項活動</value>

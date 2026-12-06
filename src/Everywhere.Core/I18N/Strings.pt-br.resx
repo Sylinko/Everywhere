@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Portuguese (Brazil) -->
 <root>
     <resheader name="resmimetype">
@@ -1329,6 +1329,9 @@
     </data>
     <data name="ChatPresentationRowPresenter_BackgroundJobRunning" xml:space="preserve">
         <value>Executando em segundo plano</value>
+    </data>
+    <data name="ChatPresentationRowPresenter_BackgroundJobStopping" xml:space="preserve">
+        <value>Parando tarefa em segundo plano</value>
     </data>
     <data name="ChatPresentationRowPresenter_CompletedActivities" xml:space="preserve">
         <value>Concluídas {0} Atividades</value>

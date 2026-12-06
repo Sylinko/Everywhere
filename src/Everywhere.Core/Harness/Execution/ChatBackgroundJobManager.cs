@@ -1,4 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Everywhere.Chat;
 using Everywhere.Chat.Plugins;
@@ -239,6 +239,8 @@ public sealed class ChatBackgroundJob
         ErrorMessage = errorMessage;
         FinishedAt = DateTimeOffset.UtcNow;
         IsCompleted = true;
+        // Publish completion even when a service wake intentionally retains the turn hold.
+        OwnerTurn?.Invalidate();
     }
 }
 
