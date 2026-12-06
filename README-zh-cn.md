@@ -1,134 +1,214 @@
 ﻿<a id="readme-top"></a>
 
-<div align="center">
-  <img src="https://github.com/user-attachments/assets/fdc68ffd-9660-4185-a236-6ec985c00e88" alt="Everywhere Banner" width="800" />
+<p align="right"><a href="README.md">English</a> &nbsp;|&nbsp; <strong>简体中文</strong> &nbsp;|&nbsp; <a href="README-ja-jp.md">日本語</a></p>
 
-  <h1>Everywhere</h1>
-  <p><strong>懂你眼前的内容，也能动手完成任务。</strong></p>
-  <p>随处唤起的桌面 AI 助手。围绕当前屏幕、选中文本和文件开始对话，<br />借助工具与子代理，把问题推进到结果。</p>
+<div align="center">
+  <img src="img/Evy/hero-meadow.jpg" alt="Everywhere 与 Evy" width="960" />
+
+  <h3>既懂你眼前的内容，也能自主完成任务</h3>
+  <p>Everywhere 是一个可以随处唤起的桌面 AI Agent<br />围绕当前屏幕、选中文本和文件直接开始对话，借助工具、子代理与计算机操作，解决各类问题</p>
 
   <p>
     <strong><a href="https://everywhere.sylinko.com/zh/download">下载 Everywhere</a></strong>
-    &nbsp;&middot;&nbsp;
-    <strong><a href="#quick-start">快速开始</a></strong>
-    &nbsp;&middot;&nbsp;
-    <strong><a href="https://www.bilibili.com/video/BV1mcxvzfESz">观看演示</a></strong>
+    &nbsp;&nbsp;
+    <a href="#quick-start">快速开始</a>
+    &nbsp;&nbsp;
+    <a href="https://github.com/Sylinko/everywhere-mods/blob/main/README.zh-Hans.md">模组生态</a>
+    &nbsp;&nbsp;
+    <a href="https://everywhere.sylinko.com/zh/docs">官方文档</a>
+    &nbsp;&nbsp;
+    <a href="https://www.bilibili.com/video/BV1mcxvzfESz">观看演示</a>
   </p>
-  <p>Windows &middot; macOS &middot; Linux</p>
-  <p><a href="README.md">English</a> &middot; <strong>简体中文</strong> &middot; <a href="README-ja-jp.md">日本語</a></p>
+
+  <p>支持 Windows、macOS 和 Linux</p>
+
+  <p>
+    <a href="https://trendshift.io/repositories/15106" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15106" alt="Sylinko/Everywhere | Trendshift" height="42" /></a>
+    <a href="https://www.producthunt.com/products/everywhere?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-everywhere" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1034853&theme=light&t=1762403775174" alt="Product Hunt" height="42" /></a>
+    <a href="https://hellogithub.com/repository/Sylinko/Everywhere" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=0bd4328c24794902bd6097055cda6f36&claim_uid=LNYEf6O9Qv5JeR2" alt="Featured | HelloGitHub" height="42" /></a>
+  </p>
 </div>
 
----
+<hr />
 
-<img width="100%" alt="Everywhere 场景策略与交互界面" src="https://github.com/user-attachments/assets/2b45476b-ff8a-4b0f-8df0-1a16a47cc27b" />
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="https://github.com/user-attachments/assets/9c0e37bb-a992-4f2c-9f01-fbff4fbfc1f3" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/user-attachments/assets/bec32502-b7a2-45a3-aeb5-0d8c9cfcc901" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/9ef68914-8839-4848-a6b1-61fe019adaf0" />
+  <img width="100%" alt="在「光的形状」展览网页旁唤出 Everywhere，附上当前页面，询问闭馆时间和预约要求" src="https://github.com/user-attachments/assets/c6c2d4b0-a234-4fbf-8609-cf2a4a6b6d46" />
+</picture>
 
-<p align="center">从眼前的内容开始，不必先把工作搬进另一个聊天窗口。</p>
-
-<p align="center">
-  <a href="#capabilities">核心能力</a> &middot;
-  <a href="#approval">审批控制</a> &middot;
-  <a href="#examples">使用场景</a> &middot;
-  <a href="#quick-start">快速开始</a> &middot;
-  <a href="#community">文档与社区</a>
-</p>
+<p align="center">平时安静待在系统托盘，在任何软件里需要时可一键唤出，把眼前的事情直接交给它</p>
 
 <a id="capabilities"></a>
 
-## 从理解情境，到完成任务
+## 核心能力
 
-### 就在当前应用中开始
+### 随手唤出，自带眼前上下文
 
-按下呼出快捷键，让 Everywhere 围绕当前窗口、选中文本或附加的文件提供帮助。结合无障碍 API、结构化界面信息与屏幕截图，减少手动复制、粘贴和解释背景的步骤。
+常驻后台不抢焦点，也不用为了问一件事专门切去单独的工作台。无论你正在浏览网页、看视频、逛论坛还是写代码，按下快捷键或划选文字就能就地开聊，省去截屏、复制和反复交代背景的步骤。对于网页等场景，屏幕之外的内容也能看得到。
 
-**场景策略**会根据浏览器、代码、文件和选中文本等上下文提供相应入口；**划词工具栏**让翻译、解释与改写更顺手。
+- **屏幕与控件感知**：结合结构化界面树与局部截图直接读懂当前窗口、选中文本或拖入的文件，保持你的心流状态。
+- **划词工具栏与策略引擎**：选中文字，点一下就能翻译、解释或改写。对话里保留了原文，方便你继续追问，或让 Agent 查资料、整理结果。
 
-### 不止给出答案，也能交付结果
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme:dark)" srcset="https://github.com/user-attachments/assets/09705ff8-50bf-43f5-b3f5-ddd060c4b285" />
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://github.com/user-attachments/assets/eae89f49-31b4-4046-8e81-fb35ba652853" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/34c12c4c-f5fb-4619-9373-310f26259c12" />
+    <img width="100%" alt="在摄影文章中选中「蓝调时刻」，点击「解释/定义」，再追问如何用手机拍出不过曝的夜景" src="https://github.com/user-attachments/assets/23f0c33b-7aea-4e9b-9e70-e62a68ea6323" />
+  </picture>
+</p>
 
-- **检索与整理**：搜索网页、提取正文，查找本地文件并读取、搜索和修改内容。
-- **执行与操作**：运行终端命令和脚本，查询桌面窗口与界面元素，执行点击、输入和快捷键等操作。
-- **文档产出**：内置 OfficeCLI，可创建、分析和修改 Word、Excel、PowerPoint 文件，无需安装 Microsoft Office。
-- **多步骤协作**：用待办清单组织任务，委派子代理处理子任务，并在需要补充信息时向你提问。
-- **长对话继续工作**：自动压缩上下文，将较早内容整理为摘要，为后续任务腾出空间。
+### 轻巧入口背后，是完整的执行力
 
-<a id="approval"></a>
+- **网页与本地文件**：联网搜索并提取网页正文；按文件名快速定位本地文件，直接读取、检索或修改内容，哪怕直接写一整个项目也不在话下。
+- **终端与系统能力**：运行命令行与脚本，读取桌面窗口和界面控件并执行点击、输入与快捷键操作；macOS 下原生支持读写系统提醒事项与日历。
+- **Office 文档读写**：内置 **OfficeCLI**，不装 Microsoft Office 也能直接创建、读取和修改 Word、Excel、PowerPoint 文件。
+- **长任务与子代理**：支持拆解待办清单、委派子代理和后台任务；遇到信息不足会主动向你确认，对话过长时自动压缩上下文。
 
-### 少一些打断，保留你的控制
+<a id="mods"></a>
 
-工具需要批准时，可以由你亲自确认，也可以交给审批助手。聊天窗口中提供三种模式：
+## 模型、Agent Harness 与模组生态
 
-| 模式 | 工具需要批准时 |
-| --- | --- |
-| **请求批准** · 默认 | 向你展示操作并请求确认，支持按需记住授权。 |
-| **帮我批准** | AI 审批助手结合任务上下文、具体操作和风险决定是否放行；拒绝或审批失败时，阻止该操作并反馈原因。 |
-| **完全访问权限** · 高风险 | 跳过审批，已启用的工具可直接执行操作，包括文件修改和终端命令。请谨慎开启。 |
+### 主流模型即插即用
 
-自动审批会额外调用模型，也可能误判。对话上下文、操作信息，以及你允许审批助手读取的文件内容，会由所选审批模型处理；可在「系统助手」设置中单独指定审批助手。
+支持开箱即用的 **Everywhere Cloud**，也可自由连接 **OpenAI**、**Anthropic (Claude)**、**Google (Gemini)**、**Mistral**、**DeepSeek**、**Moonshot AI (Kimi)**、**MiniMax**、**Z.ai / 智谱 (GLM)**、**OpenRouter**、**SiliconFlow（硅基流动）**、任意 OpenAI 兼容接口或本地 **Ollama**。
 
-### 模型、技能与工具，由你组合
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/918f515f-abf0-4265-9f0d-89eed7686264" />
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/user-attachments/assets/ad709003-e4ec-437b-a14e-79f906f5c44d" />
+    <img alt="Everywhere 支持的主流大模型提供商" src="https://github.com/user-attachments/assets/918f515f-abf0-4265-9f0d-89eed7686264" width="100%" />
+  </picture>
+</p>
 
-- **自选模型**：使用 Everywhere 云服务，或连接 OpenAI、Claude、Gemini、DeepSeek、Kimi、MiniMax 等服务；支持兼容的自定义 API 端点和 Ollama 本地模型。
-- **Skills**：发现并管理本地 `SKILL.md` 技能，让模型按需读取领域知识与操作说明。支持 Everywhere 自有技能目录，以及 Agents、Claude、Codex、Copilot、Cursor、Gemini 等约定目录。
-- **MCP**：连接 MCP 服务器，把外部工具接入同一个对话工作流。
-- **系统集成**：Windows 提供 Everything 文件搜索；macOS 提供提醒事项、日历等系统应用集成。
+### 桌面级 Agent Harness
 
-界面支持明暗主题、Markdown 与数学公式渲染，以及简体中文、繁体中文、英语、德语、西班牙语、法语、意大利语、日语、韩语、俄语和土耳其语。
+Everywhere 没有把代理循环黑盒外包给重型框架，而是基于 `Microsoft.Extensions.AI` 打造了一套面向桌面多模型的自研 **Agent Harness**：
+
+- **多协议原生直连与中途换模**：针对 OpenAI Responses、Anthropic、Gemini（含 Interactions）、Mistral 与 Ollama 编写原生无状态适配器，将各家加密思考签名与工具调用状态持久化；同一段长对话中途切换不同厂商模型时，历史上下文自动做降级兼容，不会因为签名校验断链报错。
+- **前缀锁定与长程任务编排**：在单轮对话周期内锁定系统提示词与工具声明前缀以稳定命中 KV Cache，动态信息仅在尾部增量注入；配合自动上下文压缩、待办清单、子代理委派与后台长任务，长链路执行更稳也更省 Token。
+- **工具审批边界与开放协议**：宿主层在发送阶段将工具声明与本地可执行委托解耦，默认在写入文件或执行终端前弹窗确认（也支持由独立「帮我批准」AI 助手按上下文把关，或切换为完全访问）；同时原生支持多目录 `SKILL.md` 自动发现与 `Stdio` / `HTTP` / `SSE` MCP 服务。
+
+### 多源开放模组生态
+
+就像在 Minecraft Fabric 或各类游戏里打 Mod 一样，你可以为 Everywhere 按需加装搜索引擎、聊天工具、界面主题或自动化能力——即装即用、随时开关，甚至无需重启客户端！模组社区生态，正在快速发展中，欢迎你随时[加入](https://github.com/Sylinko/everywhere-mods)。
+
+配套 **`Everywhere.Modding.Sdk` 采用 Apache-2.0 许可**，并通过《模组接口附加许可》（见 [EXCEPTIONS](EXCEPTIONS)）豁免开源传染限制，允许社区作者自由选用 **MIT、Apache-2.0 甚至闭源商业协议**发布作品。整个生态也不绑定单一商店，既可以向官方目录投稿争取收录，也能在自己仓库独立发版，或自建签名源供他人订阅：
+
+```mermaid
+flowchart LR
+  Author(["模组作者"]) -->|"路径 A<br/>提交源码 PR"| Mods["Sylinko/everywhere-mods<br/>社区源码目录"]
+  Mods -->|"CI 自动打包并同步"| Registry["everywhere-mod-registry<br/>官方签名源（GitHub / CNB）"]
+  Author -->|"路径 B<br/>独立仓库 + mod.json"| Registry
+  Author -->|"路径 C<br/>自托管签名 index.json"| Custom["自定义 HTTPS 源<br/>无需官方审核"]
+  Registry -->|"默认内置源"| App["Everywhere 客户端"]
+  Custom -->|"手动添加源地址"| App
+```
+
+- **在应用内直接创作**：启用官方内置模组 **`everywhere.creator`**，即可在 Everywhere 对话框内直接让 AI 帮你生成、构建并测试模组。功能不够？自己来做！
+- **浏览与投稿**：前往 [`Sylinko/everywhere-mods`](https://github.com/Sylinko/everywhere-mods/blob/main/README.zh-Hans.md) 查看社区展示、AI 开发提示词与功能许愿池，或前往 [`Sylinko/everywhere-mod-registry`](https://github.com/Sylinko/everywhere-mod-registry) 提交独立仓库模组清单 PR。
+- **开发规范**：参阅 [`docs/Modding.md`](docs/Modding.md) 与内置 `everywhere-mod` 技能文档。
 
 <a id="examples"></a>
 
-## 试着把这些任务交给 Everywhere
+## 日常使用场景
 
-### 从一篇文章，到一份可分享的文档
+### 把正在看的网页做成演示稿和备忘录
 
-> 总结当前文章，补充检索相关资料，把要点和来源整理成一份 Word 文档。
+> 对比一下雨水花园和透水铺装，做成汇报用的 PPT。再把适用场地和维护要点写进 Word 备忘录。
 
-围绕当前页面获取上下文，结合网页检索与 OfficeCLI，将阅读延伸到资料整理和文档产出。
+在浏览器里唤出 Everywhere，附上当前网页。它可以把两种方案交给不同的子代理分别调研，再用内置的 OfficeCLI 把对比结果写成 `.pptx` 和 `.docx` 文件，保存到桌面。
 
-### 从一份表格，到清晰的分析结果
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/7ed545e9-cdef-4b67-8cd1-b343ffe0ecbb" />
+  <img width="100%" alt="Everywhere 分头调研雨水花园和透水铺装，右侧展示生成的「海绵街区」演示稿和调研备忘录" src="https://github.com/user-attachments/assets/d67aeab6-9f06-41fd-8484-ba2c54f51240" />
+</picture>
 
-> 检查这份 Excel 中的缺失值和重复记录，在新工作表中汇总发现，保留原始数据。
+### 将一个生词转为一份周末攻略
 
-附加文件后，让文件工具与 OfficeCLI 协作处理，明确告诉助手要保留哪些内容、把结果放在哪里。
+> 周末想去南岬玩两天，帮我查几篇游记，把行程整理成清单存到桌面。
 
-### 从一个报错，到可执行的排查
+读游记时，选中「跳岛游」，点「解释/定义」。如果也想去玩，直接在同一段对话里告诉 Everywhere 你有几天假，让它查查游记，把路线和返程安排整理成一份 Markdown 清单。
 
-> 解释当前报错，检查我提供的日志，先给出排查结论；需要修改文件或运行修复命令时，先问我。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/0b8f5565-6146-4bff-8807-76b4360f17bf" />
+  <img width="100%" alt="在游记中选中「跳岛游」，接着请 Everywhere 规划周末路线，并将「南岬跳岛清单.md」保存到桌面" src="https://github.com/user-attachments/assets/24255126-3006-421b-b93c-d65f968288be" />
+</picture>
 
-从屏幕上的问题开始，逐步转向文件和终端工具。需要亲自确认操作时，使用「请求批准」模式。
+### 就地排查报错，执行前先确认
+
+> 项目怎么跑不起来了？别关掉其他服务，动手前先让我看看要执行的命令。
+
+把报错的终端窗口交给 Everywhere。它看出端口 `5173` 已被占用，建议改用 `5174` 启动预览，保留原有服务。在「请求批准」模式下，你可以先检查命令，再选择「允许」或「拒绝」。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/cc2e9f9a-af95-47d9-857e-dc8c60d83c05" />
+  <img width="100%" alt="终端提示端口 5173 已被占用，Everywhere 在改用 5174 启动预览前展示 PowerShell 命令并请求批准" src="https://github.com/user-attachments/assets/42c0becc-72cb-4955-8fe1-ed20dfb5bceb" />
+</picture>
 
 <a id="quick-start"></a>
 
 ## 快速开始
 
-1. **下载安装**：前往[下载页面](https://everywhere.sylinko.com/zh/download)，选择对应平台的安装包。Windows 也提供便携版；macOS 提供 Apple Silicon 与 Intel 版本；Linux 可运行一键终端安装脚本（`curl -fsSL https://aka.sylinko.com/get-everywhere.sh | sh`）或通过 AUR / DEB / RPM 安装。
-2. **连接模型**：按照首次启动向导，选择 Everywhere 云服务、自己的 API 服务或本地模型。
-3. **呼出并开始**：设置呼出快捷键，在正在使用的应用中打开 Everywhere，选取上下文或附加文件，描述你想得到的结果。
-4. **启用所需工具**：执行 Agent 任务时，选择支持工具调用的模型，并启用相关聊天工具。初次使用建议保留默认的「请求批准」模式。
+1. **下载安装**：前往[下载页面](https://everywhere.sylinko.com/zh/download)获取平台安装包，或者在 [Releases](https://github.com/Sylinko/Everywhere/releases) 下载所需版本。
+2. **连接模型**：按首次引导配置 Everywhere 云服务、自定义 API 服务或本地 Ollama 模型。
+3. **呼出并开始**：设定全局快捷键，在任意应用中唤出 Everywhere，选取屏幕内容或拖入文件，直接说出你的需求。
+4. **启用工具与模组**：选择支持工具调用的模型，按需开启聊天工具或模组。
 
-详细配置见[快速开始指南](https://everywhere.sylinko.com/zh/docs/quick-start)。macOS 用户请按引导授予所需的辅助功能与屏幕录制权限。
+完整步骤见[快速开始文档](https://everywhere.sylinko.com/zh/docs/quick-start)。macOS 用户请按系统提示授予辅助功能与屏幕录制权限。
 
 ### 系统要求
 
-| 平台 | 最低系统要求 | 安装选项 |
+| 平台 | 最低系统要求 | 安装包形式 |
 | --- | --- | --- |
-| Windows | Windows 10（10.0.19041.0） | x64 安装包 / 便携版 |
-| macOS | macOS Sonoma 14.0 | Apple Silicon / Intel 安装包 |
-| Linux | x64 主流发行版（社区维护，推荐 Hyprland / X11） | 终端脚本 / DEB / RPM / AUR |
+| **Windows** | Windows 10（`10.0.19041.0`+） | x64 安装向导 / 便携 `.zip` |
+| **macOS** | macOS Sonoma `14.0`+ | Apple Silicon（`arm64`）/ Intel（`x64`）`.pkg` |
+| **Linux** | 针对 Hyprland 适配 | 一键脚本 / DEB / RPM / AUR |
+
+客户端内置简体中文、繁体中文、英语、日语、韩语、德语、法语、西班牙语、葡萄牙语、俄语、意大利语、土耳其语等 12 种界面语言，并支持明暗主题切换。
+
+<a id="evy"></a>
+
+## 认识 Evy
+
+<p align="left">
+  <img src="https://github.com/user-attachments/assets/aeba837c-7bca-4acb-9bf8-71f14cce7e50" alt="Evy — Everywhere 看板娘" width="480" />
+</p>
+
+**Evy（エブリ）** 是 Everywhere 的 AI 领航员与看板娘伙伴！她好奇心旺盛、温柔可靠，头上别着一枚会发光的渐变 Everywhere 发卡。只要按 [TRADEMARK.md](TRADEMARK.md) 注明出处，非常欢迎大家围绕 Evy 创作同人图、头像、壁纸或视频在社区分享哦~
+
+<details>
+<summary>展开查看 Evy 官方人设图</summary>
+
+<br/>
+<p align="center">
+  <img src="img/Evy/evy-character-sheet.jpg" alt="Evy 官方角色设定图" width="760" />
+</p>
+
+</details>
+
+<a id="support"></a>
+
+## 支持 Everywhere
+
+如果 Everywhere 在日常工作里帮到了你，欢迎在页面右上角点亮 **Star**，让更多正在寻找桌面 AI 助手的朋友看到这个项目。
+
+Everywhere 仍在持续打磨与迭代中。如果你愿意支持项目的长期开发与基础服务维护，也欢迎通过 [GitHub Sponsors](https://github.com/sponsors/Sylinko) 或 [爱发电](https://afdian.com/a/DearVa) 赞助我们。
 
 <a id="community"></a>
 
-## 文档与社区
+## 文档、社区与参与贡献
 
-- [官方文档](https://everywhere.sylinko.com/zh/docs)：安装、配置与使用指南。
-- [Discord](https://discord.gg/5fyg6nE3yn) · [QQ 用户群](https://qm.qq.com/cgi-bin/qm/qr?k=wp9aDBBnLc7pYATqT99tB-N2ZP2ETmJC&jump_from=webapi&authKey=97qUJfsQoI70dUNcgBZ0C3HCZeiEn8inLT7pzg8x+KinbQwfIrHFu3dB2+aHMbRD)：交流用法，分享反馈。
-- [报告问题](https://github.com/Sylinko/Everywhere/issues/new?labels=bug&template=bug-report.md) · [提出功能建议](https://github.com/Sylinko/Everywhere/issues/new?labels=enhancement&template=feature-request.md)。
-
-## 参与贡献
-
-欢迎提交问题反馈、翻译校对、文档改进和 Pull Request。开发前请阅读[贡献指南](.github/CONTRIBUTING.md)与[本地构建指南](docs/build.md)。
+- **官方文档**：[点我查看](https://everywhere.sylinko.com/docs)
+- **社区交流**：[Discord](https://discord.gg/5fyg6nE3yn) 或 [QQ 用户群](https://qm.qq.com/cgi-bin/qm/qr?k=wp9aDBBnLc7pYATqT99tB-N2ZP2ETmJC&jump_from=webapi&authKey=97qUJfsQoI70dUNcgBZ0C3HCZeiEn8inLT7pzg8x+KinbQwfIrHFu3dB2+aHMbRD)
+- **问题与建议**：[报告 Bug](https://github.com/Sylinko/Everywhere/issues/new?labels=bug&template=bug-report.md) 或 [提出功能建议](https://github.com/Sylinko/Everywhere/issues/new?labels=enhancement&template=feature-request.md)
+- **参与开发**：提交 Pull Request 前请先阅读[贡献指南](.github/CONTRIBUTING.md)与[本地构建指南](docs/build.md)。
 
 [![.NET 11][.NET 11]][.NET-url] [![Avalonia][Avalonia]][Avalonia-url]
 
-感谢每一位参与 Everywhere 的贡献者：
+感谢每一位贡献代码、问题排查、多语言翻译与实用建议的社区伙伴：
 
 <a href="https://github.com/Sylinko/Everywhere/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=Sylinko/Everywhere" alt="Everywhere 贡献者" />
@@ -138,42 +218,29 @@
 
 <a href="https://share.302.ai/5rzmPr"><img src="img/Sponsors/302-ai-zh.jpg" width="600" alt="302.ai 赞助商" /></a>
 
-[302.AI](https://share.302.ai/5rzmPr) 是按用量付费的企业级 AI 资源平台，提供模型 API 与在线 AI 应用。
+[302.AI](https://share.302.ai/5rzmPr) 是按用量付费的企业级 AI 资源平台，提供主流模型 API 与开箱即用的在线 AI 应用。
 
-感谢 [Certum 中国](https://www.certumcodesign.cn/) 赞助本项目的代码签名证书。
-
-感谢 [pasical](https://github.com/pasical) 设计 Banner 中的可爱 Logo，也感谢社区的关注与推荐。
-
-<div align="center">
-  <div>
-    <a href="https://trendshift.io/repositories/15106" target="_blank"><img src="https://trendshift.io/api/badge/repositories/15106" alt="Sylinko%2FEverywhere | Trendshift" width="250"/></a>
-    <a href="https://www.producthunt.com/products/everywhere?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-everywhere" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1034853&theme=light&t=1762403775174" alt="Product Hunt" width="250" /></a>
-    <a href="https://hellogithub.com/repository/Sylinko/Everywhere" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=0bd4328c24794902bd6097055cda6f36&claim_uid=LNYEf6O9Qv5JeR2" alt="Featured｜HelloGitHub" width="250" /></a>
-  </div>
-</div>
+- 感谢 [Certum 中国](https://www.certumcodesign.cn/) 赞助本项目的代码签名证书。
 
 ## 许可证
 
 Everywhere 采用 **双重许可（Dual-Licensed）**：遵循 **GNU Affero General Public License v3.0（`AGPL-3.0-only`）**，或向 **Sylinko Inc.** 获取**商业授权许可**：
 
-- **开源许可**：Everywhere 主程序基于 **GNU Affero General Public License v3.0（`AGPL-3.0-only`）** 开源，详见 [LICENSE](LICENSE)。
-- **商业授权**：如需闭源商业分发、企业定制条款或豁免 AGPLv3 开源义务，请参阅 [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) 并发送邮件至 [contact@sylinko.com](mailto:contact@sylinko.com) 联系 **Sylinko Inc.**。
-- **模组生态附加许可**：符合公开模组接口及平台完整性边界的独立第三方模组，可依据 GNU AGPLv3 第 7 条下的《模组接口附加许可》（见 [EXCEPTIONS](EXCEPTIONS)）采用作者自选的任意协议（含 `Apache-2.0`、MIT 或商业闭源协议）发布；指定的 Modding SDK、版本库与契约库采用 **Apache-2.0** 许可。
-- **品牌与视觉资产**：官方品牌名称、图标与徽标不包含在开源代码许可内，保留资产清单与命名规范见 [TRADEMARK.md](TRADEMARK.md)。
-- 第三方依赖与组件许可证详见 [ThirdPartyNotices.txt](ThirdPartyNotices.txt)。
+- **开源许可**：主程序核心源码基于 **GNU AGPLv3（`AGPL-3.0-only`）** 开源，详见 [LICENSE](LICENSE)。
+- **商业授权**：如需闭源商业分发、企业定制条款或豁免 AGPLv3 开源义务，请参阅 [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md) 或发送邮件至 [contact@sylinko.com](mailto:contact@sylinko.com) 联系 **Sylinko Inc.**。
+- **模组生态附加许可**：符合开放模组接口及平台完整性边界的独立第三方模组，可依据 GNU AGPLv3 第 7 条《模组接口附加许可》（见 [EXCEPTIONS](EXCEPTIONS)）选用作者自定的协议（含 `MIT`、`Apache-2.0` 或闭源商业协议）发布；Modding SDK、版本与契约包采用 **Apache-2.0** 许可。
+- **品牌、视觉资产与吉祥物**：**Sylinko** 与 **Everywhere** 官方品牌标识由 **Sylinko Inc.** 保留所有权利；吉祥物 **Evy**（`img/Evy/**`）版权由 **The Everywhere Authors** / 相应权利人保留（`All Rights Reserved`，支持非商业同人创作），详见 [TRADEMARK.md](TRADEMARK.md)。
+- 第三方依赖组件许可证汇总见 [ThirdPartyNotices.txt](ThirdPartyNotices.txt)。
 
-<details>
-<summary>星标历史</summary>
+## 星标历史
 
 <a href="https://www.star-history.com/?type=date&repos=Sylinko%2FEverywhere">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
- </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&theme=dark&legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
+    <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Sylinko/Everywhere&type=date&legend=top-left" />
+  </picture>
 </a>
-
-</details>
 
 <p align="right"><a href="#readme-top">返回顶部 ↑</a></p>
 
