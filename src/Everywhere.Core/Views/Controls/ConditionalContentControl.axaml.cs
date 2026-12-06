@@ -1,6 +1,7 @@
 ﻿using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Threading;
 
 namespace Everywhere.Views;
 
@@ -234,6 +235,38 @@ public sealed class ConditionalContentControl : TransitioningContentControl
     {
         _isContentDirty = true;
         InvalidateMeasure();
+        if (!IsCached && Content is not null && GetSelectedTemplate() is null)
+        {
+            // Let sibling bindings finish hiding the parent before deciding whether layout can
+            // perform cleanup. The callback reads current inputs, so a reopen supersedes it.
+            Dispatcher.UIThread.Post(ReleaseHiddenEmptyBranch, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void ReleaseHiddenEmptyBranch()
+    {
+        if (!_isContentDirty || IsEffectivelyVisible || IsCached || Content is null)
+        {
+            return;
+        }
+
+        if (GetSelectedTemplate() is null)
+        {
+            // An Expander can hide us before the condition's next measure. Release an empty
+            // branch now: hidden controls are not measured, so deferred cleanup may never run.
+            // Nonempty branches still wait for layout; hiding must not construct new content.
+            UpdateContentWithoutTransition();
+        }
+    }
+
+    private IDataTemplate? GetSelectedTemplate()
+    {
+        return Condition switch
+        {
+            true => TrueContent,
+            false => FalseContent,
+            _ => NullContent
+        };
     }
 
     private void UpdateContent()

@@ -221,10 +221,14 @@
                         DotSize="0" Spacing="12"
                         Stroke="{DynamicResource BorderColor}"
                         StrokeThickness="2">
-                        <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl
+                          x:Name="PART_ActivityItems"
+                          ItemsSource="{Binding Items}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                              <StackPanel Spacing="12"/>
+                              <v:VariableHeightVirtualizingStackPanel
+                                CacheLength="1" EstimatedItemHeight="24"
+                                Spacing="12"/>
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
 
@@ -243,40 +247,6 @@
                 </v:ConditionalContentControl.TrueContent>
               </v:ConditionalContentControl>
             </Expander>
-
-            <v:GlowBorderOverlay
-              Classes.WaitingForUserInput="{Binding IsWaitingForUserInput}"
-              CornerRadius="{DynamicResource XlCornerRadius}"
-              GlowOpacity="{Binding IsRunning, Mode=OneWay, Converter={x:Static vc:DoubleConverters.FromBoolean}}"
-              IsHitTestVisible="False">
-              <v:GlowBorderOverlay.Styles>
-                <Style Selector="v|GlowBorderOverlay">
-                  <Setter Property="AnimationRate" Value="1"/>
-                  <Setter Property="GlowColor" Value="{DynamicResource PrimaryColor75}"/>
-                </Style>
-                <Style Selector="v|GlowBorderOverlay.WaitingForUserInput">
-                  <Setter Property="AnimationRate" Value="0.2"/>
-                  <Setter Property="GlowColor" Value="{DynamicResource WarningColor60}"/>
-                </Style>
-              </v:GlowBorderOverlay.Styles>
-              <v:GlowBorderOverlay.Transitions>
-                <Transitions>
-                  <!--
-                    The projection waits 400 ms before changing the completed Group's structural shape.
-                    This independent 360 ms opacity transition therefore finishes before a small Group is lifted into direct activity rows or a large Group is collapsed.
-                  -->
-                  <DoubleTransition
-                    Easing="CubicEaseOut" Property="GlowOpacity"
-                    Duration="0:0:0.36"/>
-                  <DoubleTransition
-                    Easing="CubicEaseOut" Property="AnimationRate"
-                    Duration="0:0:1.0"/>
-                  <ColorTransition
-                    Easing="CubicEaseOut" Property="GlowColor"
-                    Duration="0:0:0.36"/>
-                </Transitions>
-              </v:GlowBorderOverlay.Transitions>
-            </v:GlowBorderOverlay>
           </Panel>
         </DataTemplate>
 

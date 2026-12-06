@@ -50,6 +50,7 @@ public class AutoScrollBehavior : Behavior<ScrollViewer>
         if (AssociatedObject is not null)
         {
             AssociatedObject.PropertyChanged += OnScrollViewerPropertyChanged;
+            AssociatedObject.ScrollChanged += OnScrollChanged;
         }
 
         if (_isScrollToEndPending)
@@ -62,9 +63,29 @@ public class AutoScrollBehavior : Behavior<ScrollViewer>
         _isScrollToEndPending = false;
 
         if (AssociatedObject is not null)
+        {
             AssociatedObject.PropertyChanged -= OnScrollViewerPropertyChanged;
+            AssociatedObject.ScrollChanged -= OnScrollChanged;
+        }
 
         base.OnDetaching();
+    }
+
+    private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (AssociatedObject is not { } scrollViewer || !ReferenceEquals(e.Source, scrollViewer))
+        {
+            return;
+        }
+
+        // Virtualized height estimates and scroll anchoring can adjust Offset before the final
+        // extent is published. Re-arm following from settled geometry if we actually reached
+        // the end; an intermediate downward correction must not permanently disable following.
+        var maximumOffset = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        if (scrollViewer.Offset.Y >= maximumOffset - EndTolerance)
+        {
+            _isAtEnd = true;
+        }
     }
 
     private void OnScrollViewerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
