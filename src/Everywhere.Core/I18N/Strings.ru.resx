@@ -3245,6 +3245,36 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Интенсивность рассуждений</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Отключить</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Включить</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Дополнительные действия</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Попробуйте изменить поисковый запрос или сбросить активные фильтры.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Подходящие моды не найдены</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>В этой категории нет модов, соответствующих текущим фильтрам.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Нет установленных модов, соответствующих текущим фильтрам.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Другое</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Обновить все</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>Доступно обновлений модов: {0}</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Аудио</value>
     </data>
@@ -3871,7 +3901,7 @@
         <value>Встроенный</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Проверено подписью открытого ключа источника «{0}» (ECDSA P-256)</value>
+        <value>Проверено подписью открытого ключа источника «{0}»</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Импортировано из локального архива (без проверки подписи)</value>
@@ -3880,7 +3910,7 @@
         <value>Импортировано из локального каталога разработки (без проверки подписи)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Проверено официальной подписью репозитория Everywhere (ECDSA P-256)</value>
+        <value>Проверено официальной подписью репозитория Everywhere</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Из неподписанного источника «{0}» (только контрольная сумма SHA-256)</value>
@@ -6202,5 +6232,8 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Если вы не присоединитесь, будут отправляться только необходимые данные. Пожалуйста, будьте уверены, что этот выбор не повлияет на основные функции.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Подробности мода</value>
     </data>
 </root>

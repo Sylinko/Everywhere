@@ -11,7 +11,7 @@ namespace Everywhere.Messages;
 /// match main navigation items by route key; remaining segments are passed to the
 /// target view model through <c>ReactiveViewModelBase.OnNavigatedTo</c>.
 /// </remarks>
-public sealed record MainViewNavigateMessage(object Route)
+public sealed record MainViewNavigateMessage(object Route, bool PreferGoBack = false)
 {
     /// <summary>
     /// Route key for the home page. Kept as the class-name key for compatibility.
@@ -39,9 +39,24 @@ public sealed record MainViewNavigateMessage(object Route)
     public const string SkillPageRoute = "SkillPage";
 
     /// <summary>
+    /// Route key for the mod marketplace page. Kept as the class-name key for compatibility.
+    /// </summary>
+    public const string ModPageRoute = "ModPage";
+
+    /// <summary>
     /// Route key for the settings page. Kept as the class-name key for compatibility.
     /// </summary>
     public const string SettingsPageRoute = "SettingsPage";
+
+    /// <summary>
+    /// Route key for the built-in change log page.
+    /// </summary>
+    public const string ChangeLogRoute = "ChangeLog";
+
+    /// <summary>
+    /// Route key for the built-in chat cloud sync page.
+    /// </summary>
+    public const string ChatSyncPageRoute = "ChatSyncPage";
 
     /// <summary>
     /// Tab route segment selecting a custom assistant's model provider settings.
@@ -77,4 +92,10 @@ public sealed record MainViewNavigateMessage(object Route)
     /// </summary>
     public static string ToPrompt(Guid promptId) =>
         $"{PromptPageRoute}/{Uri.EscapeDataString(promptId.ToString("D"))}";
+
+    /// <summary>
+    /// Builds a route that opens the mod marketplace page and displays details for <paramref name="modId"/>.
+    /// </summary>
+    public static string ToMod(string modId) =>
+        $"{ModPageRoute}/{Uri.EscapeDataString(modId)}";
 }

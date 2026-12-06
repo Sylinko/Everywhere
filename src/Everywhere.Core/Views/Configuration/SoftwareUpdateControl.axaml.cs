@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Messages;
 using Microsoft.Extensions.DependencyInjection;
 using ShadUI;
 
@@ -21,8 +22,9 @@ public partial class SoftwareUpdateControl(
 
     public ISoftwareUpdater SoftwareUpdater { get; } = softwareUpdater;
 
-    public static readonly StyledProperty<IDynamicLocaleKey?> UpdateOrCheckTitleProperty = AvaloniaProperty.Register<SoftwareUpdateControl, IDynamicLocaleKey?>(
-        nameof(UpdateOrCheckTitle));
+    public static readonly StyledProperty<IDynamicLocaleKey?> UpdateOrCheckTitleProperty =
+        AvaloniaProperty.Register<SoftwareUpdateControl, IDynamicLocaleKey?>(
+            nameof(UpdateOrCheckTitle));
 
     public IDynamicLocaleKey? UpdateOrCheckTitle
     {
@@ -41,7 +43,8 @@ public partial class SoftwareUpdateControl(
                 await TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(this), cancellationToken);
                 return;
             }
-            serviceProvider.GetRequiredService<MainViewModel>().NavigateTo(serviceProvider.GetRequiredService<ChangeLogView>());
+
+            serviceProvider.GetRequiredService<MainViewModel>().NavigateTo(MainViewNavigateMessage.ChangeLogRoute);
             return;
         }
 

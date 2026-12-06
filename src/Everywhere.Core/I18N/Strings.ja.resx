@@ -3245,6 +3245,36 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考の強度</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>無効化</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>有効化</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>その他の操作</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>検索キーワードを変更するか、適用中のフィルターを解除してください。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>一致する Mod が見つかりません</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>このカテゴリには現在のフィルターに一致する Mod がありません。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>現在のフィルターに一致するインストール済み Mod がありません。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>その他</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>すべて更新</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} 件の Mod アップデートが利用可能です</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>音声</value>
     </data>
@@ -3871,7 +3901,7 @@
         <value>組み込み</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>ソース "{0}" の公開鍵署名で検証済み (ECDSA P-256)</value>
+        <value>ソース "{0}" の公開鍵署名で検証済み</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>ローカルアーカイブからインポート（未検証）</value>
@@ -3880,7 +3910,7 @@
         <value>ローカル開発ディレクトリからインポート（未検証）</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Everywhere 公式リポジトリ署名で検証済み (ECDSA P-256)</value>
+        <value>Everywhere 公式リポジトリ署名で検証済み</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>未署名のソース "{0}" から提供（SHA-256 チェックサムのみ）</value>
@@ -6205,5 +6235,8 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>参加しない場合は、必要なデータのみが送信されます。ご安心ください。この選択はコア機能に影響を与えません。</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Modの詳細</value>
     </data>
 </root>

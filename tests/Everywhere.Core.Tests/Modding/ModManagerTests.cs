@@ -1193,6 +1193,43 @@ public sealed class ModManagerTests
         Assert.That(ModManager.IsReservedSourceId(candidate), Is.EqualTo(expected));
     }
 
+    [Test]
+    public async Task InitializeAsync_WhenEnabledModInstallationMissing_MarksFailedAndPreservesDiagnostic()
+    {
+        await using var harness = new Harness();
+        var missingModZip = Path.Combine(harness.Root, "acme.missing.zip");
+        var siblingModZip = Path.Combine(harness.Root, "acme.sibling.zip");
+        File.WriteAllBytes(missingModZip, CreateFixtureZipBytes("acme.missing", "1.0.0"));
+        File.WriteAllBytes(siblingModZip, CreateFixtureZipBytes("acme.sibling", "1.0.0"));
+
+        await using (var manager1 = harness.CreateManager())
+        {
+            await manager1.InitializeAsync(CancellationToken.None);
+            Assert.That((await manager1.ImportZipAsync(missingModZip)).Status, Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(
+                manager1.InstalledMods.Single(static m => m.Id == "acme.missing").State,
+                Is.EqualTo(ModState.Active));
+        }
+
+        foreach (var dir in Directory.GetDirectories(Path.Combine(harness.Root, "cache", "packages")))
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+
+        await using var manager2 = harness.CreateManager();
+        await manager2.InitializeAsync(CancellationToken.None);
+        // Trigger a subsequent apply pass to verify RecordApplyResult does not wipe InstallationMissing.
+        Assert.That((await manager2.ImportZipAsync(siblingModZip)).Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        var summary = manager2.InstalledMods.Single(static m => m.Id == "acme.missing");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(summary.IsEnabled, Is.True);
+            Assert.That(summary.State, Is.EqualTo(ModState.Failed));
+            Assert.That(summary.Diagnostics.Any(static d => d.Code == "InstallationMissing"), Is.True);
+        }
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,

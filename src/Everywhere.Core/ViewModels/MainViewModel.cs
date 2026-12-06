@@ -9,6 +9,7 @@ using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Views;
+using Everywhere.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using ShadUI;
@@ -17,7 +18,25 @@ namespace Everywhere.ViewModels;
 
 public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<MainViewNavigateMessage>
 {
+    private const int MaxNavigationHistoryEntries = 64;
+
+    private static readonly Dictionary<string, Type> BuiltInRouteTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [MainViewNavigateMessage.ChangeLogRoute] = typeof(ChangeLogView),
+        [MainViewNavigateMessage.ChatSyncPageRoute] = typeof(ChatSyncPage)
+    };
+
     [ObservableProperty] public partial NavigationBarItem? SelectedItem { get; set; }
+
+    /// <summary>
+    /// Gets whether the navigation history can step backward.
+    /// </summary>
+    public bool CanGoBack => _isEphemeralRouteActive ? _navigationHistoryIndex >= 0 : _navigationHistoryIndex > 0;
+
+    /// <summary>
+    /// Gets whether the navigation history can step forward.
+    /// </summary>
+    public bool CanGoForward => !_isEphemeralRouteActive && _navigationHistoryIndex >= 0 && _navigationHistoryIndex < _navigationHistory.Count - 1;
 
     public IReadOnlyBindableList<NavigationBarItem> Items { get; }
 
@@ -27,8 +46,12 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
     public PersistentState PersistentState { get; }
 
     private readonly SourceList<NavigationBarItem> _itemsSource = new();
+    private readonly List<string> _navigationHistory = [];
     private readonly IServiceProvider _serviceProvider;
 
+    private int _navigationHistoryIndex = -1;
+    private bool _isInternalNavigation;
+    private bool _isEphemeralRouteActive;
     private bool _isFirstLoad = true;
 
     public MainViewModel(IServiceProvider serviceProvider, PersistentState persistentState)
@@ -54,6 +77,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
     {
         Dispatcher.UIThread.VerifyAccess();
 
+        var removedRouteKey = page.RouteKey;
         var bindings = new CompositeDisposable();
         var item = CreateNavigationItem(page, bindings);
 
@@ -76,17 +100,30 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
         return new NavigationRegistration(() =>
         {
+            string? fallbackRoute = null;
             _itemsSource.Edit(list =>
             {
                 if (FindNavigationBarItem([item], candidate => ReferenceEquals(candidate, SelectedItem)) is not null)
                 {
-                    SelectedItem = FindNavigationBarItem(
+                    var survivor = FindNavigationBarItem(
                         list.Where(candidate => candidate != item),
                         candidate => candidate.Route is not null);
+                    SetSelectedItemInternally(survivor);
+                    fallbackRoute = survivor is not null ? TryBuildCanonicalRoute(survivor) : null;
                 }
 
                 list.Remove(item);
             });
+
+            PruneHistoryByRootRoute(removedRouteKey);
+            if (!string.IsNullOrWhiteSpace(fallbackRoute))
+            {
+                RecordHistoryRoute(fallbackRoute);
+            }
+            else
+            {
+                NotifyNavigationHistoryChanged();
+            }
 
             bindings.Dispose();
             ClearNavigationItem(item);
@@ -204,7 +241,12 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
         _itemsSource.AddRange(rootItems.OrderBy(x => x.Index).Select(x => x.Item));
 
-        SelectedItem = FindNavigationBarItem(_itemsSource.Items, i => i.Route is not null);
+        var initialItem = FindNavigationBarItem(_itemsSource.Items, i => i.Route is not null);
+        SetSelectedItemInternally(initialItem);
+        if (initialItem is not null && TryBuildCanonicalRoute(initialItem) is { } initialRoute)
+        {
+            RecordHistoryRoute(initialRoute);
+        }
     }
 
     private static NavigationBarItem? FindNavigationBarItem(IEnumerable<NavigationBarItem> items, Predicate<NavigationBarItem> match)
@@ -234,7 +276,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
         if (previousVersion < currentVersion)
         {
-            NavigateTo(_serviceProvider.GetRequiredService<ChangeLogView>());
+            NavigateTo(MainViewNavigateMessage.ChangeLogRoute);
             ToastHost
                 .CreateToast(LocaleKey.MainViewModel_UpgradeSuccessfulToast_Title.I18N())
                 .WithDurationSeconds(5)
@@ -242,56 +284,411 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         }
     }
 
+    partial void OnSelectedItemChanged(NavigationBarItem? value)
+    {
+        if (_isInternalNavigation || value is null) return;
+
+        if (value.Route is IReactiveView reactiveView)
+        {
+            reactiveView.ViewModel.OnNavigatedTo([]);
+        }
+
+        var canonicalRoute = TryBuildCanonicalRoute(value)
+            ?? (value.Route is not null ? TryGetBuiltInRouteKey(value.Route.GetType()) : null);
+        if (!string.IsNullOrWhiteSpace(canonicalRoute))
+        {
+            RecordHistoryRoute(canonicalRoute);
+        }
+    }
+
     [RelayCommand]
     private void NavigateToType(Type routeType)
     {
         var item = FindNavigationBarItem(_itemsSource.Items, i => i.Route?.GetType() == routeType);
-        if (item != null)
+        if (item is not null)
         {
-            NavigateToItem(item, []);
+            NavigateToItem(item, [], TryBuildCanonicalRoute(item), recordHistory: true);
+        }
+        else if (TryGetBuiltInRouteKey(routeType) is { } builtInRoute)
+        {
+            NavigateToString(builtInRoute, recordHistory: true);
         }
         else if (typeof(Control).IsAssignableFrom(routeType) && _serviceProvider.GetService(routeType) is Control page)
         {
-            // Account-owned utility pages are registered views, not sidebar categories.
-            NavigateTo(page);
+            // Transient or unrouted utility views that carry their own state bypass string history.
+            NavigateToEphemeral(page);
         }
     }
 
+    /// <summary>
+    /// Navigates to a string route, registered navigation item view, or ephemeral view instance.
+    /// </summary>
     [RelayCommand]
     public void NavigateTo(object route)
     {
         if (route is string { Length: > 0 } routeString)
         {
-            var segments = SplitRoute(routeString);
-            if (segments.Length == 0 || FindNavigationRouteMatch(segments) is not { } match)
+            NavigateToString(routeString, recordHistory: true);
+            return;
+        }
+
+        var item = FindNavigationBarItem(_itemsSource.Items, i => ReferenceEquals(i.Route, route));
+        if (item is not null)
+        {
+            NavigateToItem(item, [], TryBuildCanonicalRoute(item), recordHistory: true);
+            return;
+        }
+
+        if (TryGetBuiltInRouteKey(route.GetType()) is { } builtInRoute)
+        {
+            SetSelectedItemInternally(new NavigationBarItem(route));
+            if (route is IReactiveView reactiveView)
             {
-                Log.ForContext<MainViewModel>().Warning("Failed to navigate to route {Route} because no navigation item matched it", route);
-                return;
+                reactiveView.ViewModel.OnNavigatedTo([]);
             }
 
-            NavigateToItem(match.Item, match.RemainingSegments);
+            RecordHistoryRoute(builtInRoute);
+            return;
         }
-        else
-        {
-            var item = FindNavigationBarItem(_itemsSource.Items, i => i.Route == route);
-            if (item is not null)
-            {
-                NavigateToItem(item, []);
-            }
-            else
-            {
-                SelectedItem = new NavigationBarItem(route); // This allows navigating to a route that is not in the navigation bar
-            }
-        }
+
+        NavigateToEphemeral(route);
     }
 
-    private void NavigateToItem(NavigationBarItem item, IReadOnlyList<string> remainingSegments)
+    /// <summary>
+    /// Navigates back to the previous route in navigation history, pruning any invalidated entries.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    public void GoBack()
     {
-        SelectedItem = item;
+        if (_isEphemeralRouteActive)
+        {
+            _isEphemeralRouteActive = false;
+            var targetIndex = _navigationHistoryIndex;
+            while (targetIndex >= 0)
+            {
+                if (NavigateToString(_navigationHistory[targetIndex], recordHistory: false))
+                {
+                    _navigationHistoryIndex = targetIndex;
+                    break;
+                }
+
+                _navigationHistory.RemoveAt(targetIndex);
+                _navigationHistoryIndex--;
+                targetIndex--;
+            }
+
+            NotifyNavigationHistoryChanged();
+            return;
+        }
+
+        if (_navigationHistoryIndex <= 0) return;
+
+        var previousIndex = _navigationHistoryIndex - 1;
+        while (previousIndex >= 0)
+        {
+            if (NavigateToString(_navigationHistory[previousIndex], recordHistory: false))
+            {
+                _navigationHistoryIndex = previousIndex;
+                break;
+            }
+
+            _navigationHistory.RemoveAt(previousIndex);
+            _navigationHistoryIndex--;
+            previousIndex--;
+        }
+
+        NotifyNavigationHistoryChanged();
+    }
+
+    /// <summary>
+    /// Navigates forward to the next route in navigation history, pruning any invalidated entries.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanGoForward))]
+    public void GoForward()
+    {
+        if (_isEphemeralRouteActive || _navigationHistoryIndex < 0) return;
+
+        var nextIndex = _navigationHistoryIndex + 1;
+        while (nextIndex < _navigationHistory.Count)
+        {
+            if (NavigateToString(_navigationHistory[nextIndex], recordHistory: false))
+            {
+                _navigationHistoryIndex = nextIndex;
+                break;
+            }
+
+            _navigationHistory.RemoveAt(nextIndex);
+        }
+
+        NotifyNavigationHistoryChanged();
+    }
+
+    /// <summary>
+    /// Steps backward when the preceding history entry already equals <paramref name="fallbackRoute"/>,
+    /// avoiding duplicate back-and-forth history cycles; otherwise navigates directly to <paramref name="fallbackRoute"/>.
+    /// </summary>
+    public void GoBackOrNavigateTo(string fallbackRoute)
+    {
+        if (!_isEphemeralRouteActive &&
+            _navigationHistoryIndex > 0 &&
+            string.Equals(_navigationHistory[_navigationHistoryIndex - 1], fallbackRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            GoBack();
+            return;
+        }
+
+        NavigateTo(fallbackRoute);
+    }
+
+    private bool NavigateToString(string routeString, bool recordHistory)
+    {
+        var segments = SplitRoute(routeString);
+        if (segments.Length == 0) return false;
+
+        if (FindNavigationRouteMatch(segments) is { } match)
+        {
+            var canonicalRoute = TryBuildCanonicalRoute(match.Item, match.RemainingSegments);
+            NavigateToItem(match.Item, match.RemainingSegments, canonicalRoute, recordHistory);
+            return true;
+        }
+
+        if (TryResolveBuiltInRoute(segments[0], out var builtInKey, out var builtInType) &&
+            _serviceProvider.GetService(builtInType) is Control builtInPage)
+        {
+            var remainingSegments = segments.Length > 1 ? segments[1..] : [];
+            SetSelectedItemInternally(new NavigationBarItem(builtInPage));
+            if (builtInPage is IReactiveView reactiveView)
+            {
+                reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
+            }
+
+            if (recordHistory)
+            {
+                RecordHistoryRoute(BuildCanonicalRoute(builtInKey, remainingSegments));
+            }
+
+            return true;
+        }
+
+        if (recordHistory)
+        {
+            Log.ForContext<MainViewModel>().Warning("Failed to navigate to route {Route} because no navigation item matched it", routeString);
+        }
+
+        return false;
+    }
+
+    private void NavigateToItem(
+        NavigationBarItem item,
+        IReadOnlyList<string> remainingSegments,
+        string? canonicalRoute,
+        bool recordHistory
+    )
+    {
+        SetSelectedItemInternally(item);
         if (item.Route is IReactiveView reactiveView)
         {
             reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
         }
+
+        if (recordHistory && !string.IsNullOrWhiteSpace(canonicalRoute))
+        {
+            RecordHistoryRoute(canonicalRoute);
+        }
+    }
+
+    private void NavigateToEphemeral(object route)
+    {
+        SetSelectedItemInternally(new NavigationBarItem(route));
+        _isEphemeralRouteActive = true;
+        NotifyNavigationHistoryChanged();
+    }
+
+    private void SetSelectedItemInternally(NavigationBarItem? item)
+    {
+        _isInternalNavigation = true;
+        try
+        {
+            SelectedItem = item;
+        }
+        finally
+        {
+            _isInternalNavigation = false;
+        }
+    }
+
+    private void RecordHistoryRoute(string canonicalRoute)
+    {
+        if (string.IsNullOrWhiteSpace(canonicalRoute)) return;
+
+        if (_isEphemeralRouteActive)
+        {
+            _isEphemeralRouteActive = false;
+            if (_navigationHistoryIndex >= 0 &&
+                string.Equals(_navigationHistory[_navigationHistoryIndex], canonicalRoute, StringComparison.OrdinalIgnoreCase))
+            {
+                NotifyNavigationHistoryChanged();
+                return;
+            }
+        }
+        else if (_navigationHistoryIndex >= 0 &&
+                 string.Equals(_navigationHistory[_navigationHistoryIndex], canonicalRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (_navigationHistoryIndex + 1 < _navigationHistory.Count)
+        {
+            _navigationHistory.RemoveRange(_navigationHistoryIndex + 1, _navigationHistory.Count - (_navigationHistoryIndex + 1));
+        }
+
+        _navigationHistory.Add(canonicalRoute);
+        _navigationHistoryIndex = _navigationHistory.Count - 1;
+
+        if (_navigationHistory.Count > MaxNavigationHistoryEntries)
+        {
+            var excess = _navigationHistory.Count - MaxNavigationHistoryEntries;
+            _navigationHistory.RemoveRange(0, excess);
+            _navigationHistoryIndex = Math.Max(0, _navigationHistoryIndex - excess);
+        }
+
+        NotifyNavigationHistoryChanged();
+    }
+
+    private void PruneHistoryByRootRoute(string removedRouteKey)
+    {
+        if (string.IsNullOrWhiteSpace(removedRouteKey) || _navigationHistory.Count == 0) return;
+
+        var targetIndex = _navigationHistoryIndex;
+        var filtered = new List<string>(_navigationHistory.Count);
+        var nextIndex = -1;
+
+        for (var i = 0; i < _navigationHistory.Count; i++)
+        {
+            var entry = _navigationHistory[i];
+            var segments = SplitRoute(entry);
+            var isRemoved = segments.Length > 0 &&
+                            string.Equals(segments[0], removedRouteKey, StringComparison.OrdinalIgnoreCase);
+            if (!isRemoved &&
+                (filtered.Count == 0 || !string.Equals(filtered[^1], entry, StringComparison.OrdinalIgnoreCase)))
+            {
+                filtered.Add(entry);
+            }
+
+            if (i <= targetIndex)
+            {
+                nextIndex = filtered.Count - 1;
+            }
+        }
+
+        _navigationHistory.Clear();
+        _navigationHistory.AddRange(filtered);
+        _navigationHistoryIndex = filtered.Count == 0 ? -1 : Math.Clamp(nextIndex, 0, filtered.Count - 1);
+    }
+
+    private void NotifyNavigationHistoryChanged()
+    {
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoForward));
+        GoBackCommand.NotifyCanExecuteChanged();
+        GoForwardCommand.NotifyCanExecuteChanged();
+    }
+
+    private static bool TryResolveBuiltInRoute(string segment, out string canonicalKey, out Type pageType)
+    {
+        foreach (var (key, type) in BuiltInRouteTypes)
+        {
+            if (string.Equals(key, segment, StringComparison.OrdinalIgnoreCase))
+            {
+                canonicalKey = key;
+                pageType = type;
+                return true;
+            }
+        }
+
+        canonicalKey = string.Empty;
+        pageType = null!;
+        return false;
+    }
+
+    private static string? TryGetBuiltInRouteKey(Type pageType)
+    {
+        foreach (var (key, registeredType) in BuiltInRouteTypes)
+        {
+            if (registeredType == pageType)
+            {
+                return key;
+            }
+        }
+
+        return null;
+    }
+
+    private string? TryBuildCanonicalRoute(NavigationBarItem item, IReadOnlyList<string>? remainingSegments = null)
+    {
+        if (item.Route is null) return null;
+
+        var segments = new List<string>(4);
+        if (!TryCollectRouteSegments(_itemsSource.Items, item, segments) || segments.Count == 0)
+        {
+            return null;
+        }
+
+        if (remainingSegments is { Count: > 0 })
+        {
+            foreach (var segment in remainingSegments)
+            {
+                if (!string.IsNullOrWhiteSpace(segment))
+                {
+                    segments.Add(Uri.EscapeDataString(segment));
+                }
+            }
+        }
+
+        return string.Join('/', segments);
+    }
+
+    private static bool TryCollectRouteSegments(IEnumerable<NavigationBarItem> items, NavigationBarItem target, List<string> segments)
+    {
+        foreach (var candidate in items)
+        {
+            var tag = candidate.Tag as string;
+            if (ReferenceEquals(candidate, target))
+            {
+                if (string.IsNullOrWhiteSpace(tag)) return false;
+
+                segments.Add(Uri.EscapeDataString(tag));
+                return true;
+            }
+
+            if (candidate.Children.Count <= 0 || string.IsNullOrWhiteSpace(tag)) continue;
+
+            segments.Add(Uri.EscapeDataString(tag));
+            if (TryCollectRouteSegments(candidate.Children, target, segments))
+            {
+                return true;
+            }
+
+            segments.RemoveAt(segments.Count - 1);
+        }
+
+        return false;
+    }
+
+    private static string BuildCanonicalRoute(string rootKey, IReadOnlyList<string> remainingSegments)
+    {
+        if (remainingSegments.Count == 0) return Uri.EscapeDataString(rootKey);
+
+        var builder = new List<string>(remainingSegments.Count + 1) { Uri.EscapeDataString(rootKey) };
+        foreach (var segment in remainingSegments)
+        {
+            if (!string.IsNullOrWhiteSpace(segment))
+            {
+                builder.Add(Uri.EscapeDataString(segment));
+            }
+        }
+
+        return string.Join('/', builder);
     }
 
     private NavigationRouteMatch? FindNavigationRouteMatch(IReadOnlyList<string> segments)
@@ -367,6 +764,12 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
     void IRecipient<MainViewNavigateMessage>.Receive(MainViewNavigateMessage message)
     {
+        if (message is { PreferGoBack: true, Route: string fallbackRoute })
+        {
+            GoBackOrNavigateTo(fallbackRoute);
+            return;
+        }
+
         if (message.Route is Type routeType) NavigateToType(routeType);
         else NavigateTo(message.Route);
     }

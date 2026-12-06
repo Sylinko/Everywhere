@@ -25,7 +25,7 @@ public sealed class SoftwareUpdaterInitializerTests
         var updater = Substitute.For<ISoftwareUpdater>();
         var publisher = Substitute.For<INotificationPublisher<SoftwareUpdater>>();
         IAsyncInitializer initializer = new SoftwareUpdaterInitializer(updater, new Settings(services),
-            new PersistentState(new InMemoryKeyValueStorage()), publisher, services);
+            new PersistentState(new InMemoryKeyValueStorage()), publisher);
         await initializer.InitializeAsync(CancellationToken.None);
         var target = new SoftwareUpdateMetadata(UpdateChannel.Stable, "v99.0.0", new SemanticVersion(99), DateTimeOffset.UtcNow.AddDays(-1),
             new SoftwareUpdateMetadata.UpdateAsset("update.exe", string.Empty, 3, "https://example.invalid/proxy", "https://example.invalid/direct"));
@@ -48,7 +48,7 @@ public sealed class SoftwareUpdaterInitializerTests
         var updater = Substitute.For<ISoftwareUpdater>();
         IAsyncInitializer initializer = new SoftwareUpdaterInitializer(
             updater, settings, new PersistentState(new InMemoryKeyValueStorage()),
-            Substitute.For<INotificationPublisher<SoftwareUpdater>>(), services);
+            Substitute.For<INotificationPublisher<SoftwareUpdater>>());
 
         await initializer.InitializeAsync(CancellationToken.None);
         updater.Received(1).RunAutomaticCheckInBackground(TimeSpan.FromHours(4), Arg.Any<CancellationToken>());
@@ -70,7 +70,7 @@ public sealed class SoftwareUpdaterInitializerTests
         updater.LastCheckTime.Returns((DateTimeOffset?)null);
         IAsyncInitializer initializer = new SoftwareUpdaterInitializer(
             updater, new Settings(services), state,
-            Substitute.For<INotificationPublisher<SoftwareUpdater>>(), services);
+            Substitute.For<INotificationPublisher<SoftwareUpdater>>());
         await initializer.InitializeAsync(CancellationToken.None);
         Assert.That(state.LastUpdateCheckTime, Is.EqualTo(previous));
 
@@ -132,7 +132,7 @@ public sealed class SoftwareUpdaterInitializerTests
         {
             IAsyncInitializer initializer = new SoftwareUpdaterInitializer(
                 updater, settings, new PersistentState(new InMemoryKeyValueStorage()),
-                Substitute.For<INotificationPublisher<SoftwareUpdater>>(), services);
+                Substitute.For<INotificationPublisher<SoftwareUpdater>>());
             await initializer.InitializeAsync(CancellationToken.None);
 #if DEBUG
             await updater.DidNotReceive().RecoverCachedPackageAsync(Arg.Any<CancellationToken>());

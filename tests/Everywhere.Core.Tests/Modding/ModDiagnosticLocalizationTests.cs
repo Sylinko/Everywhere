@@ -103,13 +103,14 @@ public sealed class ModDiagnosticLocalizationTests
                 using var viewModel = new ModPageViewModel(mockModManager, Substitute.For<IModSettingsRegistry>());
                 await host.DrainUIAsync();
 
-                viewModel.SelectedInstalledItem = viewModel.InstalledItems.Single();
-                Assert.That(viewModel.SelectedMod, Is.Not.Null);
-                Assert.That(viewModel.SelectedMod!.Notices, Has.Count.EqualTo(6));
+                var item = viewModel.InstalledSection.Items.Single();
+                viewModel.ActiveDetailMod = item;
+                Assert.That(viewModel.ActiveDetailMod, Is.Not.Null);
+                Assert.That(viewModel.ActiveDetailMod!.Notices, Has.Count.EqualTo(6));
 
                 var noticesControl = new ItemsControl
                 {
-                    DataContext = viewModel.SelectedMod,
+                    DataContext = viewModel.ActiveDetailMod,
                     [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(ModPageViewModel.ModItemPresentation.Notices)),
                     ItemTemplate = new FuncDataTemplate<ModPageViewModel.ModNoticeItem>((_, _) =>
                     {
@@ -123,7 +124,10 @@ public sealed class ModDiagnosticLocalizationTests
                         var expander = new Expander
                         {
                             Name = "NoticeTechnicalExpander",
-                            [!Visual.IsVisibleProperty] = new Binding(nameof(ModPageViewModel.ModNoticeItem.HasTechnicalDetail)),
+                            [!Visual.IsVisibleProperty] = new Binding(nameof(ModPageViewModel.ModNoticeItem.TechnicalDetail))
+                            {
+                                Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty
+                            },
                             Content = technicalText
                         };
                         return new StackPanel { Children = { title, summary, expander } };

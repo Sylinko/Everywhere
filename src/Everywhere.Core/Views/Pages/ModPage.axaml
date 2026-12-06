@@ -1,190 +1,398 @@
 <UserControl
   x:Class="Everywhere.Views.Pages.ModPage" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
-  xmlns:modding="clr-namespace:Everywhere.Views.Modding" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:Name="Self" x:DataType="vm:ModPageViewModel">
-  <UserControl.Styles>
-    <Style Selector="ListBox.ModListBox">
-      <Setter Property="Padding" Value="0"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Background" Value="{DynamicResource TransparentColor}"/>
-      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-      <Style Selector="^ ListBoxItem">
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      </Style>
-      <Setter Property="ItemTemplate">
-        <DataTemplate x:DataType="vm:ModPageViewModel+ModItemPresentation">
-          <Grid
-            Background="Transparent" ColumnDefinitions="Auto,*,Auto,Auto"
-            ColumnSpacing="10" ToolTip.HorizontalOffset="8"
-            ToolTip.Placement="Right" ToolTip.ShowDelay="250">
-            <ToolTip.Tip>
-              <StackPanel
-                MinWidth="220" MaxWidth="300"
-                Margin="2,4" Spacing="8">
-                <StackPanel.Styles>
-                  <Style Selector="TablerIcon.VerificationIcon">
-                    <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-                    <Style Selector="^.Trusted">
-                      <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
-                    </Style>
-                    <Style Selector="^.Warning">
-                      <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                    </Style>
-                  </Style>
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters" xmlns:vm="clr-namespace:Everywhere.ViewModels"
+  x:Name="Self" Margin="0,20,0,0"
+  x:DataType="vm:ModPageViewModel" ClipToBounds="False">
+  <UserControl.Resources>
+    <DataTemplate
+      x:Key="ModCardTemplate" x:DataType="vm:ModPageViewModel+ModItemPresentation">
+      <shadui:SmoothBorder
+        x:Name="ModCardContainer" MinHeight="84"
+        BorderThickness="1" ClipToBounds="True"
+        CornerRadius="{DynamicResource 3XlCornerRadius}">
+        <shadui:SmoothBorder.Styles>
+          <Style Selector="shadui|SmoothBorder#ModCardContainer">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor30}"/>
+            <Style Selector="^:pointerover">
+              <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            </Style>
+          </Style>
+        </shadui:SmoothBorder.Styles>
 
-                  <Style Selector="TextBlock.VerificationText">
-                    <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-                    <Style Selector="^.Trusted">
-                      <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-                    </Style>
-                    <Style Selector="^.Warning">
-                      <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                    </Style>
-                  </Style>
-
-                  <Style Selector="TablerIcon.NoteIcon">
-                    <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-                    <Style Selector="^.Warning">
-                      <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                    </Style>
-                  </Style>
-                </StackPanel.Styles>
-
-                <v:TrimmingStackPanel
-                  MinimumLeadingVisibleItems="1" MinimumTrailingVisibleItems="1"
-                  Orientation="Horizontal" Spacing="8">
-                  <TextBlock
-                    VerticalAlignment="Center" FontWeight="SemiBold"
-                    Foreground="{DynamicResource ForegroundColor}"
-                    Text="{Binding DisplayName}"
-                    TextTrimming="CharacterEllipsis"/>
-                  <shadui:Badge
-                    VerticalAlignment="Center"
-                    Background="{DynamicResource SecondaryColor}"
-                    Content="{Binding VersionBadgeText}"
-                    FontFamily="{StaticResource MonospaceFontFamily}"
-                    Foreground="{DynamicResource SecondaryForegroundColor}"/>
-                </v:TrimmingStackPanel>
-
-                <ItemsControl
-                  IsVisible="{Binding HasToolTipChips}"
-                  ItemsSource="{Binding ToolTipChips}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <WrapPanel
-                        ItemSpacing="12" LineSpacing="4"
-                        Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ModPageViewModel+ModToolTipChip">
-                      <StackPanel
-                        Orientation="Horizontal" Spacing="4">
-                        <TablerIcon
-                          VerticalAlignment="Center"
-                          Foreground="{DynamicResource MutedColor}"
-                          Kind="{Binding Icon}"
-                          Size="12"/>
-                        <TextBlock
-                          Classes="Muted Caption" VerticalAlignment="Center"
-                          Text="{Binding Text}"
-                          TextWrapping="NoWrap"/>
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <TextBlock
-                  Foreground="{DynamicResource ForegroundColor}"
-                  IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                  MaxLines="6"
-                  Text="{Binding Description}"
-                  TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
-
-                <DockPanel HorizontalSpacing="6">
-                  <TablerIcon
-                    Classes="VerificationIcon" DockPanel.Dock="Left"
-                    VerticalAlignment="Center"
-                    Classes.Trusted="{Binding IsVerificationTrusted}"
-                    Classes.Warning="{Binding IsVerificationWarning}"
-                    IsFilled="{Binding IsVerificationTrusted}"
-                    Kind="{Binding VerificationIcon}"
-                    Size="14"/>
-                  <TextBlock
-                    Classes="Caption VerificationText" VerticalAlignment="Center"
-                    Classes.Trusted="{Binding IsVerificationTrusted}"
-                    Classes.Warning="{Binding IsVerificationWarning}"
-                    Text="{Binding VerificationTextKey^, FallbackValue={x:Null}}"
-                    TextWrapping="Wrap"/>
-                </DockPanel>
-
-                <Border
-                  Height="1"
-                  Background="{DynamicResource BorderColor}"
-                  IsVisible="{Binding HasToolTipNotes}"/>
-
-                <ItemsControl
-                  IsVisible="{Binding HasToolTipNotes}"
-                  ItemsSource="{Binding ToolTipNotes}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="4"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ModPageViewModel+ModToolTipNote">
-                      <DockPanel HorizontalSpacing="6">
-                        <TablerIcon
-                          Classes="NoteIcon" DockPanel.Dock="Left"
-                          VerticalAlignment="Center"
-                          Classes.Warning="{Binding IsWarning}"
-                          Kind="{Binding Icon}"
-                          Size="13"/>
-                        <TextBlock
-                          Classes="Muted Caption" VerticalAlignment="Center"
-                          Text="{Binding TextKey^, FallbackValue={x:Null}}"
-                          TextWrapping="Wrap"/>
-                      </DockPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </ToolTip.Tip>
+        <Grid>
+          <!--  Layer 0: Full-card click surface + Top-right clipped corner status badge  -->
+          <Button
+            Classes="NoScale" Padding="0"
+            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+            shadui:ButtonAssist.HoverBackground="{DynamicResource SettingsItemHoverBackgroundColor}"
+            shadui:ButtonAssist.PressedBackground="{DynamicResource SettingsItemBackgroundColor}"
+            Background="{DynamicResource SettingsItemBackgroundColor}"
+            BorderThickness="0"
+            Command="{Binding #Self.ViewModel.ShowModDetailCommand}"
+            CommandParameter="{Binding}"
+            CornerRadius="0">
 
             <Panel
-              Grid.Column="0" Width="32"
-              Height="32" VerticalAlignment="Center">
+              HorizontalAlignment="Right" VerticalAlignment="Top"
+              DataContext="{Binding CornerBadge}">
+              <Border
+                x:Name="ModCornerBadge" Padding="10,3,14,4"
+                x:DataType="vm:ModPageViewModel+ModCornerBadge"
+                Classes.Active="{Binding IsActive}"
+                Classes.Error="{Binding IsError}"
+                Classes.Update="{Binding IsUpdate}"
+                Classes.Warning="{Binding IsWarning}"
+                CornerRadius="0,0,0,12"
+                IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Placement="Top"
+                ToolTip.Tip="{Binding ToolTipKey^, FallbackValue={x:Null}}">
+                <Border.Styles>
+                  <Style Selector="Border#ModCornerBadge">
+                    <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+                    <Style Selector="^ TablerIcon">
+                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                    </Style>
+                    <Style Selector="^.Active">
+                      <Setter Property="Background" Value="{DynamicResource SuccessColor20}"/>
+                      <Style Selector="^ TablerIcon">
+                        <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
+                      </Style>
+                    </Style>
+                    <Style Selector="^.Update">
+                      <Setter Property="Background" Value="{DynamicResource PrimaryColor20}"/>
+                      <Style Selector="^ TablerIcon">
+                        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+                      </Style>
+                    </Style>
+                    <Style Selector="^.Warning">
+                      <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
+                      <Style Selector="^ TablerIcon">
+                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                      </Style>
+                    </Style>
+                    <Style Selector="^.Error">
+                      <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
+                      <Style Selector="^ TablerIcon">
+                        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
+                      </Style>
+                    </Style>
+                  </Style>
+                </Border.Styles>
+
+                <TablerIcon
+                  Kind="{Binding Icon}"
+                  Size="12"/>
+              </Border>
+            </Panel>
+          </Button>
+
+          <!--  Layer 1: Icon + Title/Description + Primary Card Action  -->
+          <DockPanel
+            Margin="16,14" HorizontalSpacing="12">
+            <Panel
+              DockPanel.Dock="Left"
+              Classes.DisabledMod="{Binding IsInstalledAndDisabled}">
+              <Panel.Styles>
+                <Style Selector="shadui|SmoothBorder.DisabledMod">
+                  <Setter Property="Opacity" Value="0.55"/>
+                </Style>
+              </Panel.Styles>
+
               <Image
-                x:Name="ListModIconImage" Width="32"
-                Height="32" md:AsyncImageLoader.SizeToContent="Manual"
+                x:Name="ModIconImage" Width="36"
+                Height="36" md:AsyncImageLoader.SizeToContent="Manual"
                 md:AsyncImageLoader.Source="{Binding IconSource}"
-                Stretch="Uniform"/>
-              <TablerIcon
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                IsVisible="{Binding #ListModIconImage.Source, Converter={x:Static ObjectConverters.IsNull}}"
-                Kind="Puzzle" Size="24"/>
+                Stretch="UniformToFill"/>
+
+              <shadui:SmoothBorder
+                DockPanel.Dock="Left" Width="36"
+                Height="36" HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{DynamicResource CardBackgroundColor}"
+                BorderBrush="{DynamicResource BorderColor30}"
+                BorderThickness="1" ClipToBounds="True"
+                CornerRadius="{DynamicResource XlCornerRadius}"
+                IsHitTestVisible="False"
+                IsVisible="{Binding #ModIconImage.Source, Converter={x:Static ObjectConverters.IsNull}}">
+                <TablerIcon
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Foreground="{DynamicResource MutedColor}"
+                  Kind="Puzzle" Size="20"/>
+              </shadui:SmoothBorder>
+            </Panel>
+
+            <Panel
+              DockPanel.Dock="Right" VerticalAlignment="Center">
+              <!--  Uninstalled & Compatible: Quick Install '+'  -->
+              <Button
+                Classes="Ghost Compact" Width="32"
+                Height="32" Padding="0"
+                shadui:ButtonAssist.ShowProgress="{Binding IsInstalling}"
+                Command="{Binding #Self.ViewModel.InstallModCommand}"
+                CommandParameter="{Binding}"
+                CornerRadius="{DynamicResource FullCornerRadius}"
+                IsVisible="{Binding CanInstall}"
+                ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_InstallButton_Content}}">
+                <TablerIcon
+                  Kind="Plus" Size="18"/>
+              </Button>
+
+              <!--  Uninstalled & Incompatible  -->
+              <shadui:Badge
+                Background="{DynamicResource WarningColor60}"
+                Content="{I18N {x:Static LocaleKey.ModPage_IncompatibleBadge}}"
+                Foreground="{DynamicResource BadgeForegroundColor}"
+                IsVisible="{Binding IsIncompatible}"
+                ToolTip.Tip="{Binding IncompatibilityReason^, FallbackValue={x:Null}}"/>
+
+              <!--  Installed: Rich Info + Actions Flyout  -->
+              <Button
+                Classes="Ghost Compact" Width="32"
+                Height="32" Padding="0"
+                CornerRadius="{DynamicResource FullCornerRadius}"
+                IsVisible="{Binding IsInstalled}"
+                ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_MoreActions_ToolTip}}">
+                <TablerIcon
+                  Kind="DotsVertical" Size="18"/>
+
+                <Button.Flyout>
+                  <Flyout
+                    Closed="HandleModActionFlyoutClosed" Opened="HandleModActionFlyoutOpened"
+                    Placement="BottomEdgeAlignedRight">
+                    <StackPanel
+                      Width="248" Margin="6">
+                      <StackPanel.Styles>
+                        <Style Selector="Button.FlyoutActionItem">
+                          <Setter Property="Padding" Value="8,6"/>
+                          <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                          <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                          <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}"/>
+                        </Style>
+                      </StackPanel.Styles>
+
+                      <!--  Info Header  -->
+                      <StackPanel
+                        Margin="8,6" Spacing="6">
+                        <v:TrimmingStackPanel
+                          MinimumLeadingVisibleItems="1" MinimumTrailingVisibleItems="1"
+                          Orientation="Horizontal" Spacing="8">
+                          <TextBlock
+                            VerticalAlignment="Center" FontWeight="SemiBold"
+                            Text="{Binding DisplayName}"
+                            TextTrimming="CharacterEllipsis"/>
+                          <shadui:Badge
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SecondaryColor}"
+                            Content="{Binding VersionBadgeText}"
+                            FontFamily="{StaticResource MonospaceFontFamily}"
+                            Foreground="{DynamicResource SecondaryForegroundColor}"/>
+                        </v:TrimmingStackPanel>
+
+                        <ItemsControl
+                          IsVisible="{Binding ToolTipChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                          ItemsSource="{Binding ToolTipChips}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel
+                                ItemSpacing="10" LineSpacing="4"
+                                Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModPageViewModel+ModHeaderMetaItem">
+                              <StackPanel
+                                Background="Transparent" Orientation="Horizontal"
+                                Spacing="4"
+                                ToolTip.Tip="{Binding ToolTipKey^, FallbackValue={x:Null}}">
+                                <TablerIcon
+                                  VerticalAlignment="Top"
+                                  Classes.Trusted="{Binding IsTrusted}"
+                                  Classes.Warning="{Binding IsWarning}"
+                                  IsFilled="{Binding IsTrusted}"
+                                  Kind="{Binding Icon}"
+                                  Size="{DynamicResource FontSizeS}">
+                                  <TablerIcon.Styles>
+                                    <Style Selector="TablerIcon">
+                                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                                      <Style Selector="^.Trusted">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+                                      </Style>
+                                      <Style Selector="^.Warning">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                                      </Style>
+                                    </Style>
+                                  </TablerIcon.Styles>
+                                </TablerIcon>
+
+                                <TextBlock
+                                  Classes="Caption" VerticalAlignment="Center"
+                                  Classes.Trusted="{Binding IsTrusted}"
+                                  Classes.Warning="{Binding IsWarning}"
+                                  Text="{Binding TextKey^, FallbackValue={x:Null}}"
+                                  TextWrapping="NoWrap">
+                                  <TextBlock.Styles>
+                                    <Style Selector="TextBlock">
+                                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                                      <Style Selector="^.Trusted">
+                                        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+                                      </Style>
+                                      <Style Selector="^.Warning">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                                      </Style>
+                                    </Style>
+                                  </TextBlock.Styles>
+                                </TextBlock>
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <ItemsControl
+                          IsVisible="{Binding ToolTipNotes.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                          ItemsSource="{Binding ToolTipNotes}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel Spacing="4"/>
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModPageViewModel+ModToolTipNote">
+                              <DockPanel HorizontalSpacing="4">
+                                <TablerIcon
+                                  DockPanel.Dock="Left" VerticalAlignment="Top"
+                                  Classes.Warning="{Binding IsWarning}"
+                                  Kind="{Binding Icon}"
+                                  Size="{DynamicResource FontSizeS}">
+                                  <TablerIcon.Styles>
+                                    <Style Selector="TablerIcon">
+                                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                                      <Style Selector="^.Warning">
+                                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                                      </Style>
+                                    </Style>
+                                  </TablerIcon.Styles>
+                                </TablerIcon>
+                                <TextBlock
+                                  Classes="Muted Caption" VerticalAlignment="Center"
+                                  Text="{Binding TextKey^, FallbackValue={x:Null}}"
+                                  TextWrapping="Wrap"/>
+                              </DockPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+
+                      <Separator Margin="4,4"/>
+
+                      <!--  Menu-like Action Stack  -->
+                      <StackPanel Spacing="2">
+                        <DockPanel
+                          MinHeight="28" Margin="6,0"
+                          HorizontalSpacing="8">
+                          <shadui:AsyncToggleSwitch
+                            DockPanel.Dock="Right" VerticalAlignment="Center"
+                            Command="{Binding SetEnabledCommand}"
+                            IsBusy="{Binding #Self.ViewModel.IsBusy}"
+                            IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}"/>
+
+                          <shadui:ButtonContentPresenter
+                            x:Name="PART_Container"
+                            Icon="{TablerIconContent Power}"
+                            IconSize="{DynamicResource FontSizeM}"
+                            Spacing="6">
+                            <shadui:ButtonContentPresenter.Child>
+                              <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{Binding StatusBadge?.TextKey^, FallbackValue={I18N {x:Static LocaleKey.ModPage_EnableAction}}, TargetNullValue={I18N {x:Static LocaleKey.ModPage_EnableAction}}}"
+                                TextTrimming="CharacterEllipsis"/>
+                            </shadui:ButtonContentPresenter.Child>
+                          </shadui:ButtonContentPresenter>
+                        </DockPanel>
+
+                        <Button
+                          Classes="Ghost FlyoutActionItem" Padding="6,4"
+                          shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
+                          Click="HandleModActionFlyoutActionClick"
+                          Command="{Binding #Self.ViewModel.UpdateModCommand}"
+                          CommandParameter="{Binding}"
+                          Content="{Binding UpdateButtonContentKey^, FallbackValue={x:Null}}"
+                          IsVisible="{Binding CanUpdate}"/>
+
+                        <Button
+                          Classes="Ghost FlyoutActionItem" Padding="6,4"
+                          shadui:ButtonAssist.Icon="{TablerIconContent InfoCircle}"
+                          Click="HandleModActionFlyoutActionClick"
+                          Command="{Binding #Self.ViewModel.ShowModDetailCommand}"
+                          CommandParameter="{Binding}"
+                          Content="{I18N {x:Static LocaleKey.ModPage_ViewDetailsButton_Content}}"/>
+
+                        <Button
+                          Classes="Ghost FlyoutActionItem" Padding="6,4"
+                          shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
+                          Click="HandleModActionFlyoutActionClick"
+                          Command="{Binding #Self.ViewModel.ReloadLocalDirectoryCommand}"
+                          CommandParameter="{Binding}"
+                          Content="{I18N {x:Static LocaleKey.ModPage_ReloadLocalButton_Content}}"
+                          IsVisible="{Binding IsLocalDirectory}"/>
+
+                        <Button
+                          Classes="Ghost FlyoutActionItem" Padding="6,4"
+                          shadui:ButtonAssist.Icon="{TablerIconContent FolderOpen}"
+                          Click="HandleModActionFlyoutActionClick"
+                          Command="{Binding #Self.ViewModel.OpenLocalDirectoryCommand}"
+                          CommandParameter="{Binding}"
+                          Content="{I18N {x:Static LocaleKey.ModPage_OpenLocalFolderButton_ToolTip}}"
+                          IsVisible="{Binding IsLocalDirectory}"/>
+                      </StackPanel>
+
+                      <Separator Margin="4,4"/>
+
+                      <Button
+                        Classes="Ghost Destructive  FlyoutActionItem" Padding="6,4"
+                        shadui:ButtonAssist.Icon="{TablerIconContent Trash}"
+                        Click="HandleModActionFlyoutActionClick"
+                        Command="{Binding #Self.ViewModel.UninstallModCommand}"
+                        CommandParameter="{Binding}"
+                        Content="{I18N {x:Static LocaleKey.ModPage_UninstallButton_Content}}"/>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
             </Panel>
 
             <StackPanel
-              Grid.Column="1" VerticalAlignment="Center"
-              Spacing="2">
+              VerticalAlignment="Center"
+              Classes.DisabledMod="{Binding IsInstalledAndDisabled}"
+              IsHitTestVisible="False" Spacing="3">
+              <StackPanel.Styles>
+                <Style Selector="StackPanel.DisabledMod">
+                  <Setter Property="Opacity" Value="0.65"/>
+                </Style>
+              </StackPanel.Styles>
+
               <v:TrimmingStackPanel
                 MinimumLeadingVisibleItems="1" MinimumTrailingVisibleItems="1"
                 Orientation="Horizontal" Spacing="6">
                 <TextBlock
-                  VerticalAlignment="Center"
+                  VerticalAlignment="Center" FontWeight="SemiBold"
                   Text="{Binding DisplayName}"
-                  TextTrimming="CharacterEllipsis"/>
+                  TextTrimming="CharacterEllipsis">
+                  <Interaction.Behaviors>
+                    <shadui:TextTrimmedToolTipBehavior/>
+                  </Interaction.Behaviors>
+                </TextBlock>
 
-                <shadui:Badge
+                <TablerIcon
                   VerticalAlignment="Center"
-                  Background="{DynamicResource PrimaryColor20}"
-                  Content="{I18N {x:Static LocaleKey.ModPage_UpdateAvailableBadge}}"
                   Foreground="{DynamicResource PrimaryColor}"
-                  IsVisible="{Binding HasUpdate}"/>
+                  IsFilled="True"
+                  IsVisible="{Binding Verification.IsTrusted}"
+                  Kind="{Binding Verification.Icon}"
+                  Size="15"/>
               </v:TrimmingStackPanel>
 
               <TextBlock
@@ -192,143 +400,178 @@
                 IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 MaxLines="2"
                 Text="{Binding Description}"
-                TextTrimming="CharacterEllipsis"/>
+                TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
             </StackPanel>
+          </DockPanel>
+        </Grid>
+      </shadui:SmoothBorder>
+    </DataTemplate>
+  </UserControl.Resources>
 
-            <TablerIcon
-              Grid.Column="2" VerticalAlignment="Center"
-              Foreground="{DynamicResource WarningColor}"
-              IsFilled="True"
-              IsVisible="{Binding ShowListWarningIcon}"
-              Kind="AlertTriangle"
-              Size="{DynamicResource FontSizeL}"/>
-
-            <Panel
-              Grid.Column="3" VerticalAlignment="Center">
-              <shadui:AsyncToggleSwitch
-                Margin="0,0,4,0" VerticalAlignment="Center"
-                Command="{Binding SetEnabledCommand}"
-                IsBusy="{Binding #Self.ViewModel.IsBusy}"
-                IsChecked="{Binding IsEnabled, Mode=OneWay}"
-                IsVisible="{Binding IsInstalled}"
-                ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}"/>
-
-              <Button
-                Classes="Primary Compact" Padding="10,4"
-                VerticalAlignment="Center"
-                shadui:ButtonAssist.ShowProgress="{Binding IsInstalling}"
-                Command="{Binding #Self.InstallModCommand}"
-                CommandParameter="{Binding}"
-                Content="{I18N {x:Static LocaleKey.ModPage_InstallButton_Content}}"
-                IsVisible="{Binding ShowListInstallButton}"/>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource WarningColor60}"
-                Content="{I18N {x:Static LocaleKey.ModPage_IncompatibleBadge}}"
-                Foreground="{DynamicResource BadgeForegroundColor}"
-                IsVisible="{Binding ShowListIncompatibleBadge}"/>
-            </Panel>
-          </Grid>
-        </DataTemplate>
-      </Setter>
-      <Setter Property="Interaction.Behaviors">
-        <BehaviorCollectionTemplate>
-          <BehaviorCollection>
-            <shadui:SwallowBringIntoViewEventBehavior/>
-          </BehaviorCollection>
-        </BehaviorCollectionTemplate>
-      </Setter>
-    </Style>
-
-    <Style Selector="TablerIcon.HeaderMetaIcon">
-      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-      <Style Selector="^.Trusted">
-        <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
-      </Style>
-      <Style Selector="^.Warning">
-        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-      </Style>
-    </Style>
-
-    <Style Selector="TextBlock.HeaderMetaText">
-      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-      <Style Selector="^.Trusted">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-      </Style>
-      <Style Selector="^.Warning">
-        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-      </Style>
-    </Style>
-
-    <Style Selector="SelectableTextBlock.MetadataValue.Monospace">
-      <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}"/>
-    </Style>
-
-    <Style Selector="Grid.OverviewBodyGrid">
-      <Setter Property="ColumnSpacing" Value="20"/>
-      <Setter Property="RowSpacing" Value="0"/>
-
-      <Style Selector="^ &gt; Panel.OverviewReadmePane">
-        <Setter Property="Grid.Row" Value="0"/>
-        <Setter Property="Grid.Column" Value="0"/>
-        <Setter Property="Grid.ColumnSpan" Value="1"/>
-      </Style>
-
-      <Style Selector="^ &gt; Border.OverviewDetailsPane">
-        <Setter Property="Grid.Row" Value="0"/>
-        <Setter Property="Grid.Column" Value="1"/>
-        <Setter Property="Grid.ColumnSpan" Value="1"/>
-        <Setter Property="BorderThickness" Value="1,0,0,0"/>
-        <Setter Property="Padding" Value="20,0,0,0"/>
-      </Style>
-
-      <Style Selector="^.narrow">
-        <Setter Property="ColumnSpacing" Value="0"/>
-        <Setter Property="RowSpacing" Value="16"/>
-
-        <Style Selector="^ &gt; Border.OverviewDetailsPane">
-          <Setter Property="Grid.Row" Value="0"/>
-          <Setter Property="Grid.Column" Value="0"/>
-          <Setter Property="Grid.ColumnSpan" Value="2"/>
-          <Setter Property="BorderThickness" Value="0,0,0,1"/>
-          <Setter Property="Padding" Value="0,0,0,16"/>
-        </Style>
-
-        <Style Selector="^ &gt; Panel.OverviewReadmePane">
-          <Setter Property="Grid.Row" Value="1"/>
-          <Setter Property="Grid.Column" Value="0"/>
-          <Setter Property="Grid.ColumnSpan" Value="2"/>
-        </Style>
-      </Style>
-    </Style>
-  </UserControl.Styles>
-
-  <shadui:NavigationView
-    x:Name="RootNavigationView" Padding="24,0,24,20"
-    HeaderMaxWidth="1160"
-    PageTransition="{x:Null}"
-    PaneWidth="360" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-    SelectedItem="{Binding SelectedMod, Mode=TwoWay}">
-    <shadui:NavigationView.PaneHeader>
+  <Panel>
+    <DockPanel
+      IsVisible="{Binding #Self.ActiveDetailView, Converter={x:Static ObjectConverters.IsNull}}"
+      VerticalSpacing="16">
+      <!--  Top Docked Header: Title + Toolbar + Search + Filter Chips + Banners  -->
       <StackPanel
-        Margin="0,14,0,10" Spacing="10">
-        <DockPanel
-          Height="36" HorizontalSpacing="8">
-          <shadui:ControlGroup
+        DockPanel.Dock="Top" MaxWidth="1000"
+        Margin="0,0,16,0" Spacing="12">
+        <DockPanel HorizontalSpacing="12">
+          <StackPanel
             DockPanel.Dock="Right" VerticalAlignment="Center"
-            Orientation="Horizontal">
+            Orientation="Horizontal" Spacing="6">
             <Button
-              Classes="Secondary"
-              IsEnabled="{Binding CanMutateMods}"
-              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_ImportButton_ToolTip}}">
+              Classes="Secondary" Width="34"
+              Height="34" Padding="0"
+              Command="{Binding RefreshCatalogsCommand}"
+              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_RefreshButton_ToolTip}}">
               <TablerIcon
-                Kind="FileImport"
+                Classes.Spinning="{Binding RefreshCatalogsCommand.IsRunning}"
+                Kind="Refresh"
+                Size="{DynamicResource FontSizeL}"/>
+            </Button>
+
+            <Button
+              Classes="Secondary" Height="34"
+              Padding="10,0"
+              IsVisible="{Binding HasFilterMenu}"
+              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_FilterButton_ToolTip}}">
+              <StackPanel
+                VerticalAlignment="Center" Orientation="Horizontal"
+                Spacing="6">
+                <TablerIcon
+                  Kind="Filter"
+                  Size="{DynamicResource FontSizeL}"/>
+                <shadui:Badge
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource PrimaryColor}"
+                  Content="{Binding ActiveFilterChips.Count}"
+                  Foreground="{DynamicResource PrimaryForegroundColor}"
+                  IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight">
+                  <ScrollViewer
+                    MaxHeight="420" HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+                    <StackPanel
+                      Width="230" Margin="6"
+                      Spacing="8">
+                      <StackPanel
+                        IsVisible="{Binding HasCategoryFilters}"
+                        Spacing="4">
+                        <TextBlock
+                          Classes="Muted Caption" Margin="4,2,8,0"
+                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Category}}"/>
+                        <ItemsControl ItemsSource="{Binding CategoryFilterItems}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
+                              <Button
+                                Classes="Ghost Compact" Padding="8,5"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding SelectCommand}">
+                                <DockPanel HorizontalSpacing="8">
+                                  <TablerIcon
+                                    DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource PrimaryColor}"
+                                    IsVisible="{Binding IsSelected}"
+                                    Kind="Check" Size="14"/>
+                                  <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSizeM}"
+                                    Text="{Binding TitleKey^}"
+                                    TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+
+                      <StackPanel
+                        IsVisible="{Binding HasMultipleSources}"
+                        Spacing="4">
+                        <TextBlock
+                          Classes="Muted Caption" Margin="4,2,8,0"
+                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Source}}"/>
+                        <ItemsControl ItemsSource="{Binding SourceFilterItems}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
+                              <Button
+                                Classes="Ghost Compact" Padding="8,5"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding SelectCommand}">
+                                <DockPanel HorizontalSpacing="8">
+                                  <TablerIcon
+                                    DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource PrimaryColor}"
+                                    IsVisible="{Binding IsSelected}"
+                                    Kind="Check" Size="14"/>
+                                  <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding TitleKey^}"
+                                    TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+
+                      <StackPanel
+                        IsVisible="{Binding HasSortOptions}"
+                        Spacing="4">
+                        <TextBlock
+                          Classes="Muted Caption" Margin="4,2,8,0"
+                          Text="{I18N {x:Static LocaleKey.ModPage_FilterMenu_SortHeader}}"/>
+                        <ItemsControl ItemsSource="{Binding SortOptionItems}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModPageViewModel+ModSortOption">
+                              <Button
+                                Classes="Ghost Compact" Padding="8,5"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding SelectCommand}">
+                                <DockPanel HorizontalSpacing="8">
+                                  <TablerIcon
+                                    DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource PrimaryColor}"
+                                    IsVisible="{Binding IsSelected}"
+                                    Kind="Check" Size="14"/>
+                                  <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding TitleKey^}"
+                                    TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+
+                      <Separator IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+
+                      <Button
+                        Classes="Secondary Compact" HorizontalAlignment="Stretch"
+                        Command="{Binding ResetFiltersCommand}"
+                        Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"
+                        IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+                    </StackPanel>
+                  </ScrollViewer>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+
+            <Button
+              Classes="Secondary" Width="34"
+              Height="34" Padding="0"
+              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_MoreActions_ToolTip}}">
+              <TablerIcon
+                Kind="Dots"
                 Size="{DynamicResource FontSizeL}"/>
               <Button.Flyout>
-                <MenuFlyout Placement="Bottom">
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
                   <MenuItem
-                    Command="{Binding #Self.ImportZipCommand}"
+                    Command="{Binding ImportZipCommand}"
                     Header="{I18N {x:Static LocaleKey.ModPage_ImportZip_MenuItem}}">
                     <MenuItem.Icon>
                       <TablerIcon
@@ -337,7 +580,7 @@
                     </MenuItem.Icon>
                   </MenuItem>
                   <MenuItem
-                    Command="{Binding #Self.ImportDirectoryCommand}"
+                    Command="{Binding ImportDirectoryCommand}"
                     Header="{I18N {x:Static LocaleKey.ModPage_ImportDirectory_MenuItem}}">
                     <MenuItem.Icon>
                       <TablerIcon
@@ -345,38 +588,27 @@
                         Size="{DynamicResource FontSizeL}"/>
                     </MenuItem.Icon>
                   </MenuItem>
+                  <Separator/>
+                  <MenuItem
+                    Command="{Binding ManageSourcesCommand}"
+                    Header="{I18N {x:Static LocaleKey.ModPage_SourcesButton_ToolTip}}">
+                    <MenuItem.Icon>
+                      <TablerIcon
+                        Kind="Database"
+                        Size="{DynamicResource FontSizeL}"/>
+                    </MenuItem.Icon>
+                  </MenuItem>
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
+          </StackPanel>
 
-            <Button
-              Classes="Secondary"
-              Command="{Binding #Self.ManageSourcesCommand}"
-              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_SourcesButton_ToolTip}}">
-              <TablerIcon
-                Kind="Database"
-                Size="{DynamicResource FontSizeL}"/>
-            </Button>
-
-            <Button
-              Classes="Secondary"
-              Command="{Binding RefreshCatalogsCommand}"
-              ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_RefreshButton_ToolTip}}">
-              <TablerIcon
-                Classes.Spinning="{Binding IsLoadingCatalog}"
-                Kind="Refresh"
-                Size="{DynamicResource FontSizeL}"/>
-            </Button>
-          </shadui:ControlGroup>
-
-          <v:TrimmingStackPanel
-            VerticalAlignment="Center" MinimumLeadingVisibleItems="1"
-            MinimumTrailingVisibleItems="1" Orientation="Horizontal"
+          <StackPanel
+            VerticalAlignment="Center" Orientation="Horizontal"
             Spacing="8">
             <TextBlock
               Classes="h1" VerticalAlignment="Center"
-              Text="{I18N {x:Static LocaleKey.ModPage_Title}}"
-              TextTrimming="CharacterEllipsis"/>
+              Text="{I18N {x:Static LocaleKey.ModPage_Title}}"/>
 
             <shadui:Badge
               VerticalAlignment="Center"
@@ -384,791 +616,561 @@
               Content="{I18N {x:Static LocaleKey.ExperimentalBadge_Content}}"
               Foreground="{DynamicResource BadgeForegroundColor}"
               ToolTip.Tip="{I18N {x:Static LocaleKey.ExperimentalBadge_ToolTip}}"/>
-          </v:TrimmingStackPanel>
-        </DockPanel>
-
-        <DockPanel HorizontalSpacing="6">
-          <Button
-            x:Name="DiscoverFilterButton" Classes="Secondary"
-            DockPanel.Dock="Right" Width="34"
-            Height="34" Padding="0"
-            CornerRadius="999"
-            IsVisible="{Binding HasDiscoverFilterMenu}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_FilterButton_ToolTip}}">
-            <Panel
-              Width="16" Height="16">
-              <TablerIcon
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                Kind="Filter"
-                Size="{DynamicResource FontSizeL}"/>
-              <Border
-                Width="6" Height="6"
-                Margin="0,-2,-2,0" HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{DynamicResource PrimaryColor}"
-                CornerRadius="3"
-                IsVisible="{Binding HasActiveDiscoverFilter}"/>
-            </Panel>
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel
-                  Width="220" Spacing="8">
-                  <StackPanel
-                    IsVisible="{Binding HasMultipleSources}"
-                    Spacing="4">
-                    <TextBlock
-                      Classes="Muted Caption" Margin="8,2,8,0"
-                      Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Source}}"/>
-                    <ItemsControl ItemsSource="{Binding SourceFilterItems}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
-                          <Button
-                            Classes="Ghost Compact" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            Command="{Binding SelectCommand}">
-                            <DockPanel HorizontalSpacing="8">
-                              <TablerIcon
-                                DockPanel.Dock="Right" VerticalAlignment="Center"
-                                Foreground="{DynamicResource PrimaryColor}"
-                                IsVisible="{Binding IsSelected}"
-                                Kind="Check" Size="14"/>
-                              <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{Binding TitleKey^}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-
-                  <StackPanel
-                    IsVisible="{Binding HasCategoryFilters}"
-                    Spacing="4">
-                    <TextBlock
-                      Classes="Muted Caption" Margin="8,2,8,0"
-                      Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Category}}"/>
-                    <ItemsControl ItemsSource="{Binding CategoryFilterItems}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
-                          <Button
-                            Classes="Ghost Compact" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            Command="{Binding SelectCommand}">
-                            <DockPanel HorizontalSpacing="8">
-                              <TablerIcon
-                                DockPanel.Dock="Right" VerticalAlignment="Center"
-                                Foreground="{DynamicResource PrimaryColor}"
-                                IsVisible="{Binding IsSelected}"
-                                Kind="Check" Size="14"/>
-                              <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{Binding TitleKey^}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-
-                  <StackPanel
-                    IsVisible="{Binding HasSortOptions}"
-                    Spacing="4">
-                    <TextBlock
-                      Classes="Muted Caption" Margin="8,2,8,0"
-                      Text="{I18N {x:Static LocaleKey.ModPage_FilterMenu_SortHeader}}"/>
-                    <ItemsControl ItemsSource="{Binding SortOptionItems}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ModPageViewModel+ModSortOption">
-                          <Button
-                            Classes="Ghost Compact" Padding="8,5"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            Command="{Binding SelectCommand}">
-                            <DockPanel HorizontalSpacing="8">
-                              <TablerIcon
-                                DockPanel.Dock="Right" VerticalAlignment="Center"
-                                Foreground="{DynamicResource PrimaryColor}"
-                                IsVisible="{Binding IsSelected}"
-                                Kind="Check" Size="14"/>
-                              <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{Binding TitleKey^}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-
-                  <Border
-                    Height="1"
-                    Background="{DynamicResource BorderColor}"
-                    IsVisible="{Binding HasActiveDiscoverFilter}"/>
-
-                  <Button
-                    Classes="Secondary Compact" HorizontalAlignment="Stretch"
-                    Command="{Binding ResetDiscoverFiltersCommand}"
-                    Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"
-                    IsVisible="{Binding HasActiveDiscoverFilter}"/>
-                </StackPanel>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-
-          <TextBox
-            Classes="Clearable" CornerRadius="999"
-            FontWeight="Normal"
-            PlaceholderText="{I18N {x:Static LocaleKey.ModPage_SearchBox_PlaceholderText}}"
-            Text="{Binding SearchText, Mode=TwoWay, Delay=250}"/>
-        </DockPanel>
-
-        <shadui:Toast
-          Title="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Title}}"
-          Padding="12,8" HorizontalAlignment="Stretch"
-          ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_ViewDetailsButton_Content}}"
-          ActionCommand="{Binding #Self.ShowRestartDetailsCommand}"
-          CanDismiss="False" CanDismissByClicking="False"
-          Content="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Description}}"
-          IsVisible="{Binding IsRestartRequired}"
-          Notification="Warning"/>
-
-        <shadui:Toast
-          Title="{I18N {x:Static LocaleKey.ModPage_SafeMode_Title}}"
-          Padding="12,8" HorizontalAlignment="Stretch"
-          ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_SafeMode_RestartNormallyButton}}"
-          ActionCommand="{Binding #Self.RestartNormallyCommand}"
-          CanDismiss="False" CanDismissByClicking="False"
-          Content="{Binding SafeModeDescriptionKey^, FallbackValue={x:Null}}"
-          IsVisible="{Binding IsSafeMode}"
-          Notification="Warning"/>
-
-        <shadui:Toast
-          Title="{I18N {x:Static LocaleKey.ModPage_Quarantined_Title}}"
-          Padding="12,8" HorizontalAlignment="Stretch"
-          CanDismiss="False" CanDismissByClicking="False"
-          Content="{Binding QuarantinedModsDescriptionKey^, FallbackValue={x:Null}}"
-          IsVisible="{Binding HasQuarantinedMods}"
-          Notification="Error"/>
-      </StackPanel>
-    </shadui:NavigationView.PaneHeader>
-
-    <shadui:NavigationView.PaneContent>
-      <TabControl SelectedIndex="{Binding SelectedPaneTabIndex, Mode=TwoWay}">
-        <TabItem Header="{I18N {x:Static LocaleKey.ModPage_Tab_Installed_Header}}">
-          <Panel>
-            <ListBox
-              Classes="ModListBox"
-              IsVisible="{Binding HasInstalledItems}"
-              ItemsSource="{Binding InstalledItems}"
-              SelectedItem="{Binding SelectedInstalledItem, Mode=TwoWay}"/>
-
-            <StackPanel
-              Margin="12" HorizontalAlignment="Center"
-              VerticalAlignment="Center"
-              IsVisible="{Binding !HasInstalledItems}"
-              Spacing="8">
-              <Image
-                Height="96" HorizontalAlignment="Center"
-                Source="avares://Everywhere.Core/Assets/Images/EmptyList.png" Stretch="Uniform"/>
-              <TextBlock
-                Classes="Strong"
-                Text="{I18N {x:Static LocaleKey.ModPage_EmptyInstalled_Title}}"
-                TextAlignment="Center" TextWrapping="Wrap"/>
-              <TextBlock
-                Classes="Muted Caption"
-                Text="{I18N {x:Static LocaleKey.ModPage_EmptyInstalled_Description}}"
-                TextAlignment="Center" TextWrapping="Wrap"/>
-            </StackPanel>
-          </Panel>
-        </TabItem>
-
-        <TabItem Header="{I18N {x:Static LocaleKey.ModPage_Tab_Discover_Header}}">
-          <DockPanel
-            LastChildFill="True" VerticalSpacing="8">
-            <shadui:Toast
-              Title="{I18N {x:Static LocaleKey.ModPage_Toast_CatalogRefreshFailed}}"
-              DockPanel.Dock="Top" Padding="10,6"
-              HorizontalAlignment="Stretch" CanDismiss="False"
-              CanDismissByClicking="False"
-              Content="{Binding CatalogErrorSummary}"
-              IsVisible="{Binding CatalogErrorSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Notification="Warning"/>
-
-            <Panel>
-              <ListBox
-                Classes="ModListBox"
-                IsVisible="{Binding HasDiscoverItems}"
-                ItemsSource="{Binding DiscoverItems}"
-                SelectedItem="{Binding SelectedDiscoverItem, Mode=TwoWay}"/>
-
-              <shadui:Loading
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                IsVisible="{Binding IsLoadingCatalog}"/>
-
-              <StackPanel
-                Margin="12" HorizontalAlignment="Center"
-                VerticalAlignment="Center" Spacing="10">
-                <StackPanel.IsVisible>
-                  <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="!HasDiscoverItems"/>
-                    <Binding Path="!IsLoadingCatalog"/>
-                  </MultiBinding>
-                </StackPanel.IsVisible>
-
-                <Image
-                  Height="96" HorizontalAlignment="Center"
-                  Source="avares://Everywhere.Core/Assets/Images/EmptyList.png" Stretch="Uniform"/>
-                <TextBlock
-                  Classes="Strong"
-                  Text="{I18N {x:Static LocaleKey.ModPage_EmptyDiscover_Title}}"
-                  TextAlignment="Center" TextWrapping="Wrap"/>
-                <TextBlock
-                  Classes="Muted Caption"
-                  Text="{I18N {x:Static LocaleKey.ModPage_EmptyDiscover_Description}}"
-                  TextAlignment="Center" TextWrapping="Wrap"/>
-
-                <StackPanel
-                  Margin="0,4,0,0" HorizontalAlignment="Center"
-                  Orientation="Horizontal" Spacing="8">
-                  <Button
-                    Classes="Secondary"
-                    shadui:ButtonAssist.Icon="{TablerIconContent Database}"
-                    Command="{Binding #Self.ManageSourcesCommand}"
-                    Content="{I18N {x:Static LocaleKey.ModPage_SourcesButton_ToolTip}}"/>
-                  <Button
-                    Classes="Secondary"
-                    shadui:ButtonAssist.Icon="{TablerIconContent FileZip}"
-                    Command="{Binding #Self.ImportZipCommand}"
-                    Content="{I18N {x:Static LocaleKey.ModPage_ImportZip_MenuItem}}"/>
-                </StackPanel>
-              </StackPanel>
-            </Panel>
-          </DockPanel>
-        </TabItem>
-      </TabControl>
-    </shadui:NavigationView.PaneContent>
-
-    <shadui:NavigationView.Header>
-      <Border
-        Height="36" Margin="0,14,0,14">
-        <StackPanel
-          HorizontalAlignment="Right" VerticalAlignment="Center"
-          IsVisible="{Binding SelectedMod, Converter={x:Static ObjectConverters.IsNotNull}}"
-          Orientation="Horizontal" Spacing="6">
-          <Button
-            Classes="Primary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Download}"
-            shadui:ButtonAssist.ShowProgress="{Binding #Self.InstallModCommand.IsRunning}"
-            Command="{Binding #Self.InstallModCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            Content="{I18N {x:Static LocaleKey.ModPage_InstallButton_Content}}"
-            IsVisible="{Binding SelectedMod?.CanInstall, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
-
-          <Button
-            Classes="Primary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
-            shadui:ButtonAssist.ShowProgress="{Binding #Self.UpdateModCommand.IsRunning}"
-            Command="{Binding #Self.UpdateModCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            Content="{Binding SelectedMod?.UpdateButtonContentKey^, FallbackValue={x:Null}}"
-            IsVisible="{Binding SelectedMod?.CanUpdate, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Refresh}"
-            shadui:ButtonAssist.ShowProgress="{Binding ReloadLocalDirectoryCommand.IsRunning}"
-            Command="{Binding ReloadLocalDirectoryCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            Content="{I18N {x:Static LocaleKey.ModPage_ReloadLocalButton_Content}}"
-            IsVisible="{Binding SelectedMod?.IsLocalDirectory, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent FolderOpen}"
-            Command="{Binding OpenLocalDirectoryCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            IsVisible="{Binding SelectedMod?.IsLocalDirectory, FallbackValue={x:False}, TargetNullValue={x:False}}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_OpenLocalFolderButton_ToolTip}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Rotate}"
-            shadui:ButtonAssist.ShowProgress="{Binding #Self.RollbackModCommand.IsRunning}"
-            Command="{Binding #Self.RollbackModCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            Content="{Binding SelectedMod?.RollbackButtonContentKey^, FallbackValue={x:Null}}"
-            IsVisible="{Binding SelectedMod?.CanRollback, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
-
-          <Button
-            Classes="Secondary"
-            shadui:ButtonAssist.Icon="{TablerIconContent Trash}"
-            shadui:ButtonAssist.ShowProgress="{Binding #Self.UninstallModCommand.IsRunning}"
-            Command="{Binding #Self.UninstallModCommand}"
-            CommandParameter="{Binding SelectedMod}"
-            Content="{I18N {x:Static LocaleKey.ModPage_UninstallButton_Content}}"
-            Foreground="{DynamicResource DestructiveColor}"
-            IsVisible="{Binding SelectedMod?.IsInstalled, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
-        </StackPanel>
-      </Border>
-    </shadui:NavigationView.Header>
-
-    <shadui:NavigationView.ContentTemplate>
-      <DataTemplate x:DataType="vm:ModPageViewModel+ModItemPresentation">
-        <Grid
-          MaxWidth="1160" Margin="0,12,0,0"
-          ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,*"
-          RowSpacing="10">
-          <Panel
-            Grid.Row="0" Grid.Column="0"
-            Width="64" Height="64"
-            VerticalAlignment="Top">
-            <Image
-              x:Name="DetailModIconImage" Width="64"
-              Height="64" md:AsyncImageLoader.SizeToContent="Manual"
-              md:AsyncImageLoader.Source="{Binding IconSource}"
-              Stretch="Uniform"/>
-            <TablerIcon
-              HorizontalAlignment="Center" VerticalAlignment="Center"
-              IsVisible="{Binding #DetailModIconImage.Source, Converter={x:Static ObjectConverters.IsNull}}"
-              Kind="Puzzle" Size="56"/>
-          </Panel>
-
-          <StackPanel
-            Grid.Row="0" Grid.Column="1"
-            Margin="16,0,0,0" Spacing="6">
-            <v:TrimmingStackPanel
-              MinimumLeadingVisibleItems="1" MinimumTrailingVisibleItems="2"
-              Orientation="Horizontal" Spacing="8">
-              <TextBlock
-                Classes="h3" VerticalAlignment="Center"
-                Text="{Binding DisplayName}"
-                TextTrimming="CharacterEllipsis"/>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource SecondaryColor}"
-                Content="{Binding VersionBadgeText}"
-                FontFamily="{StaticResource MonospaceFontFamily}"
-                Foreground="{DynamicResource SecondaryForegroundColor}"/>
-
-              <shadui:AsyncToggleSwitch
-                VerticalAlignment="Center"
-                Command="{Binding SetEnabledCommand}"
-                IsBusy="{Binding #Self.ViewModel.IsBusy}"
-                IsChecked="{Binding IsEnabled, Mode=OneWay}"
-                ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}">
-                <shadui:AsyncToggleSwitch.IsVisible>
-                  <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsInstalled"/>
-                    <Binding Path="#RootNavigationView.IsCompact"/>
-                  </MultiBinding>
-                </shadui:AsyncToggleSwitch.IsVisible>
-              </shadui:AsyncToggleSwitch>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource SuccessColor60}"
-                Content="{Binding StatusBadgeTextKey^, FallbackValue={x:Null}}"
-                Foreground="{DynamicResource BadgeForegroundColor}">
-                <shadui:Badge.IsVisible>
-                  <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsStatusActive"/>
-                    <Binding Path="!#RootNavigationView.IsCompact"/>
-                  </MultiBinding>
-                </shadui:Badge.IsVisible>
-              </shadui:Badge>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource SecondaryColor}"
-                Content="{Binding StatusBadgeTextKey^, FallbackValue={x:Null}}"
-                Foreground="{DynamicResource SecondaryForegroundColor}">
-                <shadui:Badge.IsVisible>
-                  <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsStatusInactive"/>
-                    <Binding Path="!#RootNavigationView.IsCompact"/>
-                  </MultiBinding>
-                </shadui:Badge.IsVisible>
-              </shadui:Badge>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource SecondaryColor}"
-                Content="{Binding StatusBadgeTextKey^, FallbackValue={x:Null}}"
-                Foreground="{DynamicResource SecondaryForegroundColor}"
-                IsVisible="{Binding IsStatusTransitioning}"/>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource WarningColor60}"
-                Content="{Binding StatusBadgeTextKey^, FallbackValue={x:Null}}"
-                Foreground="{DynamicResource BadgeForegroundColor}"
-                IsVisible="{Binding IsStatusWarning}"/>
-
-              <shadui:Badge
-                VerticalAlignment="Center"
-                Background="{DynamicResource ErrorColor60}"
-                Content="{Binding StatusBadgeTextKey^, FallbackValue={x:Null}}"
-                Foreground="{DynamicResource BadgeForegroundColor}"
-                IsVisible="{Binding IsStatusError}"/>
-            </v:TrimmingStackPanel>
-
-            <ItemsControl
-              IsVisible="{Binding HasHeaderMetaItems}"
-              ItemsSource="{Binding HeaderMetaItems}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <v:TrimmingStackPanel
-                    MinimumLeadingVisibleItems="1" Orientation="Horizontal"
-                    Spacing="14"/>
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ModPageViewModel+ModHeaderMetaItem">
-                  <StackPanel
-                    Background="Transparent" Orientation="Horizontal"
-                    Spacing="5"
-                    ToolTip.Tip="{Binding ToolTipKey^, FallbackValue={x:Null}}">
-                    <TablerIcon
-                      Classes="HeaderMetaIcon" VerticalAlignment="Center"
-                      Classes.Trusted="{Binding IsTrusted}"
-                      Classes.Warning="{Binding IsWarning}"
-                      IsFilled="{Binding IsTrusted}"
-                      Kind="{Binding Icon}"
-                      Size="14"/>
-                    <TextBlock
-                      Classes="Caption HeaderMetaText" VerticalAlignment="Center"
-                      Classes.Trusted="{Binding IsTrusted}"
-                      Classes.Warning="{Binding IsWarning}"
-                      Text="{Binding TextKey^, FallbackValue={x:Null}}"
-                      TextWrapping="NoWrap"/>
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <TextBlock
-              Classes="Muted"
-              IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Text="{Binding Description}"
-              TextWrapping="Wrap"/>
           </StackPanel>
+        </DockPanel>
 
-          <ItemsControl
-            Grid.Row="1" Grid.Column="0"
-            Grid.ColumnSpan="2"
-            IsVisible="{Binding HasNotices}"
-            ItemsSource="{Binding Notices}">
+        <TextBox
+          Classes="Clearable" CornerRadius="999"
+          FontWeight="Normal"
+          PlaceholderText="{I18N {x:Static LocaleKey.ModPage_SearchBox_PlaceholderText}}"
+          Text="{Binding SearchText, Mode=TwoWay, Delay=200}">
+          <TextBox.InnerLeftContent>
+            <TablerIcon
+              Margin="10,0,-2,0"
+              Foreground="{DynamicResource MutedColor}"
+              IsHitTestVisible="False" Kind="Search"
+              Size="{DynamicResource FontSizeL}"/>
+          </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <!--  Active Filter Chips  -->
+        <WrapPanel
+          IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+          ItemSpacing="6" LineSpacing="6"
+          Orientation="Horizontal">
+          <ItemsControl ItemsSource="{Binding ActiveFilterChips}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Spacing="6"/>
+                <WrapPanel
+                  ItemSpacing="6" LineSpacing="6"
+                  Orientation="Horizontal"/>
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
-            <ItemsControl.Styles>
-              <Style Selector="Border.ModNoticeCard">
-                <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}"/>
-              </Style>
-              <Style Selector="Border.ModNoticeCard.Error">
-                <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}"/>
-              </Style>
-              <Style Selector="Border.ModNoticeCard TablerIcon">
-                <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-              </Style>
-              <Style Selector="Border.ModNoticeCard.Error TablerIcon">
-                <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
-              </Style>
-            </ItemsControl.Styles>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModPageViewModel+ModNoticeItem">
+              <DataTemplate x:DataType="vm:ModPageViewModel+ModActiveFilterChip">
                 <Border
-                  Classes="ModNoticeCard" Padding="12,10"
+                  Padding="10,4,6,4"
+                  Background="{DynamicResource SecondaryColor}"
+                  BorderBrush="{DynamicResource BorderColor60}"
                   BorderThickness="1"
-                  Classes.Error="{Binding IsError}"
-                  CornerRadius="{DynamicResource XlCornerRadius}">
-                  <StackPanel Spacing="6">
-                    <Grid
-                      ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  CornerRadius="{DynamicResource FullCornerRadius}">
+                  <StackPanel
+                    VerticalAlignment="Center" Orientation="Horizontal"
+                    Spacing="4">
+                    <TextBlock
+                      Classes="Caption" VerticalAlignment="Center"
+                      Text="{Binding TitleKey^}"/>
+                    <Button
+                      Classes="Ghost Compact" Width="18"
+                      Height="18" Padding="0"
+                      Command="{Binding RemoveCommand}"
+                      CornerRadius="9">
                       <TablerIcon
-                        Grid.Column="0" Margin="0,2,0,0"
-                        VerticalAlignment="Top" IsFilled="True"
-                        Kind="{Binding IconKind}"
-                        Size="{DynamicResource FontSizeL}"/>
-
-                      <StackPanel
-                        Grid.Column="1" Spacing="2">
-                        <TextBlock
-                          Classes="Strong"
-                          Text="{Binding TitleKey^}"
-                          TextWrapping="Wrap"/>
-                        <TextBlock
-                          Classes="Caption"
-                          Text="{Binding SummaryKey^}"
-                          TextWrapping="Wrap"/>
-                      </StackPanel>
-                    </Grid>
-
-                    <Expander
-                      Header="{I18N {x:Static LocaleKey.ModPage_Notice_TechnicalDetails}}"
-                      IsExpanded="False"
-                      IsVisible="{Binding HasTechnicalDetail}">
-                      <ScrollViewer
-                        MaxHeight="160" HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto">
-                        <SelectableTextBlock
-                          Margin="0,4,0,0"
-                          FontFamily="{StaticResource MonospaceFontFamily}"
-                          FontSize="{DynamicResource FontSizeS}"
-                          Text="{Binding TechnicalDetail}"
-                          TextWrapping="Wrap"/>
-                      </ScrollViewer>
-                    </Expander>
+                        Kind="X" Size="12"/>
+                    </Button>
                   </StackPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TabControl
-            Grid.Row="2" Grid.Column="0"
-            Grid.ColumnSpan="2"
-            SelectedIndex="{Binding #Self.ViewModel.SelectedDetailTabIndex, Mode=TwoWay}">
-            <TabItem Header="{I18N {x:Static LocaleKey.ModPage_Tab_Overview_Header}}">
-              <ScrollViewer
-                Margin="0,0,-12,0" HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <Grid
-                  x:Name="OverviewBodyGrid" Classes="OverviewBodyGrid"
-                  Margin="0,6,12,0" RowDefinitions="Auto,Auto">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3*"/>
-                    <ColumnDefinition
-                      Width="*" MinWidth="160"/>
-                  </Grid.ColumnDefinitions>
-                  <Interaction.Behaviors>
-                    <AdaptiveBehavior>
-                      <AdaptiveClassSetter
-                        MinWidth="0" MaxWidth="600"
-                        ClassName="narrow" MaxWidthOperator="LessThan"
-                        MinWidthOperator="GreaterThanOrEqual"/>
-                      <AdaptiveClassSetter
-                        MinWidth="600" MaxWidth="Infinity"
-                        ClassName="wide" MaxWidthOperator="LessThan"
-                        MinWidthOperator="GreaterThanOrEqual"/>
-                    </AdaptiveBehavior>
-                  </Interaction.Behaviors>
+          <Button
+            Classes="Ghost Compact" VerticalAlignment="Center"
+            Command="{Binding ResetFiltersCommand}"
+            Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"/>
+        </WrapPanel>
 
-                  <!--  Grid positions are controlled by Grid.OverviewBodyGrid styles for responsive 3:1 vs stacked layout  -->
-                  <!--  ReSharper disable Xaml.MissingGridIndex  -->
-                  <Panel
-                    x:Name="OverviewReadmePane" Classes="OverviewReadmePane">
-                    <shadui:Loading
-                      Width="20" Height="20"
-                      Margin="0,24" HorizontalAlignment="Center"
-                      VerticalAlignment="Top"
-                      IsVisible="{Binding #Self.ViewModel.IsLoadingSelectedReadme}"/>
+        <!--  Status & Action Banners  -->
+        <StackPanel Spacing="6">
+          <shadui:Toast
+            Title="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Title}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_ViewDetailsButton_Content}}"
+            ActionCommand="{Binding ShowRestartDetailsCommand}"
+            CanDismiss="False" CanDismissByClicking="False"
+            Content="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Description}}"
+            IsVisible="{Binding IsRestartRequired}"
+            Notification="Warning"/>
 
-                    <modding:ModReadmeMarkdownRenderer
-                      IsVisible="{Binding #Self.ViewModel.HasSelectedReadme}"
-                      Text="{Binding #Self.ViewModel.SelectedReadmeMarkdown}"/>
+          <shadui:Toast
+            Title="{I18N {x:Static LocaleKey.ModPage_SafeMode_Title}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_SafeMode_RestartNormallyButton}}"
+            ActionCommand="{Binding RestartNormallyCommand}"
+            CanDismiss="False" CanDismissByClicking="False"
+            Content="{Binding SafeModeDescriptionKey^, FallbackValue={x:Null}}"
+            IsVisible="{Binding SafeModeDescriptionKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Notification="Warning"/>
 
-                    <TextBlock
-                      Classes="Muted" Margin="0,8"
-                      Text="{I18N {x:Static LocaleKey.ModPage_Readme_Empty}}"
-                      TextWrapping="Wrap">
-                      <TextBlock.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                          <Binding Path="!#Self.ViewModel.HasSelectedReadme"/>
-                          <Binding Path="!#Self.ViewModel.IsLoadingSelectedReadme"/>
-                        </MultiBinding>
-                      </TextBlock.IsVisible>
-                    </TextBlock>
-                  </Panel>
+          <shadui:Toast
+            Title="{I18N {x:Static LocaleKey.ModPage_Quarantined_Title}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            CanDismiss="False" CanDismissByClicking="False"
+            Content="{Binding QuarantinedModsDescriptionKey^, FallbackValue={x:Null}}"
+            IsVisible="{Binding QuarantinedModsDescriptionKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Notification="Error"/>
+
+          <shadui:Toast
+            Title="{I18N {x:Static LocaleKey.ModPage_Toast_CatalogRefreshFailed}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            ActionButtonContent="{I18N {x:Static LocaleKey.Common_Retry}}"
+            ActionCommand="{Binding RefreshCatalogsCommand}"
+            CanDismiss="False" CanDismissByClicking="False"
+            Content="{Binding CatalogErrorSummary}"
+            IsVisible="{Binding CatalogErrorSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Notification="Warning"/>
+
+          <shadui:Toast
+            Title="{Binding UpdatesAvailableTitleKey^, FallbackValue={x:Null}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_UpdateAllButton_Content}}"
+            ActionCommand="{Binding UpdateAllModsCommand}"
+            CanDismiss="False" CanDismissByClicking="False"
+            IsVisible="{Binding UpdatesAvailableTitleKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Notification="Info"/>
+        </StackPanel>
+      </StackPanel>
+
+      <!--  Scrollable Sectioned Marketplace Body  -->
+      <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel
+          MaxWidth="1000" Margin="0,0,16,24"
+          Spacing="24">
+          <!--  Topmost Section: Installed Mods (Always Shown)  -->
+          <Panel DataContext="{Binding InstalledSection}">
+            <StackPanel
+              x:DataType="vm:ModPageViewModel+ModSectionPresentation" Spacing="12">
+              <Button
+                Margin="-4,0,0,0" Padding="4"
+                HorizontalAlignment="Left"
+                shadui:ButtonAssist.HoverBackground="{DynamicResource SelectionColor}"
+                Background="{DynamicResource TransparentColor}"
+                Command="{Binding ToggleExpandedCommand}"
+                CornerRadius="{DynamicResource LgCornerRadius}">
+                <StackPanel
+                  VerticalAlignment="Center" Orientation="Horizontal"
+                  Spacing="8">
+                  <TextBlock
+                    Classes="h4" VerticalAlignment="Center"
+                    Text="{Binding TitleKey^}"/>
+                  <shadui:Badge
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SecondaryColor}"
+                    Content="{Binding Items.Count}"
+                    Foreground="{DynamicResource SecondaryForegroundColor}"/>
+                  <TablerIcon
+                    Classes.Expanded="{Binding IsExpanded}"
+                    Foreground="{DynamicResource MutedColor}"
+                    Kind="ChevronRight"
+                    Size="{DynamicResource FontSizeM}">
+                    <TablerIcon.Styles>
+                      <Style Selector="TablerIcon">
+                        <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+                        <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+                        <Style Selector="^.Expanded">
+                          <Setter Property="RenderTransform" Value="rotate(90deg)"/>
+                        </Style>
+                      </Style>
+                    </TablerIcon.Styles>
+
+                    <TablerIcon.Transitions>
+                      <Transitions>
+                        <TransformOperationsTransition
+                          Easing="CubicEaseOut" Property="RenderTransform"
+                          Duration="0:0:0.2"/>
+                      </Transitions>
+                    </TablerIcon.Transitions>
+                  </TablerIcon>
+                </StackPanel>
+              </Button>
+
+              <Border
+                x:Name="SectionExpandBorder"
+                Classes.Expanded="{Binding IsExpanded}">
+                <Border.Styles>
+                  <Style Selector="Border#SectionExpandBorder">
+                    <Setter Property="Opacity" Value="0.5"/>
+                    <Setter Property="RenderTransform" Value="translateY(-12px)"/>
+                    <Style Selector="^.Expanded">
+                      <Setter Property="Opacity" Value="1"/>
+                      <Setter Property="RenderTransform" Value="translateY(0)"/>
+                    </Style>
+                  </Style>
+                </Border.Styles>
+
+                <Border.Transitions>
+                  <Transitions>
+                    <DoubleTransition
+                      Easing="CubicEaseOut" Property="Opacity"
+                      Duration="0:0:0.25"/>
+                    <TransformOperationsTransition
+                      Easing="CubicEaseOut" Property="RenderTransform"
+                      Duration="0:0:0.3"/>
+                  </Transitions>
+                </Border.Transitions>
+
+                <StackPanel
+                  IsVisible="{Binding IsExpanded}"
+                  Spacing="12">
+                  <ItemsControl
+                    IsVisible="{Binding Items.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                    ItemTemplate="{StaticResource ModCardTemplate}"
+                    ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <v:MasonryPanel
+                          ColumnSpacing="12" MaxColumns="2"
+                          MinColumnWidth="360" RowSpacing="12"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                  </ItemsControl>
 
                   <Border
-                    x:Name="OverviewDetailsPane" Classes="OverviewDetailsPane"
-                    BorderBrush="{DynamicResource BorderColor60}">
+                    Padding="20,16"
+                    Background="{DynamicResource SettingsItemBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor30}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource 3XlCornerRadius}"
+                    IsVisible="{Binding Items.Count, Converter={x:Static vc:Int32Converters.NotGreaterThan}, ConverterParameter=0}">
+                    <TextBlock
+                      Classes="Muted Caption" HorizontalAlignment="Center"
+                      Text="{Binding EmptyMessageKey^, FallbackValue={x:Null}}"
+                      TextAlignment="Center" TextWrapping="Wrap"/>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Panel>
+
+          <!--  Initial Catalog Skeleton / Discovery Category Sections  -->
+          <v:ConditionalContentControl
+            Condition="{Binding IsInitialCatalogLoading}"
+            ContentDataBinding="{Binding}"
+            PageTransition="{x:Null}">
+            <v:ConditionalContentControl.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="IsInitialCatalogLoading"/>
+                <Binding Path="HasCategorySections"/>
+              </MultiBinding>
+            </v:ConditionalContentControl.IsVisible>
+            <v:ConditionalContentControl.TrueContent>
+              <DataTemplate x:DataType="vm:ModPageViewModel">
+                <StackPanel
+                  IsHitTestVisible="False" Spacing="24">
+                  <StackPanel Spacing="12">
                     <StackPanel
-                      VerticalAlignment="Top" Spacing="16">
-                      <StackPanel Spacing="8">
-                        <TextBlock
-                          Classes="Strong"
-                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_CardTitle}}"/>
+                      VerticalAlignment="Center" Orientation="Horizontal"
+                      Spacing="8">
+                      <shadui:Skeleton
+                        Width="104" Height="22"/>
+                      <shadui:Skeleton
+                        Width="26" Height="20"
+                        CornerRadius="{DynamicResource FullCornerRadius}"/>
+                    </StackPanel>
+
+                    <v:MasonryPanel
+                      ColumnSpacing="12" MaxColumns="2"
+                      MinColumnWidth="360" RowSpacing="12">
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="136" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,24,0"/>
+                            <shadui:Skeleton
+                              Width="148" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="112" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,48,0"/>
+                            <shadui:Skeleton
+                              Width="120" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="152" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,16,0"/>
+                            <shadui:Skeleton
+                              Width="172" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="124" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,36,0"/>
+                            <shadui:Skeleton
+                              Width="132" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+                    </v:MasonryPanel>
+                  </StackPanel>
+
+                  <StackPanel Spacing="12">
+                    <StackPanel
+                      VerticalAlignment="Center" Orientation="Horizontal"
+                      Spacing="8">
+                      <shadui:Skeleton
+                        Width="84" Height="22"/>
+                      <shadui:Skeleton
+                        Width="26" Height="20"
+                        CornerRadius="{DynamicResource FullCornerRadius}"/>
+                    </StackPanel>
+
+                    <v:MasonryPanel
+                      ColumnSpacing="12" MaxColumns="2"
+                      MinColumnWidth="360" RowSpacing="12">
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="140" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,28,0"/>
+                            <shadui:Skeleton
+                              Width="156" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+
+                      <shadui:SmoothBorder
+                        MinHeight="84"
+                        Background="{DynamicResource SettingsItemBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderColor30}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource 3XlCornerRadius}">
+                        <DockPanel
+                          Margin="16,14" HorizontalSpacing="12">
+                          <shadui:Skeleton
+                            DockPanel.Dock="Left" Width="36"
+                            Height="36" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource XlCornerRadius}"/>
+                          <shadui:Skeleton
+                            DockPanel.Dock="Right" Width="32"
+                            Height="32" VerticalAlignment="Center"
+                            CornerRadius="{DynamicResource FullCornerRadius}"/>
+                          <StackPanel
+                            VerticalAlignment="Center" Spacing="6">
+                            <shadui:Skeleton
+                              Width="108" Height="15"
+                              HorizontalAlignment="Left"/>
+                            <shadui:Skeleton
+                              Height="12" Margin="0,0,52,0"/>
+                            <shadui:Skeleton
+                              Width="116" Height="12"
+                              HorizontalAlignment="Left"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </shadui:SmoothBorder>
+                    </v:MasonryPanel>
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </v:ConditionalContentControl.TrueContent>
+            <v:ConditionalContentControl.FalseContent>
+              <DataTemplate x:DataType="vm:ModPageViewModel">
+                <ItemsControl
+                  IsVisible="{Binding HasCategorySections}"
+                  ItemsSource="{Binding CategorySections}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="24"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ModPageViewModel+ModSectionPresentation">
+                      <StackPanel Spacing="12">
+                        <StackPanel
+                          VerticalAlignment="Center" Orientation="Horizontal"
+                          Spacing="8">
+                          <TextBlock
+                            Classes="h4" VerticalAlignment="Center"
+                            Text="{Binding TitleKey^}"/>
+                          <shadui:Badge
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SecondaryColor}"
+                            Content="{Binding Items.Count}"
+                            Foreground="{DynamicResource SecondaryForegroundColor}"/>
+                        </StackPanel>
 
                         <ItemsControl
-                          Grid.IsSharedSizeScope="True"
-                          ItemsSource="{Binding MetadataFields}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModMetadataField">
-                              <Grid
-                                Margin="0,3" ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                  <ColumnDefinition
-                                    Width="Auto" SharedSizeGroup="ModFieldKey"/>
-                                  <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock
-                                  Classes="Muted Caption" Grid.Column="0"
-                                  VerticalAlignment="Top"
-                                  Text="{Binding LabelKey^}"/>
-
-                                <Panel Grid.Column="1">
-                                  <TextBlock
-                                    Classes="Caption" VerticalAlignment="Top"
-                                    IsVisible="{Binding HasLocalizedValue}"
-                                    Text="{Binding LocalizedValueKey^, FallbackValue={x:Null}}"
-                                    TextTrimming="CharacterEllipsis"/>
-                                  <SelectableTextBlock
-                                    Classes="Caption MetadataValue" VerticalAlignment="Top"
-                                    Classes.Monospace="{Binding IsMonospace}"
-                                    IsVisible="{Binding !HasLocalizedValue}"
-                                    Text="{Binding Value}"
-                                    TextWrapping="Wrap"/>
-                                </Panel>
-                              </Grid>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-
-                      <StackPanel
-                        IsVisible="{Binding HasTags}"
-                        Spacing="8">
-                        <TextBlock
-                          Classes="Strong"
-                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_TagsHeader}}"/>
-
-                        <ItemsControl ItemsSource="{Binding Tags}">
+                          IsVisible="{Binding Items.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                          ItemTemplate="{StaticResource ModCardTemplate}"
+                          ItemsSource="{Binding Items}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                              <WrapPanel
-                                ItemSpacing="6" LineSpacing="6"
-                                Orientation="Horizontal"/>
+                              <v:MasonryPanel
+                                ColumnSpacing="12" MaxColumns="2"
+                                MinColumnWidth="360" RowSpacing="12"/>
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                              <shadui:Badge
-                                Background="{DynamicResource SecondaryColor}"
-                                Content="{Binding}"
-                                Foreground="{DynamicResource SecondaryForegroundColor}"/>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <Border
+                          Padding="20,16"
+                          Background="{DynamicResource SettingsItemBackgroundColor}"
+                          BorderBrush="{DynamicResource BorderColor30}"
+                          BorderThickness="1"
+                          CornerRadius="{DynamicResource 3XlCornerRadius}"
+                          IsVisible="{Binding Items.Count, Converter={x:Static vc:Int32Converters.NotGreaterThan}, ConverterParameter=0}">
+                          <TextBlock
+                            Classes="Muted Caption" HorizontalAlignment="Center"
+                            Text="{Binding EmptyMessageKey^, FallbackValue={x:Null}}"
+                            TextAlignment="Center" TextWrapping="Wrap"/>
+                        </Border>
                       </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </DataTemplate>
+            </v:ConditionalContentControl.FalseContent>
+          </v:ConditionalContentControl>
 
-                      <StackPanel
-                        IsVisible="{Binding HasDependencies}"
-                        Spacing="8">
-                        <TextBlock
-                          Classes="Strong"
-                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_DependenciesHeader}}"/>
+          <!--  Global Empty Search / Filter Results Footer  -->
+          <Border
+            Padding="24,20"
+            Background="{DynamicResource SettingsItemBackgroundColor}"
+            BorderBrush="{DynamicResource BorderColor30}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource 3XlCornerRadius}"
+            IsVisible="{Binding IsNoSearchResults}">
+            <StackPanel
+              HorizontalAlignment="Center" Spacing="10">
+              <TablerIcon
+                HorizontalAlignment="Center"
+                Foreground="{DynamicResource MutedColor}"
+                Kind="SearchOff" Size="28"/>
+              <TextBlock
+                Classes="Strong" HorizontalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ModPage_Search_NoResults_Title}}"
+                TextAlignment="Center"/>
+              <TextBlock
+                Classes="Muted Caption" HorizontalAlignment="Center"
+                Text="{I18N {x:Static LocaleKey.ModPage_Search_NoResults_Description}}"
+                TextAlignment="Center" TextWrapping="Wrap"/>
+              <Button
+                Classes="Secondary Compact" Margin="0,4,0,0"
+                HorizontalAlignment="Center"
+                Command="{Binding ResetSearchAndFiltersCommand}"
+                Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
 
-                        <ItemsControl ItemsSource="{Binding DependencyItems}">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <StackPanel Spacing="6"/>
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModDependencyDisplayItem">
-                              <DockPanel HorizontalSpacing="8">
-                                <shadui:Badge
-                                  DockPanel.Dock="Right" VerticalAlignment="Center"
-                                  Background="{DynamicResource SecondaryColor}"
-                                  Content="{Binding VersionLabelKey^, FallbackValue={x:Null}}"
-                                  FontFamily="{StaticResource MonospaceFontFamily}"
-                                  Foreground="{DynamicResource SecondaryForegroundColor}"/>
-
-                                <TextBlock
-                                  Classes="Caption" VerticalAlignment="Center"
-                                  FontFamily="{StaticResource MonospaceFontFamily}"
-                                  Text="{Binding Id}"
-                                  TextTrimming="CharacterEllipsis"
-                                  ToolTip.Tip="{Binding Id}"/>
-                              </DockPanel>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-
-                      <StackPanel
-                        IsVisible="{Binding HasResources}"
-                        Spacing="6">
-                        <TextBlock
-                          Classes="Strong"
-                          Text="{I18N {x:Static LocaleKey.ModPage_Metadata_ResourcesHeader}}"/>
-
-                        <StackPanel Spacing="2">
-                          <Button
-                            Classes="Ghost Compact" HorizontalAlignment="Left"
-                            shadui:ButtonAssist.Icon="{TablerIconContent Globe}"
-                            Command="{Binding #Self.ViewModel.OpenUrlCommand}"
-                            CommandParameter="{Binding Homepage}"
-                            Content="{I18N {x:Static LocaleKey.ModPage_Metadata_Homepage}}"
-                            IsVisible="{Binding HasHomepage}"/>
-
-                          <Button
-                            Classes="Ghost Compact" HorizontalAlignment="Left"
-                            shadui:ButtonAssist.Icon="{TablerIconContent SourceCode}"
-                            Command="{Binding #Self.ViewModel.OpenUrlCommand}"
-                            CommandParameter="{Binding RepositoryUrl}"
-                            Content="{I18N {x:Static LocaleKey.ModPage_Metadata_Repository}}"
-                            IsVisible="{Binding HasRepositoryUrl}"/>
-
-                          <Button
-                            Classes="Ghost Compact" HorizontalAlignment="Left"
-                            shadui:ButtonAssist.Icon="{TablerIconContent Scale}"
-                            Command="{Binding #Self.ShowLicenseCommand}"
-                            CommandParameter="{Binding}"
-                            Content="{Binding LicenseLabelKey^}"
-                            IsVisible="{Binding HasLicense}"
-                            ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_Metadata_ViewLicense}}"/>
-
-                          <Button
-                            Classes="Ghost Compact" HorizontalAlignment="Left"
-                            shadui:ButtonAssist.Icon="{TablerIconContent FolderOpen}"
-                            Command="{Binding #Self.ViewModel.OpenLocalDirectoryCommand}"
-                            CommandParameter="{Binding}"
-                            Content="{I18N {x:Static LocaleKey.ModPage_OpenLocalFolderButton_ToolTip}}"
-                            IsVisible="{Binding IsLocalDirectory}"/>
-                        </StackPanel>
-                      </StackPanel>
-                    </StackPanel>
-                  </Border>
-                  <!--  ReSharper restore Xaml.MissingGridIndex  -->
-                </Grid>
-              </ScrollViewer>
-            </TabItem>
-
-            <TabItem
-              Header="{I18N {x:Static LocaleKey.ModPage_Tab_Settings_Header}}"
-              IsVisible="{Binding HasSettings}">
-              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <ContentControl Content="{Binding #Self.ActiveSettingsControl, FallbackValue={x:Null}}"/>
-              </ScrollViewer>
-            </TabItem>
-          </TabControl>
-        </Grid>
-      </DataTemplate>
-    </shadui:NavigationView.ContentTemplate>
-
-    <shadui:NavigationView.EmptyContent>
-      <StackPanel
-        HorizontalAlignment="Center" VerticalAlignment="Center"
-        Spacing="16">
-        <Image
-          Height="128" HorizontalAlignment="Center"
-          Source="avares://Everywhere.Core/Assets/Images/EmptyList.png" Stretch="Uniform"/>
-        <TextBlock
-          Text="{I18N {x:Static LocaleKey.ModPage_EmptyContent_SelectInstruction}}"
-          TextAlignment="Center" TextWrapping="Wrap"/>
-      </StackPanel>
-    </shadui:NavigationView.EmptyContent>
-  </shadui:NavigationView>
+    <TransitioningContentControl
+      Content="{Binding #Self.ActiveDetailView}"
+      IsVisible="{Binding #Self.ActiveDetailView, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TransitioningContentControl.PageTransition>
+        <CrossFade Duration="0:0:0.2"/>
+      </TransitioningContentControl.PageTransition>
+    </TransitioningContentControl>
+  </Panel>
 </UserControl>

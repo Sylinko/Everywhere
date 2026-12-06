@@ -1,8 +1,9 @@
 ﻿<v:ReactiveUserControl
   x:Class="Everywhere.Views.MainView" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:DataType="vm:MainViewModel" x:TypeArguments="vm:MainViewModel">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:p="clr-namespace:Everywhere.Views.Pages"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:DataType="vm:MainViewModel"
+  x:TypeArguments="vm:MainViewModel">
 
   <v:ReactiveUserControl.Styles>
     <Style Selector="DockPanel#RootPanel">
@@ -27,6 +28,10 @@
             <Setter Property="BorderThickness" Value="0,1"/>
             <Setter Property="CornerRadius" Value="0"/>
           </Style>
+        </Style>
+
+        <Style Selector="^ p|ModPage, ^ p|ChatPluginPage, ^ p|SettingsPage, ^ p|SettingsCategoryPage">
+          <Setter Property="Padding" Value="16,0,0,0"/>
         </Style>
       </Style>
     </Style>

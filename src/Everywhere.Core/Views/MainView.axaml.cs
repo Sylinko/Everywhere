@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Everywhere.Chat.Links;
 using Everywhere.Common.Notification;
@@ -19,6 +20,54 @@ public partial class MainView : ReactiveUserControl<MainViewModel>
         _notificationCenter = notificationCenter;
         _linkInteraction = serviceProvider.GetService<ChatLinkInteraction>();
         InitializeComponent();
+
+        AddHandler(PointerPressedEvent, HandleTunnelPointerPressed, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Bubble);
+    }
+
+    private void HandleTunnelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.Handled) return;
+
+        var properties = e.GetCurrentPoint(this).Properties;
+        if (properties.IsXButton1Pressed && ViewModel.CanGoBack)
+        {
+            ViewModel.GoBack();
+            e.Handled = true;
+            return;
+        }
+
+        if (properties.IsXButton2Pressed && ViewModel.CanGoForward)
+        {
+            ViewModel.GoForward();
+            e.Handled = true;
+        }
+    }
+
+    private void HandleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled) return;
+
+        var isBack = e is { Key: Key.BrowserBack, KeyModifiers: KeyModifiers.None } ||
+                     (OperatingSystem.IsMacOS()
+                         ? e is { Key: Key.OemOpenBrackets, KeyModifiers: KeyModifiers.Meta }
+                         : e is { Key: Key.Left, KeyModifiers: KeyModifiers.Alt });
+        if (isBack && ViewModel.CanGoBack)
+        {
+            ViewModel.GoBack();
+            e.Handled = true;
+            return;
+        }
+
+        var isForward = e is { Key: Key.BrowserForward, KeyModifiers: KeyModifiers.None } ||
+                        (OperatingSystem.IsMacOS()
+                            ? e is { Key: Key.OemCloseBrackets, KeyModifiers: KeyModifiers.Meta }
+                            : e is { Key: Key.Right, KeyModifiers: KeyModifiers.Alt });
+        if (isForward && ViewModel.CanGoForward)
+        {
+            ViewModel.GoForward();
+            e.Handled = true;
+        }
     }
 
     protected override void OnLoaded(RoutedEventArgs e)

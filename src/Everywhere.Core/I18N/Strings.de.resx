@@ -3245,6 +3245,36 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Denkschärfe</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Deaktivieren</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Aktivieren</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Weitere Aktionen</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Versuchen Sie, den Suchbegriff anzupassen oder aktive Filter zurückzusetzen.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Keine passenden Mods gefunden</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Keine Mods in dieser Kategorie entsprechen den aktuellen Filtern.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Keine installierten Mods entsprechen den aktuellen Filtern.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Sonstige</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Alle aktualisieren</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} Mod-Update(s) verfügbar</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Audio</value>
     </data>
@@ -3871,7 +3901,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Integriert</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Durch Signatur der Quelle "{0}" verifiziert (ECDSA P-256)</value>
+        <value>Durch Signatur der Quelle "{0}" verifiziert</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Aus lokalem Archiv importiert (nicht verifiziert)</value>
@@ -3880,7 +3910,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Aus lokalem Entwicklungsverzeichnis importiert (nicht verifiziert)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Durch offizielle Everywhere-Repository-Signatur verifiziert (ECDSA P-256)</value>
+        <value>Durch offizielle Everywhere-Repository-Signatur verifiziert</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Aus unsignierter Quelle "{0}" (nur SHA-256-Prüfsumme)</value>
@@ -6202,5 +6232,8 @@ Meine Intelligenz wird von einem großen Sprachmodell bereitgestellt, und ich be
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Wenn Sie nicht teilnehmen, werden nur notwendige Daten gesendet. Seien Sie versichert, dass diese Wahl die Kernfunktionen nicht beeinträchtigt.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Mod-Details</value>
     </data>
 </root>

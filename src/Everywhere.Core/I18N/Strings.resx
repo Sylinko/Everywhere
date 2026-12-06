@@ -3245,6 +3245,36 @@ This action cannot be undone.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Reasoning effort</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Disable</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Enable</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>More actions</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Try adjusting your search query or clearing active filters.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>No matching mods found</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>No mods in this category match the current filters.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>No installed mods match the current filters.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Other</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Update All</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} mod update(s) available</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Audio</value>
     </data>
@@ -3871,7 +3901,7 @@ Continuing will also enable them.</value>
         <value>Built-in</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Verified by source "{0}" public-key signature (ECDSA P-256)</value>
+        <value>Verified by source "{0}" public-key signature</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Imported from local archive (unverified)</value>
@@ -3880,7 +3910,7 @@ Continuing will also enable them.</value>
         <value>Imported from local development directory (unverified)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Verified by Everywhere official repository signature (ECDSA P-256)</value>
+        <value>Verified by Everywhere official repository signature</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>From unsigned source "{0}" (SHA-256 checksum only)</value>
@@ -6205,5 +6235,8 @@ My intelligence is powered by large language models, and I need your help to con
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>If you do not join, only necessary data will be sent. Rest assured, this choice will not affect core functionality.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Mod Details</value>
     </data>
 </root>

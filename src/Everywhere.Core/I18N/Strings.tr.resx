@@ -3245,6 +3245,36 @@ Bu işlem geri alınamaz.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Düşünme Yoğunluğu</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Devre dışı bırak</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Etkinleştir</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Diğer işlemler</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Arama terimini değiştirmeyi veya etkin filtreleri temizlemeyi deneyin.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Eşleşen mod bulunamadı</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Bu kategoride geçerli filtrelere uyan mod yok.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Geçerli filtrelere uyan yüklü mod yok.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Diğer</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Tümünü güncelle</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} mod güncellemesi mevcut</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Ses</value>
     </data>
@@ -3871,7 +3901,7 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
         <value>Yerleşik</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>"{0}" kaynağının açık anahtar imzasıyla doğrulandı (ECDSA P-256)</value>
+        <value>"{0}" kaynağının açık anahtar imzasıyla doğrulandı</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Yerel arşivden içe aktarıldı (doğrulanmamış)</value>
@@ -3880,7 +3910,7 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
         <value>Yerel geliştirme dizininden içe aktarıldı (doğrulanmamış)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Everywhere resmi depo imzasıyla doğrulandı (ECDSA P-256)</value>
+        <value>Everywhere resmi depo imzasıyla doğrulandı</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>İmzasız "{0}" kaynağından (yalnızca SHA-256 özeti)</value>
@@ -6202,5 +6232,8 @@ Zekam büyük dil modeli tarafından sağlanıyor, senin yardımınla yapıland�
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Katılmazsanız yalnızca gerekli veriler gönderilecektir. Lütfen bu seçimin temel işlevleri etkilemeyeceğinden emin olun.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Mod Ayrıntıları</value>
     </data>
 </root>

@@ -238,9 +238,9 @@ public sealed class ModBatchImportTests
         var listBox = new ListBox
         {
             DataContext = viewModel,
-            [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(ModPageViewModel.InstalledItems)),
+            [!ItemsControl.ItemsSourceProperty] = new Binding($"{nameof(ModPageViewModel.InstalledSection)}.{nameof(ModPageViewModel.ModSectionPresentation.Items)}"),
             [!Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty] =
-                new Binding(nameof(ModPageViewModel.SelectedInstalledItem)) { Mode = BindingMode.TwoWay },
+                new Binding(nameof(ModPageViewModel.ActiveDetailMod)) { Mode = BindingMode.TwoWay },
             ItemTemplate = new FuncDataTemplate<ModPageViewModel.ModItemPresentation>((_, _) =>
                 new TextBlock
                 {
@@ -258,7 +258,7 @@ public sealed class ModBatchImportTests
         window.Show();
         try
         {
-            viewModel.SelectedInstalledItem = viewModel.InstalledItems[^1];
+            viewModel.ActiveDetailMod = viewModel.InstalledSection.Items[^1];
             window.UpdateLayout();
             Assert.That(listBox.SelectedIndex, Is.EqualTo(1));
 
@@ -268,13 +268,13 @@ public sealed class ModBatchImportTests
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(viewModel.InstalledItems.Select(static item => item.Id), Is.EqualTo(["aaa.first", "mmm.middle", "zzz.last"]));
+                Assert.That(viewModel.InstalledSection.Items.Select(static item => item.Id), Is.EqualTo(["aaa.first", "mmm.middle", "zzz.last"]));
                 Assert.That(listBox.SelectedIndex, Is.EqualTo(2));
-                Assert.That(viewModel.SelectedMod?.Id, Is.EqualTo("zzz.last"));
+                Assert.That(viewModel.ActiveDetailMod?.Id, Is.EqualTo("zzz.last"));
 
-                for (var i = 0; i < viewModel.InstalledItems.Count; i++)
+                for (var i = 0; i < viewModel.InstalledSection.Items.Count; i++)
                 {
-                    var expected = viewModel.InstalledItems[i];
+                    var expected = viewModel.InstalledSection.Items[i];
                     var container = listBox.ContainerFromIndex(i) as ListBoxItem;
                     Assert.That(container, Is.Not.Null);
                     Assert.That(container!.Content, Is.SameAs(expected));
@@ -292,7 +292,7 @@ public sealed class ModBatchImportTests
     }
 
     [AvaloniaTest]
-    public async Task ImportLocalBatchFromPathsAsync_WhenNoModSelected_SelectsImportedModWithoutSelectingExistingFirst()
+    public async Task ImportLocalBatchFromPathsAsync_WhenNoDetailOpen_ImportsWithoutOpeningDetailView()
     {
         await using var harness = new BatchHarness();
         var existingZip = Path.Combine(harness.Root, "zzz.existing-1.0.0.zip");
@@ -307,14 +307,14 @@ public sealed class ModBatchImportTests
         Dispatcher.UIThread.RunJobs();
 
         using var viewModel = new ModPageViewModel(manager, Substitute.For<IModSettingsRegistry>());
-        Assert.That(viewModel.SelectedMod, Is.Null);
+        Assert.That(viewModel.ActiveDetailMod, Is.Null);
 
         var selectedHistory = new List<string?>();
         viewModel.PropertyChanged += (sender, e) =>
         {
-            if (sender is ModPageViewModel vm && e.PropertyName == nameof(ModPageViewModel.SelectedMod))
+            if (sender is ModPageViewModel vm && e.PropertyName == nameof(ModPageViewModel.ActiveDetailMod))
             {
-                selectedHistory.Add(vm.SelectedMod?.Id);
+                selectedHistory.Add(vm.ActiveDetailMod?.Id);
             }
         };
 
@@ -324,9 +324,9 @@ public sealed class ModBatchImportTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Status, Is.EqualTo(ModOperationStatus.Applied));
-            Assert.That(selectedHistory, Is.EqualTo(["aaa.imported"]));
-            Assert.That(viewModel.SelectedMod?.Id, Is.EqualTo("aaa.imported"));
-            Assert.That(viewModel.SelectedPaneTabIndex, Is.Zero);
+            Assert.That(selectedHistory, Is.Empty);
+            Assert.That(viewModel.ActiveDetailMod, Is.Null);
+            Assert.That(viewModel.InstalledSection.Items.Select(static item => item.Id), Does.Contain("aaa.imported"));
         }
     }
 

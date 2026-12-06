@@ -3245,6 +3245,36 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考强度</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>禁用</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>启用</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>更多操作</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>尝试调整搜索关键词或清除当前筛选条件。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>未找到匹配的模组</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>此分类下没有符合当前筛选条件的模组。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>没有符合当前筛选条件的已安装模组。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>其他</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>全部更新</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>有 {0} 个模组可更新</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>音频</value>
     </data>
@@ -3871,7 +3901,7 @@
         <value>官方内置</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>已通过模组源“{0}”公钥签名验证 (ECDSA P-256)</value>
+        <value>已通过模组源“{0}”公钥签名验证</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>由本地压缩包导入（未经仓库签名验证）</value>
@@ -3880,7 +3910,7 @@
         <value>由本地开发目录导入（未经仓库签名验证）</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>已通过 Everywhere 官方仓库签名验证 (ECDSA P-256)</value>
+        <value>已通过 Everywhere 官方仓库签名验证</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>来自未签名的模组源“{0}”（仅校验 SHA-256 摘要）</value>
@@ -6203,5 +6233,8 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>如果不加入，将只会发送必要数据。请放心，此选择不会影响核心功能。</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>模组详情</value>
     </data>
 </root>

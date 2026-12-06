@@ -152,8 +152,7 @@ public sealed partial class HomePageViewModel : ReactiveViewModelBase
     [RelayCommand]
     private void OpenChangeLog()
     {
-        _serviceProvider.GetRequiredService<MainViewModel>()
-            .NavigateTo(_serviceProvider.GetRequiredService<ChangeLogView>());
+        _serviceProvider.GetRequiredService<MainViewModel>().NavigateTo(MainViewNavigateMessage.ChangeLogRoute);
     }
 
     [RelayCommand]

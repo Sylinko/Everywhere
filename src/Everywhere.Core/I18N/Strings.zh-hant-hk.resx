@@ -3245,6 +3245,36 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考強度</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>停用</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>啟用</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>更多操作</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>請嘗試調整搜尋關鍵字或清除目前篩選條件。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>找不到符合條件的模組</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>此分類中沒有符合目前篩選條件的模組。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>沒有符合目前篩選條件的已安裝模組。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>其他</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>全部更新</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>有 {0} 個模組可更新</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>音頻</value>
     </data>
@@ -3871,7 +3901,7 @@
         <value>官方內置</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>已通過模組來源「{0}」公鑰簽署驗證 (ECDSA P-256)</value>
+        <value>已通過模組來源「{0}」公鑰簽署驗證</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>由本機壓縮套件匯入（未經倉庫簽署驗證）</value>
@@ -3880,7 +3910,7 @@
         <value>由本機開發目錄匯入（未經倉庫簽署驗證）</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>已通過 Everywhere 官方倉庫簽署驗證 (ECDSA P-256)</value>
+        <value>已通過 Everywhere 官方倉庫簽署驗證</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>來自未簽署的模組來源「{0}」（僅校驗 SHA-256 摘要）</value>
@@ -6205,5 +6235,8 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>如果不加入，將只會發送必要數據。請放心，此選擇不會影響核心功能。</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>模組詳情</value>
     </data>
 </root>

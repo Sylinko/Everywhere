@@ -3245,6 +3245,36 @@ Esta acción no se puede deshacer.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Intensidad de Razonamiento</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Deshabilitar</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Habilitar</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Más acciones</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Intenta ajustar tu búsqueda o borrar los filtros activos.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>No se encontraron mods coincidentes</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Ningún mod en esta categoría coincide con los filtros actuales.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Ningún mod instalado coincide con los filtros actuales.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Otros</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Actualizar todo</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} actualización(es) de mod disponibles</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Audio</value>
     </data>
@@ -3871,7 +3901,7 @@ Si continúas, también se activarán.</value>
         <value>Integrado</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Verificado por firma de clave pública de la fuente "{0}" (ECDSA P-256)</value>
+        <value>Verificado por firma de clave pública de la fuente "{0}"</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Importado desde archivo local (sin verificar)</value>
@@ -3880,7 +3910,7 @@ Si continúas, también se activarán.</value>
         <value>Importado desde directorio de desarrollo local (sin verificar)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Verificado por la firma oficial del repositorio de Everywhere (ECDSA P-256)</value>
+        <value>Verificado por la firma oficial del repositorio de Everywhere</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Procedente de la fuente sin firmar "{0}" (solo suma SHA-256)</value>
@@ -6202,5 +6232,8 @@ Mi inteligencia está impulsada por un modelo de lenguaje grande, y necesito que
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Si no se une, solo se enviarán los datos necesarios. Puede estar tranquilo, esta elección no afectará las funciones principales.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Detalles del mod</value>
     </data>
 </root>

@@ -2672,16 +2672,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
             else if (!_stateStore.TryOpenActiveInstallation(modId, out installation))
             {
-                RecordDiagnostics(
-                [
-                    new ModDiagnostic
-                    {
-                        ModId = modId,
-                        Code = "InstallationMissing",
-                        Detail = $"Cached installation for enabled mod '{modId}' could not be opened.",
-                        Arguments = [modId]
-                    }
-                ]);
                 continue;
             }
 
@@ -2802,6 +2792,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         foreach (var (modId, record) in _stateStore.State.Mods.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
             var hasInstall = _stateStore.TryOpenActiveInstallation(modId, out var installation);
+            var isInstallationMissing = !hasInstall;
             var runtime = runtimeById.GetValueOrDefault(modId);
             var version = installation?.Manifest.Version ?? record.ActiveInstallation?.Version ?? "0.0.0";
             var manifest = installation?.Manifest;
@@ -2827,7 +2818,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     SourceId = record.SourceId,
                     IsEnabled = record.IsEnabled,
                     Intent = record.Intent,
-                    State = runtime?.State ?? ModState.Inactive,
+                    State = isInstallationMissing && record.IsEnabled ? ModState.Failed : runtime?.State ?? ModState.Inactive,
                     SkipReason = runtime?.SkipReason,
                     Name = manifest?.Name ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
                     Description = manifest?.Description ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
@@ -2845,7 +2836,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     LocalDirectoryPath = record.LocalDirectoryPath,
                     PreferredChannel = record.PreferredChannel,
                     PinnedVersion = record.PinnedVersion,
-                    Diagnostics = MergeDiagnosticsLocked(modId)
+                    Diagnostics = MergeDiagnosticsLocked(modId, isInstallationMissing)
                 });
         }
 
@@ -2853,7 +2844,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         Volatile.Write(ref _installedMods, summaries.ToArray());
     }
 
-    private ModDiagnostic[] MergeDiagnosticsLocked(string modId)
+    private ModDiagnostic[] MergeDiagnosticsLocked(string modId, bool isInstallationMissing)
     {
         var list = new List<ModDiagnostic>();
         if (_quarantineDiagnostics.TryGetValue(modId, out var quarantined))
@@ -2869,6 +2860,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         if (_runtimeFaultDiagnostics.TryGetValue(modId, out var faults))
         {
             list.AddRange(faults);
+        }
+
+        if (isInstallationMissing && !list.Any(static d => string.Equals(d.Code, "InstallationMissing", StringComparison.Ordinal)))
+        {
+            list.Add(
+                new ModDiagnostic
+                {
+                    ModId = modId,
+                    Code = "InstallationMissing",
+                    Detail = $"Cached installation for mod '{modId}' could not be opened.",
+                    Arguments = [modId]
+                });
         }
 
         return list.Count == 0 ? [] : [.. list];

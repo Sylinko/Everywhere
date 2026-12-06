@@ -6,8 +6,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common.Notification;
 using Everywhere.Configuration;
 using Everywhere.Messages;
-using Everywhere.Views;
-using Microsoft.Extensions.DependencyInjection;
 using ShadUI;
 
 namespace Everywhere.Common;
@@ -19,8 +17,7 @@ public sealed class SoftwareUpdaterInitializer(
     ISoftwareUpdater softwareUpdater,
     Settings settings,
     PersistentState persistentState,
-    INotificationPublisher<SoftwareUpdater> notificationPublisher,
-    IServiceProvider serviceProvider
+    INotificationPublisher<SoftwareUpdater> notificationPublisher
 ) : IAsyncInitializer, IDisposable
 {
     private const string UpdateNotificationId = "software_update";
@@ -40,9 +37,10 @@ public sealed class SoftwareUpdaterInitializer(
     Task IAsyncInitializer.InitializeAsync(CancellationToken cancellationToken)
     {
         return Dispatcher.UIThread.InvokeAsync(
-            () => Initialize(cancellationToken),
-            DispatcherPriority.Normal,
-            cancellationToken).GetTask();
+                () => Initialize(cancellationToken),
+                DispatcherPriority.Normal,
+                cancellationToken)
+            .GetTask();
     }
 
     private void Initialize(CancellationToken cancellationToken)
@@ -135,19 +133,13 @@ public sealed class SoftwareUpdaterInitializer(
         notificationPublisher.Push(
             UpdateNotificationId,
             new FormattedDynamicLocaleKey(
-                isReady ?
-                    LocaleKey.HomeNotification_UpdateReady :
-                    LocaleKey.HomeNotification_UpdateAvailable,
+                isReady ? LocaleKey.HomeNotification_UpdateReady : LocaleKey.HomeNotification_UpdateAvailable,
                 new DirectLocaleKey(displayedUpdate.Version.ToString())),
             NotificationType.Information,
             canDismiss: true,
             forceShow: true,
-            isReady ?
-                new DynamicLocaleKey(LocaleKey.HomeNotification_InstallUpdate) :
-                new DynamicLocaleKey(LocaleKey.HomeNotification_ViewUpdate),
-            isReady ?
-                new AsyncRelayCommand(() => InstallUpdateAsync(readyUpdate.NotNull())) :
-                new RelayCommand(OpenChangeLog));
+            isReady ? new DynamicLocaleKey(LocaleKey.HomeNotification_InstallUpdate) : new DynamicLocaleKey(LocaleKey.HomeNotification_ViewUpdate),
+            isReady ? new AsyncRelayCommand(() => InstallUpdateAsync(readyUpdate.NotNull())) : new RelayCommand(OpenChangeLog));
     }
 
     private async Task InstallUpdateAsync(SoftwareUpdateMetadata target)
@@ -167,6 +159,6 @@ public sealed class SoftwareUpdaterInitializer(
     private void OpenChangeLog()
     {
         WeakReferenceMessenger.Default.Send<ApplicationMessage>(
-            new ShowWindowMessage(ShowWindowMessage.MainWindow, serviceProvider.GetRequiredService<ChangeLogView>()));
+            new ShowWindowMessage(ShowWindowMessage.MainWindow, MainViewNavigateMessage.ChangeLogRoute));
     }
 }

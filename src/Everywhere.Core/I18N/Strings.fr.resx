@@ -3245,6 +3245,36 @@ Cette action est irréversible.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Intensité de Raisonnement</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Désactiver</value>
+    </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Activer</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Plus d'actions</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Essayez d'ajuster votre recherche ou d'effacer les filtres actifs.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Aucun mod correspondant trouvé</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Aucun mod de cette catégorie ne correspond aux filtres actuels.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Aucun mod installé ne correspond aux filtres actuels.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Autres</value>
+    </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Tout mettre à jour</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} mise(s) à jour de mod disponible(s)</value>
+    </data>
     <data name="Modalities_Audio" xml:space="preserve">
         <value>Audio</value>
     </data>
@@ -3871,7 +3901,7 @@ Continuer les activera également.</value>
         <value>Intégré</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Vérifié par la clé publique de la source « {0} » (ECDSA P-256)</value>
+        <value>Vérifié par la clé publique de la source « {0} »</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Importé depuis une archive locale (non vérifié)</value>
@@ -3880,7 +3910,7 @@ Continuer les activera également.</value>
         <value>Importé depuis un répertoire de développement local (non vérifié)</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
-        <value>Vérifié par la signature officielle du dépôt Everywhere (ECDSA P-256)</value>
+        <value>Vérifié par la signature officielle du dépôt Everywhere</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Issu de la source non signée « {0} » (somme SHA-256 uniquement)</value>
@@ -6205,5 +6235,8 @@ Mon intelligence est alimentée par un grand modèle de langage, et j'ai besoin 
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Si vous ne rejoignez pas, seules les données nécessaires seront envoyées. Soyez assuré que ce choix n'affectera pas les fonctionnalités essentielles.</value>
+    </data>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Détails du mod</value>
     </data>
 </root>
