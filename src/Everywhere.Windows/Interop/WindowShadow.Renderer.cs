@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Windows.UI.Composition;
@@ -6,7 +6,7 @@ using Windows.UI.Composition.Desktop;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
-using Everywhere.Patches.Contracts.Interop;
+using Avalonia.Win32.Interop;
 using Everywhere.Utilities;
 using Serilog;
 using Vortice.Direct2D1;

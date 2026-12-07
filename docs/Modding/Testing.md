@@ -1,4 +1,4 @@
-# Mod Testing Architecture (`Everywhere.Modding.Testing` & `EverywhereStage`)
+﻿# Mod Testing Architecture (`Everywhere.Modding.Testing` & `EverywhereStage`)
 
 ## 1. Overview & Architecture
 
@@ -36,7 +36,7 @@ Mod authoring and testing are split into three NuGet packages with clean depende
 2. **`Everywhere.Modding.Testing`** (aligned with host / Avalonia release, test-framework agnostic):
    - Contains `Everywhere.Modding.Testing.dll` plus the host-aligned `Avalonia.Headless.dll` and `Avalonia.HarfBuzz.dll` assemblies inside `lib/net11.0/`.
    - Suppresses transitive NuGet package dependencies (`SuppressDependenciesWhenPacking = true`) on `Everywhere.Core`, `Avalonia`, and `SkiaSharp` because the Everywhere host supplies those binaries at runtime.
-   - **Why this matters**: Upstream `nuget.org` ships stock `Avalonia`, whereas Everywhere builds against Sylinko's custom `Avalonia` (`12.2.0.1`) on `https://nuget.sylinko.com/v3/index.json`. If `Everywhere.Modding.Testing` declared a normal NuGet dependency on `Avalonia.Headless`, external test projects would pull upstream `Avalonia` from `nuget.org` and collide with the host. Bundling the host-aligned `Avalonia.Headless` + `Avalonia.HarfBuzz` binaries directly gives external authors a **zero-config** experience without needing custom NuGet feeds by default.
+   - **Why this matters**: Upstream `nuget.org` ships stock `Avalonia`, whereas Everywhere builds against Sylinko's custom `Avalonia` (`12.2.1.1`) on `https://nuget.sylinko.com/v3/index.json`. If `Everywhere.Modding.Testing` declared a normal NuGet dependency on `Avalonia.Headless`, external test projects would pull upstream `Avalonia` from `nuget.org` and collide with the host. Bundling the host-aligned `Avalonia.Headless` + `Avalonia.HarfBuzz` binaries directly gives external authors a **zero-config** experience without needing custom NuGet feeds by default.
 3. **`Everywhere.Modding.Testing.NUnit`** (independently versioned; future `.XUnit` / `.TUnit` siblings follow the same pattern):
    - Thin NUnit adapter exposing `[EverywhereModTest]`.
    - Declares NuGet dependencies only on `Everywhere.Modding.Testing` and `NUnit (>= 5.0.0)` (aligned with Everywhere's NUnit version).
@@ -44,9 +44,12 @@ Mod authoring and testing are split into three NuGet packages with clean depende
 ### Manual References & `sylinko-nuget-feed`
 
 - **Default zero-config**: External mod and test projects referencing `Everywhere.Modding.Sdk` + `Everywhere.Modding.Testing.NUnit` need **no** `nuget.sylinko.com` feed and **no** manual `Avalonia` / `MessagePack` `<PackageReference>` items.
+  - The host repository's automatic private-package seed is not shipped or imported by the Mod SDK. Binary-host authoring continues to use host references and bundled SDK tools, without downloading the host's private package inventory.
+  - Source-host development builds the referenced Everywhere project through its normal restore graph, so the host performs its own seed. This does not configure the external mod project's package sources or cache. Builds without restore only validate the host's existing overlay.
 - **Explicit manual references (supported)**: If a mod or mod test project explicitly adds `<PackageReference>` to host-customized packages (such as `Avalonia`, `MessagePack`, `Porta.Pty`, `EverythingNetCore`, `OfficeCLI`, or `SkiaSharp`), you MUST:
   1. Configure `https://nuget.sylinko.com/v3/index.json` alongside `nuget.org` in your `NuGet.Config` with appropriate `<packageSourceMapping>`.
   2. Align the package versions with those shipped by the target Everywhere host.
+  3. Configure a project-local package cache when isolating those explicit private package references. The SDK does not silently change the external project's NuGet cache or apply the host repository's seed policy.
   - `Everywhere.Modding.Sdk` automatically detects explicit `Avalonia` / `CommunityToolkit.Mvvm` / generator references (`BundledAvalonia.targets`, `_EverywhereAttachBundledAnalyzers`) and skips attaching its bundled copies, and `ModPackager` excludes host-owned assemblies from mod packages automatically.
 
 ---

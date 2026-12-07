@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO.Compression;
 using System.Security;
 using System.Text.Json;
@@ -851,14 +851,21 @@ public sealed class ModSdkTests
         var hostDir = Path.Combine(_root, "host");
         Directory.CreateDirectory(hostDir);
         var hostCsproj = Path.Combine(hostDir, "OfflineTestHost.csproj");
-        var repoPackages = Path.Combine(_repository, ".nuget", "packages");
+        // The overlay contains only forks and cache misses. Reuse all restored package folders offline.
+        using var sdkAssets = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "obj", "project.assets.json")));
+        var packageFolders = sdkAssets.RootElement.GetProperty("packageFolders").EnumerateObject().Select(property => property.Name).ToArray();
+        var repoPackages = string.Join(";", packageFolders);
+        var repoPackagesArgument = repoPackages.Replace(";", "%3B", StringComparison.Ordinal);
+        var packageSources = string.Join(Environment.NewLine, packageFolders.Select((path, index) => $"<add key=\"cache-{index}\" value=\"{Escape(path)}\" />"));
+        var avaloniaVersion = sdkAssets.RootElement.GetProperty("libraries").EnumerateObject()
+            .Single(property => property.Name.StartsWith("Avalonia/", StringComparison.Ordinal)).Name["Avalonia/".Length..];
         await File.WriteAllTextAsync(
             Path.Combine(hostDir, "nuget.config"),
             $"""
             <configuration>
               <packageSources>
                 <clear />
-                <add key="repo-packages" value="{Escape(repoPackages)}" />
+                {packageSources}
               </packageSources>
             </configuration>
             """);
@@ -874,7 +881,7 @@ public sealed class ModSdkTests
                 <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
               </PropertyGroup>
               <ItemGroup>
-                <PackageReference Include="Avalonia" Version="12.2.0.1" />
+                <PackageReference Include="Avalonia" Version="{avaloniaVersion}" />
                 <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
                 <ProjectReference Include="{Escape(Path.Combine(_repository, "src", "Everywhere.Modding.Abstractions", "Everywhere.Modding.Abstractions.csproj"))}" />
                 <ProjectReference Include="{Escape(Path.Combine(_repository, "src", "Everywhere.Abstractions", "Everywhere.Abstractions.csproj"))}" />
@@ -893,7 +900,7 @@ public sealed class ModSdkTests
             "-m:1",
             "--disable-build-servers",
             "-p:UseSharedCompilation=false",
-            "-p:RestoreSources=" + repoPackages);
+            "-p:RestoreSources=" + repoPackagesArgument);
         Assert.That(buildHost.ExitCode, Is.Zero, buildHost.Output);
         var hostBinDir = Path.Combine(hostDir, "bin", _configuration, "net11.0");
         Assert.That(File.Exists(Path.Combine(hostBinDir, "mod-host.json")), Is.True);
@@ -1003,7 +1010,7 @@ public sealed class ModSdkTests
                 "-p:EverywhereHost=" + hostBinDir,
                 "-p:RestoreSources=" + feedDirectory,
                 "-p:RestoreIgnoreFailedSources=true",
-                "-p:NuGetPackageFolders=" + repoPackages);
+                "-p:NuGetPackageFolders=" + repoPackagesArgument);
             Assert.That(packStandalone.ExitCode, Is.Zero, packStandalone.Output);
 
             var createdPackagePath = Path.Combine(modDir, "bin", _configuration, "net11.0", "offline.standalone-1.0.0.zip");
@@ -1035,7 +1042,7 @@ public sealed class ModSdkTests
             var externalAvaloniaCsproj = Path.Combine(dedupDir, "StandaloneMod.csproj");
             await File.WriteAllTextAsync(
                 externalAvaloniaCsproj,
-                """
+                $"""
                 <Project Sdk="Everywhere.Modding.Sdk/1.0.0-test">
                   <PropertyGroup>
                     <Version>1.0.1</Version>
@@ -1044,7 +1051,7 @@ public sealed class ModSdkTests
                     <EverywhereHostVersion>[0.9.5,0.10.0)</EverywhereHostVersion>
                   </PropertyGroup>
                   <ItemGroup>
-                    <PackageReference Include="Avalonia" Version="12.2.0.1" />
+                    <PackageReference Include="Avalonia" Version="{avaloniaVersion}" />
                     <EverywhereModLocalization Include="en" Name="Offline Standalone" Description="Tests external Avalonia deduplication." />
                   </ItemGroup>
                 </Project>
@@ -1056,7 +1063,7 @@ public sealed class ModSdkTests
                   <packageSources>
                     <clear />
                     <add key="local-sdk" value="{Escape(feedDirectory)}" />
-                    <add key="repo-packages" value="{Escape(repoPackages)}" />
+                    {packageSources}
                   </packageSources>
                 </configuration>
                 """);
@@ -1072,9 +1079,9 @@ public sealed class ModSdkTests
                 "-p:UseSharedCompilation=false",
                 "-p:Configuration=" + _configuration,
                 "-p:EverywhereHost=" + hostBinDir,
-                $"-p:RestoreSources={feedDirectory};{repoPackages}",
+                $"-p:RestoreSources={feedDirectory}%3B{repoPackagesArgument}",
                 "-p:RestoreIgnoreFailedSources=true",
-                "-p:NuGetPackageFolders=" + repoPackages);
+                "-p:NuGetPackageFolders=" + repoPackagesArgument);
             Assert.That(dedupPack.ExitCode, Is.Zero, dedupPack.Output);
         }
         finally

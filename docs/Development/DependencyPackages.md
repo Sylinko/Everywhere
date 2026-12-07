@@ -24,33 +24,24 @@ LiveMarkdown upgrade is prepared on main in `/Volumes/T7/Source/LiveMarkdown.Ava
 for the user to commit. The draft table and dated
 extraction checks below retain the original investigation context.
 
-## Sylinko/Avalonia (`Avalonia` 12.1.6) collectible unload & control retention fork
+## Avalonia 12.2.1 fork adoption
 
-`Avalonia` 12.1.6 (`Sylinko/Avalonia`, branch `sylinko/12.1.6` rebased atop `sylinko/native-panels-12.1.6`
-and upstream tag `12.1.6` `cf8e564674`) integrates both the collectible `AssemblyLoadContext` hot-unload
-cleanup subsystem (`Avalonia.CollectibleAssemblyCleanup` in `Avalonia.Base`, zero `Everywhere`
-dependencies) and the six cross-platform `Avalonia.Controls` retention fixes directly in Avalonia.
-`Everywhere.Core` wires `Avalonia.CollectibleAssemblyCleanup.SweepUI` and
-`Avalonia.CollectibleAssemblyCleanup.Sweep` directly via `ModEngineOptions.CleanupContextsAsync` in
-`ModManager` (dispatching `SweepUI` onto the Avalonia UI thread when needed). All Avalonia
-core/controls/native MonoMod donor projects (`Everywhere.Patches.Avalonia.Base`,
-`Everywhere.Patches.Avalonia.Controls`, and `Everywhere.Patches.Avalonia.Native`) are removed; only
-`Everywhere.Patches.Avalonia.Win32` remains on Windows.
+`Avalonia`, `Avalonia.Native`, and `Avalonia.Win32` use package version **12.2.1.1**;
+other upstream Avalonia components use **12.2.1** unless independently versioned.
+Managed assembly identity remains **12.2.1.0**. The fork retains collectible cleanup,
+control-retention fixes, and native panels. Win32 composition/input contracts now live
+in `Avalonia.Win32.Interop`; the application no longer weaves Avalonia assemblies.
+Other patch projects and the shared AvaloniaEdit contracts remain.
 
-- **Local build & cache workflow**: Build `D:\Source\CSharp\Avalonia\scripts\sylinko\build-avalonia-package.ps1`
-  to pack the merged `Avalonia.{Version}.nupkg` + `.snupkg` into `artifacts\sylinko-avalonia\`.
-  Before installing a local build into the global NuGet cache (`D:\.nuget\packages\avalonia\12.1.6`),
-  keep an unmodified copy at `D:\.nuget\packages\avalonia\12.1.6.upstream-backup`.
-- **Feed publication & source mapping**: Register `bucket/avalonia/package.yml` in `Sylinko/nuget-feed`
-  (`allowOriginalPackageId: true`, matching `bucket/avalonia.native/package.yml`), run `.github/workflows/sylinko-avalonia.yml`
-  with `publish: true`, merge the manifest PR, and add `<package pattern="Avalonia" />` to the `sylinko`
-  mapping in `nuget.config` so CI restores directly from `https://nuget.sylinko.com/v3/index.json` without
-  polluting nuget.org resolution for upstream `Avalonia.*` satellite packages.
-- **Emergency hotfix version escape hatch**: Keep `PackageVersion = 12.1.6` locally and for initial
-  feed adoption (`AssemblyVersion = 12.1.6.0`). Because published NuGet versions and global caches are
-  immutable per `(id, version)`, a post-release fix before the next upstream release can pass
-  `package_version: '12.1.6.1'` while keeping `AssemblyVersion = 12.1.6.0` unchanged so transitive
-  precompiled dependencies remain binary-compatible.
+See [Avalonia packages and the NuGet overlay](AvaloniaPackages.md) for automatic seeding,
+local package validation, and the unified producer workflow. All three **12.2.1.1**
+packages are available from the Sylinko feed and were restored through the normal
+application restore on 2026-12-07, without local-source or Native-version overrides.
+Their package metadata identifies producer commit `bc4032dbfadbe281429275e4ae684bdb52c70163`.
+The Windows build with `--no-restore` and the packed Mod SDK offline regression pass
+against these published packages. Native includes both macOS architectures; Mac
+application runtime validation remains outstanding.
+Do not install local draft builds into the shared cache or substitute an older Native dylib.
 
 ## Package identity and versions
 

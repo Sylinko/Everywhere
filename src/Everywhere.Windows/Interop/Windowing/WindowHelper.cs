@@ -1,6 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using Avalonia.Threading;
-using Everywhere.Patches.Contracts.Interop;
+using Avalonia.Win32.Interop;
 using Serilog;
 using Windows.Win32;
 using Windows.Win32.Foundation;

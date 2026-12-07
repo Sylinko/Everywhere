@@ -9,7 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Threading;
-using Everywhere.Patches.Contracts.Interop;
+using Avalonia.Win32.Interop;
 using Everywhere.Utilities;
 using Serilog;
 

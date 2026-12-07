@@ -1,4 +1,4 @@
-<Solution>
+﻿<Solution>
   <Folder Name="/.github/">
     <File Path=".github/FUNDING.yml" />
     <File Path=".github/CONTRIBUTING.md" />
@@ -65,7 +65,6 @@
   <Folder Name="/patches/">
     <File Path="patches/Directory.Packages.props" />
     <Project Path="patches/Everywhere.BuildTask.Patcher/Everywhere.BuildTask.Patcher.csproj" />
-    <Project Path="patches/Everywhere.Patches.Avalonia.Win32/Everywhere.Patches.Avalonia.Win32.csproj" />
     <Project Path="patches/Everywhere.Patches.AvaloniaEdit/Everywhere.Patches.AvaloniaEdit.csproj" />
     <Project Path="patches/Everywhere.Patches.Contracts/Everywhere.Patches.Contracts.csproj" />
     <Project Path="patches/Everywhere.Patches.OllamaSharp/Everywhere.Patches.OllamaSharp.csproj" />

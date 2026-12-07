@@ -1,17 +1,16 @@
-<Project>
+﻿<Project>
+  <Import Project="$(MSBuildThisFileDirectory)scripts/NuGetSeed/SeedPackages.props" />
   <PropertyGroup>
     <MicrosoftPackageVersion>11.0.0</MicrosoftPackageVersion>
     <MEAIVersion>11.0.1</MEAIVersion>
     <EntityFrameworkVersion>11.0.0</EntityFrameworkVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <SentryVersion>7.0.1</SentryVersion>
-    <AvaloniaVersion>12.2.0</AvaloniaVersion>
+    <AvaloniaVersion>12.2.1</AvaloniaVersion>
     <AvaloniaEditVersion>12.0.0</AvaloniaEditVersion>
     <LiveMarkdownVersion>2.8.0</LiveMarkdownVersion>
     <SkiaSharpVersion>4.157.0</SkiaSharpVersion>
     <XamlBehaviorsVersion>12.2.0</XamlBehaviorsVersion>
-    <TikTokenVersion>7.0.0</TikTokenVersion>
-    <MessagePackVersion>999.20261115.3</MessagePackVersion>
   </PropertyGroup>
   <ItemGroup Label="Common">
     <PackageVersion Include="AngleSharp" Version="1.11.0" />
@@ -67,8 +66,6 @@
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(MEAIVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(MEAIVersion)" />
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
-    <PackageVersion Include="Microsoft.ML.Tokenizers" Version="$(TikTokenVersion)" />
-    <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TikTokenVersion)" />
     <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <PackageVersion Include="OllamaSharp" Version="5.5.2" />
@@ -76,8 +73,6 @@
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
   </ItemGroup>
   <ItemGroup Label="Avalonia">
-    <PackageVersion Include="Avalonia" Version="12.2.0.1" />
-    <PackageVersion Include="Avalonia.Native" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="$(AvaloniaEditVersion)" />
     <PackageVersion Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="$(AvaloniaVersion)" />
@@ -149,12 +144,6 @@
     </PackageVersion>
   </ItemGroup>
   <ItemGroup Label="Sylinko forks">
-    <PackageVersion Include="OfficeCLI" Version="999.20261111.7" />
-    <PackageVersion Include="Porta.Pty" Version="999.20261121.5" />
-    <PackageVersion Include="Porta.Pty.Native" Version="999.20261121.5" />
-    <PackageVersion Include="EverythingNetCore" Version="999.20261111.5" />
-    <PackageVersion Include="MessagePack" Version="$(MessagePackVersion)" />
-    <PackageVersion Include="MessagePack.Annotations" Version="$(MessagePackVersion)" />
-    <PackageVersion Include="MessagePackAnalyzer" Version="$(MessagePackVersion)" />
+    <PackageVersion Include="@(EverywhereSeedPackage)" />
   </ItemGroup>
 </Project>

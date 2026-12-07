@@ -1,0 +1,37 @@
+﻿<Project>
+  <PropertyGroup>
+    <EverywhereSeedPackagesImported>true</EverywhereSeedPackagesImported>
+    <TikTokenVersion>7.0.0</TikTokenVersion>
+    <AvaloniaForkVersion>12.2.1.1</AvaloniaForkVersion>
+    <MessagePackVersion>999.20261115.3</MessagePackVersion>
+    <EverywhereSeedConfigFile>$(MSBuildThisFileDirectory)nuget.config</EverywhereSeedConfigFile>
+  </PropertyGroup>
+  <!-- One inventory owns private package versions for both central references and isolated downloads. -->
+  <ItemDefinitionGroup>
+    <EverywhereSeedPackage>
+      <Source>https://nuget.sylinko.com/v3/index.json</Source>
+    </EverywhereSeedPackage>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <EverywhereSeedPackage Include="Avalonia" Version="$(AvaloniaForkVersion)" />
+    <EverywhereSeedPackage Include="Avalonia.Native" Version="$(AvaloniaForkVersion)" />
+    <EverywhereSeedPackage Include="Avalonia.Win32" Version="$(AvaloniaForkVersion)" />
+    <EverywhereSeedPackage Include="Microsoft.ML.Tokenizers" Version="$(TikTokenVersion)" />
+    <EverywhereSeedPackage Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TikTokenVersion)" />
+    <EverywhereSeedPackage Include="OfficeCLI" Version="999.20261111.7" />
+    <EverywhereSeedPackage Include="Porta.Pty" Version="999.20261121.5" />
+    <EverywhereSeedPackage Include="Porta.Pty.Native" Version="999.20261121.5" />
+    <EverywhereSeedPackage Include="EverythingNetCore" Version="999.20261111.5" />
+    <EverywhereSeedPackage Include="MessagePack" Version="$(MessagePackVersion)" />
+    <EverywhereSeedPackage Include="MessagePack.Annotations" Version="$(MessagePackVersion)" />
+    <EverywhereSeedPackage Include="MessagePackAnalyzer" Version="$(MessagePackVersion)" />
+  </ItemGroup>
+  <!-- Explicit, uncommitted overrides let producer validation use local packages without weakening source checks. -->
+  <Import Project="$(EverywherePrivatePackagesOverride)" Condition="'$(EverywherePrivatePackagesOverride)' != ''" />
+  <ItemGroup>
+    <EverywhereSeedPackage Update="@(EverywhereSeedPackage)">
+      <CacheId>$([System.String]::Copy('%(EverywhereSeedPackage.Identity)').ToLowerInvariant())</CacheId>
+      <Source>$([System.String]::Copy('%(EverywhereSeedPackage.Source)').Replace('\', '/'))</Source>
+    </EverywhereSeedPackage>
+  </ItemGroup>
+</Project>

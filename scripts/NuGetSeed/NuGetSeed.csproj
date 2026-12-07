@@ -1,0 +1,27 @@
+﻿<Project>
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <EverywhereIsSeedProject>true</EverywhereIsSeedProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="SeedPackages.props" />
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <EverywhereRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</EverywhereRepositoryRoot>
+    <RestorePackagesPath Condition="'$(RestorePackagesPath)' == ''">$(EverywhereRepositoryRoot).nuget/packages</RestorePackagesPath>
+    <RestoreConfigFile>$(EverywhereSeedConfigFile)</RestoreConfigFile>
+    <RestoreFallbackFolders>clear</RestoreFallbackFolders>
+    <RestoreAdditionalProjectFallbackFolders />
+    <RestoreAdditionalProjectSources />
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="@(EverywhereSeedPackage)" />
+    <PackageDownload Update="@(PackageDownload)" Version="[%(PackageDownload.Version)]" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="VerifySeed.targets" />
+  <Target Name="VerifyDownloadedSeed" AfterTargets="Restore" DependsOnTargets="VerifyEverywhereSeed" />
+</Project>

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <ApplicationManifest Condition="'$(IsWindows)' == 'true'">app.manifest</ApplicationManifest>
@@ -7,6 +7,8 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Controls.WebView" />
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Native" />
+    <PackageReference Include="Avalonia.Win32" />
     <PackageReference Include="Avalonia.Themes.Simple" />
   </ItemGroup>
 

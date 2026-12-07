@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
 
   <PropertyGroup>
     <PatchesBasePath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\patches\'))</PatchesBasePath>
@@ -18,13 +18,6 @@
     <!-- Patch projects: MSBuild builds them during ResolveProjectReferences,
          output DLL paths are collected into @(PatchAssembly) via OutputItemType.
          PatchTargets metadata = semicolon-separated target assembly names to weave. -->
-
-    <ProjectReference Include="$(PatchesBasePath)Everywhere.Patches.Avalonia.Win32\Everywhere.Patches.Avalonia.Win32.csproj"
-                      ReferenceOutputAssembly="false"
-                      OutputItemType="PatchAssembly"
-                      PatchTargets="Avalonia.Win32"
-                      Condition="'$(IsWindows)' == 'true'"
-                      GlobalPropertiesToRemove="RuntimeIdentifier" />
 
     <ProjectReference Include="$(PatchesBasePath)Everywhere.Patches.AvaloniaEdit\Everywhere.Patches.AvaloniaEdit.csproj"
                       ReferenceOutputAssembly="false"

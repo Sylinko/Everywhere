@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <NoWarn>$(NoWarn),CS0436,CS0626,CS0649</NoWarn>
@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="MonoMod.Patcher" />
+    <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" />

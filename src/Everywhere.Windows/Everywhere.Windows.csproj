@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop"/>
+    <PackageReference Include="Avalonia.Native" />
+    <PackageReference Include="Avalonia.Win32" />
     <PackageReference Include="Avalonia.Headless"/>
     <PackageReference Include="Microsoft.Windows.CsWin32">
       <PrivateAssets>all</PrivateAssets>

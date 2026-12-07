@@ -4,7 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Input.TextInput;
 using Avalonia.Threading;
-using Everywhere.Patches.Contracts.Interop;
+using Avalonia.Win32.Interop;
 using Windows.UI.Text.Core;
 using EditorSelection = Avalonia.Input.TextInput.TextSelection;
 

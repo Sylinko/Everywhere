@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>Everywhere</AssemblyName>
@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Native" />
+    <PackageReference Include="Avalonia.Win32" />
     <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Avalonia.Wayland" />
     <PackageReference Include="GirCore.GObject-2.0" />
