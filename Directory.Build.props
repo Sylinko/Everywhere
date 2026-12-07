@@ -1,5 +1,4 @@
 ﻿<Project>
-  <Import Project="$(MSBuildThisFileDirectory)scripts/NuGetSeed/Overlay.props" />
   <PropertyGroup>
     <LangVersion>preview</LangVersion>
     <TargetFrameworkPrefix>net11.0</TargetFrameworkPrefix>

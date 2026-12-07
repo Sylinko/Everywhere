@@ -1,5 +1,4 @@
 ﻿<Project>
-  <Import Project="$(MSBuildThisFileDirectory)scripts/NuGetSeed/SeedPackages.props" />
   <PropertyGroup>
     <MicrosoftPackageVersion>11.0.0</MicrosoftPackageVersion>
     <MEAIVersion>11.0.1</MEAIVersion>
@@ -7,6 +6,10 @@
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <SentryVersion>7.0.1</SentryVersion>
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
+    <AvaloniaForkVersion>12.2.1.999-sylinko.1</AvaloniaForkVersion>
+    <TikTokenVersion>999.20261207.3-sylinko</TikTokenVersion>
+    <MessagePackVersion>999.20261207.4-sylinko</MessagePackVersion>
+    <PortaPtyVersion>999.20261207.7-sylinko</PortaPtyVersion>
     <AvaloniaEditVersion>12.0.0</AvaloniaEditVersion>
     <LiveMarkdownVersion>2.8.0</LiveMarkdownVersion>
     <SkiaSharpVersion>4.157.0</SkiaSharpVersion>
@@ -144,6 +147,17 @@
     </PackageVersion>
   </ItemGroup>
   <ItemGroup Label="Sylinko forks">
-    <PackageVersion Include="@(EverywhereSeedPackage)" />
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaForkVersion)" />
+    <PackageVersion Include="Avalonia.Native" Version="$(AvaloniaForkVersion)" />
+    <PackageVersion Include="Avalonia.Win32" Version="$(AvaloniaForkVersion)" />
+    <PackageVersion Include="Microsoft.ML.Tokenizers" Version="$(TikTokenVersion)" />
+    <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TikTokenVersion)" />
+    <PackageVersion Include="OfficeCLI" Version="999.20261207.8-sylinko" />
+    <PackageVersion Include="Porta.Pty" Version="$(PortaPtyVersion)" />
+    <PackageVersion Include="Porta.Pty.Native" Version="$(PortaPtyVersion)" />
+    <PackageVersion Include="EverythingNetCore" Version="999.20261207.6-sylinko" />
+    <PackageVersion Include="MessagePack" Version="$(MessagePackVersion)" />
+    <PackageVersion Include="MessagePack.Annotations" Version="$(MessagePackVersion)" />
+    <PackageVersion Include="MessagePackAnalyzer" Version="$(MessagePackVersion)" />
   </ItemGroup>
 </Project>

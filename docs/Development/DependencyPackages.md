@@ -26,21 +26,23 @@ extraction checks below retain the original investigation context.
 
 ## Avalonia 12.2.1 fork adoption
 
-`Avalonia`, `Avalonia.Native`, and `Avalonia.Win32` use package version **12.2.1.1**;
+`Avalonia`, `Avalonia.Native`, and `Avalonia.Win32` use **12.2.1.999-sylinko.1**;
 other upstream Avalonia components use **12.2.1** unless independently versioned.
 Managed assembly identity remains **12.2.1.0**. The fork retains collectible cleanup,
-control-retention fixes, and native panels. Win32 composition/input contracts now live
-in `Avalonia.Win32.Interop`; the application no longer weaves Avalonia assemblies.
-Other patch projects and the shared AvaloniaEdit contracts remain.
+control-retention fixes, native panels, and premultiplied-alpha color interpolation.
+Win32 composition/input contracts live in `Avalonia.Win32.Interop`; the application
+no longer weaves Avalonia assemblies. Other patch projects and the shared
+AvaloniaEdit contracts remain.
 
-See [Avalonia packages and the NuGet overlay](AvaloniaPackages.md) for automatic seeding,
-local package validation, and the unified producer workflow. All three **12.2.1.1**
-packages are available from the Sylinko feed and were restored through the normal
-application restore on 2026-12-07, without local-source or Native-version overrides.
-Their package metadata identifies producer commit `bc4032dbfadbe281429275e4ae684bdb52c70163`.
-The Windows build with `--no-restore` and the packed Mod SDK offline regression pass
-against these published packages. Native includes both macOS architectures; Mac
-application runtime validation remains outstanding.
+See [Avalonia packages and standard NuGet restore](AvaloniaPackages.md) for cache
+identity, local package validation, and the unified producer workflow. All private
+packages use distinct `-sylinko` versions and the normal global cache; the old
+seed project, restore hooks, and repository overlay are removed. No Rider restore
+engine setting or developer bootstrap command is required.
+
+The earlier **12.2.1.1** adoption was verified on 2026-12-07 against producer commit
+`bc4032dbfadbe281429275e4ae684bdb52c70163`, including a Windows build and packed Mod SDK
+offline regression. Mac application runtime validation remains outstanding.
 Do not install local draft builds into the shared cache or substitute an older Native dylib.
 
 ## Package identity and versions
@@ -65,13 +67,15 @@ Source mapping controls restore source selection; it does not filter every IDE
 metadata query. Already extracted global-cache packages can bypass source
 lookup, so never reuse an existing ID/version for different binary contents.
 
-CI generates release versions as `999.YYYYMMDD.<github.run_number>`, such as
-`999.20261001.42`. The date is the original workflow run's creation date in UTC;
+CI calls `Sylinko/nuget-feed/version@v1` to generate
+`999.YYYYMMDD.<github.run_number>-sylinko`, such as `999.20261207.6-sylinko`. The date is the original workflow run's creation date in UTC;
 reruns retain both the date and run number. Each producer has its own counter.
 All packages from one producer run share one version. Keep one publishing
 workflow for each package ID, and record the upstream version and commit in
 source history and release metadata rather than encoding them in the package
-version. These three-component numeric release versions follow standard SemVer.
+version. The suffix is a NuGet prerelease label, retained in the global cache key.
+Tokenizers follows the same date-based policy; Avalonia owns its upstream-aligned
+version separately.
 
 `999.0.0` is a deterministic local draft version, not a release version. Everywhere's
 central entries use published producer versions; temporary validation can override them

@@ -20,6 +20,8 @@
     <ProjectReference Include="Fixtures/Host/ModFixture.Host.csproj" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="Fixtures/Resources/ModFixture.Resources.csproj" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="../../src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj" ReferenceOutputAssembly="false"/>
+    <!-- The offline SDK fixture exports this host; restore its dependencies with the test graph. -->
+    <ProjectReference Include="../../src/Everywhere.Abstractions/Everywhere.Abstractions.csproj" ReferenceOutputAssembly="false"/>
     <Compile Remove="Fixtures/**/*.cs"/>
     <EmbeddedResource Remove="Fixtures/**/*.resx"/>
   </ItemGroup>

@@ -851,7 +851,7 @@ public sealed class ModSdkTests
         var hostDir = Path.Combine(_root, "host");
         Directory.CreateDirectory(hostDir);
         var hostCsproj = Path.Combine(hostDir, "OfflineTestHost.csproj");
-        // The overlay contains only forks and cache misses. Reuse all restored package folders offline.
+        // Reuse the SDK's actual restored package folders for the offline consumer.
         using var sdkAssets = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "obj", "project.assets.json")));
         var packageFolders = sdkAssets.RootElement.GetProperty("packageFolders").EnumerateObject().Select(property => property.Name).ToArray();
         var repoPackages = string.Join(";", packageFolders);
