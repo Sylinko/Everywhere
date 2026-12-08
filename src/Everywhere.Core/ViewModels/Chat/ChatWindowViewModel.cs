@@ -169,6 +169,8 @@ public sealed partial class ChatWindowViewModel :
     private ChatInputState Input => ChatContextManager.Current.Input;
     private bool CanChangeDraft => !_submittingDrafts.Contains(Input.ActiveDraft);
     private SourceList<ChatAttachment> ChatAttachmentsSource => Input.ActiveDraft.AttachmentsSource;
+    private bool CanStartNewChatOnActivation =>
+        !IsOpened && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null);
 
     private static readonly DynamicLocaleKey NewChatTitleKey = new(LocaleKey.ChatContext_Metadata_Topic_New);
     private static readonly DynamicLocaleKey NewTemporaryChatTitleKey = new(LocaleKey.ChatContext_Temporary_New);
@@ -321,7 +323,7 @@ public sealed partial class ChatWindowViewModel :
 
     public void PrepareChatWindowActivation()
     {
-        if (!IsOpened && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null))
+        if (CanStartNewChatOnActivation)
             ChatContextManager.CreateNewCommand.Execute(null);
     }
 
@@ -384,14 +386,14 @@ public sealed partial class ChatWindowViewModel :
     [RelayCommand]
     private async Task TakeScreenshotAsync(CancellationToken cancellationToken)
     {
+        var isOpened = IsOpened;
         var destination = ChatContextManager.Current;
         var draft = destination.Input.ActiveDraft;
         try
         {
-            if (draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
+            if (!CanStartNewChatOnActivation && draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
 
             // Hide the chat window to avoid picking itself
-            var isOpened = IsOpened;
             if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
             var bitmap = default(Bitmap?);
             try
@@ -400,16 +402,26 @@ public sealed partial class ChatWindowViewModel :
             }
             finally
             {
-                if (isOpened || bitmap is not null)
-                {
-                    WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
-                }
+                if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
             }
 
             using var screenshot = bitmap;
-            if (bitmap is null) return;
+            if (screenshot is null) return;
 
-            AddImportedAttachment(destination, draft, await Task.Run(() => CreateFromBitmapAsync(bitmap, cancellationToken), cancellationToken));
+            var attachment = await Task.Run(() => CreateFromBitmapAsync(screenshot, cancellationToken), cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Only a successfully imported screenshot can start a chat. Keep the original
+            // draft if the user navigated while the picker or import was running.
+            if (!isOpened && ReferenceEquals(destination, ChatContextManager.Current) && CanStartNewChatOnActivation)
+            {
+                ChatContextManager.CreateNewCommand.Execute(null);
+                destination = ChatContextManager.Current;
+                draft = destination.Input.ActiveDraft;
+            }
+
+            AddImportedAttachment(destination, draft, attachment);
+            if (!isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

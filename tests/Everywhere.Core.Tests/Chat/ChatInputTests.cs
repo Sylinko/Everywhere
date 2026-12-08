@@ -1,5 +1,9 @@
-﻿using Avalonia.Headless.NUnit;
+﻿using Avalonia;
+using Avalonia.Headless.NUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Messaging;
 using DynamicData;
 using DynamicData.Binding;
 using Everywhere.AI;
@@ -11,9 +15,11 @@ using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Core.Tests.Statistics;
+using Everywhere.Database;
 using Everywhere.Harness;
 using Everywhere.I18N;
 using Everywhere.Interop;
+using Everywhere.Messages;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Roles;
@@ -446,11 +452,82 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         release.SetResult();
     }
 
+    [AvaloniaTheory]
+    public async Task TakeScreenshot_WhenShortcutCapturesImage_AttachesToExpectedDraft(
+        bool isWindowOpen,
+        bool shouldAlwaysStartNewChat)
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var screenSelection = Substitute.For<IScreenSelectionService>();
+        screenSelection.TakeScreenshotAsync(Arg.Any<IHostedVisualContext>(), null, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<Bitmap?>(
+                new WriteableBitmap(new PixelSize(1, 1), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)));
+        var blobStorage = Substitute.For<IBlobStorage>();
+        var screenshot = new BlobEntity
+        {
+            Sha256 = "screenshot",
+            LocalPath = "screenshot.png",
+            MimeType = "image/png",
+            Size = 0,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        blobStorage.StorageBlobAsync(Arg.Any<Stream>(), "image/png", null, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(screenshot));
+        var composer = CreateComposer(manager, Substitute.For<IChatService>(), lifetime,
+            Substitute.For<IStrategyEngine>(), screenSelection, blobStorage);
+        composer.IsOpened = isWindowOpen;
+        composer.Settings.ChatWindow.AlwaysStartNewChat = shouldAlwaysStartNewChat;
+        var shouldStartNewChat = !isWindowOpen && shouldAlwaysStartNewChat;
+        composer.PersistentState.MaxChatAttachmentCount = shouldStartNewChat ? 1 : 2;
+        var previous = manager.Current;
+        previous.Data.StartTurn(new UserChatMessage("Previous conversation", []));
+        // The hidden conversation's attachment limit must not block a shortcut into a new draft.
+        var earlierFile = new FileAttachment(new DirectLocaleKey("Earlier file"), "earlier.txt", "earlier", "text/plain");
+        previous.Input.Draft.AttachmentsSource.Add(earlierFile);
+
+        // Match the view's visibility update when the capture temporarily hides it.
+        WeakReferenceMessenger.Default.Register<CloakChatWindowMessage>(
+            composer, static (recipient, message) => ((ChatWindowViewModel)recipient).IsOpened = !message.IsCloaked);
+        await composer.TakeScreenshotCommand.ExecuteAsync(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(composer.IsOpened, Is.True);
+            Assert.That(ReferenceEquals(manager.Current, previous), Is.EqualTo(!shouldStartNewChat));
+            Assert.That(previous.Input.Draft.Attachments, Has.Count.EqualTo(shouldStartNewChat ? 1 : 2));
+            Assert.That(previous.Input.Draft.Attachments[0], Is.SameAs(earlierFile));
+            Assert.That(manager.Current.Input.Draft.Attachments.OfType<FileAttachment>().LastOrDefault()?.FilePath,
+                Is.EqualTo(screenshot.LocalPath));
+        });
+    }
+
+    [AvaloniaTest]
+    public async Task TakeScreenshot_WhenShortcutCaptureIsCanceled_KeepsCurrentChat()
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var screenSelection = Substitute.For<IScreenSelectionService>();
+        screenSelection.TakeScreenshotAsync(Arg.Any<IHostedVisualContext>(), null, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Bitmap?>(null));
+        var composer = CreateComposer(manager, Substitute.For<IChatService>(), lifetime,
+            Substitute.For<IStrategyEngine>(), screenSelection);
+        composer.Settings.ChatWindow.AlwaysStartNewChat = true;
+        var previous = manager.Current;
+        previous.Data.StartTurn(new UserChatMessage("Previous conversation", []));
+
+        await composer.TakeScreenshotCommand.ExecuteAsync(null);
+
+        Assert.That(manager.Current, Is.SameAs(previous));
+    }
+
     private static ChatWindowViewModel CreateComposer(
         ChatContextManager manager,
         IChatService service,
         System.Reactive.Disposables.CompositeDisposable lifetime,
-        IStrategyEngine strategies)
+        IStrategyEngine strategies,
+        IScreenSelectionService? screenSelection = null,
+        IBlobStorage? blobStorage = null)
     {
         var services = new ServiceCollection().BuildServiceProvider();
         lifetime.Add(services);
@@ -467,7 +544,8 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         var visual = new ChatVisualService(new UnusedHostConnectionSource());
         lifetime.Add(visual);
         var composer = new ChatWindowViewModel(settings, new PersistentState(new InMemoryKeyValueStorage()), manager,
-            Substitute.For<ISoftwareUpdater>(), service, Substitute.For<IScreenSelectionService>(), Substitute.For<IBlobStorage>(),
+            Substitute.For<ISoftwareUpdater>(), service, screenSelection ?? Substitute.For<IScreenSelectionService>(),
+            blobStorage ?? Substitute.For<IBlobStorage>(),
             strategies, visual, toolbar, NullLogger<ChatWindowViewModel>.Instance);
         lifetime.Add(composer);
         return composer;
