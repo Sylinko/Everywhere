@@ -41,11 +41,19 @@ public sealed partial class CloudNotificationSource(
     /// <inheritdoc />
     public Task InitializeAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        notificationCenter.PopupWindowActivated += HandleWindowActivated;
-        cloudClient.PropertyChanged += HandleAccountChanged;
-        UpdateAccount();
-        return Task.CompletedTask;
+        return Dispatcher.UIThread.InvokeAsync(
+                () =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (_isDisposed) return;
+
+                    notificationCenter.PopupWindowActivated += HandleWindowActivated;
+                    cloudClient.PropertyChanged += HandleAccountChanged;
+                    UpdateAccount();
+                },
+                DispatcherPriority.Normal,
+                cancellationToken)
+            .GetTask();
     }
 
     private void HandleWindowActivated(object? sender, EventArgs e) => UpdateAccount();
