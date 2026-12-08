@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- English -->
 <root>
     <resheader name="resmimetype">
@@ -2317,9 +2317,6 @@ Deleting it will permanently remove “{0}” and revert those system assistants
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Screen Awareness Budget</value>
     </data>
-    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
-        <value>Database '{0}' is currently in use by another process. Please close any other running Everywhere instances or database tools and try again.</value>
-    </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>Create Process Dump</value>
     </data>
@@ -3907,7 +3904,7 @@ Continuing will also enable them.</value>
         <value>Built-in</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Verified by source "{0}" public-key signature</value>
+        <value>Verified by source &quot;{0}&quot; public-key signature</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Imported from local archive (unverified)</value>
@@ -3919,7 +3916,7 @@ Continuing will also enable them.</value>
         <value>Verified by Everywhere official repository signature</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
-        <value>From unsigned source "{0}" (SHA-256 checksum only)</value>
+        <value>From unsigned source &quot;{0}&quot; (SHA-256 checksum only)</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Signed ({0})</value>
@@ -4309,7 +4306,7 @@ Option B: Clearer boundary, easier to maintain</value>
         <value>Bring up Everywhere in any app.</value>
     </data>
     <data name="Oobe_Shortcut_Disabled" xml:space="preserve">
-        <value>Press a valid key combination to confirm, or choose "Don't enable shortcut" below.</value>
+        <value>Press a valid key combination to confirm, or choose &quot;Don't enable shortcut&quot; below.</value>
     </data>
     <data name="Oobe_Shortcut_Skip" xml:space="preserve">
         <value>Don't enable shortcut</value>
@@ -4342,7 +4339,7 @@ Option B: Clearer boundary, easier to maintain</value>
         <value>Test connection</value>
     </data>
     <data name="Oobe_TextSelection_ActionPreviewFormat" xml:space="preserve">
-        <value>{0} · "{1}"</value>
+        <value>{0} · &quot;{1}&quot;</value>
     </data>
     <data name="Oobe_TextSelection_DemoHighlight" xml:space="preserve">
         <value>Highlight this sentence to bring up the floating toolbar</value>
@@ -4354,7 +4351,7 @@ Option B: Clearer boundary, easier to maintain</value>
         <value>Select any text to pop up quick actions like translate or summarize.</value>
     </data>
     <data name="Oobe_TextSelection_PreviewReplyFormat" xml:space="preserve">
-        <value>Previewed "{0}" in-place on your selection — ready to copy, replace, or keep asking in real apps.</value>
+        <value>Previewed &quot;{0}&quot; in-place on your selection — ready to copy, replace, or keep asking in real apps.</value>
     </data>
     <data name="Oobe_TextSelection_Skip" xml:space="preserve">
         <value>Don't enable selection</value>
@@ -4624,7 +4621,7 @@ Option B: Clearer boundary, easier to maintain</value>
         <value>This prompt is currently used by 1 assistant.
 Deleting it will change that assistant to the default prompt until another prompt is selected.
 
-Delete "{0}" permanently?</value>
+Delete &quot;{0}&quot; permanently?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
         <value>This prompt is currently used by {0} assistants.
@@ -5458,7 +5455,7 @@ Release date: {2}</value>
         <value>Allow approval assistant to read files</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Description" xml:space="preserve">
-        <value>A visual expert called upon by the main assistant as needed. When the main assistant lacks vision support, the &apos;View images&apos; tool delegates image analysis to this assistant. Ensure the selected model has vision capabilities.</value>
+        <value>A visual expert called upon by the main assistant as needed. When the main assistant lacks vision support, the 'View images' tool delegates image analysis to this assistant. Ensure the selected model has vision capabilities.</value>
     </data>
     <data name="SystemAssistantSettings_ImageUnderstanding_Header" xml:space="preserve">
         <value>Image Understanding</value>
