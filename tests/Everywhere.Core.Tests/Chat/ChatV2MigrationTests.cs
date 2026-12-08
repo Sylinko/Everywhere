@@ -703,7 +703,10 @@ public sealed class ChatV2MigrationTests
         Assert.That(await db.Nodes.AnyAsync(node => node.ChatContextId == chatId), Is.False);
         Assert.That(await db.NodeBlobs.CountAsync(), Is.Zero);
         Assert.That(await db.StoreInfo.CountAsync(), Is.EqualTo(1));
-        var warning = files.Logger.ReceivedCalls().Single(call => call.GetMethodInfo().Name == "Log").GetArguments();
+        var warning = files.Logger.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == "Log" && call.GetArguments() is [LogLevel level, ..] && level >= LogLevel.Warning)
+            .Single()
+            .GetArguments();
         Assert.Multiple(() =>
         {
             Assert.That(warning[0], Is.EqualTo(LogLevel.Warning));
@@ -736,7 +739,10 @@ public sealed class ChatV2MigrationTests
         await using var restored = files.Factory.CreateDbContext();
         Assert.That(await restored.Nodes.CountAsync(), Is.EqualTo(1));
         Assert.That(await restored.StoreInfo.CountAsync(), Is.EqualTo(1));
-        Assert.That(files.Logger.ReceivedCalls(), Is.Empty);
+        Assert.That(
+            files.Logger.ReceivedCalls()
+                .Where(call => call.GetMethodInfo().Name == "Log" && call.GetArguments() is [LogLevel level, ..] && level >= LogLevel.Warning),
+            Is.Empty);
     }
 
     [Test]

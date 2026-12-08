@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using Everywhere.Interop;
+using Microsoft.Data.Sqlite;
 using PuppeteerSharp;
 using Serilog;
 using Serilog.Core;
@@ -109,6 +110,10 @@ public static class Entrance
         }
         finally
         {
+            // Close any remaining pooled SQLite handles after final DI writes so a relaunched
+            // process (e.g., via App.Restart) never hits SQLITE_BUSY acquiring the migration lock.
+            SqliteConnection.ClearAllPools();
+
             try
             {
                 await disposeLockAsync().ConfigureAwait(false);

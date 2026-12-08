@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using Everywhere.Common;
+using Everywhere.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.Logging;
@@ -86,8 +87,11 @@ public sealed class PromptDbInitializer(IDbContextFactory<PromptDbContext> dbFac
 
         logger.LogInformation("Initializing prompt database...");
 
-        await using var dbContext = await dbFactory.CreateDbContextAsync(cancellationToken);
-        await dbContext.Database.MigrateAsync(cancellationToken);
+        await SqliteDatabaseMigrator.ExecuteWithExclusiveMigrationAsync(
+                dbFactory,
+                logger,
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
         logger.LogInformation("Prompt database initialized.");
     }

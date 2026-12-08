@@ -2317,6 +2317,9 @@ Deleting it will permanently remove “{0}” and revert those system assistants
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Screen Awareness Budget</value>
     </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>Database '{0}' is currently in use by another process. Please close any other running Everywhere instances or database tools and try again.</value>
+    </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>Create Process Dump</value>
     </data>

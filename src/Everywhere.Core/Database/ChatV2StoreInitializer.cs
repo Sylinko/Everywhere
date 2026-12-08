@@ -1,4 +1,5 @@
 ﻿using System.Buffers.Binary;
+using System.Diagnostics;
 using Everywhere.Chat;
 using Everywhere.Common;
 using MessagePack;
@@ -12,7 +13,7 @@ namespace Everywhere.Database;
 /// Initializes the separate local store. The legacy source is read-only, including its WAL;
 /// imported rows and the initialization marker commit in one destination transaction.
 /// </summary>
-public sealed class ChatV2StoreInitializer(
+public sealed partial class ChatV2StoreInitializer(
     IDbContextFactory<ChatV2DbContext> dbFactory,
     string? legacyDatabasePath,
     ILogger<ChatV2StoreInitializer> logger
@@ -26,22 +27,34 @@ public sealed class ChatV2StoreInitializer(
     /// <inheritdoc />
     async Task IAsyncInitializer.InitializeAsync(CancellationToken cancellationToken)
     {
-        await using var destination = await dbFactory.CreateDbContextAsync(cancellationToken);
-        await destination.Database.OpenConnectionAsync(cancellationToken);
-        await destination.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;", cancellationToken);
-        await destination.Database.MigrateAsync(cancellationToken);
+        await SqliteDatabaseMigrator.ExecuteWithExclusiveMigrationAsync(
+                dbFactory,
+                logger,
+                postMigrationAsync: FinalizeStoreAsync,
+                postLockPragmas: "PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;",
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    private async Task FinalizeStoreAsync(ChatV2DbContext destination, CancellationToken cancellationToken)
+    {
         // Temporary chats are persisted during a session but never restored in the next one.
         // Clean them here for every exit path, including normal shutdown, crashes and forced exits.
-        await destination.Chats.Where(row => row.IsTemporary).ExecuteDeleteAsync(cancellationToken);
+        var cleanupStart = Stopwatch.GetTimestamp();
+        var deletedTemporaryChats = await destination.Chats.Where(row => row.IsTemporary)
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
+        LogCleanedTemporaryChats(deletedTemporaryChats, Stopwatch.GetElapsedTime(cleanupStart).TotalMilliseconds);
 
-        await using var transaction = await destination.Database.BeginTransactionAsync(cancellationToken);
-        if (await destination.StoreInfo.AnyAsync(cancellationToken))
+        await using var transaction = await destination.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (await destination.StoreInfo.AnyAsync(cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
+        var importStart = Stopwatch.GetTimestamp();
         var hasLegacyDatabase = legacyDatabasePath is not null && File.Exists(legacyDatabasePath);
+        var importedChatCount = 0;
         if (hasLegacyDatabase)
         {
             var connectionString = new SqliteConnectionStringBuilder
@@ -51,28 +64,31 @@ public sealed class ChatV2StoreInitializer(
                 Pooling = false,
             }.ToString();
             await using var source = new SqliteConnection(connectionString);
-            await source.OpenAsync(cancellationToken);
+            await source.OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var sourceTransaction = source.BeginTransaction(deferred: true);
-            await ImportChatsAsync(source, sourceTransaction, destination, cancellationToken);
-            await ImportBlobsAsync(source, sourceTransaction, destination, cancellationToken);
+            importedChatCount = await ImportChatsAsync(source, sourceTransaction, destination, cancellationToken).ConfigureAwait(false);
+            await ImportBlobsAsync(source, sourceTransaction, destination, cancellationToken).ConfigureAwait(false);
         }
 
         var initializedAt = DateTimeOffset.UtcNow;
         var importedAtTicks = hasLegacyDatabase ? initializedAt.UtcTicks : (long?)null;
         await destination.Database.ExecuteSqlAsync(
-            $"INSERT INTO StoreInfo (Id, InitializedAt, LegacyImportedAt) VALUES (1, {initializedAt.UtcTicks}, {importedAtTicks})",
-            cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+                $"INSERT INTO StoreInfo (Id, InitializedAt, LegacyImportedAt) VALUES (1, {initializedAt.UtcTicks}, {importedAtTicks})",
+                cancellationToken)
+            .ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        LogInitializedChatStoreInfo(Stopwatch.GetElapsedTime(importStart).TotalMilliseconds, hasLegacyDatabase, importedChatCount);
     }
 
     #endregion
 
-    private async Task ImportChatsAsync(
+    private async Task<int> ImportChatsAsync(
         SqliteConnection source,
         SqliteTransaction sourceTransaction,
         ChatV2DbContext destination,
         CancellationToken cancellationToken)
     {
+        var importedCount = 0;
         await using var command = source.CreateCommand();
         command.Transaction = sourceTransaction;
         command.CommandText = "SELECT Id, Topic, CreatedAt, UpdatedAt, IsDeleted FROM Chats";
@@ -104,7 +120,10 @@ public sealed class ChatV2StoreInitializer(
                 $"INSERT INTO Chats (Id, Topic, CreatedAt, UpdatedAt, ArchivedAt) VALUES ({chatId}, {topic}, {createdAt}, {updatedAt}, {archivedAt})",
                 cancellationToken);
             await WriteNodesAsync(destination, chatId, prepared, cancellationToken);
+            importedCount++;
         }
+
+        return importedCount;
     }
 
     private static async Task<PreparedNodes> PrepareNodesAsync(
@@ -189,9 +208,9 @@ public sealed class ChatV2StoreInitializer(
 
             // Legacy null choices meant the first child because ChoiceIndex defaulted to zero.
             // A stored, invalid choice was clamped to -1 and ended the branch instead.
-            parent.ChoiceChildId = parent.ChoiceChildId is { } chosen ?
-                siblings.FirstOrDefault(child => child.Id == chosen)?.Id :
-                siblings.FirstOrDefault()?.Id;
+            parent.ChoiceChildId = parent.ChoiceChildId is { } chosen
+                ? siblings.FirstOrDefault(child => child.Id == chosen)?.Id
+                : siblings.FirstOrDefault()?.Id;
 
             if (parent.MessageKind == ChatMessageKind.Compression)
             {
@@ -311,9 +330,9 @@ public sealed class ChatV2StoreInitializer(
 
         await using var command = source.CreateCommand();
         command.Transaction = sourceTransaction;
-        command.CommandText = hasLocalPath ?
-            "SELECT Sha256, LocalPath, MimeType, Size, CreatedAt, LastAccessAt FROM Blobs" :
-            "SELECT Sha256, '', MimeType, Size, CreatedAt, LastAccessAt FROM Blobs";
+        command.CommandText = hasLocalPath
+            ? "SELECT Sha256, LocalPath, MimeType, Size, CreatedAt, LastAccessAt FROM Blobs"
+            : "SELECT Sha256, '', MimeType, Size, CreatedAt, LastAccessAt FROM Blobs";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -357,4 +376,10 @@ public sealed class ChatV2StoreInitializer(
         IReadOnlyCollection<ChatV2NodeEntity> Nodes,
         IReadOnlyCollection<(Guid NodeId, string Sha256)> References
     );
+
+    [LoggerMessage(LogLevel.Debug, "Cleaned {DeletedCount} temporary chat(s) in {ElapsedMs:F1} ms.")]
+    partial void LogCleanedTemporaryChats(int deletedCount, double elapsedMs);
+
+    [LoggerMessage(LogLevel.Information, "Initialized chat StoreInfo in {ElapsedMs:F1} ms (hasLegacyDatabase={HasLegacyDatabase}, importedChats={ImportedChatCount}).")]
+    partial void LogInitializedChatStoreInfo(double elapsedMs, bool hasLegacyDatabase, int importedChatCount);
 }

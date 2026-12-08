@@ -33,8 +33,11 @@ public sealed class StatisticsDbInitializer(
 
         logger.LogInformation("Initializing statistics database...");
 
-        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
-        await db.Database.MigrateAsync(cancellationToken);
+        await SqliteDatabaseMigrator.ExecuteWithExclusiveMigrationAsync(
+                dbFactory,
+                logger,
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
 
         logger.LogInformation("Statistics database initialized.");
     }
