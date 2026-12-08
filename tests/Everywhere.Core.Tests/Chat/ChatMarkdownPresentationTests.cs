@@ -73,7 +73,8 @@ public sealed class ChatMarkdownPresentationTests
         {
             // The recycled renderer's old update even has the same numeric base version.
             renderer.DocumentUpdate = presentation.DocumentUpdate;
-            var text = renderer.GetVisualDescendants().OfType<MarkdownTextBlock>().Select(block => block.ActualText);
+            // Inspect the content model without requiring a mounted control template.
+            var text = renderer.EnumerateTextBlocks().Select(block => block.ActualText);
             Assert.That(text, Is.EqualTo(new[] { "first", "second plus tail" }));
         }
     }
@@ -104,7 +105,7 @@ public sealed class ChatMarkdownPresentationTests
         await caughtUp.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.That(commits, Is.InRange(1, 2));
         var renderer = new MarkdownRenderer { DocumentUpdate = presentation.DocumentUpdate };
-        Assert.That(renderer.GetVisualDescendants().OfType<MarkdownTextBlock>().Single().ActualText, Is.EqualTo(source.ToString()));
+        Assert.That(renderer.EnumerateTextBlocks().Single().ActualText, Is.EqualTo(source.ToString()));
     }
 
     [AvaloniaTest]
@@ -294,11 +295,16 @@ public sealed class ChatMarkdownPresentationTests
         {
             Children = { linkRenderer, markdownRenderer, plainRenderer }
         };
-        var window = new Window { Width = 360, Height = 200, Content = host };
+        var window = new Window { Width = 360, Height = 200 };
+        window.Styles.Add(new StyleInclude(new Uri("avares://Everywhere.Core/"))
+        {
+            Source = new Uri("avares://LiveMarkdown.Avalonia/Styles.axaml")
+        });
         window.Styles.Add(new StyleInclude(new Uri("avares://Everywhere.Core/"))
         {
             Source = new Uri("avares://Everywhere.Core/Assets/Styles.axaml")
         });
+        window.Content = host;
         try
         {
             window.Show();
@@ -337,7 +343,7 @@ public sealed class ChatMarkdownPresentationTests
         await presentation.PrepareAsync(CancellationToken.None);
 
         var renderer = new MarkdownRenderer { DocumentUpdate = presentation.DocumentUpdate };
-        var initialBlocks = renderer.GetVisualDescendants().OfType<MarkdownTextBlock>().ToArray();
+        var initialBlocks = renderer.EnumerateTextBlocks().ToArray();
         Assert.That(initialBlocks, Has.Length.EqualTo(2));
         Assert.That(initialBlocks[0].Inlines?.OfType<Link>(), Is.Empty);
 
@@ -350,7 +356,7 @@ public sealed class ChatMarkdownPresentationTests
         Assert.That(presentation.DocumentUpdate, Is.TypeOf<MarkdownDocumentUpdate.Full>());
 
         renderer.DocumentUpdate = presentation.DocumentUpdate;
-        var updatedFirstBlock = renderer.GetVisualDescendants().OfType<MarkdownTextBlock>().First();
+        var updatedFirstBlock = renderer.EnumerateTextBlocks().First();
         var resolvedLinks = updatedFirstBlock.Inlines?.OfType<Link>().ToArray() ?? [];
         Assert.That(resolvedLinks, Has.Length.EqualTo(1));
         Assert.That(resolvedLinks[0].HRef, Is.EqualTo(new Uri("https://example.com")));

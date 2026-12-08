@@ -91,10 +91,9 @@
             <ToggleButton
               Classes="NoScale" DockPanel.Dock="Left"
               Margin="0" Padding="0"
-              HorizontalContentAlignment="Left"
-              shadui:ButtonAssist.CheckedBackground="{DynamicResource TransparentColor}"
+              HorizontalContentAlignment="Left" shadui:ButtonAssist.CheckedBackground="Transparent"
               shadui:ButtonAssist.CheckedForeground="{DynamicResource ForegroundLeadColor}"
-              shadui:ButtonAssist.HoverBackground="{DynamicResource TransparentColor}"
+              shadui:ButtonAssist.HoverBackground="Transparent"
               shadui:ButtonAssist.HoverForeground="{DynamicResource ForegroundColor}"
               BorderThickness="0" CornerRadius="0"
               Foreground="{DynamicResource MutedColor}"
@@ -512,10 +511,32 @@
         </DataTemplate>
 
         <DataTemplate x:DataType="v:AssistantImageOutputPresentationRow">
-          <Image
-            MaxHeight="{Binding $parent[ContentControl].Bounds.Width}"
-            Margin="4,8"
-            Source="{Binding ImageOutput.Image, FallbackValue={x:Null}}"/>
+          <Button
+            Margin="4,8" Padding="0"
+            HorizontalAlignment="Left"
+            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"
+            Background="Transparent" BorderThickness="0"
+            CornerRadius="10" Cursor="Hand"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}">
+            <Interaction.Behaviors>
+              <in:OpenImageViewerBehavior Image="{Binding ImageOutput.Image, FallbackValue={x:Null}}"/>
+            </Interaction.Behaviors>
+
+            <Panel>
+              <Border
+                Padding="1"
+                Background="{DynamicResource MarkdownBlockSubtleSurfaceColor}"
+                ClipToBounds="True" CornerRadius="10">
+                <Image
+                  MaxHeight="{Binding $parent[ContentControl].Bounds.Width}"
+                  Source="{Binding ImageOutput.Image, FallbackValue={x:Null}}"/>
+              </Border>
+              <Border
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1" CornerRadius="10"
+                IsHitTestVisible="False"/>
+            </Panel>
+          </Button>
         </DataTemplate>
 
         <DataTemplate x:DataType="v:AssistantErrorPresentationRow">

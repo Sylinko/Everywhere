@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Headless;
@@ -81,7 +81,6 @@ public sealed class ChatLinkTests
         {
             Width = 360,
             Height = 460,
-            Content = new StackPanel { Children = { renderer, toolDetails } },
             RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark
         };
         window.SetValue(ChatLinkInteraction.InteractionProperty, interaction);
@@ -95,6 +94,8 @@ public sealed class ChatLinkTests
         {
             Source = new Uri("avares://Everywhere.Core/Assets/Styles.axaml")
         });
+
+        window.Content = new StackPanel { Children = { renderer, toolDetails } };
 
         try
         {
@@ -258,7 +259,7 @@ public sealed class ChatLinkTests
             return $"[{entry.Name}]({ChatLinkTarget.ToFileUri(path)})";
         }));
         var renderer = new ChatLinkRenderer { DocumentUpdate = new MarkdownDocumentUpdate.Full(Markdown.Parse(markdown)) };
-        var blocks = renderer.GetVisualDescendants().OfType<MarkdownTextBlock>();
+        var blocks = renderer.EnumerateTextBlocks();
         var references = cases.Select(entry => new ChatPluginFileReference(Path.Combine(root, entry.Name)) { IsDirectory = entry.IsDirectory });
 
         Assert.That(blocks.Select(block => block.Inlines?.OfType<Link>().Single().Inlines
@@ -400,7 +401,7 @@ public sealed class ChatLinkTests
             Content = renderer,
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
         };
-        var window = new Window { Width = 360, Height = 180, Content = scroll };
+        var window = new Window { Width = 360, Height = 180 };
         window.SetValue(ChatLinkInteraction.InteractionProperty, interaction);
         // The icon needs nonzero bounds to receive a visible viewport.
         window.Resources["FontSizeM"] = 14d;
@@ -409,6 +410,8 @@ public sealed class ChatLinkTests
         {
             Source = new Uri("avares://LiveMarkdown.Avalonia/Styles.axaml")
         });
+
+        window.Content = scroll;
 
         try
         {

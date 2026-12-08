@@ -31,6 +31,7 @@ public sealed partial class ChatMessageItemsControl
 
     private readonly Dictionary<ChatPresentationRow, StreamingRowLayout> _streamingRowLayouts = new(ReferenceEqualityComparer.Instance);
     private Size? _streamingScrollViewport;
+    private double _streamingScrollSoftLimit = 240;
     private long _streamingScrollFrameTime;
     private int _streamingScrollGeneration;
     private bool _isStreamingScrollFramePending;
@@ -63,8 +64,9 @@ public sealed partial class ChatMessageItemsControl
         // obey the same geometry rule. A footer fixed by the bottom anchor has zero displacement.
         var layouts = new List<StreamingRowLayout>();
         var hasLayoutChange = false;
-        var now = Stopwatch.GetTimestamp();
-        var limit = Math.Min(96, scrollViewer.Viewport.Height / 4);
+        var softLimit = Math.Clamp(scrollViewer.Viewport.Height * 0.40, 160, 360);
+        var hardLimit = Math.Clamp(scrollViewer.Viewport.Height * 0.85, 240, 640);
+        _streamingScrollSoftLimit = softLimit;
         foreach (var container in GetRealizedContainers().OfType<ChatPresentationRowPresenter>())
         {
             if (container.Content is not ChatPresentationRow row)
@@ -88,8 +90,7 @@ public sealed partial class ChatMessageItemsControl
                     Math.Abs(layout.Height - container.Bounds.Height) > ScrollStateTolerance)
                 {
                     var compensation = layout.Translation.Y + displacement;
-                    layout.Translation.Y = Math.Abs(compensation) <= limit ? compensation : 0;
-                    layout.LastMovement = now;
+                    layout.Translation.Y = Math.Clamp(compensation, -hardLimit, hardLimit);
                     hasLayoutChange = true;
                 }
                 layout.ScreenTop = screenTop;
@@ -109,7 +110,7 @@ public sealed partial class ChatMessageItemsControl
             return;
         }
 
-        _streamingScrollFrameTime = now;
+        _streamingScrollFrameTime = Stopwatch.GetTimestamp();
         RequestStreamingScrollFrame();
     }
 
@@ -178,14 +179,19 @@ public sealed partial class ChatMessageItemsControl
                 return;
             }
 
-            var elapsed = Stopwatch.GetElapsedTime(_streamingScrollFrameTime).TotalSeconds;
+            var elapsed = Math.Clamp(Stopwatch.GetElapsedTime(_streamingScrollFrameTime).TotalSeconds, 0d, 0.1d);
             _streamingScrollFrameTime = Stopwatch.GetTimestamp();
-            var decay = Math.Exp(-elapsed / 0.035);
             var hasMovement = false;
             foreach (var layout in _streamingRowLayouts.Values)
             {
-                var remaining = layout.Translation.Y * decay;
-                if (Math.Abs(remaining) < 0.25 || Stopwatch.GetElapsedTime(layout.LastMovement).TotalMilliseconds >= 140)
+                var distance = Math.Abs(layout.Translation.Y);
+                var excessRatio = _streamingScrollSoftLimit > 0
+                    ? Math.Max(0d, (distance - _streamingScrollSoftLimit) / _streamingScrollSoftLimit)
+                    : 0d;
+                // Converge gently inside the soft threshold and accelerate catch-up cleanly above it.
+                var tau = Math.Max(0.018d, 0.055d / (1d + 2.5d * excessRatio));
+                var remaining = layout.Translation.Y * Math.Exp(-elapsed / tau);
+                if (Math.Abs(remaining) < 0.35)
                 {
                     layout.Translation.Y = 0;
                     layout.Container.ClearStreamingScroll();
@@ -288,6 +294,5 @@ public sealed partial class ChatMessageItemsControl
         public TranslateTransform Translation { get; } = new();
         public double ScreenTop { get; set; } = screenTop;
         public double Height { get; set; } = height;
-        public long LastMovement { get; set; }
     }
 }

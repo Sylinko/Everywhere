@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>Synchronisierten Zweig anzeigen</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>Textumbruch umschalten</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>Netzwerk</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>Leertaste</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>Plus</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Minus</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>Die Verbindung zum Dienst wurde unterbrochen oder konnte nicht hergestellt werden.</value>
@@ -2316,6 +2319,9 @@ Beim Löschen wird „{0}“ dauerhaft entfernt und diese Systemassistenten werd
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Bildschirmwahrnehmungs-Budget</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>Die Datenbank „{0}“ wird derzeit von einem anderen Prozess verwendet. Bitte schließen Sie alle anderen laufenden Everywhere-Instanzen oder Datenbanktools und versuchen Sie es erneut.</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>Prozess-Dump erstellen</value>
@@ -6238,5 +6244,80 @@ Meine Intelligenz wird von einem großen Sprachmodell bereitgestellt, und ich be
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>Mod-Details</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Zeilenansicht</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Tabellenansicht</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>In Fenster öffnen</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown kopieren</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Quelltext umschalten</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>In Fenster öffnen</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Diagramm wird erstellt…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>Diagramm konnte nicht gerendert werden. Quelltext erhalten.</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>In Fenster öffnen</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>Bild konnte nicht geladen werden</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>In Fenster öffnen</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>LaTeX kopieren</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Vergrößern</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Verkleinern</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>An Fenster anpassen</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Originalgröße (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Bild anzeigen</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Diagramm</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Tabelle</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Formel</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Hinweis</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>Tipp</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Wichtig</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Warnung</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Achtung</value>
     </data>
 </root>

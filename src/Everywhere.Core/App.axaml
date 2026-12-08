@@ -1,4 +1,4 @@
-<Application
+﻿<Application
   x:Class="Everywhere.App" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
   xmlns:v="clr-namespace:Everywhere.Views" x:Name="Everywhere">
@@ -6,6 +6,7 @@
   <Application.Styles>
     <shadui:ShadTheme/>
     <StyleInclude Source="avares://LiveMarkdown.Avalonia/Styles.axaml"/>
+    <StyleInclude Source="avares://LiveMarkdown.Avalonia.Mermaid/Styles.axaml"/>
     <StyleInclude Source="avares://Everywhere.Core/Assets/Styles.axaml"/>
     <StyleInclude Source="avares://Everywhere.Core/Assets/AvaloniaEditStyles.axaml"/>
     <StyleInclude Source="avares://Everywhere.Core/Views/Chat/ChatMessageOperationPanel.axaml"/>
@@ -76,7 +77,6 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/IconEditor.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/IconPresenter.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/KeyboardShortcutLabel.axaml"/>
-        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/KeyboardShortcutPresenter.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/PromptAdvancedEditorControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/PromptTemplateEditor.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Controls/TextDifferenceEditor.axaml"/>

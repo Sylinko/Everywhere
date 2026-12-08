@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>Просмотреть синхронизированную ветку</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>Переключить перенос текста</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>Сеть</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>Пробел</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>Плюс</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Минус</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>Соединение с сервисом было прервано или не удалось его установить.</value>
@@ -2316,6 +2319,9 @@
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Бюджет распознавания экрана</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>База данных «{0}» сейчас используется другим процессом. Закройте другие запущенные экземпляры Everywhere или инструменты работы с базами данных и повторите попытку.</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>Создать дамп процесса</value>
@@ -6238,5 +6244,80 @@
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>Подробности мода</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Построчный вид</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Табличный вид</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Копировать Markdown</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Показать/скрыть исходный код</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Создание диаграммы…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>Не удалось отобразить диаграмму. Исходный код сохранён.</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>Не удалось загрузить изображение</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>Копировать LaTeX</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Увеличить</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Уменьшить</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>По размеру окна</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Реальный размер (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Просмотр изображения</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Диаграмма</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Таблица</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Формула</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Примечание</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>Совет</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Важно</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Предупреждение</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Осторожно</value>
     </data>
 </root>

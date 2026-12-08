@@ -745,7 +745,7 @@
                 Margin="-4,0,0,0" Padding="4"
                 HorizontalAlignment="Left"
                 shadui:ButtonAssist.HoverBackground="{DynamicResource SelectionColor}"
-                Background="{DynamicResource TransparentColor}"
+                Background="Transparent"
                 Command="{Binding ToggleExpandedCommand}"
                 CornerRadius="{DynamicResource LgCornerRadius}">
                 <StackPanel

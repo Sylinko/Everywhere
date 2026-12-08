@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -42,7 +42,7 @@ internal static class StandardDesktopWindowAppearance
         var backgroundResource = window switch
         {
             ChatWindow => "AcrylicWindowBackgroundColor",
-            TransientWindow => "WindowBackgroundColor",
+            TransientWindow or ViewerWindow => "WindowBackgroundColor",
             _ => null,
         };
         if (backgroundResource is null || ConfiguredWindows.TryGetValue(window, out _))
@@ -50,7 +50,7 @@ internal static class StandardDesktopWindowAppearance
             return;
         }
 
-        if (window is TransientWindow)
+        if (window is TransientWindow or ViewerWindow)
         {
             window.ExtendClientAreaToDecorationsHint = false;
             window.WindowDecorations = WindowDecorations.Full;

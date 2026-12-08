@@ -177,6 +177,7 @@ public class ChatLinkRenderer : MarkdownRenderer
 
     private void HandleLinkClick(object? sender, LinkClickedEventArgs e)
     {
+        if (e.Link?.ImageContent is MarkdownImage { IsLinked: false }) return;
         if (e.HRef is not { } address) return;
 
         e.Handled = true;

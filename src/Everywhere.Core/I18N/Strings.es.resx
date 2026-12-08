@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>Ver rama sincronizada</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>Alternar ajuste de texto</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>Red</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>Espacio</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>Más</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Menos</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>La conexión con el servicio se interrumpió o no pudo establecerse.</value>
@@ -2316,6 +2319,9 @@ Al eliminarlo, «{0}» desaparecerá permanentemente y esos asistentes volverán
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Presupuesto de reconocimiento de pantalla</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>La base de datos «{0}» está siendo utilizada por otro proceso. Cierra cualquier otra instancia de Everywhere o herramienta de base de datos en ejecución e inténtalo de nuevo.</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>Crear volcado de proceso</value>
@@ -6238,5 +6244,80 @@ Mi inteligencia está impulsada por un modelo de lenguaje grande, y necesito que
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>Detalles del mod</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Vista por filas</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Vista de tabla</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Copiar Markdown</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Mostrar/ocultar código fuente</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Generando diagrama…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>No se pudo renderizar el diagrama. Se conservó el código fuente.</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>No se pudo cargar la imagen</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>Copiar LaTeX</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Acercar</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Alejar</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>Ajustar a la ventana</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Tamaño real (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Ver imagen</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Diagrama</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Tabla</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Fórmula</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Nota</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>Consejo</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Importante</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Advertencia</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Precaución</value>
     </data>
 </root>

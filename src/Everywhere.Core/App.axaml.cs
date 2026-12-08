@@ -21,6 +21,7 @@ using LiveMarkdown.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using ShadUI;
+using TextMateSharp.Grammars;
 #if DEBUG
 using ClassicDiagnostics.Avalonia;
 #endif
@@ -67,6 +68,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
     public override void Initialize()
     {
         InitializeErrorHandler();
+        KeyGesturePresenter.KeyNameTransformer = KeyboardShortcutPresenter.GetKeyName;
 
         AvaloniaXamlLoader.Load(this);
 
@@ -232,6 +234,14 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
         MarkdownRenderer.ConfigurePipeline += x => x.UseMermaid().UseExtendedMathematics();
         MarkdownNode.Register<MermaidBlockNode>();
+        MarkdownReaderInteraction.Initialize();
+
+        Task.Run(static () =>
+            {
+                SyntaxHighlighting.WarmUp();
+                SyntaxHighlighting.WarmUp(ThemeName.LightPlus);
+            })
+            .Detach(Log.Logger.ToExceptionHandler());
     }
 
     /// <summary>

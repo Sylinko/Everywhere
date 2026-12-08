@@ -1,4 +1,4 @@
-<ResourceDictionary
+﻿<ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:in="clr-namespace:Everywhere.Interactions" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
   xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
@@ -107,15 +107,18 @@
                 <md:CodeBlock
                   Grid.Column="1"
                   Code="{Binding State?.Command, RelativeSource={RelativeSource TemplatedParent}}"
+                  FontFamily="{StaticResource MonospaceFontFamily}"
+                  Foreground="{DynamicResource ForegroundColor}"
                   IsCodeWrapped="True"
                   Language="{Binding State?.ShellType, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static vc:CommonConverters.ObjectToString}}">
                   <md:CodeBlock.Template>
                     <ControlTemplate TargetType="md:CodeBlock">
-                      <md:MarkdownTextBlock
-                        x:Name="PART_CodeTextBlock"
-                        FontFamily="{StaticResource MonospaceFontFamily}"
-                        Foreground="{DynamicResource ForegroundColor}"
-                        TextWrapping="Wrap"/>
+                      <ContentPresenter
+                        x:Name="PART_ContentPresenter"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
                     </ControlTemplate>
                   </md:CodeBlock.Template>
                 </md:CodeBlock>
@@ -129,6 +132,8 @@
                 <md:CodeBlock
                   x:Name="PART_OutputCodeBlock" AutoSyntaxHighlight="False"
                   ColorTheme="{Binding ColorTheme, RelativeSource={RelativeSource TemplatedParent}}"
+                  FontFamily="{StaticResource MonospaceFontFamily}"
+                  Foreground="{DynamicResource ForegroundColor}"
                   IsCodeWrapped="False" Language="log">
                   <md:CodeBlock.Template>
                     <ControlTemplate TargetType="md:CodeBlock">
@@ -139,11 +144,12 @@
                           <in:AutoScrollBehavior/>
                         </Interaction.Behaviors>
 
-                        <md:MarkdownTextBlock
-                          x:Name="PART_CodeTextBlock" Margin="6,4,10,4"
-                          FontFamily="{StaticResource MonospaceFontFamily}"
-                          Foreground="{DynamicResource ForegroundColor}"
-                          TextWrapping="{TemplateBinding TextWrapping}"/>
+                        <ContentPresenter
+                          x:Name="PART_ContentPresenter" Margin="6,4,10,4"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
                       </ScrollViewer>
                     </ControlTemplate>
                   </md:CodeBlock.Template>

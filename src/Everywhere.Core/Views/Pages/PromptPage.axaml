@@ -9,7 +9,7 @@
     <Style Selector="ListBox#PromptListBox">
       <Setter Property="Padding" Value="0"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Background" Value="{DynamicResource TransparentColor}"/>
+      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
       <Style Selector="^ ListBoxItem">
         <Setter Property="HorizontalAlignment" Value="Stretch"/>

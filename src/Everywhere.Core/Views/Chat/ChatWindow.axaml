@@ -125,10 +125,6 @@
               <Setter Property="BorderThickness" Value="1"/>
               <Setter Property="CornerRadius" Value="8.5"/>
               <Setter Property="Padding" Value="0"/>
-
-              <Style Selector="^ MenuItem.MenuFlyoutMenuItem /template/ Border#HoverBackground">
-                <Setter Property="Background" Value="{DynamicResource SecondaryCardBackgroundColor}"/>
-              </Style>
             </Style>
 
             <Style Selector="Expander:not(.CanExpand)">
@@ -351,7 +347,7 @@
                   HorizontalAlignment="Center" Opacity="0">
                   <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,18">
-                      <GradientStop Offset="0" Color="{DynamicResource TransparentColor}"/>
+                      <GradientStop Offset="0" Color="Transparent"/>
                       <GradientStop Offset="1" Color="{DynamicResource PrimaryColor50}"/>
                     </LinearGradientBrush>
                   </Border.Background>
@@ -397,7 +393,7 @@
               <ComboBox
                 Padding="4" HorizontalAlignment="Left"
                 shadui:ControlAssist.MinHeight="0"
-                Background="{DynamicResource TransparentColor}"
+                Background="Transparent"
                 BorderThickness="0"
                 SelectedIndex="{Binding ChatContextManager.HistoryView, Converter={x:Static vc:Int32Converters.FromEnum}, Mode=TwoWay}">
                 <ComboBoxItem>

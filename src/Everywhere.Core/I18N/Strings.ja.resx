@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>同期されたブランチを表示</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>テキストの折り返しを切り替え</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>ネットワーク</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>スペース</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>プラス</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>マイナス</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>サービスへの接続が中断されたか、接続を確立できませんでした。</value>
@@ -2316,6 +2319,9 @@
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>画面認識の予算</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>データベース「{0}」は現在別のプロセスによって使用されています。実行中の他の Everywhere インスタンスやデータベースツールを閉じてから、もう一度お試しください。</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>プロセスダンプを作成</value>
@@ -6241,5 +6247,80 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>Modの詳細</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>行表示</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>テーブル表示</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown をコピー</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>ソースを切り替え</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>図を生成中…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>図を描画できませんでした。ソースを保持しています。</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>画像を読み込めません</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>LaTeX をコピー</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>拡大</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>縮小</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>ウィンドウに合わせる</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>実際のサイズ (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>画像を表示</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>図</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>テーブル</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>数式</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>注記</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>ヒント</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>重要</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>警告</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>注意</value>
     </data>
 </root>

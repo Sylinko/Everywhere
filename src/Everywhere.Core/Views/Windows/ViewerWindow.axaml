@@ -1,0 +1,250 @@
+<shadui:ShadWindow
+  x:Class="Everywhere.Views.ViewerWindow" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:in="clr-namespace:Everywhere.Interactions"
+  xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:mermaid="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Mermaid"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
+  x:Name="Self" Width="900"
+  Height="640" MinWidth="460"
+  MinHeight="360" Focusable="True"
+  TransparencyLevelHint="Mica,AcrylicBlur,Blur,None" WindowStartupLocation="CenterOwner">
+  <shadui:ShadWindow.Icon>
+    <OnPlatform
+      x:TypeArguments="WindowIcon" Linux="avares://Everywhere.Core/Assets/Everywhere.png"
+      Windows="avares://Everywhere.Core/Assets/Everywhere.ico" macOS="avares://Everywhere.Core/Assets/Everywhere.png"/>
+  </shadui:ShadWindow.Icon>
+
+  <shadui:ShadWindow.TitleBarContent>
+    <StackPanel
+      HorizontalAlignment="Left" VerticalAlignment="Center"
+      IsHitTestVisible="False" Orientation="Horizontal"
+      Spacing="6">
+      <StackPanel.Margin>
+        <OnPlatform
+          x:TypeArguments="Thickness" Linux="16,8,16,6"
+          Windows="16,0" macOS="76,0,0,0"/>
+      </StackPanel.Margin>
+
+      <TextBlock
+        VerticalAlignment="Center" FontWeight="SemiBold"
+        Text="{Binding #Self.Title}"
+        TextTrimming="CharacterEllipsis"/>
+      <TextBlock
+        VerticalAlignment="Center"
+        Foreground="{DynamicResource ForegroundLeadColor}"
+        IsVisible="{Binding #Self.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+        Text="{Binding #Self.Subtitle}"
+        TextTrimming="CharacterEllipsis"/>
+    </StackPanel>
+  </shadui:ShadWindow.TitleBarContent>
+
+  <shadui:ShadWindow.Hosts>
+    <shadui:DragDropHost/>
+    <shadui:DialogHost/>
+    <shadui:ToastHost/>
+  </shadui:ShadWindow.Hosts>
+
+  <shadui:ShadWindow.Styles>
+    <Style Selector="mermaid|MermaidPresenter">
+      <Setter Property="NodeFill" Value="{DynamicResource MarkdownBlockSurfaceColor}"/>
+      <Setter Property="GroupFill" Value="{DynamicResource MarkdownBlockSubtleSurfaceColor}"/>
+    </Style>
+
+    <Style Selector="md|MarkdownRenderer.ReaderSurface md|MarkdownTable">
+      <Setter Property="LayoutMode" Value="Table"/>
+      <Setter Property="MaxColumnWidth" Value="460"/>
+      <Setter Property="StretchColumnsToFit" Value="True"/>
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+
+    <Style Selector="v|ViewerWindow[IsZoomable=False] shadui|SmoothBorder#FloatingToolbar">
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Margin" Value="0,0,20,18"/>
+    </Style>
+  </shadui:ShadWindow.Styles>
+
+  <Panel Background="Transparent">
+    <v:CenteredPanAndZoom
+      x:Name="ZoomHost" Background="Transparent"
+      FitToViewport="True" MaxZoom="6.0"
+      MinZoom="0.2">
+      <v:CenteredPanAndZoom.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="#Self.IsZoomable"/>
+          <Binding Path="!#Self.IsSourceVisible"/>
+        </MultiBinding>
+      </v:CenteredPanAndZoom.IsVisible>
+
+      <v:CenteredPanAndZoom.ContextFlyout>
+        <MenuFlyout Placement="Pointer">
+          <MenuItem
+            Command="{Binding #ZoomHost.ZoomIn}"
+            Header="{I18N {x:Static LocaleKey.MarkdownReader_ZoomIn_Tip}}"
+            Icon="{TablerIconContent ZoomIn}"
+            InputGesture="OemPlus"/>
+          <MenuItem
+            Command="{Binding #ZoomHost.ZoomOut}"
+            Header="{I18N {x:Static LocaleKey.MarkdownReader_ZoomOut_Tip}}"
+            Icon="{TablerIconContent ZoomOut}"
+            InputGesture="OemMinus"/>
+          <MenuItem
+            Command="{Binding #ZoomHost.ResetView}"
+            Header="{I18N {x:Static LocaleKey.MarkdownReader_FitToWindow_Tip}}"
+            Icon="{TablerIconContent ArrowsMaximize}"
+            InputGesture="D0"/>
+          <MenuItem
+            Command="{Binding #ZoomHost.SetActualSize}"
+            Header="{I18N {x:Static LocaleKey.MarkdownReader_ActualSize_Tip}}"
+            Icon="{TablerIconContent AspectRatio}"
+            InputGesture="D1"/>
+          <Separator IsVisible="{Binding #Self.HasContextActions}"/>
+          <MenuItem
+            Command="{Binding #Self.ToggleSourceVisibleCommand}"
+            Header="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"
+            Icon="{TablerIconContent Code}"
+            IsVisible="{Binding #Self.IsSourceToggleVisible}"/>
+          <MenuItem
+            Command="{Binding #Self.CopySourceCommand}"
+            Header="{I18N {x:Static LocaleKey.Common_Copy}}"
+            Icon="{TablerIconContent Copy}"
+            IsVisible="{Binding #Self.SourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <MenuItem
+            Command="{Binding #Self.RevealFileCommand}"
+            Header="{I18N {x:Static LocaleKey.ChatLink_Reveal}}"
+            Icon="{TablerIconContent FolderOpen}"
+            IsVisible="{Binding #Self.HasLocalFile}"/>
+          <MenuItem
+            Command="{Binding #Self.SaveImageAsCommand}"
+            Header="{I18N {x:Static LocaleKey.ChatLink_SaveAs}}"
+            Icon="{TablerIconContent DeviceFloppy}"
+            IsVisible="{Binding #Self.CanSaveImage}"/>
+        </MenuFlyout>
+      </v:CenteredPanAndZoom.ContextFlyout>
+    </v:CenteredPanAndZoom>
+
+    <ScrollViewer
+      x:Name="SourceScrollViewer" Padding="24,12,24,72"
+      Background="Transparent" HorizontalScrollBarVisibility="Auto"
+      IsVisible="{Binding #Self.IsSourceVisible}"
+      VerticalScrollBarVisibility="Auto">
+      <SelectableTextBlock
+        x:Name="SourceTextBlock"
+        FontFamily="{DynamicResource MonospaceFontFamily}"
+        FontSize="{DynamicResource FontSizeM}"
+        Foreground="{DynamicResource ForegroundColor}"
+        LineHeight="{DynamicResource LineHeightM}"
+        Text="{Binding #Self.SourceText}"
+        TextWrapping="NoWrap"/>
+    </ScrollViewer>
+
+    <ScrollViewer
+      x:Name="DocumentScrollViewer" Padding="24,12,24,72"
+      Background="Transparent" HorizontalScrollBarVisibility="Disabled"
+      IsVisible="{Binding !#Self.IsZoomable}"
+      VerticalScrollBarVisibility="Auto"/>
+
+    <shadui:SmoothBorder
+      x:Name="FloatingToolbar" Margin="0,0,0,18"
+      Padding="4" HorizontalAlignment="Center"
+      VerticalAlignment="Bottom"
+      Background="{DynamicResource SidebarBackgroundColor}"
+      BorderBrush="{DynamicResource BorderColor}"
+      BorderThickness="1" BoxShadow="0 6 20 0 #24000000"
+      ClipToBounds="True" CornerRadius="10">
+      <shadui:SmoothBorder.BackdropEffect>
+        <BlurEffect Radius="11"/>
+      </shadui:SmoothBorder.BackdropEffect>
+
+      <StackPanel
+        Orientation="Horizontal" Spacing="4">
+        <StackPanel
+          x:Name="ZoomControls" Orientation="Horizontal"
+          Spacing="2">
+          <StackPanel.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="#Self.IsZoomable"/>
+              <Binding Path="!#Self.IsSourceVisible"/>
+            </MultiBinding>
+          </StackPanel.IsVisible>
+
+          <Button
+            x:Name="ZoomOutButton" Classes="Ghost Minimal MarkdownIconAction"
+            Width="28" Height="28"
+            shadui:ButtonAssist.Icon="{TablerIconContent ZoomOut}"
+            shadui:ButtonAssist.IconSize="15"
+            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownReader_ZoomOut_Tip}}"
+            Click="HandleZoomOutClick" CornerRadius="6"
+            Focusable="True"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownReader_ZoomOut_Tip}}"/>
+
+          <TextBlock
+            x:Name="ZoomReadout" MinWidth="46"
+            VerticalAlignment="Center"
+            FontFamily="{DynamicResource CommonFontFamily}"
+            FontSize="{DynamicResource FontSizeS}"
+            Foreground="{DynamicResource ForegroundLeadColor}"
+            Text="{Binding #ZoomHost.Scale, StringFormat='{}{0:P0}'}"
+            TextAlignment="Center"/>
+
+          <Button
+            x:Name="ZoomInButton" Classes="Ghost Minimal MarkdownIconAction"
+            Width="28" Height="28"
+            shadui:ButtonAssist.Icon="{TablerIconContent ZoomIn}"
+            shadui:ButtonAssist.IconSize="15"
+            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownReader_ZoomIn_Tip}}"
+            Click="HandleZoomInClick" CornerRadius="6"
+            Focusable="True"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownReader_ZoomIn_Tip}}"/>
+
+          <Button
+            x:Name="FitButton" Classes="Ghost Minimal MarkdownIconAction"
+            Width="28" Height="28"
+            shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
+            shadui:ButtonAssist.IconSize="15"
+            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownReader_FitToWindow_Tip}}"
+            Click="HandleFitClick" CornerRadius="6"
+            Focusable="True"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownReader_FitToWindow_Tip}}"/>
+
+          <Button
+            x:Name="ActualSizeButton" Classes="Ghost Minimal MarkdownIconAction"
+            Width="28" Height="28"
+            shadui:ButtonAssist.Icon="{TablerIconContent AspectRatio}"
+            shadui:ButtonAssist.IconSize="15"
+            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownReader_ActualSize_Tip}}"
+            Click="HandleActualSizeClick" CornerRadius="6"
+            Focusable="True"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownReader_ActualSize_Tip}}"/>
+        </StackPanel>
+
+        <ToggleButton
+          x:Name="SourceToggleButton" Classes="Minimal MarkdownIconAction"
+          Width="28" Height="28"
+          shadui:ButtonAssist.CheckedBackground="{DynamicResource PrimaryColor10}"
+          shadui:ButtonAssist.CheckedForeground="{DynamicResource PrimaryColor}"
+          shadui:ButtonAssist.Icon="{TablerIconContent Code}"
+          shadui:ButtonAssist.IconSize="15"
+          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"
+          Background="Transparent" BorderThickness="0"
+          CornerRadius="6" Focusable="True"
+          IsChecked="{Binding #Self.IsSourceVisible, Mode=TwoWay}"
+          IsVisible="{Binding #Self.IsSourceToggleVisible}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"/>
+
+        <Button
+          x:Name="CopyButton" Classes="Ghost Minimal MarkdownIconAction"
+          Width="28" Height="28"
+          shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
+          shadui:ButtonAssist.IconSize="15"
+          AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+          Command="{Binding #Self.CopySourceCommand}"
+          CornerRadius="6" Focusable="True"
+          IsVisible="{Binding #Self.SourceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+          <Interaction.Behaviors>
+            <in:CopiedButtonBehavior/>
+          </Interaction.Behaviors>
+        </Button>
+      </StackPanel>
+    </shadui:SmoothBorder>
+  </Panel>
+</shadui:ShadWindow>

@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>Eşitlenen dalı görüntüle</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>Metin satır sonunu değiştir</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>Ağ</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>Boşluk</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>Artı</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Eksi</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>Hizmet bağlantısı kesildi veya kurulamadı.</value>
@@ -2316,6 +2319,9 @@ Silindiğinde “{0}” kalıcı olarak kaldırılacak ve bu sistem asistanları
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>Ekran Farkındalığı Bütçesi</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>'{0}' veritabanı şu anda başka bir işlem tarafından kullanılıyor. Lütfen çalışan diğer Everywhere örneklerini veya veritabanı araçlarını kapatıp tekrar deneyin.</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>İşlem Dökümü Oluştur</value>
@@ -6238,5 +6244,80 @@ Zekam büyük dil modeli tarafından sağlanıyor, senin yardımınla yapıland�
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>Mod Ayrıntıları</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Satır görünümü</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Tablo görünümü</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown'ı kopyala</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Kaynağı aç/kapat</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Diyagram oluşturuluyor…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>Diyagram oluşturulamadı. Kaynak korundu.</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>Görsel yüklenemedi</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>LaTeX'i kopyala</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Yakınlaştır</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Uzaklaştır</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>Pencereye sığdır</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Gerçek boyut (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Görseli görüntüle</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Diyagram</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Tablo</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Formül</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Not</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>İpucu</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Önemli</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Uyarı</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Dikkat</value>
     </data>
 </root>

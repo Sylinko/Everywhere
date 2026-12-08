@@ -55,7 +55,7 @@
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
                     VerticalAlignment="Center"
-                    Background="{DynamicResource TransparentColor}"
+                    Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"
@@ -67,27 +67,41 @@
                       Size="{DynamicResource FontSizeS}"/>
                   </Button>
 
-                  <Image
-                    MaxWidth="{DynamicResource LineHeightL}"
-                    MaxHeight="{DynamicResource LineHeightL}"
-                    Margin="0,4" VerticalAlignment="Center"
+                  <Button
+                    Margin="0,4" Padding="0"
+                    VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0"
+                    CornerRadius="4" Cursor="Hand"
+                    Focusable="False"
                     IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Source="{Binding Image}"
-                    Stretch="UniformToFill" ToolTip.Placement="Top">
-                    <Image.Styles>
+                    ToolTip.Placement="Top">
+                    <Interaction.Behaviors>
+                      <in:OpenImageViewerBehavior
+                        AltText="{Binding HeaderKey^}"
+                        Image="{Binding Image}"
+                        Source="{Binding FilePath}"/>
+                    </Interaction.Behaviors>
+
+                    <Button.Styles>
                       <Style Selector="ToolTip">
-                        <Setter Property="MaxHeight" Value="600"/>
-                        <Setter Property="MaxWidth" Value="600"/>
+                        <Setter Property="MaxHeight" Value="200"/>
+                        <Setter Property="MaxWidth" Value="240"/>
                         <Setter Property="Padding" Value="0"/>
                       </Style>
-                    </Image.Styles>
+                    </Button.Styles>
 
                     <ToolTip.Tip>
                       <Image
                         Source="{Binding Image}"
                         Stretch="Uniform"/>
                     </ToolTip.Tip>
-                  </Image>
+
+                    <Image
+                      MaxWidth="{DynamicResource LineHeightL}"
+                      MaxHeight="{DynamicResource LineHeightL}"
+                      Source="{Binding Image}"
+                      Stretch="UniformToFill"/>
+                  </Button>
 
                   <TextBlock
                     VerticalAlignment="Center"
@@ -129,34 +143,46 @@
                     IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNull}}"
                     Kind="{Binding Icon}"
                     Size="{DynamicResource FontSizeL}"/>
-                  <Image
-                    DockPanel.Dock="Left"
-                    MaxWidth="{DynamicResource LineHeightL}"
-                    MaxHeight="{DynamicResource LineHeightL}"
-                    Margin="0,4" VerticalAlignment="Center"
+                  <Button
+                    DockPanel.Dock="Left" Margin="0,4"
+                    Padding="0" VerticalAlignment="Center"
+                    Background="Transparent" BorderThickness="0"
+                    CornerRadius="4" Cursor="Hand"
+                    Focusable="False"
                     IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    Source="{Binding PreviewImage}"
-                    Stretch="UniformToFill" ToolTip.Placement="Top">
-                    <Image.Styles>
+                    ToolTip.Placement="Top">
+                    <Interaction.Behaviors>
+                      <in:OpenImageViewerBehavior
+                        AltText="{Binding HeaderKey^}"
+                        Image="{Binding PreviewImage}"/>
+                    </Interaction.Behaviors>
+
+                    <Button.Styles>
                       <Style Selector="ToolTip">
-                        <Setter Property="MaxHeight" Value="600"/>
-                        <Setter Property="MaxWidth" Value="600"/>
+                        <Setter Property="MaxHeight" Value="200"/>
+                        <Setter Property="MaxWidth" Value="240"/>
                         <Setter Property="Padding" Value="0"/>
                       </Style>
-                    </Image.Styles>
+                    </Button.Styles>
 
                     <ToolTip.Tip>
                       <Image
                         Source="{Binding PreviewImage}"
                         Stretch="Uniform"/>
                     </ToolTip.Tip>
-                  </Image>
+
+                    <Image
+                      MaxWidth="{DynamicResource LineHeightL}"
+                      MaxHeight="{DynamicResource LineHeightL}"
+                      Source="{Binding PreviewImage}"
+                      Stretch="UniformToFill"/>
+                  </Button>
 
                   <Button
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
                     VerticalAlignment="Center"
-                    Background="{DynamicResource TransparentColor}"
+                    Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"
@@ -211,7 +237,7 @@
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
                     VerticalAlignment="Center"
-                    Background="{DynamicResource TransparentColor}"
+                    Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"

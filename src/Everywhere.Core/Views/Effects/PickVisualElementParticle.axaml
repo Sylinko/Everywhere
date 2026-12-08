@@ -47,7 +47,7 @@
               x:Name="PART_RemoveButton" DockPanel.Dock="Right"
               Margin="0,0,-2,0" Padding="1"
               VerticalAlignment="Center"
-              Background="{DynamicResource TransparentColor}"
+              Background="Transparent"
               BorderThickness="0" Focusable="False">
               <TablerIcon
                 Foreground="{DynamicResource MutedColor}"

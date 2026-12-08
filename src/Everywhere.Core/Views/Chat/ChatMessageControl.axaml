@@ -51,11 +51,23 @@
                       Text="{Binding Name}"
                       TextTrimming="CharacterEllipsis"
                       ToolTip.Tip="{Binding SourcePath}"/>
-                    <Image
-                      MaxWidth="240" MaxHeight="200"
-                      HorizontalAlignment="Left"
-                      Source="{Binding Preview.Image}"
-                      Stretch="Uniform"/>
+                    <Button
+                      Padding="0" HorizontalAlignment="Left"
+                      Background="Transparent" BorderThickness="0"
+                      CornerRadius="6" Cursor="Hand"
+                      ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}">
+                      <Interaction.Behaviors>
+                        <in:OpenImageViewerBehavior
+                          AltText="{Binding Name}"
+                          Image="{Binding Preview.Image}"
+                          Source="{Binding SourcePath}"/>
+                      </Interaction.Behaviors>
+
+                      <Image
+                        MaxWidth="240" MaxHeight="200"
+                        Source="{Binding Preview.Image}"
+                        Stretch="Uniform"/>
+                    </Button>
                   </StackPanel>
                 </DataTemplate>
                 <DataTemplate DataType="c:ViewImageItem+Failure">

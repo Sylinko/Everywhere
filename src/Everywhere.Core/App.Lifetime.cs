@@ -8,7 +8,6 @@ using Everywhere.Common;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
-using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Activation;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;

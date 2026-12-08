@@ -68,10 +68,25 @@ public static class ShadThemeCompiler
             ? Blend(palette.WindowBackground, palette.Foreground, 0.10)
             : WithAlpha(palette.SecondaryCardBackground, 96);
 
-        var entries = new Dictionary<object, object?>(96)
+        var markdownSurface = isLight
+            ? Blend(palette.CardBackground, palette.DialogBackground, 0.25)
+            : Blend(palette.DialogBackground, palette.CardBackground, 0.35);
+        var markdownHeader = isLight
+            ? Blend(markdownSurface, palette.Secondary, 0.55)
+            : Blend(markdownSurface, palette.Secondary, 0.45);
+        var markdownSubtle = isLight
+            ? Blend(markdownSurface, palette.Secondary, 0.30)
+            : Blend(markdownSurface, palette.Secondary, 0.22);
+        var markdownInlineCode = isLight
+            ? Blend(palette.Secondary, palette.Border, 0.20)
+            : Blend(palette.Secondary, palette.Border, 0.25);
+        var markdownLink = palette.Info;
+        var markdownLinkHover = ComputeHoverColor(palette.Info, isLight ? Colors.Black : Colors.White);
+        var markdownLinkVisited = Blend(palette.Info, palette.MutedForeground, 0.40);
+
+        var entries = new Dictionary<object, object?>(112)
         {
             // Base surfaces & typography
-            ["TransparentColor"] = isLight ? Color.FromArgb(0, 255, 255, 255) : Color.FromArgb(0, 0, 0, 0),
             ["BackgroundColor"] = isLight ? Color.FromArgb(0, 255, 255, 255) : Color.FromArgb(0, 0, 0, 0),
             ["ForegroundColor"] = palette.Foreground,
             ["ForegroundLeadColor"] = palette.MutedForeground,
@@ -160,6 +175,15 @@ public static class ShadThemeCompiler
 
             ["AcrylicWindowBackgroundColor"] = WithAlpha(palette.WindowBackground, 238),
             ["QuoteColor"] = quote,
+
+            // Markdown reader surfaces & links
+            ["MarkdownBlockSurfaceColor"] = markdownSurface,
+            ["MarkdownBlockHeaderColor"] = markdownHeader,
+            ["MarkdownBlockSubtleSurfaceColor"] = markdownSubtle,
+            ["MarkdownInlineCodeBackgroundColor"] = markdownInlineCode,
+            ["MarkdownLinkColor"] = markdownLink,
+            ["MarkdownLinkHoverColor"] = markdownLinkHover,
+            ["MarkdownLinkVisitedColor"] = markdownLinkVisited,
 
             // Avalonia & AvaloniaEdit compatibility tokens
             ["ThemeBackgroundColor"] = palette.DialogBackground,

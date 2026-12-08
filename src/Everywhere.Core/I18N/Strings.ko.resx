@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>동기화된 분기 보기</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>텍스트 줄 바꿈 전환</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>네트워크</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>스페이스</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>더하기</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>빼기</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>서비스 연결이 끊어졌거나 연결을 설정하지 못했습니다.</value>
@@ -2316,6 +2319,9 @@
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>화면 인식 예산</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>데이터베이스 '{0}'이(가) 현재 다른 프로세스에서 사용 중입니다. 실행 중인 다른 Everywhere 인스턴스나 데이터베이스 도구를 닫은 후 다시 시도해 주세요.</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>프로세스 덤프 생성</value>
@@ -6241,5 +6247,80 @@
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>모드 세부 정보</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>행 보기</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>표 보기</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>새 창에서 열기</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown 복사</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>소스 전환</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>새 창에서 열기</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>다이어그램 생성 중…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>다이어그램을 렌더링할 수 없습니다. 원본 소스가 유지됩니다.</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>새 창에서 열기</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>이미지를 불러올 수 없습니다</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>새 창에서 열기</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>LaTeX 복사</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>확대</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>축소</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>창에 맞추기</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>실제 크기 (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>이미지 보기</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>다이어그램</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>표</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>수식</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>참고</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>팁</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>중요</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>경고</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>주의</value>
     </data>
 </root>

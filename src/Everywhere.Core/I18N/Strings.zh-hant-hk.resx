@@ -1933,9 +1933,6 @@
     <data name="ChatWindow_ViewSyncedBranchButton_Content" xml:space="preserve">
         <value>檢視同步分支</value>
     </data>
-    <data name="CodeBlock_ToggleTextWrap_Tip" xml:space="preserve">
-        <value>切換文本換行</value>
-    </data>
     <data name="CommonSettings_Group_Network" xml:space="preserve">
         <value>網絡</value>
     </data>
@@ -2040,6 +2037,12 @@
     </data>
     <data name="Common_KeyboardKey_Space" xml:space="preserve">
         <value>空格</value>
+    </data>
+    <data name="Common_KeyboardKey_Plus" xml:space="preserve">
+        <value>加號</value>
+    </data>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>減號</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>連接服務時發生中斷或未能建立連線。</value>
@@ -2316,6 +2319,9 @@
     </data>
     <data name="CustomAssistant_VisualContextLengthLimit_Header" xml:space="preserve">
         <value>螢幕感知預算</value>
+    </data>
+    <data name="Database_MigrationLockBusy_ErrorMessage" xml:space="preserve">
+        <value>資料庫「{0}」目前正被另一個進程佔用。請關閉其他正在執行的 Everywhere 實例或資料庫工具後重試。</value>
     </data>
     <data name="DebugFeaturesControl_CreateDumpButton_Content" xml:space="preserve">
         <value>創建進程轉儲</value>
@@ -6241,5 +6247,80 @@
     </data>
     <data name="ModDetailPage_Title" xml:space="preserve">
         <value>模組詳情</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>逐行檢視</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>表格檢視</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>複製 Markdown</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>查看源碼</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>正在生成圖表…</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>無法渲染此圖表，已保留源碼。</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>無法載入圖片</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>複製 LaTeX</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>放大</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>縮小</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>適應視窗</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>實際大小 (1:1)</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>查看圖片</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>圖表查看</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>表格查看</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>公式查看</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>說明</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>提示</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>重要</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>警告</value>
+    </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>注意</value>
     </data>
 </root>
