@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Net.Sockets;
+using System.Runtime.ExceptionServices;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Chat.Links;
@@ -88,6 +90,8 @@ public sealed class NetworkInitializer : IAsyncInitializer, IDisposable
 /// </summary>
 public static class NetworkExtension
 {
+    internal const string CustomModelHttpClientName = "CustomModel";
+
     /// <summary>
     /// Gets the <see cref="HttpRequestOptionsKey{TValue}"/> for the custom user agent option.
     /// </summary>
@@ -135,6 +139,14 @@ public static class NetworkExtension
                 })
             .AddHttpMessageHandler<UserAgentHandler>();
 
+        services.AddHttpClient(CustomModelHttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
+            {
+                Proxy = provider.GetRequiredService<IWebProxy>(),
+                ConnectCallback = ConnectCustomModelAsync,
+            })
+            .AddHttpMessageHandler<UserAgentHandler>();
+
         services.AddSingleton<WebPreviewService>()
             .AddHttpClient(WebPreviewService.HttpClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(provider =>
@@ -166,6 +178,44 @@ public static class NetworkExtension
 #endif
 
         return services;
+    }
+
+    private static async ValueTask<Stream> ConnectCustomModelAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var connection = new SocketAsyncEventArgs { RemoteEndPoint = context.DnsEndPoint };
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Completed += (_, _) => completed.TrySetResult();
+
+        // Race address families at the TCP layer so an unresponsive route cannot hold up the other family.
+        if (Socket.ConnectAsync(SocketType.Stream, ProtocolType.Tcp, connection, ConnectAlgorithm.Parallel))
+        {
+            using var registration = cancellationToken.Register(() => Socket.CancelConnectAsync(connection));
+            await completed.Task.ConfigureAwait(false);
+        }
+
+        var socket = connection.ConnectSocket;
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (connection.SocketError != SocketError.Success)
+            {
+                ExceptionDispatchInfo.Throw(connection.ConnectByNameError ?? new SocketException((int)connection.SocketError));
+            }
+
+            if (socket is null)
+            {
+                throw new InvalidOperationException("The connect operation did not return a socket.");
+            }
+
+            socket.NoDelay = true;
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket?.Dispose();
+            throw;
+        }
     }
 
     /// <summary>

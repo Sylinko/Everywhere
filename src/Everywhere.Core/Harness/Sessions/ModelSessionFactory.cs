@@ -217,11 +217,12 @@ public sealed class ModelSessionFactory(
         HttpClient httpClient;
         if (requestHeaders.Length > 0 && httpClientFactory is IHttpMessageHandlerFactory httpHandlerFactory)
         {
-            httpClient = new HttpClient(new CustomRequestHeadersHandler(requestHeaders, httpHandlerFactory.CreateHandler()), disposeHandler: true);
+            var handler = httpHandlerFactory.CreateHandler(NetworkExtension.CustomModelHttpClientName);
+            httpClient = new HttpClient(new CustomRequestHeadersHandler(requestHeaders, handler), disposeHandler: true);
         }
         else
         {
-            httpClient = httpClientFactory.CreateClient();
+            httpClient = httpClientFactory.CreateClient(NetworkExtension.CustomModelHttpClientName);
             foreach (var header in requestHeaders)
             {
                 httpClient.DefaultRequestHeaders.Remove(header.Key);

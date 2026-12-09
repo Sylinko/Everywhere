@@ -8,7 +8,6 @@ using Everywhere.Harness;
 using Everywhere.Initialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace Everywhere.Core.Tests.Harness;
@@ -23,7 +22,7 @@ public sealed class ModelSessionFactoryTests
         var services = new ServiceCollection();
         services.AddSingleton(sp => new Settings(sp));
         services.ConfigureNetwork();
-        services.AddHttpClient(Options.DefaultName).ConfigurePrimaryHttpMessageHandler(() => captureHandler);
+        services.AddHttpClient(NetworkExtension.CustomModelHttpClientName).ConfigurePrimaryHttpMessageHandler(() => captureHandler);
 
         await using var provider = services.BuildServiceProvider();
         var factory = new ModelSessionFactory(
