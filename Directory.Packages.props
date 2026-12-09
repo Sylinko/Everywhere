@@ -1,8 +1,8 @@
 ﻿<Project>
   <PropertyGroup>
-    <MicrosoftPackageVersion>11.0.0</MicrosoftPackageVersion>
+    <MicrosoftPackageVersion>11.0.1</MicrosoftPackageVersion>
     <MEAIVersion>11.0.1</MEAIVersion>
-    <EntityFrameworkVersion>11.0.0</EntityFrameworkVersion>
+    <EntityFrameworkVersion>11.0.1</EntityFrameworkVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <SentryVersion>7.0.1</SentryVersion>
     <AvaloniaVersion>12.2.1</AvaloniaVersion>

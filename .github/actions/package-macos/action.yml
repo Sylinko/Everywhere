@@ -65,7 +65,7 @@ runs:
 
     - name: Install macOS workload
       shell: bash
-      run: dotnet workload install macos --version 11.0.100
+      run: dotnet workload install macos --version 11.0.101
 
     - name: Restore
       shell: bash

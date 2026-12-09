@@ -78,7 +78,7 @@ sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
 contributors. Choose a macOS workload that supports your installed Xcode. A newer Xcode is not automatically compatible
 with an older workload, and changing the application's minimum macOS version does not resolve a toolchain mismatch.
 
-The SDK baseline is 11.0.100 with `rollForward: latestPatch` and previews disabled. The CLI selects the highest
+The SDK baseline is 11.0.101 with `rollForward: latestPatch` and previews disabled. The CLI selects the highest
 installed compatible 11.0.1xx patch, without crossing a feature band. This SDK selection policy does not select or
 update the macOS workload or Xcode. All four application release/integration workflows read `global.json` directly
 through `actions/setup-dotnet`; the macOS workflow specifies its workload set separately.
@@ -87,7 +87,7 @@ The current release toolchain uses:
 
 | Xcode | Workload set | .NET macOS workload | Minimum macOS for the built app |
 |-------|--------------|---------------------|---------------------------------|
-| 27.2  | 11.0.100     | 27.2.11039          | 14.0                            |
+| 27.2  | 11.0.101     | 27.2.11039          | 14.0                            |
 
 Xcode 27.2 requires macOS 26.6 or later on the development machine. The built app targets
 macOS 14.0; the build-host requirement does not raise the app's deployment target.
@@ -100,7 +100,7 @@ workload set for Xcode 27.2:
 
 ```bash
 dotnet --version
-sudo dotnet workload install macos --version 11.0.100
+sudo dotnet workload install macos --version 11.0.101
 dotnet workload --version
 dotnet workload list
 ```
@@ -112,7 +112,7 @@ other contributors' environments. See [.NET workload sets](https://learn.microso
 
 Avoid running an unversioned `dotnet workload update` when you need to retain that pairing: it can select a newer set.
 The [macOS packaging action](../.github/actions/package-macos/action.yml) selects Xcode 27.2
-on GitHub's `xcode-27` runner image and installs workload set 11.0.100. That runner image
+on GitHub's `xcode-27` runner image and installs workload set 11.0.101. That runner image
 is currently a public preview; its default Xcode is not necessarily 27.2.
 Update these together when changing the release toolchain, rather than adding a shared workload pin to `global.json`.
 
