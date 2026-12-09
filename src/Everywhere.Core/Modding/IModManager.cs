@@ -42,6 +42,11 @@ public interface IModManager
     bool IsRestartRequired { get; }
 
     /// <summary>
+    /// Gets whether disk persistence failed after applying runtime changes, requiring a full restart before any further mutations.
+    /// </summary>
+    bool IsPersistenceReconciliationRequired => false;
+
+    /// <summary>
     /// Gets host-owned diagnostics explaining why runtime retirement required a restart.
     /// </summary>
     IReadOnlyList<ModDiagnostic> RestartDiagnostics { get; }
@@ -163,6 +168,11 @@ public interface IModManager
     /// Rolls back an installed mod to its retained <c>N=1</c> prior installation slot.
     /// </summary>
     Task<ModOperationResult> RollbackAsync(string modId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancels a deferred restart-time uninstall, update, or rollback for <paramref name="modId"/> before restart.
+    /// </summary>
+    Task<ModOperationResult> CancelPendingOperationAsync(string modId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns installed consumers that depend on <paramref name="modId"/> in consumer-first order.

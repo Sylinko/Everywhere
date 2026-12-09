@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
+using Everywhere.Modding.Hosting.Installation;
 using Everywhere.Modding.Hosting.Loading;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
@@ -370,6 +371,161 @@ public sealed class ModManagerTests
             Assert.That(manager.IsRestartRequired, Is.True);
             Assert.That(summary.IsEnabled, Is.False);
             Assert.That(summary.IsPendingRestart, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task StartupInitializeAndCleanupFailure_LeavesErrorStateAndIsolatesSiblingPendingStateAcrossToggleUninstallAndCancel()
+    {
+        await using var harness = new Harness();
+        var healthyDir = Path.Combine(harness.Root, "seed", "acme.aa.healthy");
+        WriteFixtureDirectory(healthyDir, "acme.aa.healthy", "1.0.0");
+        var brokenDir = Path.Combine(harness.Root, "seed", "acme.broken");
+        WriteFixtureDirectory(
+            brokenDir,
+            "acme.broken",
+            "1.0.0",
+            entryType: "Everywhere.Core.Tests.Modding.Fixtures.FailingInitializeAndStopMod");
+        var packageStore = new ModPackageStore(
+            harness.Options.PackageStoreDirectory!,
+            harness.Options.DataDirectory!,
+            harness.Options.StagingDirectory!);
+        var stateStore = new ModStateStore(harness.Options.StateFilePath!, packageStore);
+        stateStore.Load();
+        var healthyInstall = await packageStore.ImportDirectoryAsync(healthyDir);
+        stateStore.RecordInstallOrUpdate("acme.aa.healthy", healthyInstall, ModStateRecord.LocalZipSourceId, ModInstallIntent.Explicit, shouldSave: false);
+        var brokenInstall = await packageStore.ImportDirectoryAsync(brokenDir);
+        stateStore.RecordInstallOrUpdate("acme.broken", brokenInstall, ModStateRecord.LocalZipSourceId, ModInstallIntent.Explicit);
+
+        await using (var manager1 = harness.CreateManager())
+        {
+            await manager1.InitializeAsync(CancellationToken.None);
+
+            var healthy = manager1.InstalledMods.Single(m => m.Id == "acme.aa.healthy");
+            var broken = manager1.InstalledMods.Single(m => m.Id == "acme.broken");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(manager1.IsRestartRequired, Is.True);
+                Assert.That(manager1.IsPersistenceReconciliationRequired, Is.False);
+                Assert.That(healthy.State, Is.EqualTo(ModState.Active));
+                Assert.That(healthy.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+                Assert.That(broken.State, Is.EqualTo(ModState.Failed));
+                Assert.That(broken.IsEnabled, Is.True);
+                Assert.That(broken.IsPendingRestart, Is.False);
+                Assert.That(broken.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+                Assert.That(broken.PendingOperation, Is.Null);
+                Assert.That(broken.Diagnostics.Select(d => d.Code), Does.Contain("ModBinaryIncompatible"));
+                Assert.That(broken.Diagnostics.Select(d => d.Code), Does.Contain("ModInitializeCleanupFailed"));
+                Assert.That(broken.Diagnostics.Select(d => d.Code), Does.Not.Contain("ModRetirementFailed"));
+            }
+
+            // Uninstall -> Cancel -> Uninstall, and verify toggling broken mod back on NEVER pollutes healthy sibling mods.
+            var uninstallResult = await manager1.UninstallAsync("acme.broken");
+            var afterUninstall = manager1.InstalledMods.Single(m => m.Id == "acme.broken");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(uninstallResult.Status, Is.EqualTo(ModOperationStatus.RestartRequired));
+                Assert.That(afterUninstall.PendingOperation?.Kind, Is.EqualTo(ModPendingOperationKind.Uninstall));
+                Assert.That(afterUninstall.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.Uninstall));
+                Assert.That(manager1.InstalledMods.Single(m => m.Id == "acme.aa.healthy").PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+            }
+
+            var cancelResult = await manager1.CancelPendingOperationAsync("acme.broken");
+            var afterCancel = manager1.InstalledMods.Single(m => m.Id == "acme.broken");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(cancelResult.Status, Is.EqualTo(ModOperationStatus.Applied));
+                Assert.That(afterCancel.IsEnabled, Is.True);
+                Assert.That(afterCancel.PendingOperation, Is.Null);
+                Assert.That(afterCancel.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+            }
+
+            // Toggling healthy sibling off then back on auto-cancels pending disable cleanly.
+            await manager1.SetEnabledAsync("acme.aa.healthy", isEnabled: false);
+            Assert.That(manager1.InstalledMods.Single(m => m.Id == "acme.aa.healthy").PendingRestartKind, Is.EqualTo(ModPendingRestartKind.Disable));
+            await manager1.SetEnabledAsync("acme.aa.healthy", isEnabled: true);
+            Assert.That(manager1.InstalledMods.Single(m => m.Id == "acme.aa.healthy").PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+
+            // Enabling broken mod after queuing uninstall also never pollutes unrelated enabled mods.
+            await manager1.UninstallAsync("acme.broken");
+            await manager1.SetEnabledAsync("acme.broken", isEnabled: true);
+            Assert.That(manager1.InstalledMods.Single(m => m.Id == "acme.aa.healthy").PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+
+            // Queue final uninstall so cold restart removes acme.broken while keeping acme.aa.healthy active.
+            await manager1.UninstallAsync("acme.broken");
+        }
+
+        // Next cold start reconciles the queued uninstall before loading any mod assemblies.
+        await using var manager2 = harness.CreateManager();
+        await manager2.InitializeAsync(CancellationToken.None);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manager2.IsRestartRequired, Is.False);
+            Assert.That(manager2.InstalledMods.Select(m => m.Id), Is.EqualTo(new[] { "acme.aa.healthy" }));
+            Assert.That(manager2.InstalledMods.Single().State, Is.EqualTo(ModState.Active));
+        }
+    }
+
+    [Test]
+    public async Task ImportArchiveAsync_WhileEngineIsRestartRequired_QueuesReplacementUpdateAndSupportsCancellation()
+    {
+        await using var harness = new Harness();
+        var brokenDir = Path.Combine(harness.Root, "seed", "acme.broken");
+        WriteFixtureDirectory(
+            brokenDir,
+            "acme.broken",
+            "1.0.0",
+            entryType: "Everywhere.Core.Tests.Modding.Fixtures.FailingInitializeAndStopMod");
+        var packageStore = new ModPackageStore(
+            harness.Options.PackageStoreDirectory!,
+            harness.Options.DataDirectory!,
+            harness.Options.StagingDirectory!);
+        var stateStore = new ModStateStore(harness.Options.StateFilePath!, packageStore);
+        stateStore.Load();
+        var seededInstall = await packageStore.ImportDirectoryAsync(brokenDir);
+        stateStore.RecordInstallOrUpdate("acme.broken", seededInstall, ModStateRecord.LocalZipSourceId, ModInstallIntent.Explicit);
+
+        var fixedZipPath = Path.Combine(harness.Root, "acme.broken-1.0.1.zip");
+        await File.WriteAllBytesAsync(fixedZipPath, CreateFixtureZipBytes("acme.broken", "1.0.1"));
+
+        await using (var manager1 = harness.CreateManager())
+        {
+            await manager1.InitializeAsync(CancellationToken.None);
+            Assert.That(manager1.IsRestartRequired, Is.True);
+
+            var firstImport = await manager1.ImportZipAsync(fixedZipPath);
+            var stagedSummary = manager1.InstalledMods.Single(m => m.Id == "acme.broken");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(firstImport.Status, Is.EqualTo(ModOperationStatus.RestartRequired));
+                Assert.That(stagedSummary.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.Update));
+                Assert.That(stagedSummary.PendingOperation?.TargetInstallation?.Version, Is.EqualTo("1.0.1"));
+                Assert.That(stagedSummary.Diagnostics.Select(d => d.Code), Does.Contain("ModBinaryIncompatible"));
+            }
+
+            // Canceling the staged update cleanly clears PendingOperation, then re-importing stages it again.
+            Assert.That((await manager1.CancelPendingOperationAsync("acme.broken")).Status, Is.EqualTo(ModOperationStatus.Applied));
+            var afterCancel = manager1.InstalledMods.Single(m => m.Id == "acme.broken");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(afterCancel.PendingOperation, Is.Null);
+                Assert.That(afterCancel.PendingRestartKind, Is.EqualTo(ModPendingRestartKind.None));
+            }
+
+            Assert.That((await manager1.ImportZipAsync(fixedZipPath)).Status, Is.EqualTo(ModOperationStatus.RestartRequired));
+        }
+
+        harness.Trace.Clear();
+        await using var manager2 = harness.CreateManager();
+        await manager2.InitializeAsync(CancellationToken.None);
+        var activated = manager2.InstalledMods.Single(m => m.Id == "acme.broken");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manager2.IsRestartRequired, Is.False);
+            Assert.That(activated.Version, Is.EqualTo("1.0.1"));
+            Assert.That(activated.State, Is.EqualTo(ModState.Active));
+            Assert.That(activated.PendingOperation, Is.Null);
+            Assert.That(harness.Trace, Does.Contain("init:acme.broken:1.0.1"));
         }
     }
 

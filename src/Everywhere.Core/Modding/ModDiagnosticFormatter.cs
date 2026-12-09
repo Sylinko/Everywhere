@@ -20,9 +20,19 @@ public static class ModDiagnosticFormatter
 
         return diagnostic.Code switch
         {
+            "ModBinaryIncompatible" => new ModDiagnosticPresentation(
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModIncompatibleBinary),
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModIncompatibleBinary_Summary),
+                technicalDetail,
+                IsError: true),
             "ModInitializeFailed" => new ModDiagnosticPresentation(
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModInitializeFailed),
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModInitializeFailed_Summary),
+                technicalDetail,
+                IsError: true),
+            "ModInitializeCleanupFailed" => new ModDiagnosticPresentation(
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModInitializeCleanupFailed),
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModInitializeCleanupFailed_Summary),
                 technicalDetail,
                 IsError: true),
             "ModRetirementFailed" => new ModDiagnosticPresentation(

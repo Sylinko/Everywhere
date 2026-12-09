@@ -3254,6 +3254,24 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Интенсивность рассуждений</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Отменить удаление</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Отменить обновление</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Мод несовместим с этой версией Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Этот мод обращается к API, которые были изменены или удалены в текущей версии. Обновите или удалите мод.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Ошибка очистки после сбоя инициализации</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Мод также вызвал ошибку при очистке после сбоя запуска. Горячая перезагрузка приостановлена до перезапуска Everywhere.</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Отключить</value>
     </data>
@@ -3262,6 +3280,33 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Дополнительные действия</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Будет отключён при перезапуске</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Будет включён при перезапуске</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Будет удалён при перезапуске</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Будет обновлён при перезапуске</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Будет обновлён до v{0} при перезапуске</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Включить при перезапуске</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Не удалось корректно сохранить состояние модов. Перезапустите Everywhere перед внесением дальнейших изменений.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Некоторые моды не смогли корректно освободить ресурсы. Вы по-прежнему можете отключить, обновить или удалить затронутые моды, а затем перезапустить Everywhere для применения изменений.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Горячая перезагрузка модов приостановлена до перезапуска</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Попробуйте изменить поисковый запрос или сбросить активные фильтры.</value>

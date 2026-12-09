@@ -3254,6 +3254,24 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考の強度</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>アンインストールをキャンセル</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>更新をキャンセル</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod はこのバージョンの Everywhere と互換性がありません</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>この Mod は現在のバージョンで変更または削除された API を参照しています。Mod を更新するかアンインストールしてください。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>初期化失敗後のクリーンアップに失敗しました</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>起動失敗後のクリーンアップ中にも Mod でエラーが発生しました。Everywhere を再起動するまでホットリロードは一時停止されます。</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>無効化</value>
     </data>
@@ -3262,6 +3280,33 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>その他の操作</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>再起動後に無効化</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>再起動後に有効化</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>再起動後にアンインストール</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>再起動後に更新</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>再起動後に v{0} へ更新</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>再起動後に有効化</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod の状態を正常に保存できませんでした。さらに変更を加える前に Everywhere を再起動してください。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>一部の Mod が正常にクリーンアップされませんでした。Hot reload は一時停止されていますが、対象 Mod の無効化・更新・アンインストールを行ったうえで Everywhere を再起動して適用できます。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Mod のホットリロードは再起動まで一時停止中</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>検索キーワードを変更するか、適用中のフィルターを解除してください。</value>

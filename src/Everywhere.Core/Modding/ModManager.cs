@@ -92,6 +92,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     public bool IsRestartRequired => _isPersistenceReconciliationRequired || (_engine?.IsRestartRequired ?? false);
 
     /// <inheritdoc />
+    public bool IsPersistenceReconciliationRequired => _isPersistenceReconciliationRequired;
+
+    /// <inheritdoc />
     public IReadOnlyList<ModDiagnostic> RestartDiagnostics => Volatile.Read(ref _restartDiagnostics);
 
     /// <inheritdoc />
@@ -123,7 +126,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private readonly Dictionary<string, List<ModDiagnostic>> _modDiagnostics = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<ModDiagnostic>> _quarantineDiagnostics = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentQueue<ModDiagnostic>> _runtimeFaultDiagnostics = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _pendingRestartModIds = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _hotDisablePendingRestartIds = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _operation = new(1, 1);
     private readonly Lock _stabilizationGate = new();
     private readonly EventHandler<UnhandledExceptionEventArgs> _unhandledExceptionHandler;
@@ -590,7 +593,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -641,7 +644,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -724,7 +727,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -808,7 +811,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -836,7 +839,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
 
             var excludedIds = new HashSet<string>(dependents, StringComparer.Ordinal) { modId };
-            if (await TryRejectProtectedSelfRetirementLockedAsync(
+            var isEngineRestartRequired = _engine?.IsRestartRequired ?? false;
+            if (!isEngineRestartRequired &&
+                await TryRejectProtectedSelfRetirementLockedAsync(
                         BuildDesiredDefinitionsLocked(excludedModIds: excludedIds),
                         cancellationToken)
                     .ConfigureAwait(false) is { } selfRetirementFailure)
@@ -863,7 +868,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 return Failed($"Failed to persist mod state: {exception.Message}");
             }
 
-            if (_engine is not null && !_engine.IsRestartRequired)
+            if (_engine is not null && !isEngineRestartRequired)
             {
                 var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(excludedIds);
                 var desired = BuildDesiredDefinitionsLocked();
@@ -871,8 +876,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 applyResult = RecordApplyResult("disable", applyResult, desired);
                 if (applyResult.Status == ModApplyStatus.RestartRequired)
                 {
-                    _pendingRestartModIds.Add(modId);
-                    _pendingRestartModIds.UnionWith(dependents);
+                    _hotDisablePendingRestartIds.Add(modId);
+                    _hotDisablePendingRestartIds.UnionWith(dependents);
                 }
 
                 RefreshSnapshotsLocked();
@@ -881,8 +886,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             else
             {
                 RefreshSnapshotsLocked();
-                result = _engine?.IsRestartRequired == true
-                    ? RestartRequiredResult()
+                result = isEngineRestartRequired
+                    ? new ModOperationResult
+                    {
+                        Status = ModOperationStatus.RestartRequired,
+                        Message = $"Disabled '{modId}'; changes will take effect after restarting Everywhere."
+                    }
                     : new ModOperationResult { Status = ModOperationStatus.Applied };
             }
         }
@@ -910,14 +919,23 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
 
-            if (!_stateStore.State.Mods.TryGetValue(modId, out _))
+            if (!_stateStore.State.Mods.TryGetValue(modId, out var existingUninstallRecord))
             {
                 return Failed($"Mod '{modId}' is not installed.");
+            }
+
+            if (existingUninstallRecord.PendingOperation?.Kind == ModPendingOperationKind.Uninstall)
+            {
+                return new ModOperationResult
+                {
+                    Status = ModOperationStatus.RestartRequired,
+                    Message = $"Mod '{modId}' is already scheduled for removal on next restart."
+                };
             }
 
             var snapshots = BuildInstalledSnapshotsLocked();
@@ -1044,7 +1062,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -1144,6 +1162,50 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             _operationLog.Append(_runId, "rollback", ToOperationLogStatus(result.Status), modId, result.Message);
             OnStateChanged();
         }
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<ModOperationResult> CancelPendingOperationAsync(string modId, CancellationToken cancellationToken = default)
+    {
+        ModOperationResult result;
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
+            if (_isPersistenceReconciliationRequired)
+            {
+                return RestartRequiredResult();
+            }
+
+            if (!_stateStore.State.Mods.ContainsKey(modId))
+            {
+                return Failed($"Mod '{modId}' is not installed.");
+            }
+
+            try
+            {
+                if (!_stateStore.TryCancelPendingOperation(modId))
+                {
+                    return new ModOperationResult { Status = ModOperationStatus.Applied };
+                }
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                RefreshSnapshotsLocked();
+                return Failed($"Failed to persist mod state: {exception.Message}");
+            }
+
+            RefreshSnapshotsLocked();
+            result = new ModOperationResult { Status = ModOperationStatus.Applied };
+        }
+        finally
+        {
+            _operation.Release();
+        }
+
+        _operationLog.Append(_runId, "cancel-pending", ToOperationLogStatus(result.Status), modId, result.Message);
+        OnStateChanged();
         return result;
     }
 
@@ -1606,7 +1668,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -1670,7 +1732,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         try
         {
             await EnsureEngineInitializedLockedAsync(cancellationToken).ConfigureAwait(false);
-            if (IsRestartRequired)
+            if (_isPersistenceReconciliationRequired)
             {
                 return RestartRequiredResult();
             }
@@ -1726,10 +1788,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 var additionalEnabledIds = offlineSolve.Packages
                     .Select(static pkg => pkg.Id)
                     .ToHashSet(StringComparer.Ordinal);
-                if (await TryRejectProtectedSelfRetirementLockedAsync(
-                            BuildDesiredDefinitionsLocked(additionalEnabledIds: additionalEnabledIds),
-                            cancellationToken)
-                        .ConfigureAwait(false) is { } selfRetirementFailure)
+                var isEngineRestartRequired = engine.IsRestartRequired;
+                if (!isEngineRestartRequired &&
+                    await TryRejectProtectedSelfRetirementLockedAsync(
+                                BuildDesiredDefinitionsLocked(additionalEnabledIds: additionalEnabledIds),
+                                cancellationToken)
+                            .ConfigureAwait(false) is { } selfRetirementFailure)
                 {
                     return selfRetirementFailure;
                 }
@@ -1739,6 +1803,10 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     if (_stateStore.State.Mods.TryGetValue(pkg.Id, out var pkgRecord))
                     {
                         pkgRecord.IsEnabled = true;
+                        if (pkgRecord.PendingOperation?.Kind == ModPendingOperationKind.Uninstall)
+                        {
+                            pkgRecord.PendingOperation = null;
+                        }
                     }
                 }
 
@@ -1752,13 +1820,26 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     return Failed($"Failed to persist mod state: {exception.Message}");
                 }
 
-                var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(additionalEnabledIds);
-                var desired = BuildDesiredDefinitionsLocked();
-                var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-                applyResult = RecordApplyResult("enable", applyResult, desired);
-                RefreshSnapshotsLocked();
-                shouldRaiseChanged = true;
-                result = FromApplyResult(applyResult, ignoredPreExistingUnhealthyIds: preExistingUnhealthyIds);
+                if (isEngineRestartRequired)
+                {
+                    RefreshSnapshotsLocked();
+                    shouldRaiseChanged = true;
+                    result = new ModOperationResult
+                    {
+                        Status = ModOperationStatus.RestartRequired,
+                        Message = $"Enabled '{modId}'; changes will take effect after restarting Everywhere."
+                    };
+                }
+                else
+                {
+                    var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(additionalEnabledIds);
+                    var desired = BuildDesiredDefinitionsLocked();
+                    var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+                    applyResult = RecordApplyResult("enable", applyResult, desired);
+                    RefreshSnapshotsLocked();
+                    shouldRaiseChanged = true;
+                    result = FromApplyResult(applyResult, ignoredPreExistingUnhealthyIds: preExistingUnhealthyIds);
+                }
             }
             else
             {
@@ -2019,6 +2100,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 else if (_stateStore.State.Mods.TryGetValue(pkg.Id, out var existing))
                 {
                     existing.IsEnabled = true;
+                    if (existing.PendingOperation?.Kind == ModPendingOperationKind.Uninstall)
+                    {
+                        existing.PendingOperation = null;
+                    }
+
                     if (pkg.Intent == ModInstallIntent.Explicit)
                     {
                         existing.Intent = ModInstallIntent.Explicit;
@@ -2114,18 +2200,24 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             overrides[modId] = staged.Installation;
         }
 
-        var desired = BuildDesiredDefinitionsLocked(overrides: overrides, additionalEnabledIds: enabledSet);
-        if (await TryRejectProtectedSelfRetirementLockedAsync(desired, cancellationToken).ConfigureAwait(false) is { } selfRetirementFailure)
+        ModApplyResult? applyResult = null;
+        HashSet<string>? preExistingUnhealthyIds = null;
+        var isRestartRequired = engine.IsRestartRequired;
+        if (!isRestartRequired)
         {
-            CleanupStagedBatch(stagedById.Values);
-            return selfRetirementFailure;
+            var desired = BuildDesiredDefinitionsLocked(overrides: overrides, additionalEnabledIds: enabledSet);
+            if (await TryRejectProtectedSelfRetirementLockedAsync(desired, cancellationToken).ConfigureAwait(false) is { } selfRetirementFailure)
+            {
+                CleanupStagedBatch(stagedById.Values);
+                return selfRetirementFailure;
+            }
+
+            preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(enabledSet);
+            applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+            applyResult = RecordApplyResult(operationName, applyResult, desired);
+            isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
         }
 
-        var preExistingUnhealthyIds = CapturePreExistingUnhealthyIdsLocked(enabledSet);
-        var applyResult = await engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
-        applyResult = RecordApplyResult(operationName, applyResult, desired);
-
-        var isRestartRequired = applyResult.Status == ModApplyStatus.RestartRequired || engine.IsRestartRequired;
         try
         {
             foreach (var (modId, staged) in stagedById)
@@ -2155,6 +2247,16 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         var restartMessage = string.Equals(operationName, "import", StringComparison.Ordinal) && stagedById.Count == 1
             ? $"Updated local package for '{stagedById.Keys.First()}' will activate on next launch."
             : "Imported packages were staged and require a restart to finish updating active mods.";
+
+        if (applyResult is null)
+        {
+            return new ModOperationResult
+            {
+                Status = ModOperationStatus.RestartRequired,
+                Diagnostics = [.. batchDiagnostics],
+                Message = restartMessage
+            };
+        }
 
         return FromApplyResult(
             applyResult,
@@ -2788,6 +2890,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         var runtimeById = _engine?.Mods.ToDictionary(info => info.Id, StringComparer.Ordinal)
             ?? new Dictionary<string, ModInfo>(StringComparer.Ordinal);
 
+        var isEngineRestartRequired = _engine?.IsRestartRequired ?? false;
         var summaries = new List<ModSummary>(_stateStore.State.Mods.Count);
         foreach (var (modId, record) in _stateStore.State.Mods.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
@@ -2832,7 +2935,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     HasRollback = hasRollback,
                     PreviousVersion = hasRollback ? record.PreviousInstallation?.Version : null,
                     PendingOperation = record.PendingOperation,
-                    IsPendingRestart = record.PendingOperation is not null || _pendingRestartModIds.Contains(modId),
+                    PendingRestartKind = ResolvePendingRestartKind(
+                        record,
+                        runtime,
+                        isEngineRestartRequired,
+                        _hotDisablePendingRestartIds.Contains(modId)),
                     LocalDirectoryPath = record.LocalDirectoryPath,
                     PreferredChannel = record.PreferredChannel,
                     PinnedVersion = record.PinnedVersion,
@@ -2842,6 +2949,39 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         Volatile.Write(ref _installedSnapshots, BuildInstalledSnapshotsLocked());
         Volatile.Write(ref _installedMods, summaries.ToArray());
+    }
+
+    private static ModPendingRestartKind ResolvePendingRestartKind(
+        ModStateRecord record,
+        ModInfo? runtime,
+        bool isEngineRestartRequired,
+        bool isHotDisablePending)
+    {
+        if (record.PendingOperation is { } pending)
+        {
+            return pending.Kind switch
+            {
+                ModPendingOperationKind.Uninstall => ModPendingRestartKind.Uninstall,
+                ModPendingOperationKind.Update => ModPendingRestartKind.Update,
+                _ => ModPendingRestartKind.None
+            };
+        }
+
+        if (!isEngineRestartRequired)
+        {
+            return ModPendingRestartKind.None;
+        }
+
+        if (record.IsEnabled)
+        {
+            return runtime is null || !runtime.IsEnabled
+                ? ModPendingRestartKind.Enable
+                : ModPendingRestartKind.None;
+        }
+
+        return runtime?.IsEnabled == true || isHotDisablePending
+            ? ModPendingRestartKind.Disable
+            : ModPendingRestartKind.None;
     }
 
     private ModDiagnostic[] MergeDiagnosticsLocked(string modId, bool isInstallationMissing)
@@ -3043,13 +3183,6 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         if (result.Status == ModApplyStatus.RestartRequired)
         {
             Volatile.Write(ref _restartDiagnostics, [.. diagnostics]);
-            foreach (var diagnostic in diagnostics)
-            {
-                if (diagnostic.ModId is { Length: > 0 } diagnosticModId)
-                {
-                    _pendingRestartModIds.Add(diagnosticModId);
-                }
-            }
         }
 
         foreach (var diagnostic in diagnostics)

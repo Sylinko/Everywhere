@@ -3254,6 +3254,24 @@ This action cannot be undone.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Reasoning effort</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Cancel uninstall</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Cancel update</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod is incompatible with this version of Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>This mod references APIs that changed or were removed in the current version. Update or uninstall the mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Initialization cleanup failed</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>The mod also threw an error while cleaning up after the failed startup. Hot-reloading is paused until Everywhere restarts.</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Disable</value>
     </data>
@@ -3262,6 +3280,33 @@ This action cannot be undone.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>More actions</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Will disable on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Will enable on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Will uninstall on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Will update on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Will update to v{0} on restart</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Enable on restart</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod state could not be saved cleanly. Restart Everywhere before making further changes.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Some mods failed to clean up cleanly. You can still disable, update, or uninstall affected mods, then restart Everywhere to apply changes.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Hot mod changes are paused until restart</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Try adjusting your search query or clearing active filters.</value>

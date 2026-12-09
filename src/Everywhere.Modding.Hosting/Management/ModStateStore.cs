@@ -369,6 +369,7 @@ public sealed class ModStateStore
             State.Mods.Add(modId, record);
         }
 
+        var previousIsEnabled = record.PendingOperation?.PreviousIsEnabled ?? record.IsEnabled;
         record.Intent = intent == ModInstallIntent.Explicit ? ModInstallIntent.Explicit : record.Intent;
         record.IsEnabled = true;
 
@@ -397,7 +398,8 @@ public sealed class ModStateStore
                 TargetPreferredChannel = channel,
                 TargetPinnedVersion = pinnedVersion,
                 TargetLocalDirectoryPath = normalizedLocalDirectoryPath,
-                TargetLocalDirectoryFingerprint = normalizedLocalDirectoryFingerprint
+                TargetLocalDirectoryFingerprint = normalizedLocalDirectoryFingerprint,
+                PreviousIsEnabled = previousIsEnabled
             };
         }
         else
@@ -536,7 +538,9 @@ public sealed class ModStateStore
             record.PendingOperation = new ModPendingOperation
             {
                 Kind = ModPendingOperationKind.Update,
-                TargetInstallation = previous
+                TargetInstallation = previous,
+                PreviousIsEnabled = record.PendingOperation?.PreviousIsEnabled ?? record.IsEnabled,
+                IsRollback = true
             };
             record.PreviousInstallation = null;
         }
@@ -567,6 +571,7 @@ public sealed class ModStateStore
 
         if (isRestartRequired)
         {
+            var previousIsEnabled = record.PendingOperation?.PreviousIsEnabled ?? record.IsEnabled;
             if (record.PendingOperation?.TargetInstallation is { } previousPending)
             {
                 RetireSlot(previousPending);
@@ -576,7 +581,8 @@ public sealed class ModStateStore
             record.PendingOperation = new ModPendingOperation
             {
                 Kind = ModPendingOperationKind.Uninstall,
-                ShouldDeleteData = shouldDeleteData
+                ShouldDeleteData = shouldDeleteData,
+                PreviousIsEnabled = previousIsEnabled
             };
         }
         else
@@ -597,6 +603,44 @@ public sealed class ModStateStore
         {
             CommitPendingChanges();
         }
+    }
+
+    /// <summary>
+    /// Cancels a pending restart-time update, rollback, or uninstall for <paramref name="modId"/>
+    /// and restores pre-pending metadata before restart reconciliation runs.
+    /// </summary>
+    public bool TryCancelPendingOperation(string modId, bool shouldSave = true)
+    {
+        if (!State.Mods.TryGetValue(modId, out var record) || record.PendingOperation is not { } pending)
+        {
+            return false;
+        }
+
+        if (pending.Kind == ModPendingOperationKind.Update && pending.TargetInstallation is { } target)
+        {
+            if (pending.IsRollback && record.PreviousInstallation is null)
+            {
+                record.PreviousInstallation = target;
+            }
+            else
+            {
+                RetireSlot(target);
+            }
+        }
+
+        if (pending.PreviousIsEnabled is { } previousEnabled)
+        {
+            record.IsEnabled = previousEnabled;
+        }
+
+        record.PendingOperation = null;
+
+        if (shouldSave)
+        {
+            CommitPendingChanges();
+        }
+
+        return true;
     }
 
     /// <summary>

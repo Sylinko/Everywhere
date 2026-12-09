@@ -125,6 +125,18 @@ public sealed record ModPendingOperation
     /// Gets the replacement local development directory fingerprint to promote on next startup.
     /// </summary>
     public string? TargetLocalDirectoryFingerprint { get; init; }
+
+    /// <summary>
+    /// Gets the persisted <see cref="ModStateRecord.IsEnabled"/> state before this pending change overwrote it,
+    /// allowing clean cancellation prior to restart.
+    /// </summary>
+    public bool? PreviousIsEnabled { get; init; }
+
+    /// <summary>
+    /// Gets whether this pending <see cref="ModPendingOperationKind.Update"/> represents a rollback that moved
+    /// <see cref="ModStateRecord.PreviousInstallation"/> into <see cref="TargetInstallation"/>.
+    /// </summary>
+    public bool IsRollback { get; init; }
 }
 
 /// <summary>

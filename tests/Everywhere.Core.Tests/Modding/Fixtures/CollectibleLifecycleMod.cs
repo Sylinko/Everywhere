@@ -44,3 +44,17 @@ public sealed class FailingStopMod : IMod, IAsyncDisposable
     /// <inheritdoc />
     public ValueTask DisposeAsync() => throw new InvalidOperationException("Simulated retirement failure");
 }
+
+/// <summary>
+/// Throws during both initialization and rollback disposal to reproduce binary-incompatible startup faults.
+/// </summary>
+public sealed class FailingInitializeAndStopMod : IMod, IAsyncDisposable
+{
+    /// <inheritdoc />
+    public ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken) =>
+        throw new TypeLoadException("Simulated missing host type in InitializeAsync");
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() =>
+        throw new TypeLoadException("Simulated missing host type in DisposeAsync");
+}

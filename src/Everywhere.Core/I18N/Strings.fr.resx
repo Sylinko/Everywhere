@@ -3254,6 +3254,24 @@ Cette action est irréversible.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Intensité de Raisonnement</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Annuler la désinstallation</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Annuler la mise à jour</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Ce mod est incompatible avec cette version d'Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Ce mod référence des API qui ont été modifiées ou supprimées dans la version actuelle. Mettez à jour ou désinstallez le mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Échec du nettoyage après l'échec d'initialisation</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Le mod a également levé une erreur lors du nettoyage après l'échec du démarrage. Le rechargement à chaud est suspendu jusqu'au redémarrage d'Everywhere.</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Désactiver</value>
     </data>
@@ -3262,6 +3280,33 @@ Cette action est irréversible.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Plus d'actions</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Sera désactivé au redémarrage</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Sera activé au redémarrage</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Sera désinstallé au redémarrage</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Sera mis à jour au redémarrage</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Sera mis à jour vers la v{0} au redémarrage</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Activer au redémarrage</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>L'état des mods n'a pas pu être enregistré correctement. Redémarrez Everywhere avant d'effectuer d'autres modifications.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Certains mods n'ont pas pu être nettoyés proprement. Vous pouvez toujours désactiver, mettre à jour ou désinstaller les mods concernés, puis redémarrer Everywhere pour appliquer les modifications.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Les modifications à chaud des mods sont suspendues jusqu'au redémarrage</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Essayez d'ajuster votre recherche ou d'effacer les filtres actifs.</value>

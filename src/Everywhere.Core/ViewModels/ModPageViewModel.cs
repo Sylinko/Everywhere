@@ -190,8 +190,28 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// Gets whether the host requires a restart to finish unloading or upgrading active mods.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanMutateMods))]
     public partial bool IsRestartRequired { get; private set; }
+
+    /// <summary>
+    /// Gets whether disk state persistence failed after runtime changes, blocking all further mutations until restart.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanMutateMods))]
+    public partial bool IsPersistenceReconciliationRequired { get; private set; }
+
+    /// <summary>
+    /// Gets the localized title displayed in the restart-required banner.
+    /// </summary>
+    [ObservableProperty]
+    public partial IDynamicLocaleKey RestartRequiredTitleKey { get; private set; } =
+        new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_Title);
+
+    /// <summary>
+    /// Gets the localized description displayed in the restart-required banner.
+    /// </summary>
+    [ObservableProperty]
+    public partial IDynamicLocaleKey RestartRequiredDescriptionKey { get; private set; } =
+        new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_Description);
 
     /// <summary>
     /// Gets the localized explanation shown when the host started in safe or no-mods restricted mode.
@@ -208,7 +228,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// <summary>
     /// Gets whether mod mutations (install, update, enable/disable, import, uninstall, rollback) are currently permitted.
     /// </summary>
-    public bool CanMutateMods => IsNotBusy && !IsRestartRequired;
+    public bool CanMutateMods => IsNotBusy && !IsPersistenceReconciliationRequired;
 
     /// <summary>
     /// Gets whether at least one visible catalog category section is currently displayed.
@@ -624,7 +644,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 foreach (var item in updatable)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (!item.CanUpdate || IsRestartRequired) break;
+                    if (!item.CanUpdate || IsPersistenceReconciliationRequired) break;
 
                     var summary = item.InstalledSummary;
                     await RunPlannedInstallOrUpdateAsync(
@@ -683,7 +703,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     [RelayCommand(CanExecute = nameof(CanMutateMods))]
     private Task UninstallModAsync(ModItemPresentation? item, CancellationToken cancellationToken)
     {
-        if (item is not { IsInstalled: true }) return Task.CompletedTask;
+        if (item is not { IsInstalled: true, IsPendingUninstall: false }) return Task.CompletedTask;
 
         return ExecuteBusyTaskAsync(
             async token =>
@@ -710,6 +730,21 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 {
                     BackToModList();
                 }
+            },
+            ToastExceptionHandler,
+            cancellationToken);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanMutateMods))]
+    private Task CancelPendingOperationAsync(ModItemPresentation? item, CancellationToken cancellationToken)
+    {
+        if (item is not { HasCancellablePendingOperation: true }) return Task.CompletedTask;
+
+        return ExecuteBusyTaskAsync(
+            async token =>
+            {
+                var result = await ModManager.CancelPendingOperationAsync(item.Id, token);
+                await PresentOperationResultAsync(result, token);
             },
             ToastExceptionHandler,
             cancellationToken);
@@ -788,7 +823,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
     private Task InvokeSetModEnabledAsync(ModItemPresentation item, bool targetEnabled, CancellationToken cancellationToken)
     {
-        if (!item.IsInstalled || IsRestartRequired || item.IsEnabled == targetEnabled) return Task.CompletedTask;
+        if (!item.IsInstalled || IsPersistenceReconciliationRequired || item.IsEnabled == targetEnabled) return Task.CompletedTask;
 
         return ExecuteBusyTaskAsync(
             token => HandleSetModEnabledAsync(item, targetEnabled, token),
@@ -973,7 +1008,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         NotifyMutationCommandsCanExecuteChanged();
     }
 
-    partial void OnIsRestartRequiredChanged(bool value)
+    partial void OnIsPersistenceReconciliationRequiredChanged(bool value)
     {
         UpdateUpdatesAvailableTitleKey();
         NotifyMutationCommandsCanExecuteChanged();
@@ -988,6 +1023,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         UpdateAllModsCommand.NotifyCanExecuteChanged();
         UninstallModCommand.NotifyCanExecuteChanged();
         RollbackModCommand.NotifyCanExecuteChanged();
+        CancelPendingOperationCommand.NotifyCanExecuteChanged();
         ReloadLocalDirectoryCommand.NotifyCanExecuteChanged();
         foreach (var item in _mods.Values)
         {
@@ -1176,23 +1212,27 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     {
         var pendingEntries = ModManager.InstalledMods
             .AsValueEnumerable()
-            .Where(static summary => summary.PendingOperation is not null || summary.IsPendingRestart)
+            .Where(static summary => summary.IsPendingRestart)
             .Select(static summary =>
             {
                 var displayName = ModLocalizedText.Resolve(summary.Name, summary.Id);
-                return summary.PendingOperation?.Kind switch
+                return summary.PendingRestartKind switch
                 {
-                    ModPendingOperationKind.Uninstall => new ModRestartPendingEntry(
+                    ModPendingRestartKind.Uninstall => new ModRestartPendingEntry(
                         TablerIconKind.Trash,
                         displayName,
                         new DynamicLocaleKey(LocaleKey.ModPage_RestartDialog_ActionUninstall)),
-                    ModPendingOperationKind.Update when summary.PendingOperation.TargetInstallation is { } targetSlot =>
+                    ModPendingRestartKind.Update when summary.PendingOperation?.TargetInstallation is { } targetSlot =>
                         new ModRestartPendingEntry(
                             TablerIconKind.Refresh,
                             displayName,
                             new FormattedDynamicLocaleKey(
                                 LocaleKey.ModPage_RestartDialog_ActionUpdate,
                                 new DirectLocaleKey(targetSlot.Version))),
+                    ModPendingRestartKind.Enable => new ModRestartPendingEntry(
+                        TablerIconKind.PlugConnected,
+                        displayName,
+                        new DynamicLocaleKey(LocaleKey.ModPage_RestartDialog_ActionEnable)),
                     _ => new ModRestartPendingEntry(
                         TablerIconKind.PlugOff,
                         displayName,
@@ -1217,7 +1257,13 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                         : $"[{d.ModId} / {d.Code}] {d.Detail}"))
             : null;
 
-        return new ModRestartDetailsSnapshot(pendingEntries, diagnosticText);
+        var explanationKey = IsPersistenceReconciliationRequired
+            ? new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_PersistenceDescription)
+            : pendingEntries.Length > 0
+                ? new DynamicLocaleKey(LocaleKey.ModPage_RestartDialog_Explanation)
+                : new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_StartupFault_Description);
+
+        return new ModRestartDetailsSnapshot(pendingEntries, diagnosticText, explanationKey);
     }
 
     /// <summary>
@@ -1451,6 +1497,26 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     private void RebuildModels()
     {
         IsRestartRequired = ModManager.IsRestartRequired;
+        IsPersistenceReconciliationRequired = ModManager.IsPersistenceReconciliationRequired;
+        var hasPendingRestartEntries = ModManager.InstalledMods.AsValueEnumerable()
+            .Any(static summary => summary.IsPendingRestart);
+
+        if (IsPersistenceReconciliationRequired)
+        {
+            RestartRequiredTitleKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_Title);
+            RestartRequiredDescriptionKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_PersistenceDescription);
+        }
+        else if (hasPendingRestartEntries)
+        {
+            RestartRequiredTitleKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_Title);
+            RestartRequiredDescriptionKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_Description);
+        }
+        else
+        {
+            RestartRequiredTitleKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_StartupFault_Title);
+            RestartRequiredDescriptionKey = new DynamicLocaleKey(LocaleKey.ModPage_RestartRequired_StartupFault_Description);
+        }
+
         SafeModeDescriptionKey = ModManager.LaunchMode switch
         {
             ModLaunchMode.NoMods => new DynamicLocaleKey(LocaleKey.ModPage_SafeMode_Description_NoMods),
@@ -1511,7 +1577,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 catalog,
                 configuredSource,
                 updateVersion,
-                IsRestartRequired);
+                IsPersistenceReconciliationRequired);
         }
 
         _isUpdatingFilters = true;
@@ -1916,7 +1982,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
     private void UpdateUpdatesAvailableTitleKey()
     {
-        UpdatesAvailableTitleKey = _updateAvailableCount > 0 && !IsRestartRequired
+        UpdatesAvailableTitleKey = _updateAvailableCount > 0 && !IsPersistenceReconciliationRequired
             ? new FormattedDynamicLocaleKey(
                 LocaleKey.ModPage_UpdatesAvailable_Title,
                 new DirectLocaleKey(_updateAvailableCount.ToString(CultureInfo.CurrentCulture)))
@@ -2427,7 +2493,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// </summary>
     public sealed record ModRestartDetailsSnapshot(
         IReadOnlyList<ModRestartPendingEntry> PendingEntries,
-        string? DiagnosticText
+        string? DiagnosticText,
+        IDynamicLocaleKey ExplanationKey
     )
     {
         /// <summary>
@@ -2497,6 +2564,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         Active,
         Disabled,
         Transitioning,
+        PendingRestart,
         Update,
         Warning,
         Error
@@ -2512,6 +2580,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     )
     {
         public bool IsActive => Kind == ModCornerBadgeKind.Active;
+
+        public bool IsPendingRestart => Kind == ModCornerBadgeKind.PendingRestart;
 
         public bool IsUpdate => Kind == ModCornerBadgeKind.Update;
 
@@ -2529,6 +2599,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         Active,
         Inactive,
         Transitioning,
+        PendingRestart,
         Warning,
         Error
     }
@@ -2539,6 +2610,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public sealed record ModStatusBadge(ModStatusBadgeKind Kind, IDynamicLocaleKey TextKey)
     {
         public bool IsTransitioning => Kind == ModStatusBadgeKind.Transitioning;
+
+        public bool IsPendingRestart => Kind == ModStatusBadgeKind.PendingRestart;
 
         public bool IsWarning => Kind == ModStatusBadgeKind.Warning;
 
@@ -2651,8 +2724,35 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             nameof(CanUpdate),
             nameof(CanRollback),
             nameof(CanToggleEnabled),
+            nameof(CanShowEnableSwitch),
+            nameof(CanUninstall),
+            nameof(CanReloadLocalDirectory),
+            nameof(CanRestartToApply),
             nameof(IsIncompatible))]
         public partial bool IsInstalled { get; private set; }
+
+        /// <summary>
+        /// Gets the pending cold-start action awaiting application restart for this mod, if any.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(
+            nameof(IsPendingUninstall),
+            nameof(IsPendingUpdate),
+            nameof(HasCancellablePendingOperation),
+            nameof(CanShowEnableSwitch),
+            nameof(CanUninstall),
+            nameof(CanReloadLocalDirectory),
+            nameof(CanRestartToApply),
+            nameof(CanUpdate),
+            nameof(CanRollback),
+            nameof(CanToggleEnabled))]
+        public partial ModPendingRestartKind PendingRestartKind { get; private set; }
+
+        /// <summary>
+        /// Gets the localized cancel button label when a pending uninstall or update can be undone before restart.
+        /// </summary>
+        [ObservableProperty]
+        public partial IDynamicLocaleKey? CancelPendingOperationLabelKey { get; private set; }
 
         /// <summary>
         /// Gets whether a list-initiated installation for this mod is currently in progress.
@@ -2750,7 +2850,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// Gets whether the mod was imported as an unpacked local directory.
         /// </summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(HasResources))]
+        [NotifyPropertyChangedFor(nameof(HasResources), nameof(CanReloadLocalDirectory))]
         public partial bool IsLocalDirectory { get; private set; }
 
         /// <summary>
@@ -2787,24 +2887,59 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         public partial IDynamicLocaleKey? IncompatibilityReason { get; private set; }
 
         /// <summary>
+        /// Gets whether the mod is scheduled to be uninstalled on the next application restart.
+        /// </summary>
+        public bool IsPendingUninstall => PendingRestartKind == ModPendingRestartKind.Uninstall;
+
+        /// <summary>
+        /// Gets whether the mod has a staged update or rollback waiting for the next application restart.
+        /// </summary>
+        public bool IsPendingUpdate => PendingRestartKind == ModPendingRestartKind.Update;
+
+        /// <summary>
+        /// Gets whether the mod has a cancellable pending uninstall or update operation.
+        /// </summary>
+        public bool HasCancellablePendingOperation => IsPendingUninstall || IsPendingUpdate;
+
+        /// <summary>
+        /// Gets whether the enable/disable switch should be shown for this mod.
+        /// </summary>
+        public bool CanShowEnableSwitch => IsInstalled && !IsPendingUninstall;
+
+        /// <summary>
+        /// Gets whether the uninstall button should be shown for this mod.
+        /// </summary>
+        public bool CanUninstall => IsInstalled && !IsPendingUninstall;
+
+        /// <summary>
+        /// Gets whether reloading an unpacked local folder is available.
+        /// </summary>
+        public bool CanReloadLocalDirectory => IsLocalDirectory && !IsPendingUninstall;
+
+        /// <summary>
+        /// Gets whether a direct restart button should be shown for pending changes on this mod.
+        /// </summary>
+        public bool CanRestartToApply => IsInstalled && PendingRestartKind != ModPendingRestartKind.None;
+
+        /// <summary>
         /// Gets whether the Install button is available.
         /// </summary>
-        public bool CanInstall => !IsInstalled && HasCatalogEntry && IsCompatible && !_isHostRestartRequired;
+        public bool CanInstall => !IsInstalled && HasCatalogEntry && IsCompatible && !_isHostMutationBlocked;
 
         /// <summary>
         /// Gets whether the Update button is available.
         /// </summary>
-        public bool CanUpdate => IsInstalled && HasUpdate && !_isHostRestartRequired;
+        public bool CanUpdate => IsInstalled && HasUpdate && !_isHostMutationBlocked && !HasCancellablePendingOperation;
 
         /// <summary>
         /// Gets whether the Rollback button is available.
         /// </summary>
-        public bool CanRollback => IsInstalled && PreviousVersion is { Length: > 0 } && !_isHostRestartRequired;
+        public bool CanRollback => IsInstalled && PreviousVersion is { Length: > 0 } && !_isHostMutationBlocked && !HasCancellablePendingOperation;
 
         /// <summary>
         /// Gets whether the enablement switch may change this mod's state.
         /// </summary>
-        public bool CanToggleEnabled => IsInstalled && !_isHostRestartRequired;
+        public bool CanToggleEnabled => IsInstalled && !_isHostMutationBlocked && !IsPendingUninstall;
 
         /// <summary>
         /// Gets whether this mod has a catalog entry.
@@ -2910,7 +3045,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         private readonly BindableList<ModDependencyDisplayItem> _dependencyItems = [];
         private readonly ModPageViewModel _owner;
         private IReadOnlyDictionary<string, string>? _categoryTitleMap;
-        private bool _isHostRestartRequired;
+        private bool _isHostMutationBlocked;
 
         /// <summary>
         /// Initializes a presentation object with stable identity <paramref name="id"/>.
@@ -2927,7 +3062,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             _owner.InvokeSetModEnabledAsync(this, isEnabled, cancellationToken);
 
         /// <summary>
-        /// Notifies UI bindings when external busy or restart locks affect toggle availability.
+        /// Notifies UI bindings when external busy or persistence locks affect toggle availability.
         /// </summary>
         internal void NotifyCanToggleChanged() => SetEnabledCommand.NotifyCanExecuteChanged();
 
@@ -2939,7 +3074,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             ResolvedCatalogItem? catalog,
             ModSourceInfo? configuredSource,
             string? availableUpdateVersion,
-            bool isHostRestartRequired
+            bool isHostMutationBlocked
         )
         {
             InstalledSummary = installed;
@@ -2950,11 +3085,18 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             CatalogSourceOrder = catalog?.SourceOrder ?? int.MaxValue;
             CatalogModOrder = catalog?.ModOrder ?? int.MaxValue;
             _categoryTitleMap = catalog?.CategoryTitle;
-            _isHostRestartRequired = isHostRestartRequired;
+            _isHostMutationBlocked = isHostMutationBlocked;
 
             IsInstalled = installed is not null;
             IsEnabled = installed?.IsEnabled ?? false;
             State = installed?.State ?? ModState.Inactive;
+            PendingRestartKind = installed?.PendingRestartKind ?? ModPendingRestartKind.None;
+            CancelPendingOperationLabelKey = PendingRestartKind switch
+            {
+                ModPendingRestartKind.Uninstall => new DynamicLocaleKey(LocaleKey.ModPage_CancelUninstallButton_Content),
+                ModPendingRestartKind.Update => new DynamicLocaleKey(LocaleKey.ModPage_CancelUpdateButton_Content),
+                _ => null
+            };
             HasSettings = installed is not null && _owner.SettingsRegistry.HasSettings(Id);
             Version = installed?.Version ?? catalog?.DisplayVersion?.Version ?? "0.0.0";
             AvailableUpdateVersion = availableUpdateVersion;
@@ -3313,13 +3455,13 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 }
             }
 
-            if (InstalledSummary is { IsPendingRestart: true } || InstalledSummary?.PendingOperation is not null)
+            if (InstalledSummary is { IsPendingRestart: true } pendingSummary)
             {
                 notes.Add(
                     new ModToolTipNote(
                         TablerIconKind.Clock,
-                        new DynamicLocaleKey(LocaleKey.ModPage_Status_PendingRestart),
-                        IsWarning: true));
+                        CreatePendingRestartLabelKey(pendingSummary),
+                        IsWarning: false));
             }
             else if (_notices.Count > 0)
             {
@@ -3344,9 +3486,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     : null;
             }
 
-            if (installed.PendingOperation is not null || installed.IsPendingRestart)
+            if (installed.IsPendingRestart)
             {
-                return new ModStatusBadge(ModStatusBadgeKind.Warning, new DynamicLocaleKey(LocaleKey.ModPage_Status_PendingRestart));
+                return new ModStatusBadge(ModStatusBadgeKind.PendingRestart, CreatePendingRestartLabelKey(installed));
             }
 
             return installed.State switch
@@ -3366,6 +3508,14 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         private ModCornerBadge? ComputeCornerBadge()
         {
             if (!IsInstalled) return null;
+
+            if (StatusBadge?.Kind == ModStatusBadgeKind.PendingRestart)
+            {
+                return new ModCornerBadge(
+                    ModCornerBadgeKind.PendingRestart,
+                    TablerIconKind.Clock,
+                    StatusBadge.TextKey);
+            }
 
             if (StatusBadge?.Kind == ModStatusBadgeKind.Error)
             {
@@ -3396,6 +3546,19 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             };
         }
 
+        private static IDynamicLocaleKey CreatePendingRestartLabelKey(ModSummary summary) =>
+            summary.PendingRestartKind switch
+            {
+                ModPendingRestartKind.Uninstall => new DynamicLocaleKey(LocaleKey.ModPage_PendingRestart_Uninstall),
+                ModPendingRestartKind.Update when summary.PendingOperation?.TargetInstallation is { } targetSlot =>
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_PendingRestart_Update_WithVersion,
+                        new DirectLocaleKey(targetSlot.Version)),
+                ModPendingRestartKind.Update => new DynamicLocaleKey(LocaleKey.ModPage_PendingRestart_Update),
+                ModPendingRestartKind.Enable => new DynamicLocaleKey(LocaleKey.ModPage_PendingRestart_Enable),
+                _ => new DynamicLocaleKey(LocaleKey.ModPage_PendingRestart_Disable)
+            };
+
         private void RebuildNotices(ModSummary? installed, ResolvedCatalogItem? catalog)
         {
             var next = new List<ModNoticeItem>();
@@ -3425,7 +3588,33 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
             if (installed is { Diagnostics.Count: > 0 })
             {
-                next.AddRange(installed.Diagnostics.Select(CreateDiagnosticNotice));
+                var initFailedDiagnostic = installed.Diagnostics.FirstOrDefault(static d =>
+                    d.Code is "ModInitializeFailed" or "ModBinaryIncompatible");
+                var initCleanupDiagnostic = installed.Diagnostics.FirstOrDefault(static d =>
+                    string.Equals(d.Code, "ModInitializeCleanupFailed", StringComparison.Ordinal));
+                var shouldConsolidateCleanup = initFailedDiagnostic is not null && initCleanupDiagnostic is not null;
+
+                foreach (var diagnostic in installed.Diagnostics)
+                {
+                    if (shouldConsolidateCleanup && ReferenceEquals(diagnostic, initCleanupDiagnostic))
+                    {
+                        continue;
+                    }
+
+                    var notice = CreateDiagnosticNotice(diagnostic);
+                    if (shouldConsolidateCleanup &&
+                        ReferenceEquals(diagnostic, initFailedDiagnostic) &&
+                        !string.IsNullOrWhiteSpace(initCleanupDiagnostic?.Detail))
+                    {
+                        var cleanupDetail = initCleanupDiagnostic.Detail.Trim();
+                        var combinedDetail = string.IsNullOrWhiteSpace(notice.TechnicalDetail)
+                            ? cleanupDetail
+                            : $"{notice.TechnicalDetail}\n\n--- Cleanup error ---\n{cleanupDetail}";
+                        notice = notice with { TechnicalDetail = combinedDetail };
+                    }
+
+                    next.Add(notice);
+                }
             }
 
             _notices.Reset(next);

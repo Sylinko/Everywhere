@@ -342,7 +342,10 @@ public sealed class ModEngine : IAsyncDisposable
             }
 
             SetState(definition, ModState.Failed, true);
-            diagnostics.Add(Diagnostic("ModInitializeFailed", outcome.Error ?? "Initialization timed out.", id));
+            var failureCode = outcome.FailureKind == ModActivation.CallbackFailureKind.BinaryIncompatibility
+                ? "ModBinaryIncompatible"
+                : "ModInitializeFailed";
+            diagnostics.Add(Diagnostic(failureCode, outcome.Error ?? "Initialization timed out.", id));
             if (!outcome.IsCompleted || !await StopAsync([id], diagnostics).ConfigureAwait(false))
             {
                 return RequireRestart(diagnostics);
@@ -380,7 +383,7 @@ public sealed class ModEngine : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            return new ModActivation.CallbackResult(true, exception.ToString());
+            return new ModActivation.CallbackResult(true, exception.ToString(), ModActivation.ClassifyFailure(exception));
         }
     }
 
@@ -401,7 +404,8 @@ public sealed class ModEngine : IAsyncDisposable
             if (!outcome.IsCompleted || outcome.Error is not null)
             {
                 SetState(activation.Definition, ModState.Failed, isEnabled);
-                diagnostics.Add(Diagnostic("ModRetirementFailed", outcome.Error ?? "Retirement timed out.", id));
+                var failureCode = hasInitializationFailed ? "ModInitializeCleanupFailed" : "ModRetirementFailed";
+                diagnostics.Add(Diagnostic(failureCode, outcome.Error ?? "Retirement timed out.", id));
                 return false;
             }
 

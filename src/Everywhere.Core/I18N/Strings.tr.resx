@@ -3254,6 +3254,24 @@ Bu işlem geri alınamaz.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Düşünme Yoğunluğu</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Kaldırmayı iptal et</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Güncellemeyi iptal et</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod, Everywhere'in bu sürümüyle uyumlu değil</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Bu Mod, geçerli sürümde değiştirilen veya kaldırılan API'lere başvuruyor. Mod'u güncelleyin veya kaldırın.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Başlatma sonrası temizleme başarısız oldu</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Mod, başarısız başlatma sonrası temizlik sırasında da bir hata oluşturdu. Everywhere yeniden başlatılana kadar sıcak yeniden yükleme duraklatıldı.</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Devre dışı bırak</value>
     </data>
@@ -3262,6 +3280,33 @@ Bu işlem geri alınamaz.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Diğer işlemler</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Yeniden başlatmada devre dışı bırakılacak</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Yeniden başlatmada etkinleştirilecek</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Yeniden başlatmada kaldırılacak</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Yeniden başlatmada güncellenecek</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Yeniden başlatmada v{0} sürümüne güncellenecek</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Yeniden başlatmada etkinleştir</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod durumu düzgün kaydedilemedi. Başka değişiklikler yapmadan önce Everywhere'i yeniden başlatın.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Bazı Mod'lar temiz bir şekilde sonlandırılamadı. Etkilenen Mod'ları devre dışı bırakabilir, güncelleyebilir veya kaldırabilir, ardından değişiklikleri uygulamak için Everywhere'i yeniden başlatabilirsiniz.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Yeniden başlatılana kadar Mod sıcak değişiklikleri duraklatıldı</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Arama terimini değiştirmeyi veya etkin filtreleri temizlemeyi deneyin.</value>

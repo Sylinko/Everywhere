@@ -3,8 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Everywhere.Configuration;
+using Everywhere.Core.I18N;
 using Everywhere.I18N;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
@@ -286,6 +288,126 @@ public sealed class ModDiagnosticLocalizationTests
         finally
         {
             LocaleManager.CurrentLocale = previousLocale;
+        }
+    }
+
+    [AvaloniaTest]
+    public void ModNoticeItem_StartupBinaryIncompatibilityAndConsolidatedCleanup_PresentsFriendlyDiagnosticsAndRecoveryControls()
+    {
+        var mockModManager = Substitute.For<IModManager>();
+        var diagnostics = new ModDiagnostic[]
+        {
+            new()
+            {
+                ModId = "acme.oauth",
+                Code = "ModBinaryIncompatible",
+                Detail = "System.TypeLoadException: Could not load type 'Everywhere.AI.IModelProviderRegistry' from assembly 'Everywhere.Core'."
+            },
+            new()
+            {
+                ModId = "acme.oauth",
+                Code = "ModInitializeCleanupFailed",
+                Detail = "System.TypeLoadException: Could not load type 'Everywhere.AI.IModelProviderExtension' from assembly 'Everywhere.Core'."
+            }
+        };
+
+        var pendingKind = ModPendingRestartKind.None;
+        ModPendingOperation? pendingOp = null;
+
+        var isPersistenceBlocked = false;
+        mockModManager.LaunchMode.Returns(ModLaunchMode.Normal);
+        mockModManager.SafeModeReason.Returns(ModSafeModeReason.None);
+        mockModManager.QuarantinedModIds.Returns([]);
+        mockModManager.IsRestartRequired.Returns(true);
+        mockModManager.IsPersistenceReconciliationRequired.Returns(_ => isPersistenceBlocked);
+        mockModManager.RestartDiagnostics.Returns(diagnostics);
+        mockModManager.StartupDiagnostics.Returns(diagnostics);
+        mockModManager.Sources.Returns([]);
+        mockModManager.InstalledMods.Returns(_ =>
+        [
+            new ModSummary
+            {
+                Id = "acme.oauth",
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Acme OAuth" },
+                Version = "1.0.0",
+                SourceId = ModStateRecord.LocalZipSourceId,
+                IsEnabled = pendingKind != ModPendingRestartKind.Uninstall,
+                State = ModState.Failed,
+                PendingOperation = pendingOp,
+                PendingRestartKind = pendingKind,
+                Diagnostics = diagnostics
+            }
+        ]);
+
+        using var viewModel = new ModPageViewModel(mockModManager, Substitute.For<IModSettingsRegistry>());
+        Dispatcher.UIThread.RunJobs();
+
+        var item = viewModel.InstalledSection.Items.Single();
+        var snapshot = viewModel.CreateRestartDetailsSnapshot();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(viewModel.IsRestartRequired, Is.True);
+            Assert.That(viewModel.CanMutateMods, Is.True);
+            Assert.That(item.CanToggleEnabled, Is.True);
+            Assert.That(item.CanShowEnableSwitch, Is.True);
+            Assert.That(item.CanUninstall, Is.True);
+            Assert.That(item.HasCancellablePendingOperation, Is.False);
+            Assert.That(
+                viewModel.RestartRequiredTitleKey.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_RestartRequired_StartupFault_Title.I18N()));
+            Assert.That(snapshot.HasPendingEntries, Is.False);
+            Assert.That(
+                snapshot.ExplanationKey.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_RestartRequired_StartupFault_Description.I18N()));
+            Assert.That(item.StatusBadge?.TextKey.ToString(), Is.EqualTo(LocaleKey.ModPage_Status_Error.I18N()));
+            Assert.That(item.Notices, Has.Count.EqualTo(1));
+            Assert.That(
+                item.Notices[0].TitleKey.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_Diagnostic_ModIncompatibleBinary.I18N()));
+            Assert.That(
+                item.Notices[0].SummaryKey.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_Diagnostic_ModIncompatibleBinary_Summary.I18N()));
+            Assert.That(item.Notices[0].TechnicalDetail, Does.Contain("IModelProviderRegistry"));
+            Assert.That(item.Notices[0].TechnicalDetail, Does.Contain("IModelProviderExtension"));
+        }
+
+        // Marking pending uninstall switches card badge to a clock and hides redundant actions.
+        pendingKind = ModPendingRestartKind.Uninstall;
+        pendingOp = new ModPendingOperation { Kind = ModPendingOperationKind.Uninstall, PreviousIsEnabled = true };
+        mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
+        Dispatcher.UIThread.RunJobs();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.IsPendingUninstall, Is.True);
+            Assert.That(item.CanShowEnableSwitch, Is.False);
+            Assert.That(item.CanToggleEnabled, Is.False);
+            Assert.That(item.CanUninstall, Is.False);
+            Assert.That(item.HasCancellablePendingOperation, Is.True);
+            Assert.That(item.CanRestartToApply, Is.True);
+            Assert.That(item.StatusBadge?.Kind, Is.EqualTo(ModPageViewModel.ModStatusBadgeKind.PendingRestart));
+            Assert.That(item.StatusBadge?.TextKey.ToString(), Is.EqualTo(LocaleKey.ModPage_PendingRestart_Uninstall.I18N()));
+            Assert.That(item.CornerBadge?.Kind, Is.EqualTo(ModPageViewModel.ModCornerBadgeKind.PendingRestart));
+            Assert.That(item.CornerBadge?.Icon, Is.EqualTo(Tabler.Avalonia.TablerIconKind.Clock));
+            Assert.That(
+                item.CancelPendingOperationLabelKey?.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_CancelUninstallButton_Content.I18N()));
+        }
+
+        // Disk divergence blocks mutations cleanly.
+        pendingKind = ModPendingRestartKind.None;
+        pendingOp = null;
+        isPersistenceBlocked = true;
+        mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
+        Dispatcher.UIThread.RunJobs();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(viewModel.CanMutateMods, Is.False);
+            Assert.That(item.CanToggleEnabled, Is.False);
+            Assert.That(
+                viewModel.RestartRequiredDescriptionKey.ToString(),
+                Is.EqualTo(LocaleKey.ModPage_RestartRequired_PersistenceDescription.I18N()));
         }
     }
 

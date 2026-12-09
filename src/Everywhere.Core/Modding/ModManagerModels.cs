@@ -257,9 +257,14 @@ public sealed record ModSummary
     public ModPendingOperation? PendingOperation { get; init; }
 
     /// <summary>
-    /// Gets whether this mod has a pending update, removal, or disablement waiting for application restart.
+    /// Gets the unified restart-pending action represented by this mod's state, if any.
     /// </summary>
-    public bool IsPendingRestart { get; init; }
+    public ModPendingRestartKind PendingRestartKind { get; init; }
+
+    /// <summary>
+    /// Gets whether this mod has a pending enable, disable, update, or removal waiting for application restart.
+    /// </summary>
+    public bool IsPendingRestart => PendingRestartKind != ModPendingRestartKind.None;
 
     /// <summary>
     /// Gets the tracked unpacked development directory when imported from <see cref="ModStateRecord.LocalDirectorySourceId"/>.
@@ -280,6 +285,37 @@ public sealed record ModSummary
     /// Gets host-owned runtime diagnostics associated with this mod.
     /// </summary>
     public IReadOnlyList<ModDiagnostic> Diagnostics { get; init; } = [];
+}
+
+/// <summary>
+/// Classifies the cold-start change awaiting application restart for an installed mod.
+/// </summary>
+public enum ModPendingRestartKind
+{
+    /// <summary>
+    /// No restart-pending action is queued for this mod.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Enabling this mod will take effect after application restart.
+    /// </summary>
+    Enable,
+
+    /// <summary>
+    /// Disabling this mod will take effect after application restart.
+    /// </summary>
+    Disable,
+
+    /// <summary>
+    /// A staged package update will be applied on the next application restart.
+    /// </summary>
+    Update,
+
+    /// <summary>
+    /// Uninstalling this mod will complete on the next application restart.
+    /// </summary>
+    Uninstall
 }
 
 /// <summary>

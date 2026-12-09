@@ -6,7 +6,7 @@
   <StackPanel
     MaxWidth="540" Spacing="12">
     <TextBlock
-      Text="{I18N {x:Static LocaleKey.ModPage_RestartDialog_Explanation}}"
+      Text="{Binding Snapshot.ExplanationKey^, FallbackValue={x:Null}}"
       TextWrapping="Wrap"/>
 
     <shadui:Toast

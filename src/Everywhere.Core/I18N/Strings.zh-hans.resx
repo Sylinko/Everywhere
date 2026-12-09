@@ -3254,6 +3254,24 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考强度</value>
     </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>取消卸载</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>取消更新</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>模组与当前 Everywhere 版本不兼容</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>此模组引用了当前版本中已变更或移除的接口，请更新或卸载该模组。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>初始化回滚清理失败</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>模组在初始化失败后清理资源时也发生了异常，热加载已暂停直至重启 Everywhere。</value>
+    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>禁用</value>
     </data>
@@ -3262,6 +3280,33 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
+    </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>将在重启后停用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>将在重启后启用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>将在重启后卸载</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>将在重启后更新</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>将在重启后更新至 v{0}</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>重启后启用</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>模组状态未能完整写入磁盘，请先重启 Everywhere 后再进行其他变更。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>部分模组未能干净释放资源，热加载已暂停。你仍可先停用、更新或卸载异常模组，然后重启 Everywhere 生效。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>模组热切换已暂停</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>尝试调整搜索关键词或清除当前筛选条件。</value>

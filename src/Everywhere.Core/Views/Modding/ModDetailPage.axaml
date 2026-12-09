@@ -56,7 +56,7 @@
           Command="{Binding #Self.ViewModel.ReloadLocalDirectoryCommand}"
           CommandParameter="{Binding}"
           Content="{I18N {x:Static LocaleKey.ModPage_ReloadLocalButton_Content}}"
-          IsVisible="{Binding IsLocalDirectory}"/>
+          IsVisible="{Binding CanReloadLocalDirectory}"/>
 
         <Button
           Classes="Secondary"
@@ -77,13 +77,29 @@
 
         <Button
           Classes="Secondary"
+          shadui:ButtonAssist.Icon="{TablerIconContent ArrowBackUp}"
+          shadui:ButtonAssist.ShowProgress="{Binding #Self.ViewModel.CancelPendingOperationCommand.IsRunning}"
+          Command="{Binding #Self.ViewModel.CancelPendingOperationCommand}"
+          CommandParameter="{Binding}"
+          Content="{Binding CancelPendingOperationLabelKey^, FallbackValue={x:Null}}"
+          IsVisible="{Binding HasCancellablePendingOperation}"/>
+
+        <Button
+          Classes="Primary"
+          shadui:ButtonAssist.Icon="{TablerIconContent RotateClockwise}"
+          Command="{Binding #Self.ViewModel.ShowRestartDetailsCommand}"
+          Content="{I18N {x:Static LocaleKey.ModPage_RestartDialog_RestartButton}}"
+          IsVisible="{Binding CanRestartToApply}"/>
+
+        <Button
+          Classes="Secondary"
           shadui:ButtonAssist.Icon="{TablerIconContent Trash}"
           shadui:ButtonAssist.ShowProgress="{Binding #Self.ViewModel.UninstallModCommand.IsRunning}"
           Command="{Binding #Self.ViewModel.UninstallModCommand}"
           CommandParameter="{Binding}"
           Content="{I18N {x:Static LocaleKey.ModPage_UninstallButton_Content}}"
           Foreground="{DynamicResource DestructiveColor}"
-          IsVisible="{Binding IsInstalled}"/>
+          IsVisible="{Binding CanUninstall}"/>
       </WrapPanel>
     </DockPanel>
 
@@ -140,8 +156,15 @@
             Command="{Binding SetEnabledCommand}"
             IsBusy="{Binding #Self.ViewModel.IsBusy}"
             IsChecked="{Binding IsEnabled, Mode=OneWay}"
-            IsVisible="{Binding IsInstalled}"
+            IsVisible="{Binding CanShowEnableSwitch}"
             ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}"/>
+
+          <shadui:Badge
+            VerticalAlignment="Center"
+            Background="{DynamicResource PrimaryColor20}"
+            Content="{Binding StatusBadge?.TextKey^, FallbackValue={x:Null}, TargetNullValue={x:Null}}"
+            Foreground="{DynamicResource PrimaryColor}"
+            IsVisible="{Binding StatusBadge?.IsPendingRestart, FallbackValue={x:False}, TargetNullValue={x:False}}"/>
 
           <shadui:Badge
             VerticalAlignment="Center"

@@ -43,6 +43,7 @@
                 x:DataType="vm:ModPageViewModel+ModCornerBadge"
                 Classes.Active="{Binding IsActive}"
                 Classes.Error="{Binding IsError}"
+                Classes.PendingRestart="{Binding IsPendingRestart}"
                 Classes.Update="{Binding IsUpdate}"
                 Classes.Warning="{Binding IsWarning}"
                 CornerRadius="0,0,0,12"
@@ -59,6 +60,12 @@
                       <Setter Property="Background" Value="{DynamicResource SuccessColor20}"/>
                       <Style Selector="^ TablerIcon">
                         <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
+                      </Style>
+                    </Style>
+                    <Style Selector="^.PendingRestart">
+                      <Setter Property="Background" Value="{DynamicResource PrimaryColor20}"/>
+                      <Style Selector="^ TablerIcon">
+                        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
                       </Style>
                     </Style>
                     <Style Selector="^.Update">
@@ -291,7 +298,8 @@
                       <StackPanel Spacing="2">
                         <DockPanel
                           MinHeight="28" Margin="6,0"
-                          HorizontalSpacing="8">
+                          HorizontalSpacing="8"
+                          IsVisible="{Binding CanShowEnableSwitch}">
                           <shadui:AsyncToggleSwitch
                             DockPanel.Dock="Right" VerticalAlignment="Center"
                             Command="{Binding SetEnabledCommand}"
@@ -337,7 +345,7 @@
                           Command="{Binding #Self.ViewModel.ReloadLocalDirectoryCommand}"
                           CommandParameter="{Binding}"
                           Content="{I18N {x:Static LocaleKey.ModPage_ReloadLocalButton_Content}}"
-                          IsVisible="{Binding IsLocalDirectory}"/>
+                          IsVisible="{Binding CanReloadLocalDirectory}"/>
 
                         <Button
                           Classes="Ghost FlyoutActionItem" Padding="6,4"
@@ -347,9 +355,26 @@
                           CommandParameter="{Binding}"
                           Content="{I18N {x:Static LocaleKey.ModPage_OpenLocalFolderButton_ToolTip}}"
                           IsVisible="{Binding IsLocalDirectory}"/>
+
+                        <Button
+                          Classes="Ghost FlyoutActionItem" Padding="6,4"
+                          shadui:ButtonAssist.Icon="{TablerIconContent RotateClockwise}"
+                          Click="HandleModActionFlyoutActionClick"
+                          Command="{Binding #Self.ViewModel.ShowRestartDetailsCommand}"
+                          Content="{I18N {x:Static LocaleKey.ModPage_RestartDialog_RestartButton}}"
+                          IsVisible="{Binding CanRestartToApply}"/>
                       </StackPanel>
 
                       <Separator Margin="4,4"/>
+
+                      <Button
+                        Classes="Ghost FlyoutActionItem" Padding="6,4"
+                        shadui:ButtonAssist.Icon="{TablerIconContent ArrowBackUp}"
+                        Click="HandleModActionFlyoutActionClick"
+                        Command="{Binding #Self.ViewModel.CancelPendingOperationCommand}"
+                        CommandParameter="{Binding}"
+                        Content="{Binding CancelPendingOperationLabelKey^, FallbackValue={x:Null}}"
+                        IsVisible="{Binding HasCancellablePendingOperation}"/>
 
                       <Button
                         Classes="Ghost Destructive  FlyoutActionItem" Padding="6,4"
@@ -357,7 +382,8 @@
                         Click="HandleModActionFlyoutActionClick"
                         Command="{Binding #Self.ViewModel.UninstallModCommand}"
                         CommandParameter="{Binding}"
-                        Content="{I18N {x:Static LocaleKey.ModPage_UninstallButton_Content}}"/>
+                        Content="{I18N {x:Static LocaleKey.ModPage_UninstallButton_Content}}"
+                        IsVisible="{Binding CanUninstall}"/>
                     </StackPanel>
                   </Flyout>
                 </Button.Flyout>
@@ -683,12 +709,12 @@
         <!--  Status & Action Banners  -->
         <StackPanel Spacing="6">
           <shadui:Toast
-            Title="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Title}}"
+            Title="{Binding RestartRequiredTitleKey^, FallbackValue={x:Null}}"
             Padding="12,8" HorizontalAlignment="Stretch"
             ActionButtonContent="{I18N {x:Static LocaleKey.ModPage_ViewDetailsButton_Content}}"
             ActionCommand="{Binding ShowRestartDetailsCommand}"
             CanDismiss="False" CanDismissByClicking="False"
-            Content="{I18N {x:Static LocaleKey.ModPage_RestartRequired_Description}}"
+            Content="{Binding RestartRequiredDescriptionKey^, FallbackValue={x:Null}}"
             IsVisible="{Binding IsRestartRequired}"
             Notification="Warning"/>
 

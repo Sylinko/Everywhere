@@ -1,3 +1,4 @@
+using System.Reflection;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting.Loading;
 using Everywhere.Modding.Hosting.Services;
@@ -51,13 +52,13 @@ internal sealed class ModActivation(
     /// <summary>
     /// Retains a callback that may still be executing after the host stopped waiting.
     /// </summary>
-    private Task<string?>? _pending;
+    private Task<CallbackOutcome>? _pending;
 
     /// <summary>
     /// Shares the instance-disposal result between hot retirement and process exit, without retrying
     /// a failed disposer or confusing its result with later registration cleanup.
     /// </summary>
-    private Task<string?>? _disposalTask;
+    private Task<CallbackOutcome>? _disposalTask;
 
     /// <summary>
     /// Constructs and initializes the entry on a worker thread with contextual resolution.
@@ -144,11 +145,46 @@ internal sealed class ModActivation(
             await pending.ConfigureAwait(false);
         }
 
-        var error = await _disposalTask.ConfigureAwait(false);
+        var outcome = await _disposalTask.ConfigureAwait(false);
         _pending = null;
-        if (error is null) IsActive = false;
+        if (outcome.Error is null) IsActive = false;
 
-        return new CallbackResult(true, error);
+        return new CallbackResult(true, outcome.Error, outcome.FailureKind);
+    }
+
+    /// <summary>
+    /// Classifies an exception caught at a mod activation or callback boundary into a host-owned
+    /// failure kind without retaining the exception instance across assembly load contexts.
+    /// </summary>
+    internal static CallbackFailureKind ClassifyFailure(Exception exception)
+    {
+        while (true)
+        {
+            var inner = exception switch
+            {
+                TargetInvocationException { InnerException: { } tieInner } => tieInner,
+                TypeInitializationException { InnerException: { } typeInitInner } => typeInitInner,
+                AggregateException { InnerExceptions.Count: 1 } aggregate => aggregate.InnerExceptions[0],
+                _ => null
+            };
+
+            if (inner is null) break;
+
+            exception = inner;
+        }
+
+        return exception switch
+        {
+            MissingMemberException => CallbackFailureKind.BinaryIncompatibility,
+            MethodAccessException => CallbackFailureKind.BinaryIncompatibility,
+            FieldAccessException => CallbackFailureKind.BinaryIncompatibility,
+            BadImageFormatException => CallbackFailureKind.BinaryIncompatibility,
+            // DllNotFoundException and EntryPointNotFoundException inherit from TypeLoadException
+            // and represent native P/Invoke issues rather than managed host ABI incompatibility.
+            TypeLoadException and not DllNotFoundException and not EntryPointNotFoundException =>
+                CallbackFailureKind.BinaryIncompatibility,
+            _ => CallbackFailureKind.General
+        };
     }
 
     /// <summary>
@@ -157,7 +193,7 @@ internal sealed class ModActivation(
     /// fall back to IDisposable. Pending initialization is canceled before it is joined, but entry
     /// disposal never overlaps it. A throwing cancellation callback must not skip entry disposal.
     /// </summary>
-    private async Task DisposeInstanceAsync(Task<string?>? initialization, ModStopReason reason)
+    private async Task DisposeInstanceAsync(Task<CallbackOutcome>? initialization, ModStopReason reason)
     {
         try
         {
@@ -191,9 +227,10 @@ internal sealed class ModActivation(
     }
 
     /// <summary>
-    /// Observes exceptions inside the worker and returns strings, preventing faulted tasks from retaining mod exceptions.
+    /// Observes exceptions inside the worker and returns host-owned diagnostic text and classification,
+    /// preventing faulted tasks from retaining mod exception objects across collectible ALC boundaries.
     /// </summary>
-    private Task<string?> InvokeAsync(Func<Task> callback)
+    private Task<CallbackOutcome> InvokeAsync(Func<Task> callback)
     {
         return Task.Run(async () =>
         {
@@ -203,11 +240,11 @@ internal sealed class ModActivation(
             {
                 using var scope = registry.EnterScope(entryAssemblyName);
                 await callback();
-                return null;
+                return new CallbackOutcome(null, CallbackFailureKind.None);
             }
             catch (Exception exception)
             {
-                return exception.ToString();
+                return new CallbackOutcome(exception.ToString(), ClassifyFailure(exception));
             }
             finally
             {
@@ -228,18 +265,28 @@ internal sealed class ModActivation(
     /// <summary>
     /// Observes completion without aborting mod code when the hot-unload waiting limit expires.
     /// </summary>
-    private async Task<CallbackResult> WaitForCallbackAsync(Task<string?> pending, TimeSpan timeout)
+    private async Task<CallbackResult> WaitForCallbackAsync(Task<CallbackOutcome> pending, TimeSpan timeout)
     {
         try
         {
-            var error = await pending.WaitAsync(timeout).ConfigureAwait(false);
+            var outcome = await pending.WaitAsync(timeout).ConfigureAwait(false);
             _pending = null;
-            return new CallbackResult(true, error);
+            return new CallbackResult(true, outcome.Error, outcome.FailureKind);
         }
         catch (TimeoutException)
         {
             return new CallbackResult(false, "The callback exceeded the host timeout; its execution was not aborted.");
         }
+    }
+
+    /// <summary>
+    /// Classifies why a mod callback or activation step failed without carrying exception instances.
+    /// </summary>
+    internal enum CallbackFailureKind
+    {
+        None,
+        General,
+        BinaryIncompatibility
     }
 
     /// <summary>
@@ -258,12 +305,23 @@ internal sealed class ModActivation(
         internal string? Error { get; }
 
         /// <summary>
+        /// Gets the host classification for the observed callback failure, if any.
+        /// </summary>
+        internal CallbackFailureKind FailureKind { get; }
+
+        /// <summary>
         /// Records one observed callback result.
         /// </summary>
-        internal CallbackResult(bool isCompleted, string? error)
+        internal CallbackResult(
+            bool isCompleted,
+            string? error,
+            CallbackFailureKind failureKind = CallbackFailureKind.None)
         {
             IsCompleted = isCompleted;
             Error = error;
+            FailureKind = failureKind;
         }
     }
+
+    private readonly record struct CallbackOutcome(string? Error, CallbackFailureKind FailureKind);
 }
