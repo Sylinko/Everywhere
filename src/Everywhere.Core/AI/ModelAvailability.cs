@@ -13,7 +13,8 @@ public enum ModelAvailabilityKind
     Available,
     DeprecatingSoon,
     Deprecated,
-    Unavailable
+    Unavailable,
+    ProviderUnavailable
 }
 
 /// <summary>
@@ -27,7 +28,8 @@ public sealed record ModelAvailability(ModelAvailabilityKind Kind, string? Model
 
     public bool ShouldShowChatNotification =>
         Kind is ModelAvailabilityKind.SignInRequired or ModelAvailabilityKind.Unavailable or
-            ModelAvailabilityKind.DeprecatingSoon or ModelAvailabilityKind.Deprecated;
+            ModelAvailabilityKind.ProviderUnavailable or ModelAvailabilityKind.DeprecatingSoon or
+            ModelAvailabilityKind.Deprecated;
 
     public static ModelAvailability Evaluate(
         IModelDefinition selectedModel,

@@ -118,6 +118,24 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>이전</value>
     </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API 키</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Everywhere가 이 어시스턴트의 요청을 인증하는 방식을 선택하세요.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} 계정</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>외부 계정</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>인증</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>인증 없음</value>
+    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>모든 모델 매개변수를 자유롭게 구성하며, 서드파티 모델과 호환됩니다.</value>
     </data>
@@ -306,6 +324,39 @@
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>연결됨</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>다시 로그인 필요</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>사용 불가</value>
+    </data>
+    <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
+        <value>계정 관리</value>
+    </data>
+    <data name="Authentication_AccountComboBox_Placeholder" xml:space="preserve">
+        <value>계정 선택</value>
+    </data>
+    <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
+        <value>로그인</value>
+    </data>
+    <data name="Authentication_ProviderUnavailable" xml:space="preserve">
+        <value>공급자를 사용할 수 없음</value>
+    </data>
+    <data name="Authentication_SignIn_Canceled" xml:space="preserve">
+        <value>로그인이 취소되었습니다.</value>
+    </data>
+    <data name="Authentication_SignIn_Completed" xml:space="preserve">
+        <value>{0}(으)로 로그인했습니다.</value>
+    </data>
+    <data name="Authentication_SignIn_Failed" xml:space="preserve">
+        <value>로그인 실패: {0}</value>
+    </data>
+    <data name="Authentication_SignOut_Completed" xml:space="preserve">
+        <value>{0}에서 로그아웃했습니다.</value>
     </data>
     <data name="BackgroundJobNotification_Completed" xml:space="preserve">
         <value>백그라운드 작업 완료됨</value>
@@ -1599,6 +1650,9 @@
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>이전 버전의 채팅 데이터베이스를 휴지통으로 이동(첨부 파일은 유지)</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>이 어시스턴트의 공급자 확장을 사용할 수 없습니다. 계속하려면 관련 모드를 다시 설치하거나 다시 활성화하세요.</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>항상 고정</value>
@@ -3042,6 +3096,9 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>검색...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>필요한 공급자 확장이 로드되지 않았거나 현재 사용할 수 없습니다.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>5시간 모델 요청 쿼터를 초과했습니다. 나중에 다시 시도하거나 쿼터 제한이 없는 모델로 전환하세요.</value>
     </data>
@@ -3152,6 +3209,53 @@
     </data>
     <data name="MainView_EverywhereHasMinimizedToTray" xml:space="preserve">
         <value>Everywhere가 트레이로 최소화되었습니다.</value>
+    </data>
+    <data name="ManageAccountsForm_AccountColumn_Header" xml:space="preserve">
+        <value>계정</value>
+    </data>
+    <data name="ManageAccountsForm_AddAccountButton_Content" xml:space="preserve">
+        <value>로그인</value>
+    </data>
+    <data name="ManageAccountsForm_Dialog_Title" xml:space="preserve">
+        <value>계정 관리</value>
+    </data>
+    <data name="ManageAccountsForm_EmptyState" xml:space="preserve">
+        <value>아직 로그인한 계정이 없습니다.</value>
+    </data>
+    <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
+        <value>다시 로그인</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>계정 로그아웃</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>"{0}"에서 로그아웃하시겠습니까?
+로컬 자격 증명이 제거됩니다.</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
+        <value>로그아웃</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_ToolTip" xml:space="preserve">
+        <value>로그아웃</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
+        <value>로그아웃하면 다른 계정을 선택할 때까지 해당 구성에서 이 계정이 지워집니다.
+
+"{0}"에서 로그아웃하시겠습니까?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
+        <value>이 계정은 현재 1개의 구성에서 사용 중입니다:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
+        <value>로그아웃하면 다른 계정을 선택할 때까지 이 구성들에서 이 계정이 지워집니다.
+
+"{0}"에서 로그아웃하시겠습니까?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
+        <value>이 계정은 현재 {0}개의 구성에서 사용 중입니다:</value>
+    </data>
+    <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
+        <value>상태</value>
     </data>
     <data name="ManageApiKeyForm_AddApiKeyButton_Content" xml:space="preserve">
         <value>추가</value>

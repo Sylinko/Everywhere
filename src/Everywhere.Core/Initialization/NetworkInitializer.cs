@@ -107,6 +107,7 @@ public static class NetworkExtension
         services
             .AddSingleton<DynamicWebProxy>()
             .AddSingleton<IWebProxy>(x => x.GetRequiredService<DynamicWebProxy>())
+            .AddSingleton<Everywhere.Authentication.IAuthenticationHttpHandlerFactory, Everywhere.Authentication.AuthenticationHttpHandlerFactory>()
             .AddSingleton<FileDownloadService>()
             .AddSingleton<IFileDownloadService>(x => x.GetRequiredService<FileDownloadService>())
             .AddSingleton<RuntimeManager>()

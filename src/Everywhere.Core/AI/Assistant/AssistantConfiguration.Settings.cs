@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Avalonia.Data;
+using Everywhere.Authentication;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Views;
@@ -38,24 +39,14 @@ public sealed partial class PresetAssistantConfiguration
     [JsonIgnore]
     [MapperIgnore]
     [DynamicLocaleKey(
-        LocaleKey.Assistant_ApiKey_Header,
-        LocaleKey.Assistant_ApiKey_Description)]
-    [SettingsItem(Group = "_")]
-    public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(() =>
-        new ApiKeyComboBox(ServiceLocator.Resolve<Settings>().Model.ApiKeys)
-        {
-            [!ApiKeyComboBox.SelectedIdProperty] = CompiledBinding.Create(
-                (PresetAssistantConfiguration configuration) => configuration.ApiKey,
-                source: this,
-                mode: BindingMode.TwoWay),
-            [!ApiKeyComboBox.DefaultNameProperty] = new Binding("ModelProviderTemplate.DisplayNameKey^")
-            {
-                Source = this,
-                Mode = BindingMode.OneWay,
-                TargetNullValue = string.Empty,
-                FallbackValue = string.Empty
-            }
-        });
+        LocaleKey.Assistant_Authentication_Header,
+        LocaleKey.Assistant_Authentication_Description)]
+    [SettingsItem(Group = "_", IsVisibleBindingPath = nameof(HasAuthentication))]
+    public SettingsControl<AssistantAuthenticationEditor> AuthenticationControl => new(() =>
+        new AssistantAuthenticationEditor(
+            this,
+            ServiceLocator.Resolve<Settings>(),
+            ServiceLocator.Resolve<IAuthenticationProviderRegistry>()));
 
     [JsonIgnore]
     [MapperIgnore]
@@ -67,7 +58,8 @@ public sealed partial class PresetAssistantConfiguration
         new(() => new PresetModelDefinitionSelector(
             ServiceLocator.Resolve<IPresetModelProvider>(),
             ServiceLocator.Resolve<AssistantCatalog>(),
-            this));
+            this,
+            ServiceLocator.Resolve<IAuthenticationProviderRegistry>()));
 }
 
 public sealed partial class AdvancedAssistantConfiguration
@@ -75,7 +67,7 @@ public sealed partial class AdvancedAssistantConfiguration
     [JsonIgnore]
     [MapperIgnore]
     [DynamicLocaleKey(LocaleKey.Assistant_Endpoint_Header, LocaleKey.Assistant_Endpoint_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", Index = 0, IsVisibleBindingPath = nameof(HasEditableEndpoint))]
     public SettingsControl<PreviewEndpointTextBox> PreviewEndpointControl => new(() =>
         new PreviewEndpointTextBox
         {
@@ -92,21 +84,20 @@ public sealed partial class AdvancedAssistantConfiguration
 
     [JsonIgnore]
     [MapperIgnore]
-    [DynamicLocaleKey(LocaleKey.Assistant_ApiKey_Header, LocaleKey.Assistant_ApiKey_Description)]
-    [SettingsItem(Group = "_")]
-    public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(() =>
-        new ApiKeyComboBox(ServiceLocator.Resolve<Settings>().Model.ApiKeys)
-        {
-            [!ApiKeyComboBox.SelectedIdProperty] = CompiledBinding.Create(
-                (AdvancedAssistantConfiguration configuration) => configuration.ApiKey,
-                source: this,
-                mode: BindingMode.TwoWay)
-        });
+    [DynamicLocaleKey(
+        LocaleKey.Assistant_Authentication_Header,
+        LocaleKey.Assistant_Authentication_Description)]
+    [SettingsItem(Group = "_", Classes = ["FullWidth"], Index = 2)]
+    public SettingsControl<AssistantAuthenticationEditor> AuthenticationControl => new(() =>
+        new AssistantAuthenticationEditor(
+            this,
+            ServiceLocator.Resolve<Settings>(),
+            ServiceLocator.Resolve<IAuthenticationProviderRegistry>()));
 
     [JsonIgnore]
     [MapperIgnore]
     [DynamicLocaleKey(LocaleKey.Assistant_InputModalities_Header, LocaleKey.Assistant_InputModalities_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", Index = 4)]
     public SettingsControl<ModalitiesSelector> InputModalitiesSelector => new(() =>
         new ModalitiesSelector
         {

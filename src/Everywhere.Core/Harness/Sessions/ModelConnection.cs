@@ -1,4 +1,5 @@
 using Everywhere.AI;
+using Everywhere.Common;
 
 namespace Everywhere.Harness;
 
@@ -16,13 +17,15 @@ namespace Everywhere.Harness;
 /// <param name="HttpClient">The connection-owned HTTP client supplied to the SDK.</param>
 /// <param name="ExceptionEvidenceEnricher">Optional connection-specific evidence extraction, independent of protocol identity.</param>
 /// <param name="RequestMaxRetries">Maximum retries per logical request; -1 allows unlimited eligible retries.</param>
+/// <param name="ExceptionNormalizer">Optional connection-specific exception normalizer invoked before default SDK normalization.</param>
 public readonly record struct ModelConnection(
     ModelProviderSchema Schema,
     string Endpoint,
     string? ApiKey,
     HttpClient HttpClient,
     Action<ChatExceptionEvidence>? ExceptionEvidenceEnricher,
-    int RequestMaxRetries = 5
+    int RequestMaxRetries = 5,
+    Func<ChatExceptionEvidence, HandledChatException?>? ExceptionNormalizer = null
 ) : IDisposable
 {
     public void Dispose() => HttpClient.Dispose();

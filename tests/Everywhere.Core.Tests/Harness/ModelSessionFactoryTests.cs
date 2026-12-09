@@ -28,7 +28,9 @@ public sealed class ModelSessionFactoryTests
         await using var provider = services.BuildServiceProvider();
         var factory = new ModelSessionFactory(
             provider.GetRequiredService<IHttpClientFactory>(),
-            NullLoggerFactory.Instance);
+            NullLoggerFactory.Instance,
+            new Everywhere.Authentication.AuthenticationProviderRegistry(),
+            new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
 
         var assistant = CreateUserAssistant(
             headers =>
@@ -78,7 +80,11 @@ public sealed class ModelSessionFactoryTests
             return client;
         });
 
-        var factory = new ModelSessionFactory(httpClientFactory, NullLoggerFactory.Instance);
+        var factory = new ModelSessionFactory(
+            httpClientFactory,
+            NullLoggerFactory.Instance,
+            new Everywhere.Authentication.AuthenticationProviderRegistry(),
+            new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
         var assistant = CreateUserAssistant(
             headers =>
             {

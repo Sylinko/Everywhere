@@ -470,9 +470,16 @@ public sealed class ContextPrefixStateTests
         using var wire = new WireRecorder();
         var http = Substitute.For<IHttpClientFactory>();
         http.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(wire, false));
-        var factory = new ModelSessionFactory(http, NullLoggerFactory.Instance);
+        var factory = new ModelSessionFactory(
+            http,
+            NullLoggerFactory.Instance,
+            new Everywhere.Authentication.AuthenticationProviderRegistry(),
+            new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
             settings);
         using var visual = new ChatVisualService(new ImageViewRecoveryTests.UnusedHostConnectionSource());
         var chat = new ChatService(

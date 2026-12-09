@@ -1,15 +1,12 @@
-﻿using System.Buffers.Text;
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Web;
 using Avalonia.Controls.Notifications;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
+using Everywhere.Authentication;
 using Everywhere.Collections;
 using Everywhere.Common;
 using Everywhere.Common.Notification;
@@ -19,32 +16,42 @@ using Everywhere.Interop;
 using Everywhere.Messages;
 using Microsoft.Extensions.Logging;
 using ShadUI.Extensions;
+using ZLinq;
 
 namespace Everywhere.Cloud;
 
+/// <summary>
+/// Coordinates the Cloud account's browser login, protected session, user data, and authenticated HTTP handlers.
+/// Cloud credentials retain their deployed vault format and are isolated from mod credential stores.
+/// </summary>
 public sealed partial class OAuthCloudClient :
     ObservableObject,
     ICloudClient,
     IAsyncInitializer,
-    IRecipient<ApplicationMessage>
+    IRecipient<ApplicationMessage>,
+    IDisposable
 {
+    internal const string TransportName = "CloudAuthenticationTransport";
     private const string ServiceName = "com.sylinko.everywhere";
-    private const string TokenDataKey = "oauth_token_data";
-
     private const string AuthorizeEndpoint = $"{CloudConstants.AccountBaseUrl}/api/auth/oauth2/authorize";
-    private const string TokenEndpoint = $"{CloudConstants.AccountBaseUrl}/api/auth/oauth2/token";
     private const string UserInfoEndpoint = $"{CloudConstants.AccountBaseUrl}/api/auth/oauth2/userinfo";
-    private const string RevokeEndpoint = $"{CloudConstants.AccountBaseUrl}/api/auth/oauth2/revoke";
     private const string SubscriptionEndpoint = $"{CloudConstants.AccountBaseUrl}/api/subscription";
     private const string RedirectUri = "sylinko-everywhere://callback";
     private const string Scopes = "openid profile email offline_access";
 
+    private static readonly CloudClientLoginStatus SignedOutStatus =
+        string.IsNullOrEmpty(CloudConstants.AccountBaseUrl) || string.IsNullOrEmpty(CloudConstants.ClientId)
+            ? CloudClientLoginStatus.NotConfigured
+            : CloudClientLoginStatus.NotLoggedIn;
+
+    /// <inheritdoc />
     [ObservableProperty]
     public partial UserProfile? UserProfile { get; private set; }
 
     /// <inheritdoc />
     public string? RestoredAccountId { get; private set; }
 
+    /// <inheritdoc />
     [ObservableProperty]
     public partial SubscriptionInformation? Subscription { get; private set; }
 
@@ -55,52 +62,67 @@ public sealed partial class OAuthCloudClient :
     [ObservableProperty]
     public partial IDynamicLocaleKey? SubscriptionErrorKey { get; private set; }
 
+    /// <inheritdoc />
     [ObservableProperty]
     public partial CloudClientLoginStatus LoginStatus { get; private set; } = SignedOutStatus;
 
+    /// <inheritdoc />
     [ObservableProperty]
     public partial IDynamicLocaleKey? LastLoginErrorKey { get; private set; }
 
+    /// <inheritdoc />
     public IReadOnlyBindableList<DynamicNotification> Notifications => _notificationManager.Notifications;
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<OAuthCloudClient> _logger;
-
-    // Core state management extracted into inner contexts
-    private readonly TokenSessionContext _session;
-    private volatile InteractiveOAuthFlow? _activeAuthFlow;
-
+    private readonly CloudSession _session;
     private readonly DynamicNotificationManager _notificationManager = new(new InMemoryKeyValueStorage());
-    private readonly SemaphoreSlim _loginLock = new(1, 1); // Concurrency control for the UI entry point to prevent multiple login windows
-    private readonly SemaphoreSlim _userDataLock = new(1, 1); // Prevent concurrent user data refreshes
+    private readonly SemaphoreSlim _loginLock = new(1, 1);
+    private readonly SemaphoreSlim _userDataLock = new(1, 1);
+    private readonly Lock _publicationGate = new();
+    private readonly Lock _initializeTaskGate = new();
+    private readonly CancellationTokenSource _shutdown = new();
+    private readonly CancellationToken _shutdownToken;
 
-    private static readonly CloudClientLoginStatus SignedOutStatus =
-        string.IsNullOrEmpty(CloudConstants.AccountBaseUrl) || string.IsNullOrEmpty(CloudConstants.ClientId)
-            ? CloudClientLoginStatus.NotConfigured
-            : CloudClientLoginStatus.NotLoggedIn;
+    private InteractiveOAuthFlow? _activeAuthFlow;
+    private CancellationTokenSource? _loginCancellation;
+    private Task? _initializeTask;
 
+    /// <summary>
+    /// Creates the Cloud session and subscribes to application callbacks until disposal.
+    /// </summary>
     public OAuthCloudClient(IHttpClientFactory httpClientFactory, ILogger<OAuthCloudClient> logger)
     {
         _httpClientFactory = httpClientFactory;
         _logger = logger;
-
-        _session = new TokenSessionContext(httpClientFactory, logger, HandleSessionInvalidated);
+        _shutdownToken = _shutdown.Token;
+        var storage = new VaultProtectedStorage(
+            ServiceName,
+            Path.Combine(RuntimeConstants.WritableFolderPath, "authentication", "cloud"));
+        _session = new CloudSession(storage, httpClientFactory);
+        _session.Changed += HandleSessionChanged;
         WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
-    private static bool IsAccountConfigured()
-    {
-        return Uri.TryCreate(CloudConstants.AccountBaseUrl, UriKind.Absolute, out var endpoint) &&
-            endpoint.Scheme == Uri.UriSchemeHttps && !string.IsNullOrWhiteSpace(CloudConstants.ClientId);
-    }
+    private static bool IsAccountConfigured() =>
+        Uri.TryCreate(CloudConstants.AccountBaseUrl, UriKind.Absolute, out var endpoint) &&
+        endpoint.Scheme == Uri.UriSchemeHttps &&
+        !string.IsNullOrWhiteSpace(CloudConstants.ClientId);
 
+    /// <inheritdoc />
     public async Task LoginAsync(CancellationToken cancellationToken)
     {
-        // Coordinate with silent login instead of racing it.
+        var expected = _session.Snapshot.Lifetime;
         await _loginLock.WaitAsync(cancellationToken);
-
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownToken);
         try
         {
+            lock (_publicationGate)
+            {
+                if (!_session.IsCurrent(expected)) return;
+                _loginCancellation = lifetime;
+            }
+
             LastLoginErrorKey = null;
             if (!IsAccountConfigured())
             {
@@ -109,15 +131,16 @@ public sealed partial class OAuthCloudClient :
                     new DynamicLocaleKey(LocaleKey.OAuthCloudClient_AccountNotConfigured));
             }
 
-            if (await TryGetExistingSessionTokenForLoginAsync(cancellationToken) != null)
+            var existing = await TryGetExistingSessionTokenAsync(lifetime.Token);
+            if (existing is not null)
             {
-                LoginStatus = CloudClientLoginStatus.AutoLoggingIn;
+                Publish(expected, () => LoginStatus = CloudClientLoginStatus.AutoLoggingIn);
                 try
                 {
-                    await CompleteLoginAsync(false, cancellationToken);
+                    await CompleteLoginAsync(expected, isRestoredSession: false, lifetime.Token);
                     return;
                 }
-                catch (OAuthTokenRequestException ex) when (!_session.HasRefreshToken)
+                catch (Exception ex) when (IsRejectedSessionException(ex) && !_session.Snapshot.Connected)
                 {
                     _logger.LogInformation(ex, "Stored OAuth session was rejected while loading user profile. Proceeding to interactive login.");
                 }
@@ -135,112 +158,155 @@ public sealed partial class OAuthCloudClient :
                     new DynamicLocaleKey(LocaleKey.OAuthCloudClient_CallbackRegistrationFailed));
             }
 
-            LastLoginErrorKey = null;
-            LoginStatus = CloudClientLoginStatus.NotLoggedIn;
-            using var flow = new InteractiveOAuthFlow(_httpClientFactory, cancellationToken);
-            _activeAuthFlow = flow; // Expose to the message receiver for URL callbacks
+            lifetime.Token.ThrowIfCancellationRequested();
+            expected = _session.Snapshot.Lifetime;
+            using var flow = new InteractiveOAuthFlow(lifetime.Token);
+            lock (_publicationGate)
+            {
+                if (!_session.IsCurrent(expected)) return;
+                _activeAuthFlow = flow;
+                LastLoginErrorKey = null;
+                LoginStatus = SignedOutStatus;
+            }
 
-            var authorizeUrl = flow.BuildAuthorizeUrl();
+            var authorizeUri = flow.BuildAuthorizeUri();
             _logger.LogDebug("Starting the interactive account login flow.");
-            if (!await App.Launcher.LaunchUriAsync(new Uri(authorizeUrl)))
+            if (!await App.Launcher.LaunchUriAsync(authorizeUri))
             {
                 throw new InvalidOperationException("The desktop could not open the authorization URL in its default browser.");
             }
 
-            // Wait for the OS protocol callback or timeout (managed entirely within the flow context)
-            var code = await flow.WaitForCode();
+            var code = await flow.WaitForCodeAsync();
+            Publish(expected, () => LoginStatus = CloudClientLoginStatus.AutoLoggingIn);
 
-            LoginStatus = CloudClientLoginStatus.AutoLoggingIn;
-            var tokenData = await flow.ExchangeCodeAsync(code);
-#if LINUX
-            // Secret Service can block while unlocking the user's keyring.
-            await Task.Run(() => _session.SetToken(tokenData), cancellationToken);
-#else
-            _session.SetToken(tokenData);
-#endif
-            await CompleteLoginAsync(false, cancellationToken);
+            var token = await _session.ExchangeCodeAsync(code, flow.Attempt, lifetime.Token);
+            if (await _session.ReplaceAsync(token, expected, lifetime.Token) is not { } committedLifetime) return;
+
+            expected = committedLifetime;
+            await CompleteLoginAsync(expected, isRestoredSession: false, lifetime.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
         {
-            try
+            if (!_session.Snapshot.Connected)
             {
-                await LogoutCoreAsync(false, cancellationToken);
-            }
-            catch
-            {
-                // Ignore
+                Publish(expected, () => LoginStatus = SignedOutStatus);
             }
         }
         catch (Exception ex)
         {
-            ex = HandledSystemException.Handle(ex);
             _logger.LogError(ex, "Failed to complete login flow.");
-            // Don't clear the existing session here - the refresh token from a previous
-            // successful login may still be valid. Clearing it would force the user to
-            // re-authenticate even if only the interactive flow failed (e.g., timeout,
-            // browser error, network glitch during the new flow).
-
-            LoginStatus = CloudClientLoginStatus.LoginFailed;
-            LastLoginErrorKey = ex.GetFriendlyMessage();
+            Publish(
+                expected,
+                () =>
+                {
+                    LoginStatus = CloudClientLoginStatus.LoginFailed;
+                    LastLoginErrorKey = FriendlyError(ex);
+                });
         }
         finally
         {
-            _activeAuthFlow = null; // Clean up the transient flow context
+            lock (_publicationGate)
+            {
+                _activeAuthFlow = null;
+                _loginCancellation = null;
+            }
+
             _loginLock.Release();
         }
     }
 
-    private async Task<TokenData?> TryGetExistingSessionTokenForLoginAsync(CancellationToken cancellationToken)
+    private async Task<TokenCredentials?> TryGetExistingSessionTokenAsync(CancellationToken cancellationToken)
     {
         try
         {
-            return await _session.GetValidTokenDataAsync(true, cancellationToken);
+            return await _session.GetValidAsync(cancellationToken);
         }
-        catch (OAuthTokenRequestException ex) when (ex.IsRefreshTokenRejected)
+        catch (AuthenticationException ex) when (ex.Failure.Recovery == AuthenticationRecovery.SignIn ||
+                                                 ex.Failure.ExchangeOutcome == TokenExchangeOutcome.Unknown)
         {
-            _logger.LogInformation(
-                ex,
-                "Stored OAuth refresh token was rejected by the server. Clearing local session before interactive login.");
+            _logger.LogInformation("Stored OAuth refresh token was rejected or expired. Clearing local session before interactive login.");
             return null;
         }
     }
 
-    public Task LogoutAsync(CancellationToken cancellationToken) => LogoutCoreAsync(true, cancellationToken);
-
-    private async Task LogoutCoreAsync(bool acquireLock, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task LogoutAsync(CancellationToken cancellationToken)
     {
-        if (acquireLock) await _loginLock.WaitAsync(cancellationToken);
+        lock (_publicationGate)
+        {
+            _loginCancellation?.Cancel();
+            _activeAuthFlow?.Cancel();
+        }
 
+        await _loginLock.WaitAsync(cancellationToken);
         try
         {
+            long stopped;
+            lock (_publicationGate)
+            {
+                _loginCancellation?.Cancel();
+                _activeAuthFlow?.Cancel();
+                stopped = _session.Stop();
+            }
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 ResetUserData();
                 LastLoginErrorKey = null;
                 LoginStatus = SignedOutStatus;
             });
-            await _session.RevokeAndClearAsync(cancellationToken);
+
+            var result = await _session.FinishSignOutAsync(stopped, cancellationToken);
+            if (!result.LocalCleanupConfirmed || !result.RemoteRevocationConfirmed)
+            {
+                _logger.LogWarning(
+                    "Cloud sign-out cleanup: {Local}; revocation: {Remote}",
+                    result.LocalCleanupConfirmed,
+                    result.RemoteRevocationConfirmed);
+            }
         }
         finally
         {
             LoginStatus = SignedOutStatus;
-            if (acquireLock) _loginLock.Release();
+            _loginLock.Release();
         }
     }
 
-    private void HandleSessionInvalidated(IDynamicLocaleKey errorKey)
+    private void HandleSessionChanged(object? sender, EventArgs args)
     {
+        var snapshot = _session.Snapshot;
+        if (snapshot.Connected ||
+            snapshot.Failure is not { } failure ||
+            (failure.Recovery != AuthenticationRecovery.SignIn && failure.ExchangeOutcome != TokenExchangeOutcome.Unknown))
+        {
+            return;
+        }
+
         Dispatcher.UIThread.PostOnDemand(() =>
         {
-            if (_session.HasRefreshToken || LoginStatus == CloudClientLoginStatus.NotLoggedIn)
+            lock (_publicationGate)
             {
-                return; // A newer login or explicit logout superseded this queued invalidation.
-            }
+                if (!_session.IsCurrent(snapshot.Lifetime) || _session.Snapshot.Connected || LoginStatus == SignedOutStatus)
+                {
+                    return;
+                }
 
-            ResetUserData();
-            LoginStatus = CloudClientLoginStatus.LoginFailed;
-            LastLoginErrorKey = errorKey;
+                ResetUserData();
+                LoginStatus = CloudClientLoginStatus.LoginFailed;
+                LastLoginErrorKey = FriendlyError(new AuthenticationException(failure));
+            }
         });
+    }
+
+    private void Publish(long lifetime, Action publish)
+    {
+        lock (_publicationGate)
+        {
+            if (_session.IsCurrent(lifetime))
+            {
+                publish();
+            }
+        }
     }
 
     private void UpdateNotifications()
@@ -310,14 +376,14 @@ public sealed partial class OAuthCloudClient :
         }
     }
 
-    public DelegatingHandler CreateAuthenticationHandler() => new CloudAuthenticationHandler(_session, _logger);
+    /// <inheritdoc />
+    public DelegatingHandler CreateAuthenticationHandler() => new CloudAuthenticationHandler(_session);
 
+    /// <inheritdoc />
     void IRecipient<ApplicationMessage>.Receive(ApplicationMessage message)
     {
-        if (message is not UrlProtocolCallbackMessage oauth) return;
-
-        // Route the callback to the active interactive flow if one is currently awaiting
-        _activeAuthFlow?.HandleCallback(oauth.Url);
+        if (message is not UrlProtocolCallbackMessage callback) return;
+        lock (_publicationGate) _activeAuthFlow?.HandleCallback(callback.Url);
     }
 
     #region IAsyncInitializer
@@ -326,86 +392,88 @@ public sealed partial class OAuthCloudClient :
     static AsyncInitializerIndex IAsyncInitializer.Index => AsyncInitializerIndex.Network + 1;
 
     /// <summary>
-    /// Initializes the client by attempting a silent login using stored tokens.
-    /// This allows the app to restore the user's session without requiring them to log in again.
+    /// Starts silent restoration without blocking application startup.
     /// </summary>
     Task IAsyncInitializer.InitializeAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        // Do not open the OS token vault or attempt silent login in a local-only build.
         if (SignedOutStatus == CloudClientLoginStatus.NotConfigured) return Task.CompletedTask;
 
-        // Fire and forget the initialization to avoid blocking app startup.
-        InitializeCoreAsync(cancellationToken).Detach(_logger.ToExceptionHandler());
+        lock (_initializeTaskGate)
+        {
+            if (_initializeTask is null)
+            {
+                _initializeTask = InitializeCoreAsync(cancellationToken);
+                _initializeTask.Detach(_logger.ToExceptionHandler());
+            }
+        }
+
         return Task.CompletedTask;
     }
 
     private async Task InitializeCoreAsync(CancellationToken cancellationToken)
     {
-        if (!await _loginLock.WaitAsync(0, cancellationToken)) return; // Prevent reentry for initialization
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownToken);
+        if (!await _loginLock.WaitAsync(0, linked.Token)) return;
 
+        var expected = _session.Snapshot.Lifetime;
         try
         {
             LoginStatus = CloudClientLoginStatus.AutoLoggingIn;
             LastLoginErrorKey = null;
-#if LINUX
-            // Secret Service may wait for an unavailable or locked keyring. Keep the native
-            // synchronous lookup off the UI thread; resume here before updating login state.
-            await Task.Run(_session.LoadFromVault, cancellationToken).ConfigureAwait(true);
-#else
-            _session.LoadFromVault();
-            cancellationToken.ThrowIfCancellationRequested();
-#endif
 
-            // Try to refresh token and restore user data silently if a refresh token exists
-            if (_session.HasRefreshToken)
+            await _session.RestoreAsync(expected, linked.Token);
+            if (!_session.IsCurrent(expected)) return;
+
+            if (_session.Snapshot.Connected)
             {
-                TokenData? tokenData;
-                try
-                {
-                    tokenData = await _session.GetValidTokenDataAsync(true, cancellationToken);
-                }
-                catch (OAuthTokenRequestException ex) when (ex.IsRefreshTokenRejected)
-                {
-                    _logger.LogInformation(
-                        ex,
-                        "Stored OAuth refresh token was rejected during silent login. Clearing local session.");
-                    return;
-                }
-
-                if (tokenData is not null)
+                var token = await TryGetExistingSessionTokenAsync(linked.Token);
+                if (token is not null)
                 {
                     try
                     {
-                        await CompleteLoginAsync(true, cancellationToken);
+                        await CompleteLoginAsync(expected, isRestoredSession: true, linked.Token);
                     }
-                    catch (OAuthTokenRequestException ex) when (!_session.HasRefreshToken)
+                    catch (Exception ex) when (IsRejectedSessionException(ex) && !_session.Snapshot.Connected)
                     {
                         _logger.LogInformation(ex, "Stored OAuth session was rejected during silent login. Local session cleared.");
+                        Publish(
+                            expected,
+                            () =>
+                            {
+                                LoginStatus = SignedOutStatus;
+                                LastLoginErrorKey = null;
+                            });
                     }
 
                     return;
                 }
             }
 
-            LoginStatus = CloudClientLoginStatus.NotLoggedIn;
-            LastLoginErrorKey = null;
+            Publish(
+                expected,
+                () =>
+                {
+                    LoginStatus = SignedOutStatus;
+                    LastLoginErrorKey = null;
+                });
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (linked.Token.IsCancellationRequested)
         {
-            // Application shutdown is not a login failure.
         }
         catch (Exception ex)
         {
-            // Expected if the user has never logged in or if stored tokens are invalid/expired.
-            ex = HandledSystemException.Handle(ex);
             _logger.LogInformation(ex, "Silent login failed during initialization.");
-
-            if (LoginStatus != CloudClientLoginStatus.LoginFailed)
-            {
-                LoginStatus = CloudClientLoginStatus.LoginFailed;
-                LastLoginErrorKey = ex.GetFriendlyMessage();
-            }
+            Publish(
+                expected,
+                () =>
+                {
+                    if (LoginStatus != CloudClientLoginStatus.LoginFailed)
+                    {
+                        LoginStatus = CloudClientLoginStatus.LoginFailed;
+                        LastLoginErrorKey = FriendlyError(ex);
+                    }
+                });
         }
         finally
         {
@@ -415,37 +483,42 @@ public sealed partial class OAuthCloudClient :
 
     #endregion
 
-    /// <summary>
-    /// Record for holding token data for secure storage. Using a record for easy JSON serialization and immutability.
-    /// </summary>
-    private partial record TokenData(
-        [property: JsonPropertyName("refresh_token")] string RefreshToken,
-        [property: JsonPropertyName("access_token")] string? AccessToken = null,
-        [property: JsonPropertyName("id_token")] string? IdToken = null,
-        [property: JsonPropertyName("expires_at")] long ExpiresAtTimestamp = 0
-    )
+    private static bool IsRejectedSessionException(Exception ex) =>
+        ex is OAuthTokenRequestException or AuthenticationException;
+
+    private static IDynamicLocaleKey FriendlyError(Exception error)
     {
-        /// <summary>
-        /// Checks if the token is expired or will expire within the next 60 seconds.
-        /// </summary>
-        public bool IsTokenExpiredOrNearingExpiry => ExpiresAtTimestamp < DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60;
-
-        [JsonSerializable(typeof(TokenData))]
-        public partial class TokenDataJsonSerializerContext : JsonSerializerContext;
-
-        public static TokenData? FromJson(string json)
+        if (error is not AuthenticationException auth)
         {
-            try
-            {
-                return JsonSerializer.Deserialize(json, TokenDataJsonSerializerContext.Default.TokenData);
-            }
-            catch
-            {
-                return null;
-            }
+            return HandledSystemException.Handle(error).GetFriendlyMessage();
         }
 
-        public string ToJson() => JsonSerializer.Serialize(this, TokenDataJsonSerializerContext.Default.TokenData);
+        var key = auth.Failure.ExchangeOutcome == TokenExchangeOutcome.Unknown
+            ? LocaleKey.OAuthCloudClient_TokenRejected
+            : auth.Failure.Recovery switch
+            {
+                AuthenticationRecovery.SignIn => LocaleKey.OAuthCloudClient_TokenInvalidGrant,
+                AuthenticationRecovery.Configuration => LocaleKey.OAuthCloudClient_TokenInvalidClient,
+                AuthenticationRecovery.RetryLater => LocaleKey.OAuthCloudClient_TokenEndpointUnavailable,
+                _ => LocaleKey.OAuthCloudClient_TokenRejected
+            };
+        return new FormattedDynamicLocaleKey(key, new DirectLocaleKey(auth.Failure.Code), new DirectLocaleKey(string.Empty));
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _shutdown.Cancel();
+        Volatile.Read(ref _subscriptionCancellation)?.Cancel();
+        lock (_publicationGate)
+        {
+            _loginCancellation?.Cancel();
+            _activeAuthFlow?.Cancel();
+        }
+
+        WeakReferenceMessenger.Default.UnregisterAll(this);
+        _session.Changed -= HandleSessionChanged;
+        _session.Dispose();
     }
 
     private sealed partial record OAuthErrorResponse(
@@ -475,9 +548,6 @@ public sealed partial class OAuthCloudClient :
     private sealed class OAuthTokenRequestException : HandledException
     {
         public string Error { get; }
-        public string ErrorDescription { get; }
-
-        public bool IsRefreshTokenRejected => Error is "invalid_grant" or "invalid_token";
 
         private OAuthTokenRequestException(
             HttpStatusCode statusCode,
@@ -493,7 +563,6 @@ public sealed partial class OAuthCloudClient :
             showDetails: false)
         {
             Error = error;
-            ErrorDescription = errorDescription;
         }
 
         public static OAuthTokenRequestException FromResponse(HttpStatusCode statusCode, string responseContent)
@@ -502,7 +571,7 @@ public sealed partial class OAuthCloudClient :
             var error = Normalize(errorResponse?.Error) ?? $"http_{(int)statusCode}";
             var errorDescription =
                 Normalize(errorResponse?.ErrorDescription) ??
-                NormalizeNonJsonResponse(responseContent) ??
+                Normalize(responseContent)?.ReplaceLineEndings(" ") ??
                 statusCode.ToString();
             var errorUri = Normalize(errorResponse?.ErrorUri);
 
@@ -528,7 +597,7 @@ public sealed partial class OAuthCloudClient :
             return new FormattedDynamicLocaleKey(
                 key,
                 new DirectLocaleKey(error),
-                new DirectLocaleKey(FormatErrorDescription(errorDescription, errorUri)));
+                new DirectLocaleKey(string.IsNullOrWhiteSpace(errorUri) ? errorDescription : $"{errorDescription} ({errorUri})"));
         }
 
         private static string FormatExceptionMessage(
@@ -542,555 +611,125 @@ public sealed partial class OAuthCloudClient :
             return string.IsNullOrWhiteSpace(errorUri) ? message : $"{message} {errorUri}";
         }
 
-        private static string FormatErrorDescription(string errorDescription, string? errorUri) =>
-            string.IsNullOrWhiteSpace(errorUri) ? errorDescription : $"{errorDescription} ({errorUri})";
-
         private static string? Normalize(string? value)
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             value = value.Trim();
             return value.Length <= 500 ? value : value[..500];
         }
-
-        private static string? NormalizeNonJsonResponse(string responseContent)
-        {
-            var normalized = Normalize(responseContent);
-            return normalized?.ReplaceLineEndings(" ");
-        }
     }
 
-    /// <summary>
-    /// Context responsible for the transient, interactive OAuth PKCE flow.
-    /// Manages timeouts, state validation, and exchanging the authorization code.
-    /// </summary>
     private sealed class InteractiveOAuthFlow : IDisposable
     {
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly string _expectedState;
-        private readonly string _codeVerifier;
-        private readonly string _codeChallenge;
-        private readonly TaskCompletionSource<string> _authCodeTcs;
-        private readonly CancellationTokenSource _timeoutCts;
-        private readonly CancellationTokenRegistration _ctr;
+        public AuthorizationAttempt Attempt { get; } = new(new Uri(RedirectUri));
+        private readonly TaskCompletionSource<string> _code = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly CancellationTokenSource _timeout;
+        private readonly CancellationTokenRegistration _registration;
 
-        public InteractiveOAuthFlow(IHttpClientFactory httpClientFactory, CancellationToken externalToken)
+        public InteractiveOAuthFlow(CancellationToken cancellationToken)
         {
-            _httpClientFactory = httpClientFactory;
-            _expectedState = Guid.NewGuid().ToString();
-            _codeVerifier = GenerateCodeVerifier();
-            _codeChallenge = GenerateCodeChallenge(_codeVerifier);
-            _authCodeTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-            // Limit the wait time for user interaction to 30 minutes to prevent memory leaks
-            _timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
-            _timeoutCts.CancelAfter(TimeSpan.FromMinutes(30));
-            _ctr = _timeoutCts.Token.Register(() => _authCodeTcs.TrySetCanceled());
+            _timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _timeout.CancelAfter(TimeSpan.FromMinutes(30));
+            _registration = _timeout.Token.Register(() => _code.TrySetCanceled(_timeout.Token));
         }
 
-        public string BuildAuthorizeUrl()
-        {
-            var sb = new StringBuilder(AuthorizeEndpoint);
-            sb.Append("?response_type=code");
-            sb.Append($"&client_id={CloudConstants.ClientId}");
-            sb.Append($"&redirect_uri={Uri.EscapeDataString(RedirectUri)}");
-            sb.Append($"&state={_expectedState}");
-            sb.Append($"&scope={Uri.EscapeDataString(Scopes)}");
-            sb.Append($"&code_challenge={Uri.EscapeDataString(_codeChallenge)}");
-            sb.Append("&code_challenge_method=S256");
-            return sb.ToString();
-        }
+        public Uri BuildAuthorizeUri() => new(
+            AuthorizeEndpoint + "?" + string.Join(
+                "&",
+                new Dictionary<string, string>
+                {
+                    ["response_type"] = "code",
+                    ["client_id"] = CloudConstants.ClientId,
+                    ["redirect_uri"] = RedirectUri,
+                    ["state"] = Attempt.State,
+                    ["scope"] = Scopes,
+                    ["code_challenge"] = Attempt.Challenge,
+                    ["code_challenge_method"] = "S256"
+                }.Select(static pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value))));
 
-        public void HandleCallback(string url)
+        public void HandleCallback(string value)
         {
-            if (_authCodeTcs.Task.IsCompleted) return;
-
-            try
+            if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || !Attempt.TryAccept(uri, out var parameters)) return;
+            if (parameters.TryGetValue("error", out var error) && !string.IsNullOrEmpty(error))
             {
-                var uri = new Uri(url);
-                var query = HttpUtility.ParseQueryString(uri.Query);
-                var code = query["code"];
-                var state = query["state"];
-                var error = query["error"];
-                var errorDescription = query["error_description"];
-
-                if (!string.IsNullOrEmpty(error))
-                {
-                    // _authCodeTcs.TrySetException(new InvalidDataException($"OAuth Error: {error} - {errorDescription}"));
-                    _authCodeTcs.TrySetException(
-                        new HandledSystemException(
-                            new InvalidDataException($"OAuth Error: {error} - {errorDescription}"),
-                            HandledSystemExceptionType.InvalidData,
-                            new FormattedDynamicLocaleKey(
-                                LocaleKey.OAuthCloudClient_OAuthError,
-                                new DirectLocaleKey(error),
-                                new DynamicLocaleKey(errorDescription))));
-                    return;
-                }
-
-                if (state != _expectedState)
-                {
-                    // _authCodeTcs.TrySetException(new InvalidDataException($"Invalid state received. Expected: {_expectedState}, Received: {state}"));
-                    _authCodeTcs.TrySetException(
-                        new HandledSystemException(
-                            new InvalidDataException($"Invalid state received. Expected: {_expectedState}, Received: {state}"),
-                            HandledSystemExceptionType.InvalidData,
-                            new DynamicLocaleKey(LocaleKey.OAuthCloudClient_InvalidState)));
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(code))
-                {
-                    // _authCodeTcs.TrySetException(new InvalidDataException("No code found in callback."));
-                    _authCodeTcs.TrySetException(
-                        new HandledSystemException(
-                            new InvalidDataException("No code found in callback."),
-                            HandledSystemExceptionType.InvalidData,
-                            new DynamicLocaleKey(LocaleKey.OAuthCloudClient_MissingCode)));
-                    return;
-                }
-
-                _authCodeTcs.TrySetResult(code);
+                parameters.TryGetValue("error_description", out var description);
+                _code.TrySetException(
+                    new HandledSystemException(
+                        new InvalidDataException($"OAuth Error: {error} - {description}"),
+                        HandledSystemExceptionType.InvalidData,
+                        new FormattedDynamicLocaleKey(
+                            LocaleKey.OAuthCloudClient_OAuthError,
+                            new DirectLocaleKey(error),
+                            new DirectLocaleKey(description ?? string.Empty))));
+                return;
             }
-            catch (Exception ex)
+
+            if (!parameters.TryGetValue("code", out var code) || string.IsNullOrEmpty(code))
             {
-                _authCodeTcs.TrySetException(ex);
+                _code.TrySetException(
+                    new HandledSystemException(
+                        new InvalidDataException("No code found in callback."),
+                        HandledSystemExceptionType.InvalidData,
+                        new DynamicLocaleKey(LocaleKey.OAuthCloudClient_MissingCode)));
+                return;
             }
+
+            _code.TrySetResult(code);
         }
 
-        public Task<string> WaitForCode() => _authCodeTcs.Task;
-
-        public async Task<TokenData> ExchangeCodeAsync(string code)
-        {
-            var parameters = new Dictionary<string, string>
-            {
-                { "grant_type", "authorization_code" },
-                { "code", code },
-                { "redirect_uri", RedirectUri },
-                { "client_id", CloudConstants.ClientId },
-                { "code_verifier", _codeVerifier }
-            };
-
-            return await RequestTokenInternalAsync(_httpClientFactory, parameters, _timeoutCts.Token);
-        }
+        public Task<string> WaitForCodeAsync() => _code.Task;
+        public void Cancel() => _timeout.Cancel();
 
         public void Dispose()
         {
-            _ctr.Dispose();
-            _timeoutCts.Dispose();
-        }
-
-        // PKCE Helpers
-        private static string GenerateCodeVerifier() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-
-        private static string GenerateCodeChallenge(string codeVerifier)
-        {
-            Span<byte> verifierBytes = stackalloc byte[codeVerifier.Length];
-            var bytesWritten = Encoding.ASCII.GetBytes(codeVerifier, verifierBytes);
-            verifierBytes = verifierBytes[..bytesWritten];
-            Span<byte> hashBytes = stackalloc byte[SHA256.HashSizeInBytes];
-            SHA256.HashData(verifierBytes, hashBytes);
-            return Base64Url.EncodeToString(hashBytes);
+            _registration.Dispose();
+            _timeout.Dispose();
         }
     }
 
-    private readonly record struct TokenSnapshot(TokenData? TokenData, long Generation);
-
-    /// <summary>
-    /// Context responsible for long-lived session state, token persistence, and concurrency control for refreshing.
-    /// Exposes methods to retrieve valid tokens without bleeding state logic to the main client.
-    /// </summary>
-    private sealed class TokenSessionContext(
-        IHttpClientFactory httpClientFactory,
-        ILogger logger,
-        Action<IDynamicLocaleKey> onSessionInvalidated
-    )
+    private sealed class CloudAuthenticationHandler(AuthenticationSession session)
+        : AuthenticationHttpHandler(session, allowBodyReplay: false)
     {
-        private readonly Lock _stateGate = new();
-        private TokenData? _tokenData;
-        private long _generation;
-        private readonly SemaphoreSlim _refreshLock = new(1, 1);
-
-        public bool HasRefreshToken
+        protected override void ValidateDestination(Uri? uri)
         {
-            get
+            if (uri is null) throw new UserNotLoginException();
+
+            if (!uri.IsAbsoluteUri)
             {
-                lock (_stateGate)
-                {
-                    return _tokenData is { RefreshToken.Length: > 0 };
-                }
-            }
-        }
-
-        public string? CurrentIdToken
-        {
-            get
-            {
-                lock (_stateGate)
-                {
-                    return _tokenData?.IdToken;
-                }
-            }
-        }
-
-        public void LoadFromVault()
-        {
-            lock (_stateGate)
-            {
-                try
-                {
-                    var json = NativeSecretStore.Instance.GetSecret(ServiceName, TokenDataKey);
-                    _tokenData = string.IsNullOrEmpty(json) ? null : TokenData.FromJson(json);
-                }
-                catch (Exception ex)
-                {
-                    _tokenData = null;
-                    ex = HandledSystemException.Handle(ex);
-                    logger.LogWarning(ex, "Failed to read token data from secure storage. Proceeding with empty session.");
-                }
-
-                _generation++;
-            }
-        }
-
-        public void SetToken(TokenData data)
-        {
-            lock (_stateGate)
-            {
-                SaveTokenCore(data);
-            }
-        }
-
-        private void SaveTokenCore(TokenData data)
-        {
-            _generation++;
-
-            try
-            {
-                NativeSecretStore.Instance.SetSecret(ServiceName, TokenDataKey, data.ToJson());
-                _tokenData = data;
-            }
-            catch (Exception ex)
-            {
-                _tokenData = data;
-                ex = HandledSystemException.Handle(ex);
-                logger.LogWarning(
-                    ex,
-                    "Failed to save token data to secure storage. Clearing persisted token to avoid reusing a stale refresh token later.");
-
-                try
-                {
-                    NativeSecretStore.Instance.DeleteSecret(ServiceName, TokenDataKey);
-                }
-                catch (Exception deleteEx)
-                {
-                    deleteEx = HandledSystemException.Handle(deleteEx);
-                    logger.LogWarning(deleteEx, "Failed to clear token data from secure storage after save failure");
-                }
-            }
-        }
-
-        private bool ClearLocalSessionCore(long? expectedGeneration, string? expectedRefreshToken)
-        {
-            lock (_stateGate)
-            {
-                if (expectedGeneration is { } generation && generation != _generation) return false;
-                if (expectedRefreshToken is not null && _tokenData?.RefreshToken != expectedRefreshToken) return false;
-
-                _generation++;
-                _tokenData = null;
-                try
-                {
-                    NativeSecretStore.Instance.DeleteSecret(ServiceName, TokenDataKey);
-                }
-                catch (Exception ex)
-                {
-                    ex = HandledSystemException.Handle(ex);
-                    logger.LogWarning(ex, "Failed to delete token data from secure storage");
-                }
-
-                return true;
-            }
-        }
-
-        public TokenSnapshot GetCurrentSnapshot()
-        {
-            return GetSnapshot();
-        }
-
-        public void InvalidateRejectedSession(long expectedGeneration, IDynamicLocaleKey errorKey)
-        {
-            ClearRejectedSession(expectedGeneration, expectedRefreshToken: null, errorKey);
-        }
-
-        private bool ClearRejectedSession(long expectedGeneration, string? expectedRefreshToken, IDynamicLocaleKey errorKey)
-        {
-            var cleared = ClearLocalSessionCore(expectedGeneration, expectedRefreshToken);
-            if (cleared) onSessionInvalidated(errorKey);
-            return cleared;
-        }
-
-        /// <summary>
-        /// Ensures the current token data is valid. If it's nearing expiry, automatically triggers a refresh.
-        /// Returns the latest <see cref="TokenData"/> object, allowing callers to extract IdToken or AccessToken as needed.
-        /// </summary>
-        public async Task<TokenData?> GetValidTokenDataAsync(bool throwOnError, CancellationToken cancellationToken)
-        {
-            return (await GetValidTokenSnapshotAsync(throwOnError, cancellationToken)).TokenData;
-        }
-
-        /// <summary>
-        /// Ensures the current token snapshot is valid and returns both the token data and its generation.
-        /// </summary>
-        public async Task<TokenSnapshot> GetValidTokenSnapshotAsync(bool throwOnError, CancellationToken cancellationToken)
-        {
-            var snapshot = GetSnapshot();
-            if (snapshot.TokenData is null) return snapshot;
-
-            // If token is still fresh, return it directly
-            if (!snapshot.TokenData.IsTokenExpiredOrNearingExpiry) return snapshot;
-
-            // If it's expired or nearing expiry, attempt to refresh it
-            var refreshed = await TryRefreshAsync(throwOnError, cancellationToken, snapshot.Generation);
-            return refreshed ? GetSnapshot() : new TokenSnapshot(null, snapshot.Generation);
-        }
-
-        public async Task<bool> TryRefreshAsync(
-            bool throwOnError,
-            CancellationToken cancellationToken,
-            long? expectedGeneration = null
-        )
-        {
-            var initialSnapshot = GetSnapshot();
-            if (expectedGeneration is { } expected && initialSnapshot.Generation != expected)
-            {
-                return initialSnapshot.TokenData is not null;
+                // Named test clients may pass relative URIs against a test BaseAddress.
+                return;
             }
 
-            if (initialSnapshot.TokenData is not { RefreshToken.Length: > 0 }) return false;
-
-            // Prevent concurrent refresh attempts (Double-check locking pattern)
-            if (!await _refreshLock.WaitAsync(0, cancellationToken))
-            {
-                await _refreshLock.WaitAsync(cancellationToken);
-                _refreshLock.Release();
-
-                // Only report success if another caller actually advanced the session to a new token.
-                var currentSnapshot = GetSnapshot();
-                return currentSnapshot.TokenData is not null && currentSnapshot.Generation != initialSnapshot.Generation;
-            }
-
-            long refreshGeneration = 0;
-            string? refreshToken = null;
-
-            try
-            {
-                var snapshot = GetSnapshot();
-                if (expectedGeneration is { } expectedAfterLock && snapshot.Generation != expectedAfterLock)
-                {
-                    return snapshot.TokenData is not null;
-                }
-
-                if (snapshot.TokenData is not { RefreshToken.Length: > 0 } tokenData) return false;
-
-                refreshGeneration = snapshot.Generation;
-                refreshToken = tokenData.RefreshToken;
-
-                var parameters = new Dictionary<string, string>
-                {
-                    { "grant_type", "refresh_token" },
-                    { "refresh_token", refreshToken },
-                    { "client_id", CloudConstants.ClientId }
-                };
-
-                var newTokenData = await RequestTokenInternalAsync(httpClientFactory, parameters, cancellationToken);
-                return CommitRefreshResult(refreshGeneration, refreshToken, newTokenData);
-            }
-            catch (OAuthTokenRequestException ex) when (ex.IsRefreshTokenRejected)
-            {
-                logger.LogWarning(
-                    ex,
-                    "Refresh token rejected by server. Clearing local session. OAuth error: {OAuthError}; description: {OAuthErrorDescription}",
-                    ex.Error,
-                    ex.ErrorDescription);
-
-                var cleared = refreshToken is not null &&
-                    ClearRejectedSession(refreshGeneration, refreshToken, ex.FriendlyMessageKey);
-
-                if (throwOnError && cleared) throw;
-                return false;
-            }
-            catch (HttpRequestException ex) when (!throwOnError && ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
-            {
-                // Refresh token is explicitly rejected by the server (e.g., revoked, expired)
-                logger.LogWarning(ex, "Refresh token rejected by server. Clearing local session.");
-                if (refreshToken is not null)
-                {
-                    ClearRejectedSession(refreshGeneration, refreshToken, HandledSystemException.Handle(ex).GetFriendlyMessage());
-                }
-
-                return false;
-            }
-            catch (Exception ex) when (!throwOnError)
-            {
-                // Network errors or other transient issues. Keep the current session, it might recover later.
-                ex = HandledSystemException.Handle(ex);
-                logger.LogWarning(ex, "Token refresh failed due to network or unknown error.");
-                return false;
-            }
-            finally
-            {
-                _refreshLock.Release();
-            }
-        }
-
-        private TokenSnapshot GetSnapshot()
-        {
-            lock (_stateGate)
-            {
-                return new TokenSnapshot(_tokenData, _generation);
-            }
-        }
-
-        private bool CommitRefreshResult(long expectedGeneration, string expectedRefreshToken, TokenData data)
-        {
-            lock (_stateGate)
-            {
-                if (_generation != expectedGeneration || _tokenData?.RefreshToken != expectedRefreshToken)
-                {
-                    logger.LogDebug("Discarding stale OAuth refresh result because the local session changed.");
-                    return false;
-                }
-
-                SaveTokenCore(data);
-                return true;
-            }
-        }
-
-        public async Task RevokeAndClearAsync(CancellationToken cancellationToken)
-        {
-            var tokenData = GetSnapshot().TokenData;
-            if (tokenData is null) return;
-
-            using var httpClient = httpClientFactory.CreateClient();
-
-            var accessToken = tokenData.AccessToken;
-            var refreshToken = tokenData.RefreshToken;
-
-            ClearLocalSessionCore(null, null); // Clear locally first to ensure UI reflects logout immediately
-
-            if (!string.IsNullOrEmpty(accessToken)) await RevokeTokenInternalAsync(httpClient, accessToken, "access_token", cancellationToken);
-            if (!string.IsNullOrEmpty(refreshToken)) await RevokeTokenInternalAsync(httpClient, refreshToken, "refresh_token", cancellationToken);
-        }
-
-        private async Task RevokeTokenInternalAsync(HttpClient client, string token, string tokenTypeHint, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var parameters = new Dictionary<string, string>
-                {
-                    { "token", token },
-                    { "token_type_hint", tokenTypeHint },
-                    { "client_id", CloudConstants.ClientId }
-                };
-                var request = new HttpRequestMessage(HttpMethod.Post, RevokeEndpoint) { Content = new FormUrlEncodedContent(parameters) };
-                await client.SendAsync(request, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                ex = HandledSystemException.Handle(ex);
-                logger.LogWarning(ex, "Failed to revoke remote {TokenType}", tokenTypeHint);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Shared HTTP logic for requesting tokens (used by both initial exchange and refresh).
-    /// </summary>
-    private static async Task<TokenData> RequestTokenInternalAsync(
-        IHttpClientFactory factory,
-        Dictionary<string, string> parameters,
-        CancellationToken ct
-    )
-    {
-        using var httpClient = factory.CreateClient();
-        var request = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint)
-        {
-            Content = new FormUrlEncodedContent(parameters)
-        };
-
-        var response = await httpClient.SendAsync(request, ct);
-        var content = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw OAuthTokenRequestException.FromResponse(response.StatusCode, content);
-        }
-
-        var tokenData = TokenData.FromJson(content);
-        return tokenData ?? throw new HttpRequestException("Failed to parse token response. Invalid format.", null, response.StatusCode);
-    }
-
-    /// <summary>
-    /// A delegating handler that automatically adds JWT authentication headers to outgoing requests
-    /// and handles token refresh on 401 Unauthorized responses.
-    /// </summary>
-    /// <remarks>
-    /// This handler MUST use the IdToken (JWT) for general API requests, as resource servers validate claims.
-    /// </remarks>
-    private sealed class CloudAuthenticationHandler(TokenSessionContext session, ILogger logger) : DelegatingHandler
-    {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            // 1. Proactively get a valid token snapshot and extract the IdToken (JWT)
-            var tokenSnapshot = await session.GetValidTokenSnapshotAsync(false, cancellationToken);
-            var idToken = tokenSnapshot.TokenData?.IdToken;
-
-            if (string.IsNullOrEmpty(idToken))
+            if (uri.UserInfo.Length != 0 || uri.Fragment.Length != 0)
             {
                 throw new UserNotLoginException();
             }
 
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", idToken);
-            request.Headers.Add("ew-device-id", RuntimeConstants.DeviceId);
+            var isTrusted = ((ReadOnlySpan<string>)[CloudConstants.AccountBaseUrl, CloudConstants.AIGatewayBaseUrl, CloudConstants.CloudBaseUrl])
+                .AsValueEnumerable()
+                .Any(value =>
+                    Uri.TryCreate(value, UriKind.Absolute, out var destination) &&
+                    destination.Scheme == uri.Scheme &&
+                    destination.Authority == uri.Authority);
 
-            // Callers provide replayable content. Do not read or clone it here: SDK bodies
-            // serialize again, and chat-sync uploads independently reread frozen SQLite parts.
-            var response = await base.SendAsync(request, cancellationToken);
-
-            // If the response is not 401, return it as is
-            if (response.StatusCode != HttpStatusCode.Unauthorized)
+            if (!isTrusted)
             {
-                return response;
+                throw new InvalidOperationException("Cloud credentials require a configured Cloud destination.");
             }
-
-            logger.LogDebug("Received 401 Unauthorized, attempting to force refresh token...");
-
-            string? newIdToken;
-            try
-            {
-                // The token may have been invalidated early. Refresh once, then use the latest JWT.
-                if (!await session.TryRefreshAsync(false, cancellationToken, tokenSnapshot.Generation))
-                {
-                    return response;
-                }
-
-                newIdToken = session.CurrentIdToken;
-                if (string.IsNullOrEmpty(newIdToken))
-                {
-                    return response;
-                }
-            }
-            catch
-            {
-                // Cancellation during refresh must also release the response the caller never received.
-                response.Dispose();
-                throw;
-            }
-
-            // Dispose the original response before retrying
-            response.Dispose();
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", newIdToken);
-            // Retry below HttpClient's send-once boundary, preserving all request options and content ownership.
-            return await base.SendAsync(request, cancellationToken);
         }
+
+        protected override void ApplyCredentials(HttpRequestMessage request, CredentialLease lease)
+        {
+            if (string.IsNullOrEmpty(lease.IdToken))
+            {
+                throw new UserNotLoginException();
+            }
+
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", lease.IdToken);
+            request.Headers.Remove("ew-device-id");
+            request.Headers.Add("ew-device-id", RuntimeConstants.DeviceId);
+        }
+
+        protected override Exception CreateMissingSessionException() => new UserNotLoginException();
     }
 }

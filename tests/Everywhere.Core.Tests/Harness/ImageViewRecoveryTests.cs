@@ -63,7 +63,10 @@ public sealed class ImageViewRecoveryTests
         var settings = new Settings(serviceProvider);
         settings.Plugin.ApprovalMode = ToolApprovalMode.FullAccess;
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
             settings);
         using var essential = new EssentialPlugin(settings, specializations, blobStorage);
         await using var pluginManager = new ChatPluginManager(
@@ -245,7 +248,10 @@ public sealed class ImageViewRecoveryTests
         using var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             Substitute.For<IBlobStorage>());
         await using var manager = new ChatPluginManager(
@@ -289,7 +295,10 @@ public sealed class ImageViewRecoveryTests
         using var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             Substitute.For<IBlobStorage>());
         await using var manager = new ChatPluginManager(
@@ -375,7 +384,10 @@ public sealed class ImageViewRecoveryTests
         using var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             blobStorage);
         await using var manager = new ChatPluginManager(
@@ -445,7 +457,10 @@ public sealed class ImageViewRecoveryTests
         using var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             blobStorage);
         await using var manager = new ChatPluginManager(

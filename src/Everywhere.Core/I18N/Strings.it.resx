@@ -118,6 +118,24 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>Indietro</value>
     </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>Chiave API</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Scegli come Everywhere autentica le richieste per questo assistente.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>Account {0}</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>Account esterno</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Autenticazione</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>Nessuna autenticazione</value>
+    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>Configura liberamente tutti i parametri del modello, compatibile con modelli di terze parti</value>
     </data>
@@ -306,6 +324,39 @@
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Connesso</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Accesso richiesto</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Non disponibile</value>
+    </data>
+    <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
+        <value>Gestisci account</value>
+    </data>
+    <data name="Authentication_AccountComboBox_Placeholder" xml:space="preserve">
+        <value>Seleziona un account</value>
+    </data>
+    <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
+        <value>Accedi</value>
+    </data>
+    <data name="Authentication_ProviderUnavailable" xml:space="preserve">
+        <value>Provider non disponibile</value>
+    </data>
+    <data name="Authentication_SignIn_Canceled" xml:space="preserve">
+        <value>L'accesso è stato annullato.</value>
+    </data>
+    <data name="Authentication_SignIn_Completed" xml:space="preserve">
+        <value>Accesso effettuato come {0}.</value>
+    </data>
+    <data name="Authentication_SignIn_Failed" xml:space="preserve">
+        <value>Accesso non riuscito: {0}</value>
+    </data>
+    <data name="Authentication_SignOut_Completed" xml:space="preserve">
+        <value>Disconnesso da {0}.</value>
     </data>
     <data name="BackgroundJobNotification_Completed" xml:space="preserve">
         <value>Attività in background completata</value>
@@ -1599,6 +1650,9 @@
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Sposta nel cestino il vecchio database delle chat e conserva gli allegati</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>L'estensione del provider per questo assistente non è disponibile. Reinstalla o riattiva il relativo mod per continuare.</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Sempre fissato</value>
@@ -3042,6 +3096,9 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Cerca...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>L'estensione del provider richiesta non è caricata o non è attualmente disponibile.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Hai superato il limite di 5 ore per le richieste del modello. Riprova più tardi o passa a un modello senza limiti.</value>
     </data>
@@ -3152,6 +3209,53 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     </data>
     <data name="MainView_EverywhereHasMinimizedToTray" xml:space="preserve">
         <value>Everywhere è stato ridotto a icona nel vassoio</value>
+    </data>
+    <data name="ManageAccountsForm_AccountColumn_Header" xml:space="preserve">
+        <value>Account</value>
+    </data>
+    <data name="ManageAccountsForm_AddAccountButton_Content" xml:space="preserve">
+        <value>Accedi</value>
+    </data>
+    <data name="ManageAccountsForm_Dialog_Title" xml:space="preserve">
+        <value>Gestisci account</value>
+    </data>
+    <data name="ManageAccountsForm_EmptyState" xml:space="preserve">
+        <value>Nessun account connesso al momento.</value>
+    </data>
+    <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
+        <value>Accedi di nuovo</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Disconnetti account</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>Disconnettersi da "{0}"?
+Le credenziali locali verranno rimosse.</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
+        <value>Esci</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_ToolTip" xml:space="preserve">
+        <value>Esci</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
+        <value>La disconnessione rimuoverà l'account da tale configurazione finché non ne verrà selezionato un altro.
+
+Disconnettersi da "{0}"?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
+        <value>Questo account è attualmente utilizzato da 1 configurazione:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
+        <value>La disconnessione rimuoverà l'account da queste configurazioni finché non ne verrà selezionato un altro.
+
+Disconnettersi da "{0}"?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
+        <value>Questo account è attualmente utilizzato da {0} configurazioni:</value>
+    </data>
+    <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
+        <value>Stato</value>
     </data>
     <data name="ManageApiKeyForm_AddApiKeyButton_Content" xml:space="preserve">
         <value>Aggiungi</value>

@@ -169,6 +169,24 @@
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>API 密钥</value>
     </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API 密钥</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>选择此助手向服务发起请求时使用的认证方式。</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} 账号</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>外部账号</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>认证方式</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>无需认证</value>
+    </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>高级</value>
     </data>
@@ -306,6 +324,39 @@
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
+    </data>
+    <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
+        <value>管理账号</value>
+    </data>
+    <data name="Authentication_AccountComboBox_Placeholder" xml:space="preserve">
+        <value>选择账号</value>
+    </data>
+    <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
+        <value>登录账号</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>已连接</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>需要重新登录</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>不可用</value>
+    </data>
+    <data name="Authentication_ProviderUnavailable" xml:space="preserve">
+        <value>提供商不可用</value>
+    </data>
+    <data name="Authentication_SignIn_Canceled" xml:space="preserve">
+        <value>已取消登录。</value>
+    </data>
+    <data name="Authentication_SignIn_Completed" xml:space="preserve">
+        <value>已登录账号：{0}。</value>
+    </data>
+    <data name="Authentication_SignIn_Failed" xml:space="preserve">
+        <value>登录失败：{0}</value>
+    </data>
+    <data name="Authentication_SignOut_Completed" xml:space="preserve">
+        <value>已退出登录：{0}。</value>
     </data>
     <data name="BackgroundJobNotification_Completed" xml:space="preserve">
         <value>后台任务已完成</value>
@@ -1870,6 +1921,9 @@
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>助手设置</value>
     </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>此助手对应的模型提供商扩展当前不可用，请重新安装或启用相关模组后再试。</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>当前助手的模型未出现在最新目录中，请求可能会失败</value>
     </data>
@@ -3078,6 +3132,9 @@
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>请求内容超出官方服务限制。请减少输入内容或附件后重试。</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>所需的提供商扩展尚未加载或当前不可用。</value>
+    </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>不支持的模型提供商 API 协议。</value>
     </data>
@@ -3152,6 +3209,53 @@
     </data>
     <data name="MainView_EverywhereHasMinimizedToTray" xml:space="preserve">
         <value>Everywhere 已最小化到托盘</value>
+    </data>
+    <data name="ManageAccountsForm_AccountColumn_Header" xml:space="preserve">
+        <value>账号</value>
+    </data>
+    <data name="ManageAccountsForm_AddAccountButton_Content" xml:space="preserve">
+        <value>登录账号</value>
+    </data>
+    <data name="ManageAccountsForm_Dialog_Title" xml:space="preserve">
+        <value>管理账号</value>
+    </data>
+    <data name="ManageAccountsForm_EmptyState" xml:space="preserve">
+        <value>尚未登录任何账号。</value>
+    </data>
+    <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
+        <value>重新登录</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
+        <value>退出登录</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_ToolTip" xml:space="preserve">
+        <value>退出登录</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
+        <value>退出后将清空该配置中的账号选择，需重新登录后才能继续使用。
+
+确定要退出“{0}”吗？</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
+        <value>当前账号正被以下 1 个配置使用：</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
+        <value>退出后将清空这些配置中的账号选择，需重新登录后才能继续使用。
+
+确定要退出“{0}”吗？</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
+        <value>当前账号正被以下 {0} 个配置使用：</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>退出账号登录</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>确定要退出账号“{0}”吗？
+本地凭据将被清除。</value>
+    </data>
+    <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
+        <value>状态</value>
     </data>
     <data name="ManageApiKeyForm_AddApiKeyButton_Content" xml:space="preserve">
         <value>添加</value>
@@ -3254,24 +3358,6 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考强度</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>取消卸载</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>取消更新</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>模组与当前 Everywhere 版本不兼容</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>此模组引用了当前版本中已变更或移除的接口，请更新或卸载该模组。</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>初始化回滚清理失败</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>模组在初始化失败后清理资源时也发生了异常，热加载已暂停直至重启 Everywhere。</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>禁用</value>
     </data>
@@ -3280,33 +3366,6 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>将在重启后停用</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>将在重启后启用</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>将在重启后卸载</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>将在重启后更新</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>将在重启后更新至 v{0}</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>重启后启用</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>模组状态未能完整写入磁盘，请先重启 Everywhere 后再进行其他变更。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>部分模组未能干净释放资源，热加载已暂停。你仍可先停用、更新或卸载异常模组，然后重启 Everywhere 生效。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>模组热切换已暂停</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>尝试调整搜索关键词或清除当前筛选条件。</value>
@@ -3367,6 +3426,12 @@
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>取消卸载</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>取消更新</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>停用关联模组</value>
@@ -3500,6 +3565,18 @@
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>需要兼容的依赖模组“{0}”（{1}）。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>模组与当前 Everywhere 版本不兼容</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>此模组引用了当前版本中已变更或移除的接口，请更新或卸载该模组。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>初始化回滚清理失败</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>模组在初始化失败后清理资源时也发生了异常，热加载已暂停直至重启 Everywhere。</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>模组初始化失败</value>
@@ -3714,6 +3791,21 @@
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>打开模组目录</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>将在重启后停用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>将在重启后启用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>将在重启后卸载</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>将在重启后更新</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>将在重启后更新至 v{0}</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>正在安装 {0}...</value>
     </data>
@@ -3738,6 +3830,9 @@
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>重启后停用</value>
     </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>重启后启用</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>重启后卸载</value>
     </data>
@@ -3751,7 +3846,7 @@
         <value>部分模组在停用、更新或卸载时未能立即释放全部资源。为保证运行稳定，当前会话已暂停继续修改模组，待处理的变更将在重启 Everywhere 后自动生效。</value>
     </data>
     <data name="ModPage_RestartDialog_PendingModsHeader" xml:space="preserve">
-        <value>等待重启生效的变更：</value>
+        <value>以下模组将在重启后生效：</value>
     </data>
     <data name="ModPage_RestartDialog_RestartButton" xml:space="preserve">
         <value>重启 Everywhere</value>
@@ -3764,6 +3859,15 @@
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>部分模组仍在占用资源，待处理的变更将在重启后生效。</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>模组状态未能完整写入磁盘，请先重启 Everywhere 后再进行其他变更。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>部分模组未能干净释放资源，热加载已暂停。你仍可先停用、更新或卸载异常模组，然后重启 Everywhere 生效。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>模组热切换已暂停</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>需要重启以完成变更</value>

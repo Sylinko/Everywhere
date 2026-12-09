@@ -194,6 +194,7 @@ public sealed class SettingsInitializer : IAsyncInitializer, IDisposable
         services.AddSettingsMigration<_20261124140000_0_9_0_canary_20261124_30>();
         services.AddSettingsMigration<_20261124180000_0_9_0_canary_20261124_31>();
         services.AddSettingsMigration<_20261129180000_0_9_1_canary_20261201_31>();
+        services.AddSettingsMigration<_20261204120000_0_9_1_canary_20261204_32>();
     }
 
     private void ValidateMigratedSettings(JsonObject root)

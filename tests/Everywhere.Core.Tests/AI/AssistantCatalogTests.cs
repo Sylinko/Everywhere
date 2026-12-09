@@ -1,5 +1,6 @@
 using Avalonia.Headless.NUnit;
 using Everywhere.AI;
+using Everywhere.Authentication;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
@@ -15,14 +16,12 @@ public class AssistantCatalogTests
     {
         using var services = new ServiceCollection().BuildServiceProvider();
         var settings = new Settings(services);
-        var apiKey = Guid.CreateVersion7();
         var assistant = new CustomAssistant
         {
             Configuration = new OfficialAssistantConfiguration
             {
                 ModelId = "model",
                 ContextLimit = 100,
-                ApiKey = apiKey,
                 Schema = ModelProviderSchema.OpenAI
             }
         };
@@ -35,8 +34,9 @@ public class AssistantCatalogTests
         var official = Substitute.For<IOfficialModelProvider>();
         var officialCatalog = CreateOfficialCatalog(CreateOfficialDefinition(200, ModelProviderSchema.OpenAIResponses));
         official.Catalog.Returns(_ => officialCatalog);
-        var catalog = new AssistantCatalog(preset, official);
-        using var synchronizer = new AssistantCatalogSynchronizer(settings, catalog, preset, official);
+        var authRegistry = new AuthenticationProviderRegistry();
+        var catalog = new AssistantCatalog(preset, official, authRegistry);
+        using var synchronizer = new AssistantCatalogSynchronizer(settings, catalog, preset, official, authRegistry);
 
         await ((IAsyncInitializer)synchronizer).InitializeAsync(CancellationToken.None);
         var requestSnapshot = AssistantSnapshotMapper.Copy(assistant.Configuration);
@@ -47,7 +47,6 @@ public class AssistantCatalogTests
         {
             Assert.That(assistant.Configuration.ContextLimit, Is.EqualTo(300));
             Assert.That(assistant.Configuration.Schema, Is.EqualTo(ModelProviderSchema.Anthropic));
-            Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(apiKey));
             Assert.That(assistant.OpenAIOptions.SelectedReasoningEffort, Is.EqualTo("high"));
             Assert.That(assistant.Configuration.DefaultReasoningEffortValues, Is.EqualTo(new[] { "low", "high" }));
             Assert.That(assistant.AnthropicOptions.ResolveReasoningEffort(assistant.Configuration), Is.EqualTo("high"));
@@ -74,26 +73,28 @@ public class AssistantCatalogTests
         preset.Catalog.Returns(CreatePresetCatalog("deepseek", model));
         var official = Substitute.For<IOfficialModelProvider>();
         official.Catalog.Returns(OfficialModelCatalog.Empty);
-        var catalog = new AssistantCatalog(preset, official);
-        using var synchronizer = new AssistantCatalogSynchronizer(settings, catalog, preset, official);
+        var authRegistry = new AuthenticationProviderRegistry();
+        var catalog = new AssistantCatalog(preset, official, authRegistry);
+        using var synchronizer = new AssistantCatalogSynchronizer(settings, catalog, preset, official, authRegistry);
         await ((IAsyncInitializer)synchronizer).InitializeAsync(CancellationToken.None);
 
         var apiKey = Guid.CreateVersion7();
-        assistant.Configuration = new PresetAssistantConfiguration
+        var presetConfig = new PresetAssistantConfiguration
         {
             ProviderId = "deepseek",
             ModelId = model.ModelId,
-            ApiKey = apiKey
+            Authentication = new ApiKeyAuthentication { ApiKeyId = apiKey }
         };
+        assistant.Configuration = presetConfig;
 
         var provider = PresetModelTemplates.Providers.Single(template => template.Id == "deepseek");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(assistant.Configuration.ContextLimit, Is.EqualTo(64000));
-            Assert.That(assistant.Configuration.Schema, Is.EqualTo(provider.Schema));
-            Assert.That(assistant.Configuration.Endpoint, Is.EqualTo(provider.Endpoint));
-            Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(apiKey));
-            Assert.That(assistant.Configuration.DefaultReasoningEffortValues, Is.EqualTo(new[] { "low", "high" }));
+            Assert.That(presetConfig.ContextLimit, Is.EqualTo(64000));
+            Assert.That(presetConfig.Schema, Is.EqualTo(provider.Schema));
+            Assert.That(presetConfig.Endpoint, Is.EqualTo(provider.Endpoint));
+            Assert.That(presetConfig.GetApiKeyId(), Is.EqualTo(apiKey));
+            Assert.That(presetConfig.DefaultReasoningEffortValues, Is.EqualTo(new[] { "low", "high" }));
         }
     }
 
@@ -113,11 +114,13 @@ public class AssistantCatalogTests
         var official = Substitute.For<IOfficialModelProvider>();
         var officialCatalog = CreateOfficialCatalog(CreateOfficialDefinition(200, ModelProviderSchema.OpenAI));
         official.Catalog.Returns(_ => officialCatalog);
+        var authRegistry = new AuthenticationProviderRegistry();
         using var synchronizer = new AssistantCatalogSynchronizer(
             settings,
-            new AssistantCatalog(preset, official),
+            new AssistantCatalog(preset, official, authRegistry),
             preset,
-            official);
+            official,
+            authRegistry);
         await ((IAsyncInitializer)synchronizer).InitializeAsync(CancellationToken.None);
 
         officialCatalog = CreateOfficialCatalog(CreateOfficialDefinition(300, ModelProviderSchema.Anthropic));

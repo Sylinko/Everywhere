@@ -118,6 +118,24 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>Anterior</value>
     </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>Chave de API</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Escolha como o Everywhere autentica as solicitações deste assistente.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>Conta {0}</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>Conta externa</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Autenticação</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>Sem autenticação</value>
+    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>Configure livremente todos os parâmetros do modelo. Compatível com modelos de terceiros.</value>
     </data>
@@ -306,6 +324,39 @@
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Conectada</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Login necessário</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Indisponível</value>
+    </data>
+    <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
+        <value>Gerenciar contas</value>
+    </data>
+    <data name="Authentication_AccountComboBox_Placeholder" xml:space="preserve">
+        <value>Selecionar uma conta</value>
+    </data>
+    <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
+        <value>Entrar</value>
+    </data>
+    <data name="Authentication_ProviderUnavailable" xml:space="preserve">
+        <value>Provedor indisponível</value>
+    </data>
+    <data name="Authentication_SignIn_Canceled" xml:space="preserve">
+        <value>O login foi cancelado.</value>
+    </data>
+    <data name="Authentication_SignIn_Completed" xml:space="preserve">
+        <value>Conectado como {0}.</value>
+    </data>
+    <data name="Authentication_SignIn_Failed" xml:space="preserve">
+        <value>Falha ao entrar: {0}</value>
+    </data>
+    <data name="Authentication_SignOut_Completed" xml:space="preserve">
+        <value>Desconectado de {0}.</value>
     </data>
     <data name="BackgroundJobNotification_Completed" xml:space="preserve">
         <value>Tarefa em segundo plano concluída</value>
@@ -1599,6 +1650,9 @@
     </data>
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Mover o banco de dados de conversas anterior para a lixeira e manter os anexos</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>A extensão do provedor para este assistente está indisponível. Reinstale ou reative o mod correspondente para continuar.</value>
     </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Sempre fixado</value>
@@ -3042,6 +3096,9 @@ Se continuar, a outra cópia encerrará o modo de serviço.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Pesquisar...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>A extensão do provedor necessária não está carregada ou está indisponível no momento.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Limite de 5 horas de solicitações de modelo excedido. Tente novamente mais tarde ou mude para um modelo sem limite de cota.</value>
     </data>
@@ -3152,6 +3209,53 @@ Se continuar, a outra cópia encerrará o modo de serviço.</value>
     </data>
     <data name="MainView_EverywhereHasMinimizedToTray" xml:space="preserve">
         <value>O Everywhere foi minimizado para a bandeja do sistema.</value>
+    </data>
+    <data name="ManageAccountsForm_AccountColumn_Header" xml:space="preserve">
+        <value>Conta</value>
+    </data>
+    <data name="ManageAccountsForm_AddAccountButton_Content" xml:space="preserve">
+        <value>Entrar</value>
+    </data>
+    <data name="ManageAccountsForm_Dialog_Title" xml:space="preserve">
+        <value>Gerenciar contas</value>
+    </data>
+    <data name="ManageAccountsForm_EmptyState" xml:space="preserve">
+        <value>Nenhuma conta conectada ainda.</value>
+    </data>
+    <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
+        <value>Entrar novamente</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Sair da conta</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>Sair de "{0}"?
+As credenciais locais serão removidas.</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
+        <value>Sair</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_ToolTip" xml:space="preserve">
+        <value>Sair</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
+        <value>Ao sair, a conta será removida dessa configuração até que outra conta seja selecionada.
+
+Sair de "{0}"?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
+        <value>Esta conta está sendo usada atualmente por 1 configuração:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
+        <value>Ao sair, a conta será removida dessas configurações até que outra conta seja selecionada.
+
+Sair de "{0}"?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
+        <value>Esta conta está sendo usada atualmente por {0} configurações:</value>
+    </data>
+    <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
+        <value>Status</value>
     </data>
     <data name="ManageApiKeyForm_AddApiKeyButton_Content" xml:space="preserve">
         <value>Adicionar</value>

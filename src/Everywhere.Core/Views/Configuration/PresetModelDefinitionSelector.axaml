@@ -14,7 +14,7 @@
               Classes="Ghost" DockPanel.Dock="Right"
               Width="40" Margin="8,0,0,0"
               Command="{Binding RefreshCommand, RelativeSource={RelativeSource TemplatedParent}}"
-              IsEnabled="{Binding !Provider.IsRefreshing, RelativeSource={RelativeSource TemplatedParent}}"
+              IsEnabled="{Binding !IsRefreshing, RelativeSource={RelativeSource TemplatedParent}}"
               ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Refresh}}">
               <TablerIcon
                 Kind="Reload"
@@ -34,14 +34,19 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
           </DockPanel>
-          <Panel Height="2">
-            <ProgressBar
-              Height="2" IsIndeterminate="True"
-              IsVisible="{Binding Provider.IsRefreshing, RelativeSource={RelativeSource TemplatedParent}}"/>
-            <ProgressBar
-              Height="2" IsIndeterminate="True"
-              IsVisible="{Binding RefreshCommand.IsRunning, RelativeSource={RelativeSource TemplatedParent}}"/>
-          </Panel>
+          <ProgressBar
+            Height="2" IsIndeterminate="True">
+            <ProgressBar.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding
+                  Path="IsRefreshing"
+                  RelativeSource="{RelativeSource TemplatedParent}"/>
+                <Binding
+                  Path="RefreshCommand.IsRunning"
+                  RelativeSource="{RelativeSource TemplatedParent}"/>
+              </MultiBinding>
+            </ProgressBar.IsVisible>
+          </ProgressBar>
           <TextBlock
             FontSize="12"
             IsVisible="{TemplateBinding IsUnlisted}"

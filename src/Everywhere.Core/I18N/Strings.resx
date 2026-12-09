@@ -169,6 +169,24 @@
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>API Key</value>
     </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API Key</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Choose how Everywhere authenticates requests for this assistant.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} Account</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>External Account</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Authentication</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>No authentication</value>
+    </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>Advanced</value>
     </data>
@@ -306,6 +324,39 @@
     </data>
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
+    </data>
+    <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
+        <value>Manage accounts</value>
+    </data>
+    <data name="Authentication_AccountComboBox_Placeholder" xml:space="preserve">
+        <value>Select an account</value>
+    </data>
+    <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
+        <value>Sign in</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Connected</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Sign-in required</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Unavailable</value>
+    </data>
+    <data name="Authentication_ProviderUnavailable" xml:space="preserve">
+        <value>Provider unavailable</value>
+    </data>
+    <data name="Authentication_SignIn_Canceled" xml:space="preserve">
+        <value>Sign-in was canceled.</value>
+    </data>
+    <data name="Authentication_SignIn_Completed" xml:space="preserve">
+        <value>Signed in as {0}.</value>
+    </data>
+    <data name="Authentication_SignIn_Failed" xml:space="preserve">
+        <value>Sign-in failed: {0}</value>
+    </data>
+    <data name="Authentication_SignOut_Completed" xml:space="preserve">
+        <value>Signed out of {0}.</value>
     </data>
     <data name="BackgroundJobNotification_Completed" xml:space="preserve">
         <value>Background job completed</value>
@@ -1870,6 +1921,9 @@
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>Open assistant settings</value>
     </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>The provider extension for this assistant is unavailable. Reinstall or re-enable its mod to continue.</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>The current assistant model is not listed in the latest catalog. Requests may fail.</value>
     </data>
@@ -3078,6 +3132,9 @@ If you continue, the other copy will shut down service mode.</value>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>The request is too large for the official service. Please reduce the input or attachments and try again.</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>The required provider extension is not loaded or currently unavailable.</value>
+    </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Unsupported model provider API schema.</value>
     </data>
@@ -3152,6 +3209,53 @@ If you continue, the other copy will shut down service mode.</value>
     </data>
     <data name="MainView_EverywhereHasMinimizedToTray" xml:space="preserve">
         <value>Everywhere has minimized to tray</value>
+    </data>
+    <data name="ManageAccountsForm_AccountColumn_Header" xml:space="preserve">
+        <value>Account</value>
+    </data>
+    <data name="ManageAccountsForm_AddAccountButton_Content" xml:space="preserve">
+        <value>Sign in</value>
+    </data>
+    <data name="ManageAccountsForm_Dialog_Title" xml:space="preserve">
+        <value>Manage Accounts</value>
+    </data>
+    <data name="ManageAccountsForm_EmptyState" xml:space="preserve">
+        <value>No accounts signed in yet.</value>
+    </data>
+    <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
+        <value>Sign in again</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
+        <value>Sign out</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutButton_ToolTip" xml:space="preserve">
+        <value>Sign out</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
+        <value>Signing out will clear the account from that configuration until another account is selected.
+
+Sign out of &quot;{0}&quot;?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
+        <value>This account is currently used by 1 configuration:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
+        <value>Signing out will clear the account from these configurations until another account is selected.
+
+Sign out of &quot;{0}&quot;?</value>
+    </data>
+    <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
+        <value>This account is currently used by {0} configurations:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Sign Out Account</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>Sign out of &quot;{0}&quot;?
+Local credentials will be removed.</value>
+    </data>
+    <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
+        <value>Status</value>
     </data>
     <data name="ManageApiKeyForm_AddApiKeyButton_Content" xml:space="preserve">
         <value>Add</value>
@@ -3254,24 +3358,6 @@ This action cannot be undone.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Reasoning effort</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>Cancel uninstall</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>Cancel update</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>Mod is incompatible with this version of Everywhere</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>This mod references APIs that changed or were removed in the current version. Update or uninstall the mod.</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>Initialization cleanup failed</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>The mod also threw an error while cleaning up after the failed startup. Hot-reloading is paused until Everywhere restarts.</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Disable</value>
     </data>
@@ -3280,33 +3366,6 @@ This action cannot be undone.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>More actions</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>Will disable on restart</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>Will enable on restart</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>Will uninstall on restart</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>Will update on restart</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>Will update to v{0} on restart</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>Enable on restart</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>Mod state could not be saved cleanly. Restart Everywhere before making further changes.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>Some mods failed to clean up cleanly. You can still disable, update, or uninstall affected mods, then restart Everywhere to apply changes.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>Hot mod changes are paused until restart</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Try adjusting your search query or clearing active filters.</value>
@@ -3367,6 +3426,12 @@ This action cannot be undone.</value>
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Cancel uninstall</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Cancel update</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>Disable Dependent Mods</value>
@@ -3500,6 +3565,18 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>Requires dependency '{0}' ({1}).</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod is incompatible with this version of Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>This mod references APIs that changed or were removed in the current version. Update or uninstall the mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Initialization cleanup failed</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>The mod also threw an error while cleaning up after the failed startup. Hot-reloading is paused until Everywhere restarts.</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod failed to initialize</value>
@@ -3714,6 +3791,21 @@ Continuing will also enable them.</value>
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>Open mod folder</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Will disable on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Will enable on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Will uninstall on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Will update on restart</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Will update to v{0} on restart</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>Installing {0}...</value>
     </data>
@@ -3738,6 +3830,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Disable on restart</value>
     </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Enable on restart</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>Uninstall on restart</value>
     </data>
@@ -3751,7 +3846,7 @@ Continuing will also enable them.</value>
         <value>Some mods could not release all resources immediately while being disabled, updated, or uninstalled. Further mod changes are paused for this session and pending changes will take effect automatically after restarting Everywhere.</value>
     </data>
     <data name="ModPage_RestartDialog_PendingModsHeader" xml:space="preserve">
-        <value>Queued changes pending restart:</value>
+        <value>Changes that will apply on restart:</value>
     </data>
     <data name="ModPage_RestartDialog_RestartButton" xml:space="preserve">
         <value>Restart Everywhere</value>
@@ -3764,6 +3859,15 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>Some mods are still in use. Pending changes will take effect after restarting.</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod state could not be saved cleanly. Restart Everywhere before making further changes.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Some mods failed to clean up cleanly. You can still disable, update, or uninstall affected mods, then restart Everywhere to apply changes.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Hot mod changes are paused until restart</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Restart required to apply changes</value>

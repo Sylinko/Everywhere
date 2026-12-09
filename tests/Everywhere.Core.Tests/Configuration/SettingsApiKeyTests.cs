@@ -33,14 +33,14 @@ public sealed class SettingsApiKeyTests
         using var scope = new SecretStoreScope();
         scope.Store.GetSecret(ApiKey.ServiceName, key.Id.ToString("N")).Returns("validation-only");
 
-        var assistant = new CustomAssistant { Name = "Research" };
-        assistant.Configuration.ApiKey = key.Id;
+        var config = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = key.Id } };
+        var assistant = new CustomAssistant { Name = "Research", Configuration = config };
         settings.Model.CustomAssistants.Add(assistant);
         settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
         {
             Assistant = new Assistant
             {
-                Configuration = { ApiKey = key.Id }
+                Configuration = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = key.Id } }
             }
         };
         var search = settings.Plugin.WebSearchEngine;
@@ -85,14 +85,14 @@ public sealed class SettingsApiKeyTests
         settings.Model.ApiKeys.Add(key);
         using var scope = new SecretStoreScope();
 
-        var assistant = new CustomAssistant { Name = "Research" };
-        assistant.Configuration.ApiKey = key.Id;
+        var config = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = key.Id } };
+        var assistant = new CustomAssistant { Name = "Research", Configuration = config };
         settings.Model.CustomAssistants.Add(assistant);
         settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
         {
             Assistant = new Assistant
             {
-                Configuration = { ApiKey = key.Id }
+                Configuration = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = key.Id } }
             }
         };
         var search = settings.Plugin.WebSearchEngine;
@@ -107,8 +107,8 @@ public sealed class SettingsApiKeyTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(settings.Model.ApiKeys, Is.Empty);
-            Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(Guid.Empty));
-            Assert.That(((ManualHybridAssistant)settings.SystemAssistant.TitleGeneration).Assistant.Configuration.ApiKey, Is.EqualTo(Guid.Empty));
+            Assert.That(config.GetApiKeyId(), Is.EqualTo(Guid.Empty));
+            Assert.That(((UserAssistantConfiguration)((ManualHybridAssistant)settings.SystemAssistant.TitleGeneration).Assistant.Configuration).GetApiKeyId(), Is.EqualTo(Guid.Empty));
             Assert.That(brave.ApiKey, Is.EqualTo(Guid.Empty));
             Assert.That(anySearch.ApiKey, Is.EqualTo(Guid.Empty));
             Assert.That(settings.FindApiKeyUses(key.Id), Is.Empty);
@@ -125,8 +125,8 @@ public sealed class SettingsApiKeyTests
         scope.Store.When(store => store.DeleteSecret(ApiKey.ServiceName, key.Id.ToString("N")))
             .Do(_ => throw new IOException("Keyring is locked"));
 
-        var assistant = new CustomAssistant { Name = "Research" };
-        assistant.Configuration.ApiKey = key.Id;
+        var config = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = key.Id } };
+        var assistant = new CustomAssistant { Name = "Research", Configuration = config };
         settings.Model.CustomAssistants.Add(assistant);
 
         await Assert.ThrowsAsync<IOException>(() => settings.RemoveApiKeyAsync(settings.Model.ApiKeys, key, clearReferences: true));
@@ -134,7 +134,7 @@ public sealed class SettingsApiKeyTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(settings.Model.ApiKeys.Single(), Is.SameAs(key));
-            Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(key.Id));
+            Assert.That(config.GetApiKeyId(), Is.EqualTo(key.Id));
         }
     }
 
@@ -147,14 +147,14 @@ public sealed class SettingsApiKeyTests
         settings.Model.ApiKeys = [modelKey, duplicate];
         using var scope = new SecretStoreScope();
         var assistantIcon = new ColoredIcon(ColoredIconType.Tabler) { Kind = TablerIconKind.Robot };
-        var assistant = new CustomAssistant { Name = "Research", Icon = assistantIcon };
-        assistant.Configuration.ApiKey = modelKey.Id;
+        var config = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = modelKey.Id } };
+        var assistant = new CustomAssistant { Name = "Research", Icon = assistantIcon, Configuration = config };
         settings.Model.CustomAssistants.Add(assistant);
         settings.SystemAssistant.TitleGeneration = new ManualHybridAssistant
         {
             Assistant = new Assistant
             {
-                Configuration = { ApiKey = modelKey.Id }
+                Configuration = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = modelKey.Id } }
             }
         };
         var brave = (ApiKeyWebSearchEngineProvider)settings.Plugin.WebSearchEngine.Providers[WebSearchEngineProviderIds.Brave];
@@ -162,7 +162,7 @@ public sealed class SettingsApiKeyTests
 
         Assert.That(settings.FindApiKeyReferences(settings.Model.ApiKeys, duplicate), Is.Empty);
         await settings.RemoveApiKeyAsync(settings.Model.ApiKeys, duplicate, clearReferences: true);
-        Assert.That(assistant.Configuration.ApiKey, Is.EqualTo(modelKey.Id));
+        Assert.That(config.GetApiKeyId(), Is.EqualTo(modelKey.Id));
 
         var references = settings.FindApiKeyReferences(settings.Model.ApiKeys, modelKey);
         using (Assert.EnterMultipleScope())

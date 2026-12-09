@@ -108,7 +108,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
             {
                 lock (preset)
                 {
-                    preset.ApiKey = Guid.Empty;
+                    preset.SelectApiKeyAuthentication(Guid.Empty);
                     preset.ProviderId = value.Id;
                     preset.Endpoint = value.Endpoint;
                     preset.Schema = value.Schema;
@@ -159,11 +159,14 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     /// </summary>
     public ApiKey? SelectedApiKey
     {
-        get => _availableApiKeys.AsValueEnumerable().FirstOrDefault(key => key.Id == Assistant.Configuration.ApiKey) ?? ApiKey.Empty;
+        get => Assistant.Configuration is UserAssistantConfiguration userConfig
+            ? _availableApiKeys.AsValueEnumerable().FirstOrDefault(key => key.Id == userConfig.GetApiKeyId()) ?? ApiKey.Empty
+            : ApiKey.Empty;
         set
         {
-            if (value is null || Assistant.Configuration.ApiKey == value.Id) return;
-            Assistant.Configuration.ApiKey = value.Id;
+            if (value is null || Assistant.Configuration is not UserAssistantConfiguration userConfig) return;
+            if (userConfig.GetApiKeyId() == value.Id && userConfig.Authentication is ApiKeyAuthentication) return;
+            userConfig.SelectApiKeyAuthentication(value.Id);
         }
     }
 
@@ -173,9 +176,9 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     public string? EndpointPreviewText =>
         IsAdvancedOwnMode &&
         Assistant.Configuration is AdvancedAssistantConfiguration advanced &&
-        !string.IsNullOrWhiteSpace(advanced.Endpoint) ?
-            advanced.Schema.PreviewEndpoint(advanced.Endpoint) :
-            null;
+        !string.IsNullOrWhiteSpace(advanced.Endpoint)
+            ? advanced.Schema.PreviewEndpoint(advanced.Endpoint)
+            : null;
 
     /// <summary>
     /// Gets the protocol-specific example endpoint URL displayed as placeholder in custom protocol mode.
@@ -330,6 +333,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     private readonly Dictionary<Type, AssistantConfiguration> _configurationDrafts = [];
 
     private AssistantConfiguration _observedConfiguration;
+    private AssistantAuthentication? _observedAuthentication;
     private AssistantCatalogItem? _selectedCatalogModel;
     private ObservableCollection<ApiKey> _observedApiKeys;
     private ApiKey? _observedApiKey;
@@ -365,6 +369,11 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         _observedConfiguration = Assistant.Configuration;
         _configurationDrafts.Add(_observedConfiguration.GetType(), _observedConfiguration);
         _observedConfiguration.PropertyChanged += HandleConfigurationChanged;
+        _observedAuthentication = (_observedConfiguration as UserAssistantConfiguration)?.Authentication;
+        if (_observedAuthentication is not null)
+        {
+            _observedAuthentication.PropertyChanged += HandleAuthenticationChanged;
+        }
         _observedApiKeys = Settings.Model.ApiKeys;
         _observedApiKeys.CollectionChanged += HandleApiKeysChanged;
         RebuildAvailableApiKeys();
@@ -566,6 +575,10 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         {
             _isDisposed = true;
             _observedConfiguration.PropertyChanged -= HandleConfigurationChanged;
+            if (_observedAuthentication is not null)
+            {
+                _observedAuthentication.PropertyChanged -= HandleAuthenticationChanged;
+            }
             _observedApiKeys.CollectionChanged -= HandleApiKeysChanged;
             Settings.Model.PropertyChanged -= HandleModelSettingsChanged;
             if (_observedApiKey is not null) _observedApiKey.PropertyChanged -= HandleApiKeyChanged;
@@ -687,8 +700,17 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     {
         if (e.PropertyName != nameof(Assistant.Configuration)) return;
         _observedConfiguration.PropertyChanged -= HandleConfigurationChanged;
+        if (_observedAuthentication is not null)
+        {
+            _observedAuthentication.PropertyChanged -= HandleAuthenticationChanged;
+        }
         _observedConfiguration = Assistant.Configuration;
         _observedConfiguration.PropertyChanged += HandleConfigurationChanged;
+        _observedAuthentication = (_observedConfiguration as UserAssistantConfiguration)?.Authentication;
+        if (_observedAuthentication is not null)
+        {
+            _observedAuthentication.PropertyChanged += HandleAuthenticationChanged;
+        }
         OnPropertyChanged(nameof(PresetConfiguration));
         OnPropertyChanged(nameof(AdvancedConfiguration));
         OnPropertyChanged(nameof(OfficialConfiguration));
@@ -717,8 +739,15 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         Dispatcher.UIThread.PostOnDemand(() =>
         {
             if (_isDisposed) return;
-            if (e.PropertyName == nameof(AssistantConfiguration.ApiKey))
+            if (e.PropertyName == nameof(UserAssistantConfiguration.Authentication) &&
+                _observedConfiguration is UserAssistantConfiguration userConfiguration)
             {
+                if (_observedAuthentication is not null)
+                {
+                    _observedAuthentication.PropertyChanged -= HandleAuthenticationChanged;
+                }
+                _observedAuthentication = userConfiguration.Authentication;
+                _observedAuthentication.PropertyChanged += HandleAuthenticationChanged;
                 ObserveSelectedApiKey();
                 OnPropertyChanged(nameof(SelectedApiKey));
             }
@@ -740,9 +769,22 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         });
     }
 
+    private void HandleAuthenticationChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ApiKeyAuthentication.ApiKeyId)) return;
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (_isDisposed) return;
+            ObserveSelectedApiKey();
+            OnPropertyChanged(nameof(SelectedApiKey));
+            InvalidatePendingConnectivityCheck();
+        });
+    }
+
     private void ObserveSelectedApiKey()
     {
-        var key = _observedApiKeys.FirstOrDefault(candidate => candidate.Id == Assistant.Configuration.ApiKey);
+        var apiKeyId = (Assistant.Configuration as UserAssistantConfiguration)?.GetApiKeyId();
+        var key = _observedApiKeys.FirstOrDefault(candidate => candidate.Id == apiKeyId);
         if (ReferenceEquals(key, _observedApiKey)) return;
         if (_observedApiKey is not null) _observedApiKey.PropertyChanged -= HandleApiKeyChanged;
         _observedApiKey = key;

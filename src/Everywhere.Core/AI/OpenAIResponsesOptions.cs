@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Serialization;
+using Avalonia.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Configuration;
 
@@ -7,6 +8,8 @@ namespace Everywhere.AI;
 [GeneratedSettingsItems]
 public sealed partial class OpenAIResponsesOptions : ReasoningModelSchemaOptions
 {
+    private readonly List<SettingsStringItem> _samplingSettingsItems = [];
+
     [JsonIgnore]
     [SettingsItemIgnore]
     public override ModelProviderSchema Schema => ModelProviderSchema.OpenAIResponses;
@@ -34,6 +37,7 @@ public sealed partial class OpenAIResponsesOptions : ReasoningModelSchemaOptions
         LocaleKey.Assistant_Temperature_Description)]
     [SettingsItem(
         Group = "_",
+        Modifier = nameof(RegisterSamplingSettingsItem),
         DocumentUrl =
             "https://developers.openai.com/api/reference/resources/responses/methods/create#(resource)%20responses%20%3E%20(method)%20create%20%3E%20(params)%200.non_streaming%20%3E%20(param)%20temperature%20%3E%20(schema)")]
     public partial string? Temperature { get; set; }
@@ -44,7 +48,26 @@ public sealed partial class OpenAIResponsesOptions : ReasoningModelSchemaOptions
         LocaleKey.Assistant_TopP_Description)]
     [SettingsItem(
         Group = "_",
+        Modifier = nameof(RegisterSamplingSettingsItem),
         DocumentUrl =
             "https://developers.openai.com/api/reference/resources/responses/methods/create#(resource)%20responses%20%3E%20(method)%20create%20%3E%20(params)%200.non_streaming%20%3E%20(param)%20top_p%20%3E%20(schema)")]
     public partial string? TopP { get; set; }
+
+    private SettingsStringItem RegisterSamplingSettingsItem(SettingsStringItem item)
+    {
+        _samplingSettingsItems.Add(item);
+        return item;
+    }
+
+    internal void BindSamplingVisibility(Assistant assistant)
+    {
+        if (SettingsItems.Count == 0) return;
+
+        foreach (var item in _samplingSettingsItems)
+        {
+            item[!SettingsItem.IsVisibleProperty] = CompiledBinding.Create(
+                (Assistant source) => source.Configuration.SupportsSamplingParameters,
+                source: assistant);
+        }
+    }
 }

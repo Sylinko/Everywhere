@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using Everywhere.AI;
 using Everywhere.Common;
 using Tabler.Avalonia;
@@ -105,6 +106,34 @@ public static class SettingsExtensions
         }
 
         /// <summary>
+        /// Lists persisted assistant configurations referencing the specified external authentication account.
+        /// </summary>
+        public IReadOnlyList<ApiKeyReference> FindExternalAccountReferences(string providerId, string accountId)
+        {
+            if (string.IsNullOrWhiteSpace(providerId) || string.IsNullOrWhiteSpace(accountId))
+            {
+                return [];
+            }
+
+            var references = new List<ApiKeyReference>();
+            VisitExternalAccountUses(settings, providerId, accountId, references, shouldClear: false);
+            return references;
+        }
+
+        /// <summary>
+        /// Clears <see cref="ExternalAuthentication.AccountId"/> on any assistant configurations referencing the given account.
+        /// </summary>
+        public void ClearExternalAccountReferences(string providerId, string accountId)
+        {
+            if (string.IsNullOrWhiteSpace(providerId) || string.IsNullOrWhiteSpace(accountId))
+            {
+                return;
+            }
+
+            VisitExternalAccountUses(settings, providerId, accountId, references: null, shouldClear: true);
+        }
+
+        /// <summary>
         /// Removes an explicitly selected API key. When <paramref name="clearReferences"/> is <see langword="true"/>,
         /// configurations referencing the last owner have their key reset to <see cref="Guid.Empty"/> once native
         /// deletion succeeds so a failed deletion keeps both the row and its references intact for retry.
@@ -170,12 +199,17 @@ public static class SettingsExtensions
 
         foreach (var assistant in settings.Model.CustomAssistants)
         {
-            if (assistant.Configuration.ApiKey != id) continue;
+            if (assistant.Configuration is not UserAssistantConfiguration userConfig ||
+                userConfig.Authentication is not ApiKeyAuthentication apiKeyAuth ||
+                apiKeyAuth.ApiKeyId != id)
+            {
+                continue;
+            }
 
             var nameKey = new DirectLocaleKey(string.IsNullOrWhiteSpace(assistant.Name) ? assistant.Id.ToString() : assistant.Name);
             uses?.Add(nameKey);
             references?.Add(new ApiKeyReference(nameKey, Icon: assistant.Icon ?? CreateDefaultTablerIcon(TablerIconKind.Robot)));
-            if (shouldClear) assistant.Configuration.ApiKey = Guid.Empty;
+            if (shouldClear) apiKeyAuth.ApiKeyId = Guid.Empty;
         }
 
         VisitSystemAssistant(settings.SystemAssistant.TitleGeneration, LocaleKey.SystemAssistantSettings_TitleGeneration_Header);
@@ -184,7 +218,7 @@ public static class SettingsExtensions
         VisitSystemAssistant(settings.SystemAssistant.ImageUnderstanding, LocaleKey.SystemAssistantSettings_ImageUnderstanding_Header);
         VisitSystemAssistant(settings.TextSelection.Assistant, LocaleKey.TextSelectionSettings_Assistant_Header);
 
-        IEnumerable<IWebSearchEngineProvider> webSearchProviders = settings.GetService<IWebSearchEngineRegistry>()?.Providers
+        var webSearchProviders = settings.GetService<IWebSearchEngineRegistry>()?.Providers.AsEnumerable()
             ?? settings.Plugin.WebSearchEngine.Providers.Values.AsEnumerable();
         foreach (var provider in webSearchProviders)
         {
@@ -203,12 +237,18 @@ public static class SettingsExtensions
 
         void VisitSystemAssistant(HybridAssistant assistant, string titleKey)
         {
-            if (assistant is not ManualHybridAssistant manual || manual.Assistant.Configuration.ApiKey != id) return;
+            if (assistant is not ManualHybridAssistant manual ||
+                manual.Assistant.Configuration is not UserAssistantConfiguration userConfig ||
+                userConfig.Authentication is not ApiKeyAuthentication apiKeyAuth ||
+                apiKeyAuth.ApiKeyId != id)
+            {
+                return;
+            }
 
             var nameKey = new DynamicLocaleKey(titleKey);
             uses?.Add(nameKey);
             references?.Add(new ApiKeyReference(nameKey, Icon: CreateDefaultTablerIcon(TablerIconKind.Sparkles)));
-            if (shouldClear) manual.Assistant.Configuration.ApiKey = Guid.Empty;
+            if (shouldClear) apiKeyAuth.ApiKeyId = Guid.Empty;
         }
 
         void AddSearchProviderReference(IWebSearchEngineProvider provider)
@@ -220,6 +260,76 @@ public static class SettingsExtensions
                     provider.HeaderKey,
                     Icon: hasIconUrl ? null : CreateDefaultTablerIcon(TablerIconKind.WorldSearch),
                     IconUrl: hasIconUrl ? provider.IconUrl : null));
+        }
+
+        static ColoredIcon CreateDefaultTablerIcon(TablerIconKind kind) => new(ColoredIconType.Tabler) { Kind = kind };
+    }
+
+    private static void VisitExternalAccountUses(
+        Settings settings,
+        string providerId,
+        string accountId,
+        ICollection<ApiKeyReference>? references,
+        bool shouldClear
+    )
+    {
+        foreach (var assistant in settings.Model.CustomAssistants)
+        {
+            if (assistant.Configuration is not UserAssistantConfiguration userConfig ||
+                !MatchesExternalAccount(userConfig.Authentication, providerId, accountId, out var external))
+            {
+                continue;
+            }
+
+            var nameKey = new DirectLocaleKey(string.IsNullOrWhiteSpace(assistant.Name) ? assistant.Id.ToString() : assistant.Name);
+            references?.Add(new ApiKeyReference(nameKey, Icon: assistant.Icon ?? CreateDefaultTablerIcon(TablerIconKind.Robot)));
+            if (shouldClear)
+            {
+                external.AccountId = string.Empty;
+                external.AccountDisplayName = null;
+            }
+        }
+
+        VisitSystemAssistant(settings.SystemAssistant.TitleGeneration, LocaleKey.SystemAssistantSettings_TitleGeneration_Header);
+        VisitSystemAssistant(settings.SystemAssistant.ToolApproval, LocaleKey.SystemAssistantSettings_ToolApproval_Header);
+        VisitSystemAssistant(settings.SystemAssistant.Subagent, LocaleKey.SystemAssistantSettings_Subagent_Header);
+        VisitSystemAssistant(settings.SystemAssistant.ImageUnderstanding, LocaleKey.SystemAssistantSettings_ImageUnderstanding_Header);
+        VisitSystemAssistant(settings.TextSelection.Assistant, LocaleKey.TextSelectionSettings_Assistant_Header);
+
+        void VisitSystemAssistant(HybridAssistant assistant, string titleKey)
+        {
+            if (assistant is not ManualHybridAssistant manual ||
+                manual.Assistant.Configuration is not UserAssistantConfiguration userConfig ||
+                !MatchesExternalAccount(userConfig.Authentication, providerId, accountId, out var external))
+            {
+                return;
+            }
+
+            var nameKey = new DynamicLocaleKey(titleKey);
+            references?.Add(new ApiKeyReference(nameKey, Icon: CreateDefaultTablerIcon(TablerIconKind.Sparkles)));
+            if (shouldClear)
+            {
+                external.AccountId = string.Empty;
+                external.AccountDisplayName = null;
+            }
+        }
+
+        static bool MatchesExternalAccount(
+            AssistantAuthentication authentication,
+            string providerId,
+            string accountId,
+            [NotNullWhen(true)] out ExternalAuthentication? external)
+        {
+            if (authentication is ExternalAuthentication candidate &&
+                string.Equals(candidate.ProviderId, providerId, StringComparison.Ordinal) &&
+                string.Equals(candidate.AccountId, accountId, StringComparison.Ordinal))
+            {
+                external = candidate;
+                return true;
+            }
+
+            external = null;
+            return false;
         }
 
         static ColoredIcon CreateDefaultTablerIcon(TablerIconKind kind) => new(ColoredIconType.Tabler) { Kind = kind };

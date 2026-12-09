@@ -1,0 +1,94 @@
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
+  <ControlTheme
+    x:Key="{x:Type v:AuthenticationAccountComboBox}"
+    TargetType="v:AuthenticationAccountComboBox">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="v:AuthenticationAccountComboBox">
+        <ComboBox
+          x:Name="PART_ComboBox" MinWidth="240"
+          MinHeight="32"
+          ItemsSource="{Binding Items, RelativeSource={RelativeSource TemplatedParent}}"
+          MaxDropDownHeight="320"
+          PlaceholderText="{I18N {x:Static LocaleKey.Authentication_AccountComboBox_Placeholder}}"
+          SelectedItem="{Binding SelectedItem, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+          <shadui:ControlAssist.Footer>
+            <Border
+              BorderBrush="{DynamicResource BorderColor}"
+              BorderThickness="0,1,0,0">
+              <StackPanel
+                Margin="4" Spacing="2">
+                <Button
+                  Padding="12,6"
+                  shadui:ButtonAssist.Icon="{TablerIconContent Plus}"
+                  BorderThickness="0"
+                  Content="{I18N {x:Static LocaleKey.Authentication_AccountComboBox_SignIn}}"
+                  IsEnabled="{Binding IsProviderAvailable, RelativeSource={RelativeSource TemplatedParent}}">
+                  <Interaction.Behaviors>
+                    <ButtonClickEventTriggerBehavior>
+                      <ButtonClickEventTriggerBehavior.Actions>
+                        <InvokeCommandAction Command="{Binding $parent[v:AuthenticationAccountComboBox].SignInCommand}"/>
+                        <HidePopupAction Popup="{Binding $parent[Popup]}"/>
+                      </ButtonClickEventTriggerBehavior.Actions>
+                    </ButtonClickEventTriggerBehavior>
+                  </Interaction.Behaviors>
+                </Button>
+
+                <Button
+                  Padding="12,6"
+                  shadui:ButtonAssist.Icon="{TablerIconContent Settings}"
+                  BorderThickness="0"
+                  Content="{I18N {x:Static LocaleKey.Authentication_AccountComboBox_ManageAccounts}}">
+                  <Interaction.Behaviors>
+                    <ButtonClickEventTriggerBehavior>
+                      <ButtonClickEventTriggerBehavior.Actions>
+                        <InvokeCommandAction Command="{Binding $parent[v:AuthenticationAccountComboBox].ManageAccountsCommand}"/>
+                        <HidePopupAction Popup="{Binding $parent[Popup]}"/>
+                      </ButtonClickEventTriggerBehavior.Actions>
+                    </ButtonClickEventTriggerBehavior>
+                  </Interaction.Behaviors>
+                </Button>
+              </StackPanel>
+            </Border>
+          </shadui:ControlAssist.Footer>
+
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="v:AuthenticationAccountComboBox+AccountChoiceItem">
+              <StackPanel
+                VerticalAlignment="Center" Orientation="Horizontal"
+                Spacing="8">
+                <Panel
+                  Width="8" Height="8"
+                  VerticalAlignment="Center">
+                  <Ellipse
+                    Width="8" Height="8"
+                    Fill="{DynamicResource SuccessColor}"
+                    IsVisible="{Binding IsConnected}"/>
+                  <Ellipse
+                    Width="8" Height="8"
+                    Fill="{DynamicResource WarningColor}"
+                    IsVisible="{Binding IsSignInRequired}"/>
+                  <Ellipse
+                    Width="8" Height="8"
+                    Fill="{DynamicResource DestructiveColor}"
+                    IsVisible="{Binding IsError}"/>
+                </Panel>
+                <TextBlock
+                  VerticalAlignment="Center"
+                  Text="{Binding DisplayName}"
+                  TextTrimming="CharacterEllipsis"/>
+                <TextBlock
+                  VerticalAlignment="Center" Classes="Muted"
+                  FontSize="12"
+                  IsVisible="{Binding HasSecondaryLabel}"
+                  Text="{Binding SecondaryLabelKey^}"
+                  TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

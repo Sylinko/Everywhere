@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using Everywhere.Authentication;
 using Everywhere.Initialization;
 using Everywhere.ViewModels;
 using Everywhere.Views.Pages;
@@ -46,6 +47,10 @@ public static class ServiceExtension
             {
                 services.AddAsyncInitializer<OAuthCloudClient>();
             }
+            services.AddHttpClient(OAuthCloudClient.TransportName, client => client.Timeout = TimeSpan.FromSeconds(30))
+                .RemoveAllLoggers()
+                .ConfigurePrimaryHttpMessageHandler(provider => provider.GetRequiredService<IAuthenticationHttpHandlerFactory>().CreateHandler())
+                .AddHttpMessageHandler(_ => new UserAgentHandler());
             services.AddTransient<ChatSyncPageViewModel>();
             services.AddSingleton<ChatSyncPage>();
             services.AddSingleton<ChatSyncService>();
@@ -75,8 +80,8 @@ public static class ServiceExtension
         // This client includes the CloudAuthenticationHandler which:
         // - Automatically adds Bearer token to Authorization header
         // - Handles 401 responses by refreshing the token and retrying
-        // Note: Authentication flows (login, token refresh) use the default HttpClient
-        // which is already configured with proxy in NetworkInitializer.
+        // Note: Authentication flows (login, token refresh) use the OAuthCloudClient.TransportName HttpClient
+        // configured via IAuthenticationHttpHandlerFactory with proxy and security settings.
         services
             .AddHttpClient(
                 name,

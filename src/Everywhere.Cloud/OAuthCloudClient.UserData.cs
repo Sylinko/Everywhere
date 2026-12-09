@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Headers;
 using Avalonia.Threading;
+using Everywhere.Authentication;
 using Everywhere.Common;
 using Everywhere.Extensions;
 using Microsoft.Extensions.Logging;
@@ -14,9 +15,9 @@ partial class OAuthCloudClient
     private CancellationTokenSource? _subscriptionCancellation;
     private Task _subscriptionTask = Task.CompletedTask;
 
-    private async Task CompleteLoginAsync(bool isRestoredSession, CancellationToken cancellationToken)
+    private async Task CompleteLoginAsync(long expectedLifetime, bool isRestoredSession, CancellationToken cancellationToken)
     {
-        var profile = await ReadUserProfileAsync(true, cancellationToken);
+        var profile = await ReadUserProfileAsync(expectedLifetime, cancellationToken);
         if (profile.Subject is not { Length: > 0 } accountId)
         {
             throw new InvalidDataException("The userinfo response did not contain an account subject.");
@@ -25,6 +26,8 @@ partial class OAuthCloudClient
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!_session.IsCurrent(expectedLifetime)) return;
+
             ResetUserData();
             UserProfile = profile;
             // Publish startup ownership before LoggedIn allows sync to adopt the legacy account preference.
@@ -35,51 +38,51 @@ partial class OAuthCloudClient
         });
     }
 
-    private async Task<UserProfile> ReadUserProfileAsync(bool shouldThrowOnError, CancellationToken cancellationToken)
+    private async Task<UserProfile> ReadUserProfileAsync(long expectedLifetime, CancellationToken cancellationToken)
     {
-        var snapshot = await _session.GetValidTokenSnapshotAsync(shouldThrowOnError, cancellationToken);
-        if (string.IsNullOrEmpty(snapshot.TokenData?.AccessToken))
-        {
-            throw new UserNotLoginException("Cannot refresh user profile without an access token.");
-        }
+        var lease = await _session.AcquireLeaseAsync(expectedLifetime, cancellationToken)
+            ?? throw new UserNotLoginException("Cannot refresh user profile without an access token.");
 
-        using var http = _httpClientFactory.CreateClient();
-        var response = await SendUserInfoRequestAsync(http, snapshot.TokenData.AccessToken, cancellationToken);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lease.CancellationToken);
+        using var http = _httpClientFactory.CreateClient(TransportName);
+        var response = await SendUserInfoRequestAsync(http, lease.AccessToken, linked.Token);
         try
         {
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
-                var firstBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                var firstBody = await response.Content.ReadAsStringAsync(linked.Token);
                 var firstError = OAuthTokenRequestException.FromResponse(response.StatusCode, firstBody);
                 LogReceived401FromUserinfo(firstError.Error);
 
                 response.Dispose();
                 response = null;
 
-                if (!await _session.TryRefreshAsync(shouldThrowOnError, cancellationToken, snapshot.Generation))
+                if (await _session.RefreshAsync(lease.Revision, cancellationToken) is null)
                 {
                     throw firstError;
                 }
 
-                var refreshedSnapshot = _session.GetCurrentSnapshot();
-                if (string.IsNullOrEmpty(refreshedSnapshot.TokenData?.AccessToken))
-                {
-                    throw firstError;
-                }
+                var renewedLease = await _session.AcquireLeaseAsync(expectedLifetime, cancellationToken)
+                    ?? throw firstError;
 
-                response = await SendUserInfoRequestAsync(http, refreshedSnapshot.TokenData.AccessToken, cancellationToken);
+                response = await SendUserInfoRequestAsync(http, renewedLease.AccessToken, linked.Token);
                 if (response.StatusCode == HttpStatusCode.Unauthorized)
                 {
-                    var retryBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                    var retryBody = await response.Content.ReadAsStringAsync(linked.Token);
                     var retryError = OAuthTokenRequestException.FromResponse(response.StatusCode, retryBody);
                     LogRefreshedAccessTokenWasStillRejectedByUserinfoWith401(retryError);
-                    _session.InvalidateRejectedSession(refreshedSnapshot.Generation, retryError.FriendlyMessageKey);
+
+                    await _session.ClearLocalCredentialsAsync(
+                        expectedLifetime,
+                        renewedLease.Revision,
+                        new AuthenticationFailure(AuthenticationRecovery.SignIn, retryError.Error, HttpStatusCode.Unauthorized),
+                        CancellationToken.None);
                     throw retryError;
                 }
             }
 
             response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<UserProfile>(UserProfileJsonSerializerContext.Default.Options, cancellationToken)
+            return await response.Content.ReadFromJsonAsync(UserProfileJsonSerializerContext.Default.UserProfile, linked.Token)
                 ?? throw new InvalidDataException("The userinfo response did not contain a profile.");
         }
         finally
@@ -128,12 +131,16 @@ partial class OAuthCloudClient
                 return;
             }
 
-            var profile = await ReadUserProfileAsync(false, cancellationToken);
+            var expectedLifetime = _session.Snapshot.Lifetime;
+            var profile = await ReadUserProfileAsync(expectedLifetime, cancellationToken);
             var refresh = Task.CompletedTask;
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (cancellationToken.IsCancellationRequested || !ReferenceEquals(UserProfile, previous) ||
-                    profile.Subject is not { } accountId || accountId != previous.Subject)
+                if (cancellationToken.IsCancellationRequested ||
+                    !_session.IsCurrent(expectedLifetime) ||
+                    !ReferenceEquals(UserProfile, previous) ||
+                    profile.Subject is not { } accountId ||
+                    accountId != previous.Subject)
                 {
                     return;
                 }

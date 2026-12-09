@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Everywhere.Abstractions\Everywhere.Abstractions.csproj" />
+    <ProjectReference Include="..\Everywhere.Authentication\Everywhere.Authentication.csproj" />
     <ProjectReference Include="..\Everywhere.Core\Everywhere.Core.csproj" />
     <ProjectReference Include="..\Everywhere.I18N.Abstractions\Everywhere.I18N.Abstractions.csproj" />
     <ProjectReference Include="..\Everywhere.I18N.SourceGenerator\Everywhere.I18N.SourceGenerator.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />

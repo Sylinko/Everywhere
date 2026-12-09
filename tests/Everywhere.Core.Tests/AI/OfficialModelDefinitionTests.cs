@@ -480,6 +480,10 @@ public class OfficialModelDefinitionTests
                     KeyValuePair.Create(definition.Model.ModelId, definition))),
             isAuthoritative));
         official.AccessStatus.Returns(OfficialModelCatalogAccessStatus.Available);
-        return new AssistantCatalog(preset, official).Resolve(configuration);
+        return new AssistantCatalog(
+                preset,
+                official,
+                new Everywhere.Authentication.AuthenticationProviderRegistry())
+            .Resolve(configuration);
     }
 }

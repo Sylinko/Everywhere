@@ -236,6 +236,7 @@ public static class ServiceExtensions
                 .AddSingleton<ModelsDevPresetModelProvider>()
                 .AddSingleton<IPresetModelProvider>(x => x.GetRequiredService<ModelsDevPresetModelProvider>())
                 .AddAsyncInitializer<ModelsDevPresetModelProvider>()
+                .AddSingleton<Everywhere.Authentication.IAuthenticationProviderRegistry, Everywhere.Authentication.AuthenticationProviderRegistry>()
                 .AddSingleton<AssistantCatalog>()
                 .AddSingleton<AssistantCatalogSynchronizer>()
                 .AddAsyncInitializer<AssistantCatalogSynchronizer>()

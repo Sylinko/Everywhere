@@ -1,13 +1,17 @@
+using Everywhere.Authentication;
 using Everywhere.Cloud;
 
 namespace Everywhere.AI;
 
 /// <summary>
-/// Provides the assistant-facing view of the official and preset catalogs. It is the single place
-/// that interprets catalog authority, missing source entries, and the fallback row for a persisted
-/// selection that is no longer listed.
+/// Provides the assistant-facing view of the official, preset, and account-overlay catalogs. It is the single place
+/// that interprets catalog authority, missing source entries, unavailable external auth providers, and the fallback row
+/// for a persisted selection that is no longer listed.
 /// </summary>
-public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficialModelProvider officialModels)
+public sealed class AssistantCatalog(
+    IPresetModelProvider presetModels,
+    IOfficialModelProvider officialModels,
+    IAuthenticationProviderRegistry authProviders)
 {
     /// <summary>
     /// Resolves the selected model without constructing presentation rows for a selector.
@@ -54,10 +58,16 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
         lock (configuration)
         {
             var resolution = ResolveModelCore(configuration);
+            if (resolution.ProviderUnavailable && !configuration.ModelId.IsNullOrWhiteSpace())
+            {
+                return new ModelAvailability(ModelAvailabilityKind.ProviderUnavailable, configuration.ModelId, null);
+            }
+
             if (resolution.SignInRequired && !configuration.ModelId.IsNullOrWhiteSpace())
             {
                 return new ModelAvailability(ModelAvailabilityKind.SignInRequired, configuration.ModelId, null);
             }
+
             if (!resolution.CatalogIsAuthoritative)
             {
                 return new ModelAvailability(ModelAvailabilityKind.None, configuration.ModelId, configuration.DeprecationDate);
@@ -75,7 +85,7 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
     /// Observes availability for one fixed configuration instance.
     /// </summary>
     public ModelAvailabilityObservation ObserveAvailability(AssistantConfiguration configuration) =>
-        new(this, configuration, presetModels, officialModels);
+        new(this, configuration, presetModels, officialModels, authProviders);
 
     public void ApplyPresetProvider(PresetAssistantConfiguration configuration, ModelProviderTemplate provider)
     {
@@ -83,15 +93,23 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
         {
             if (configuration.ProviderId != provider.Id)
             {
-                configuration.ApiKey = Guid.Empty;
+                if (provider.Schema == ModelProviderSchema.Ollama)
+                {
+                    configuration.SelectNoAuthentication();
+                }
+                else
+                {
+                    configuration.SelectApiKeyAuthentication(Guid.Empty);
+                }
             }
 
             configuration.ProviderId = provider.Id;
             configuration.Endpoint = provider.Endpoint;
             configuration.Schema = provider.Schema;
+            SyncAuthenticationCapabilities(configuration);
 
-            var models = presetModels.Catalog.GetModels(provider.Id);
-            configuration.Apply(SelectPresetProviderDefaultModel(models));
+            var resolution = ResolvePresetCatalog(configuration);
+            configuration.Apply(SelectPresetProviderDefaultModel(resolution.Models));
         }
     }
 
@@ -116,6 +134,11 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
     {
         lock (configuration)
         {
+            if (configuration is UserAssistantConfiguration userConfig)
+            {
+                SyncAuthenticationCapabilities(userConfig);
+            }
+
             var current = ResolveModelCore(configuration);
             if (current.Model is not { } model || current.Schema is not { } schema) return false;
 
@@ -123,6 +146,21 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
             configuration.Apply(model);
             if (configuration is PresetAssistantConfiguration preset) preset.Endpoint = current.Endpoint;
             return true;
+        }
+    }
+
+    private void SyncAuthenticationCapabilities(UserAssistantConfiguration configuration)
+    {
+        if (configuration.Authentication is ExternalAuthentication ext &&
+            authProviders.TryGetProvider(ext.ProviderId, out var authProvider))
+        {
+            configuration.AuthSupportsCustomRequestHeaders = authProvider.SupportsCustomRequestHeaders;
+            configuration.AuthSupportsSamplingParameters = authProvider.SupportsSamplingParameters;
+        }
+        else
+        {
+            configuration.AuthSupportsCustomRequestHeaders = true;
+            configuration.AuthSupportsSamplingParameters = true;
         }
     }
 
@@ -147,30 +185,36 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
             officialModels.AccessStatus == OfficialModelCatalogAccessStatus.SignInRequired);
     }
 
-    private AssistantModelResolution ResolvePresetModel(PresetAssistantConfiguration configuration)
+    private AssistantModelResolution ResolvePresetModel(PresetAssistantConfiguration configuration) =>
+        ResolvePresetModel(configuration, ResolvePresetCatalog(configuration));
+
+    private static AssistantModelResolution ResolvePresetModel(
+        PresetAssistantConfiguration configuration,
+        PresetCatalogView resolvedCatalog)
     {
-        var catalog = presetModels.Catalog;
-        var provider = catalog.GetProvider(configuration.ProviderId);
-        var model = configuration.ModelId is { } modelId && provider is not null && provider.TryGetModel(modelId, out var definition) ?
-            definition :
-            null;
-        var providerTemplate = configuration.ModelProviderTemplate;
+        var model = configuration.ModelId is { } modelId
+            ? resolvedCatalog.Models.AsValueEnumerable().FirstOrDefault(m => string.Equals(m.ModelId, modelId, StringComparison.Ordinal))
+            : null;
         var hasModelId = !configuration.ModelId.IsNullOrWhiteSpace();
-        var missingIsAuthoritative = catalog.IsValidated && hasModelId && model is null && provider switch
-        {
-            null => true,
-            { SourceStatus: PresetModelSourceStatus.Missing } => true,
-            { SourceStatus: PresetModelSourceStatus.Available } when configuration.ModelId is { } selectedModelId =>
-                !provider.SourceModelIds.Contains(selectedModelId),
-            _ => false
-        };
+        var missingIsAuthoritative = resolvedCatalog.IsFilteredByAccount
+            ? resolvedCatalog.IsAuthoritative && hasModelId && model is null
+            : resolvedCatalog.IsAuthoritative && hasModelId && model is null && resolvedCatalog.BaseProvider switch
+            {
+                null => true,
+                { SourceStatus: PresetModelSourceStatus.Missing } => true,
+                { SourceStatus: PresetModelSourceStatus.Available } when configuration.ModelId is { } selectedModelId =>
+                    !resolvedCatalog.BaseProvider.SourceModelIds.Contains(selectedModelId),
+                _ => false
+            };
+
         return new AssistantModelResolution(
             model,
-            providerTemplate?.Schema ?? configuration.Schema,
-            providerTemplate?.Endpoint ?? configuration.Endpoint,
-            catalog.IsValidated,
+            resolvedCatalog.Schema,
+            resolvedCatalog.Endpoint,
+            resolvedCatalog.IsAuthoritative,
             missingIsAuthoritative,
-            false);
+            resolvedCatalog.SignInRequired,
+            resolvedCatalog.ProviderUnavailable);
     }
 
     private AssistantModelResolution ResolveOfficialSpecializedModel(ModelSpecializations specialization)
@@ -178,9 +222,9 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
         var catalog = officialModels.Catalog;
         var definition = catalog.Definitions.AsValueEnumerable()
             .FirstOrDefault(candidate => candidate.Model.Specializations.HasFlag(specialization));
-        return definition is null ?
-            AssistantModelResolution.Empty :
-            new AssistantModelResolution(
+        return definition is null
+            ? AssistantModelResolution.Empty
+            : new AssistantModelResolution(
                 definition.Model,
                 definition.Schema,
                 null,
@@ -193,20 +237,19 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
         PresetAssistantConfiguration configuration,
         ModelSpecializations specialization)
     {
-        var catalog = presetModels.Catalog;
-        var provider = catalog.GetProvider(configuration.ProviderId);
-        var model = provider?.Models.AsValueEnumerable()
+        var resolvedCatalog = ResolvePresetCatalog(configuration);
+        var model = resolvedCatalog.Models.AsValueEnumerable()
             .FirstOrDefault(candidate => candidate.Specializations.HasFlag(specialization));
         if (model is null) return AssistantModelResolution.Empty;
 
-        var providerTemplate = configuration.ModelProviderTemplate;
         return new AssistantModelResolution(
             model,
-            providerTemplate?.Schema ?? configuration.Schema,
-            providerTemplate?.Endpoint ?? configuration.Endpoint,
-            catalog.IsValidated,
+            resolvedCatalog.Schema,
+            resolvedCatalog.Endpoint,
+            resolvedCatalog.IsAuthoritative,
             false,
-            false);
+            resolvedCatalog.SignInRequired,
+            resolvedCatalog.ProviderUnavailable);
     }
 
     private AssistantCatalogSelection ResolveOfficial(OfficialAssistantConfiguration configuration)
@@ -238,19 +281,15 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
 
     private AssistantCatalogSelection ResolvePreset(PresetAssistantConfiguration configuration)
     {
-        var catalog = presetModels.Catalog;
-        var provider = catalog.GetProvider(configuration.ProviderId);
-        var resolution = ResolvePresetModel(configuration);
-        var providerTemplate = configuration.ModelProviderTemplate;
-        var scopeId = configuration.ProviderId ?? string.Empty; // TODO: scopeId? Empty?
-        var schema = providerTemplate?.Schema ?? configuration.Schema;
-        var endpoint = providerTemplate?.Endpoint ?? configuration.Endpoint;
-        var items = (provider?.Models ?? [])
+        var resolvedCatalog = ResolvePresetCatalog(configuration);
+        var resolution = ResolvePresetModel(configuration, resolvedCatalog);
+        var scopeId = configuration.ProviderId ?? string.Empty;
+        var items = resolvedCatalog.Models
             .AsValueEnumerable()
-            .Select(model => new AssistantCatalogItem(scopeId, model, schema, endpoint, false))
+            .Select(model => new AssistantCatalogItem(scopeId, model, resolvedCatalog.Schema, resolvedCatalog.Endpoint, false))
             .ToList();
         var catalogItem = Find(items, resolution.Model?.ModelId);
-        var selectedItem = catalogItem ?? CreateFallback(scopeId, configuration, schema, endpoint);
+        var selectedItem = catalogItem ?? CreateFallback(scopeId, configuration, resolvedCatalog.Schema, resolvedCatalog.Endpoint);
         if (catalogItem is null && selectedItem is not null) items.Insert(0, selectedItem);
 
         return new AssistantCatalogSelection(
@@ -260,21 +299,138 @@ public sealed class AssistantCatalog(IPresetModelProvider presetModels, IOfficia
             resolution.MissingIsAuthoritative);
     }
 
-    private static AssistantCatalogItem? Find(IEnumerable<AssistantCatalogItem> items, string? modelId)
+    private PresetCatalogView ResolvePresetCatalog(PresetAssistantConfiguration configuration)
     {
-        return modelId is null ? null : items.AsValueEnumerable().FirstOrDefault(item => item.ModelId == modelId);
+        var providerTemplate = configuration.ModelProviderTemplate;
+        var schema = providerTemplate?.Schema ?? configuration.Schema;
+        var endpoint = providerTemplate?.Endpoint ?? configuration.Endpoint;
+        var baseCatalog = presetModels.Catalog;
+        var baseProvider = baseCatalog.GetProvider(configuration.ProviderId);
+
+        if (configuration.Authentication is ExternalAuthentication ext &&
+            !string.IsNullOrWhiteSpace(ext.ProviderId))
+        {
+            if (!authProviders.TryGetProvider(ext.ProviderId, out var authProvider))
+            {
+                return new PresetCatalogView(
+                    Models: baseProvider?.Models ?? [],
+                    Schema: schema,
+                    Endpoint: endpoint,
+                    BaseProvider: baseProvider,
+                    IsAuthoritative: false,
+                    SignInRequired: false,
+                    ProviderUnavailable: true,
+                    IsFilteredByAccount: false);
+            }
+
+            if (authProvider is IAccountModelCatalogProvider accountCatalog)
+            {
+                var state = accountCatalog.GetCatalog(GetExternalAccountId(configuration));
+                var fused = MergeAccountCatalogWithPreset(state.Models, baseProvider);
+                return new PresetCatalogView(
+                    Models: fused,
+                    Schema: schema,
+                    Endpoint: endpoint,
+                    BaseProvider: baseProvider,
+                    IsAuthoritative: state.IsAuthoritative,
+                    SignInRequired: state.IsSignInRequired,
+                    ProviderUnavailable: false,
+                    IsFilteredByAccount: true);
+            }
+
+            var accountId = GetExternalAccountId(configuration);
+            var isConnected = accountId is not null && authProvider.ListAccounts().Any(a =>
+                string.Equals(a.Id, accountId, StringComparison.Ordinal) &&
+                a.Status == AuthenticationAccountStatus.Connected);
+            return new PresetCatalogView(
+                Models: baseProvider?.Models ?? [],
+                Schema: schema,
+                Endpoint: endpoint,
+                BaseProvider: baseProvider,
+                IsAuthoritative: baseCatalog.IsValidated,
+                SignInRequired: !isConnected,
+                ProviderUnavailable: false,
+                IsFilteredByAccount: false);
+        }
+
+        return new PresetCatalogView(
+            Models: baseProvider?.Models ?? [],
+            Schema: schema,
+            Endpoint: endpoint,
+            BaseProvider: baseProvider,
+            IsAuthoritative: baseCatalog.IsValidated,
+            SignInRequired: false,
+            ProviderUnavailable: false,
+            IsFilteredByAccount: false);
     }
+
+    private static IReadOnlyList<ModelDefinitionTemplate> MergeAccountCatalogWithPreset(
+        IReadOnlyList<AccountModelCatalogEntry> accountModels,
+        PresetModelProviderCatalog? baseProvider)
+    {
+        if (accountModels.Count == 0)
+        {
+            return [];
+        }
+
+        var merged = new List<ModelDefinitionTemplate>(accountModels.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in accountModels)
+        {
+            if (string.IsNullOrWhiteSpace(entry.ModelId) || !seen.Add(entry.ModelId))
+            {
+                continue;
+            }
+
+            if (baseProvider is not null && baseProvider.TryGetModel(entry.ModelId, out var modelsDevModel))
+            {
+                merged.Add(modelsDevModel);
+                continue;
+            }
+
+            merged.Add(entry.FallbackTemplate ?? new ModelDefinitionTemplate
+            {
+                ModelId = entry.ModelId,
+                Name = string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.ModelId : entry.DisplayName,
+                SupportsToolCall = true,
+                InputModalities = Modalities.Text | Modalities.Image,
+                OutputModalities = Modalities.Text,
+                ContextLimit = 200_000,
+                OutputLimit = 32_768
+            });
+        }
+
+        return merged;
+    }
+
+    private static string? GetExternalAccountId(AssistantConfiguration configuration) =>
+        configuration is UserAssistantConfiguration { Authentication: ExternalAuthentication ext } &&
+        !string.IsNullOrWhiteSpace(ext.AccountId)
+            ? ext.AccountId
+            : null;
+
+    private static AssistantCatalogItem? Find(IEnumerable<AssistantCatalogItem> items, string? modelId) =>
+        modelId is null ? null : items.AsValueEnumerable().FirstOrDefault(item => item.ModelId == modelId);
 
     private static AssistantCatalogItem? CreateFallback(
         string scopeId,
         AssistantConfiguration configuration,
         ModelProviderSchema schema,
-        string? endpoint)
-    {
-        return configuration.ModelId.IsNullOrWhiteSpace() ?
-            null :
-            new AssistantCatalogItem(scopeId, configuration.ToTemplate(), schema, endpoint, true);
-    }
+        string? endpoint) =>
+        configuration.ModelId.IsNullOrWhiteSpace()
+            ? null
+            : new AssistantCatalogItem(scopeId, configuration.ToTemplate(), schema, endpoint, true);
+
+    private readonly record struct PresetCatalogView(
+        IReadOnlyList<ModelDefinitionTemplate> Models,
+        ModelProviderSchema Schema,
+        string? Endpoint,
+        PresetModelProviderCatalog? BaseProvider,
+        bool IsAuthoritative,
+        bool SignInRequired,
+        bool ProviderUnavailable,
+        bool IsFilteredByAccount
+    );
 }
 
 /// <summary>
@@ -287,7 +443,8 @@ public sealed record AssistantModelResolution(
     string? Endpoint,
     bool CatalogIsAuthoritative,
     bool MissingIsAuthoritative,
-    bool SignInRequired
+    bool SignInRequired,
+    bool ProviderUnavailable = false
 )
 {
     public static AssistantModelResolution Empty { get; } = new(null, null, null, false, false, false);
@@ -334,29 +491,30 @@ public sealed record AssistantCatalogSelection(
 {
     public static AssistantCatalogSelection Empty { get; } = new([], null, null, false);
 
-    public bool IsSelectedModelUnavailable => MissingIsAuthoritative && CatalogItem is null;
+    public bool IsSelectedModelUnavailable => MissingIsAuthoritative && SelectedItem?.IsFallback == true;
 
-    public AssistantCatalogSelection PreserveItems(IReadOnlyList<AssistantCatalogItem> previous)
+    public AssistantCatalogSelection PreserveItems(IReadOnlyList<AssistantCatalogItem> currentItems)
     {
-        if (Items.Count == 0) return this;
+        if (Items.Count == 0 || currentItems.Count != Items.Count)
+        {
+            return this;
+        }
 
-        var previousByIdentity = previous.ToDictionary(static item => item);
-        var stableItems = Items
-            .AsValueEnumerable()
-            .Select(item => previousByIdentity.TryGetValue(item, out var current) && current.HasSameContent(item) ? current : item)
-            .ToArray();
-        var publishedItems = previous.Count == stableItems.Length &&
-            previous.SequenceEqual(stableItems, ReferenceEqualityComparer.Instance) ?
-                previous :
-                stableItems;
+        for (var index = 0; index < Items.Count; index++)
+        {
+            if (!Items[index].HasSameContent(currentItems[index]))
+            {
+                return this;
+            }
+        }
+
+        var selectedItem = SelectedItem is null ? null : currentItems.FirstOrDefault(item => item.Equals(SelectedItem));
+        var catalogItem = CatalogItem is null ? null : currentItems.FirstOrDefault(item => item.Equals(CatalogItem));
         return this with
         {
-            Items = publishedItems,
-            SelectedItem = FindPublishedItem(publishedItems, SelectedItem),
-            CatalogItem = FindPublishedItem(publishedItems, CatalogItem)
+            Items = currentItems,
+            SelectedItem = selectedItem,
+            CatalogItem = catalogItem
         };
     }
-
-    private static AssistantCatalogItem? FindPublishedItem(IEnumerable<AssistantCatalogItem> items, AssistantCatalogItem? target) =>
-        target is null ? null : items.AsValueEnumerable().FirstOrDefault(item => item.Equals(target));
 }

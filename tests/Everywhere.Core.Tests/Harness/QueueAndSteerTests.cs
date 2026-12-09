@@ -254,7 +254,10 @@ public sealed partial class QueueAndSteerTests
         var essential = new EssentialPlugin(
             essentialSettings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 essentialSettings),
             Substitute.For<IBlobStorage>());
         using var harness = new TestChatHarness(extraPlugin: essential);
@@ -344,7 +347,10 @@ public sealed partial class QueueAndSteerTests
         var essential = new EssentialPlugin(
             essentialSettings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 essentialSettings),
             Substitute.For<IBlobStorage>());
         using var harness = new TestChatHarness(extraPlugin: essential);
@@ -880,7 +886,10 @@ public sealed partial class QueueAndSteerTests
         var essential = new EssentialPlugin(
             settings,
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             Substitute.For<IBlobStorage>());
         var terminal = new TerminalPlugin(
@@ -1856,9 +1865,16 @@ public sealed partial class QueueAndSteerTests
             var httpFactory = Substitute.For<IHttpClientFactory>();
             httpFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_handler, false));
 
-            var modelFactory = new ModelSessionFactory(httpFactory, NullLoggerFactory.Instance);
+            var modelFactory = new ModelSessionFactory(
+                httpFactory,
+                NullLoggerFactory.Instance,
+                new Everywhere.Authentication.AuthenticationProviderRegistry(),
+                new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
             var specializations = new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 Settings);
             var visual = new ChatVisualService(new InMemoryHostConnectionSource(_clientConnection));
             _disposables.Add(visual);

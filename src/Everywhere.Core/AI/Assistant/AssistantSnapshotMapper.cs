@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Everywhere.Harness;
 using Riok.Mapperly.Abstractions;
 
@@ -18,38 +19,73 @@ public static partial class AssistantSnapshotMapper
         _ => throw new ArgumentOutOfRangeException(nameof(source))
     };
 
-    [MapperIgnoreSource(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
-    [MapperIgnoreTarget(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
+    public static AssistantAuthentication Copy(AssistantAuthentication source) => source switch
+    {
+        NoAuthentication => new NoAuthentication(),
+        ApiKeyAuthentication apiKey => new ApiKeyAuthentication { ApiKeyId = apiKey.ApiKeyId },
+        ExternalAuthentication external => new ExternalAuthentication
+        {
+            ProviderId = external.ProviderId,
+            AccountId = external.AccountId,
+            AccountDisplayName = external.AccountDisplayName,
+            Parameters = external.Parameters?.DeepClone() as JsonObject
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(source))
+    };
+
     private static partial OfficialAssistantConfiguration MapToOfficial(AssistantConfiguration source);
 
     public static OfficialAssistantConfiguration ToOfficial(AssistantConfiguration source) => MapToOfficial(source);
 
     [MapperIgnoreTarget(nameof(PresetAssistantConfiguration.ProviderId))]
-    [MapperIgnoreSource(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
-    [MapperIgnoreTarget(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
+    [MapperIgnoreTarget(nameof(PresetAssistantConfiguration.Authentication))]
     private static partial PresetAssistantConfiguration MapToPreset(AssistantConfiguration source);
 
     public static PresetAssistantConfiguration ToPreset(AssistantConfiguration source)
     {
         var target = MapToPreset(source);
-        target.ProviderId = (source as PresetAssistantConfiguration)?.ProviderId;
+        if (source is PresetAssistantConfiguration sourcePreset)
+        {
+            target.ProviderId = sourcePreset.ProviderId;
+        }
+
+        if (source is UserAssistantConfiguration userSource)
+        {
+            target.Authentication = Copy(userSource.Authentication);
+        }
+
         return target;
     }
 
-    [MapperIgnoreSource(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
-    [MapperIgnoreTarget(nameof(AssistantConfiguration.DefaultReasoningEffortValues))]
+    [MapperIgnoreTarget(nameof(AdvancedAssistantConfiguration.Authentication))]
     private static partial AdvancedAssistantConfiguration MapToAdvanced(AssistantConfiguration source);
 
-    public static AdvancedAssistantConfiguration ToAdvanced(AssistantConfiguration source) => MapToAdvanced(source);
+    public static AdvancedAssistantConfiguration ToAdvanced(AssistantConfiguration source)
+    {
+        var target = MapToAdvanced(source);
+        if (source is UserAssistantConfiguration userSource)
+        {
+            target.Authentication = Copy(userSource.Authentication);
+        }
+
+        return target;
+    }
 
     public static partial OfficialAssistantConfiguration Copy(OfficialAssistantConfiguration source);
+
     public static partial PresetAssistantConfiguration Copy(PresetAssistantConfiguration source);
+
     public static partial AdvancedAssistantConfiguration Copy(AdvancedAssistantConfiguration source);
 
     public static partial OpenAIOptions Copy(OpenAIOptions source);
+
     public static partial OpenAIResponsesOptions Copy(OpenAIResponsesOptions source);
+
     public static partial AnthropicOptions Copy(AnthropicOptions source);
+
     public static partial GoogleOptions Copy(GoogleOptions source);
+
     public static partial GoogleInteractionsOptions Copy(GoogleInteractionsOptions source);
+
     public static partial MistralOptions Copy(MistralOptions source);
 }

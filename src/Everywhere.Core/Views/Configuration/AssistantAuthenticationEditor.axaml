@@ -1,0 +1,115 @@
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
+  <ControlTheme
+    x:Key="{x:Type v:AssistantAuthenticationEditor}"
+    TargetType="v:AssistantAuthenticationEditor">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="v:AssistantAuthenticationEditor">
+        <Panel>
+          <!--  Single-method inline control (e.g. built-in Preset without compatible auth mods)  -->
+          <ContentControl
+            VerticalAlignment="Center"
+            Content="{Binding SingleMethodControl, RelativeSource={RelativeSource TemplatedParent}}"
+            IsVisible="{Binding !ShowMethodSelector, RelativeSource={RelativeSource TemplatedParent}}"/>
+
+          <!--  Multi-method segmented selector + contextual credential sub-card  -->
+          <StackPanel
+            MinWidth="380" Spacing="10"
+            IsVisible="{Binding ShowMethodSelector, RelativeSource={RelativeSource TemplatedParent}}">
+            <ListBox
+              Padding="3" HorizontalAlignment="Left"
+              Background="{DynamicResource CardBackgroundColor}"
+              BorderBrush="{DynamicResource BorderColor}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource 2XlCornerRadius}"
+              ItemsSource="{Binding Choices, RelativeSource={RelativeSource TemplatedParent}}"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+              ScrollViewer.VerticalScrollBarVisibility="Disabled"
+              SelectedItem="{Binding SelectedChoice, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel
+                    ItemSpacing="2" LineSpacing="2"/>
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+
+              <ListBox.ItemContainerTheme>
+                <ControlTheme
+                  BasedOn="{StaticResource TabListBoxItemTheme}"
+                  TargetType="ListBoxItem">
+                  <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
+                  <Setter Property="Padding" Value="12,6"/>
+                  <Setter Property="Margin" Value="0"/>
+                  <Setter Property="MinHeight" Value="30"/>
+                  <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                  <Setter Property="VerticalContentAlignment" Value="Center"/>
+                  <Setter Property="FontWeight" Value="Medium"/>
+                  <Style Selector="^:selected">
+                    <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+                  </Style>
+                </ControlTheme>
+              </ListBox.ItemContainerTheme>
+
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="v:AssistantAuthenticationEditor+AuthenticationChoice">
+                  <StackPanel
+                    VerticalAlignment="Center" Orientation="Horizontal"
+                    Spacing="6">
+                    <v:IconPresenter
+                      VerticalAlignment="Center" FontSize="12"
+                      Icon="{Binding ProviderIcon}"
+                      IconSize="14"
+                      IsVisible="{Binding HasProviderIcon}"
+                      LineHeight="16" Size="16"/>
+                    <TablerIcon
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding !HasProviderIcon}"
+                      Kind="{Binding FallbackIconKind}"
+                      Size="14"/>
+                    <TextBlock
+                      VerticalAlignment="Center"
+                      Text="{Binding DisplayNameKey^}"/>
+                    <Ellipse
+                      Width="6" Height="6"
+                      VerticalAlignment="Center"
+                      Fill="{DynamicResource WarningColor}"
+                      IsVisible="{Binding IsUnavailableFallback}"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <shadui:SmoothBorder
+              Padding="14,12"
+              Background="{DynamicResource LightCardBackgroundColor}"
+              BorderBrush="{DynamicResource BorderColor30}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource 2XlCornerRadius}"
+              IsVisible="{Binding ActiveCredentialControl, Converter={x:Static ObjectConverters.IsNotNull}, RelativeSource={RelativeSource TemplatedParent}}">
+              <DockPanel
+                HorizontalSpacing="16" VerticalSpacing="8">
+                <ContentControl
+                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                  Content="{Binding ActiveCredentialControl, RelativeSource={RelativeSource TemplatedParent}}"/>
+
+                <StackPanel
+                  VerticalAlignment="Center" Spacing="2">
+                  <TextBlock
+                    FontWeight="Medium"
+                    Text="{Binding CredentialHeaderKey^, RelativeSource={RelativeSource TemplatedParent}}"
+                    TextWrapping="Wrap"/>
+                  <TextBlock
+                    Classes="Muted Caption"
+                    IsVisible="{Binding HasCredentialDescription, RelativeSource={RelativeSource TemplatedParent}}"
+                    Text="{Binding CredentialDescriptionKey^, RelativeSource={RelativeSource TemplatedParent}}"
+                    TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+            </shadui:SmoothBorder>
+          </StackPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

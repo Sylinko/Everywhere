@@ -157,7 +157,7 @@ internal sealed class ChatModelAvailabilityPresenter(AssistantCatalog catalog, I
             new DynamicNotificationDescriptor(
                 nextId,
                 CreateMessageKey(availability),
-                availability.Kind is ModelAvailabilityKind.Deprecated or ModelAvailabilityKind.Unavailable ?
+                availability.Kind is ModelAvailabilityKind.Deprecated or ModelAvailabilityKind.Unavailable or ModelAvailabilityKind.ProviderUnavailable ?
                     NotificationType.Error :
                     NotificationType.Warning,
                 ActionButtonContentKey: hasSettingsAction ?
@@ -179,6 +179,7 @@ internal sealed class ChatModelAvailabilityPresenter(AssistantCatalog catalog, I
         {
             ModelAvailabilityKind.SignInRequired => new DynamicLocaleKey(LocaleKey.HandledSystemException_UserNotLogin),
             ModelAvailabilityKind.Unavailable => new DynamicLocaleKey(LocaleKey.ChatWindow_ModelWarning_Unavailable),
+            ModelAvailabilityKind.ProviderUnavailable => new DynamicLocaleKey(LocaleKey.ChatWindow_ModelWarning_ProviderUnavailable),
             ModelAvailabilityKind.Deprecated => new FormattedDynamicLocaleKey(LocaleKey.ChatWindow_ModelWarning_Deprecated, date),
             ModelAvailabilityKind.DeprecatingSoon => new FormattedDynamicLocaleKey(LocaleKey.ChatWindow_ModelWarning_DeprecatingSoon, date),
             _ => DirectLocaleKey.Empty

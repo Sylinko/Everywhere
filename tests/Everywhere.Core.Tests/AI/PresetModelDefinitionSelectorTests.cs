@@ -26,8 +26,8 @@ public class PresetModelDefinitionSelectorTests
         var provider = Substitute.For<IPresetModelProvider>();
         var catalog = CreateCatalog("deepseek", [configuration.ToTemplate()]);
         provider.Catalog.Returns(_ => catalog);
-        var assistantCatalog = CreateAssistantCatalog(provider);
-        var selector = new PresetModelDefinitionSelector(provider, assistantCatalog, configuration);
+        var assistantCatalog = CreateAssistantCatalog(provider, out var authRegistry);
+        var selector = new PresetModelDefinitionSelector(provider, assistantCatalog, configuration, authRegistry);
         var window = new Window { Content = selector, Width = 480, Height = 160 };
         window.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Everywhere.Core/"))
         {
@@ -84,12 +84,14 @@ public class PresetModelDefinitionSelectorTests
         };
         provider.Catalog.Returns(CreateCatalog("openai", [newModel]));
         provider.ClearReceivedCalls();
-        var selector = new PresetModelProviderSelector(configuration, CreateAssistantCatalog(provider));
+        var catalog = CreateAssistantCatalog(provider, out _);
+        var selector = new PresetModelProviderSelector(configuration, catalog);
         var window = new Window { Content = selector, Width = 480, Height = 160 };
         try
         {
             window.Show();
             window.UpdateLayout();
+            Assert.That(selector.ItemTemplate, Is.Not.Null);
             Assert.That(configuration.ModelId, Is.EqualTo("saved"));
             _ = provider.DidNotReceive().Catalog;
 
@@ -97,7 +99,10 @@ public class PresetModelDefinitionSelectorTests
             Assert.That(configuration.ModelId, Is.EqualTo("saved"));
             _ = provider.DidNotReceive().Catalog;
 
-            selector.SelectedItem = PresetModelTemplates.Providers.Single(template => template.Id == "openai");
+            var openaiChoice = selector.Items
+                .Cast<ModelProviderTemplate>()
+                .Single(choice => choice.Id == "openai");
+            selector.SelectedItem = openaiChoice;
             Assert.That(configuration.ProviderId, Is.EqualTo("openai"));
             Assert.That(configuration.ModelId, Is.EqualTo("new-default"));
             Assert.That(configuration.ContextLimit, Is.EqualTo(64000));
@@ -120,12 +125,16 @@ public class PresetModelDefinitionSelectorTests
         };
         var provider = Substitute.For<IPresetModelProvider>();
         provider.Catalog.Returns(CreateCatalog("deepseek", []));
-        var selector = new PresetModelProviderSelector(configuration, CreateAssistantCatalog(provider));
+        var catalog = CreateAssistantCatalog(provider, out _);
+        var selector = new PresetModelProviderSelector(configuration, catalog);
         var window = new Window { Content = selector, Width = 480, Height = 160 };
         try
         {
             window.Show();
-            selector.SelectedItem = PresetModelTemplates.Providers.Single(template => template.Id == "deepseek");
+            var deepseekChoice = selector.Items
+                .Cast<ModelProviderTemplate>()
+                .Single(choice => choice.Id == "deepseek");
+            selector.SelectedItem = deepseekChoice;
             Assert.That(configuration.ProviderId, Is.EqualTo("deepseek"));
             Assert.That(configuration.ModelId, Is.Null);
             Assert.That(configuration.ContextLimit, Is.Zero);
@@ -152,10 +161,13 @@ public class PresetModelDefinitionSelectorTests
             true);
     }
 
-    private static AssistantCatalog CreateAssistantCatalog(IPresetModelProvider provider)
+    private static AssistantCatalog CreateAssistantCatalog(
+        IPresetModelProvider provider,
+        out Everywhere.Authentication.AuthenticationProviderRegistry authRegistry)
     {
         var official = Substitute.For<IOfficialModelProvider>();
         official.Catalog.Returns(OfficialModelCatalog.Empty);
-        return new AssistantCatalog(provider, official);
+        authRegistry = new Everywhere.Authentication.AuthenticationProviderRegistry();
+        return new AssistantCatalog(provider, official, authRegistry);
     }
 }

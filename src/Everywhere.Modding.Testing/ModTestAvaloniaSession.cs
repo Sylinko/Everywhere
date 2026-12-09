@@ -73,6 +73,16 @@ public static class ModTestAvaloniaSession
                     builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Assets/DataTemplates.axaml") });
                     builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Controls/IconPresenter.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/ApiKeyComboBox.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/AssistantAuthenticationEditor.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/AuthenticationAccountComboBox.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/ManageAuthenticationAccountsForm.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/SettingsGroupPanel.axaml") });
                     builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/SettingsItemControl.axaml") });

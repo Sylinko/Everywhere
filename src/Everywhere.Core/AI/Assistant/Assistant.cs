@@ -106,9 +106,8 @@ public partial class Assistant : ObservableValidator
     protected SettingsTemplatedItem BindRequestHeadersVisibility(SettingsTemplatedItem item)
     {
         item[!SettingsItem.IsVisibleProperty] = CompiledBinding.Create(
-            (Assistant x) => x.Configuration,
-            source: this,
-            converter: new FuncValueConverter<AssistantConfiguration?, bool>(static config => config is not OfficialAssistantConfiguration));
+            (Assistant x) => x.Configuration.SupportsCustomRequestHeaders,
+            source: this);
         return item;
     }
 
@@ -123,6 +122,11 @@ public partial class Assistant : ObservableValidator
         if (item.Value is ReasoningModelSchemaOptions reasoningOptions)
         {
             reasoningOptions.BindReasoningEffortPlaceholder(this);
+        }
+
+        if (item.Value is OpenAIResponsesOptions openAIResponsesOptions)
+        {
+            openAIResponsesOptions.BindSamplingVisibility(this);
         }
 
         return item;

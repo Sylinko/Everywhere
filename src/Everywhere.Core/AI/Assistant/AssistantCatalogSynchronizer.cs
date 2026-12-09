@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using Everywhere.Authentication;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
@@ -7,7 +8,8 @@ using Everywhere.Configuration;
 namespace Everywhere.AI;
 
 /// <summary>
-/// Keeps persisted official and preset assistants aligned with the latest matching catalog entry.
+/// Keeps persisted official and preset assistants aligned with the latest matching catalog entry
+/// and propagates active <see cref="IAuthenticationProvider"/> capabilities onto user configurations.
 /// Missing entries retain their complete historical configuration so the server remains the final
 /// authority when a user continues to use an unlisted model.
 /// </summary>
@@ -15,10 +17,12 @@ public sealed class AssistantCatalogSynchronizer(
     Settings settings,
     AssistantCatalog catalog,
     IPresetModelProvider presetModels,
-    IOfficialModelProvider officialModels
+    IOfficialModelProvider officialModels,
+    IAuthenticationProviderRegistry authProviders
 ) : IAsyncInitializer, IDisposable
 {
-    private readonly HashSet<CustomAssistant> _assistants = [];
+    private readonly Dictionary<CustomAssistant, AssistantConfiguration> _assistantConfigurations = [];
+    private readonly HashSet<IAuthenticationProvider> _subscribedAuthProviders = [];
     private readonly Lock _assistantsLock = new();
     private INotifyCollectionChanged? _collection;
     private int _disposeState;
@@ -36,6 +40,8 @@ public sealed class AssistantCatalogSynchronizer(
         settings.Model.PropertyChanged += HandleModelSettingsChanged;
         presetModels.CatalogChanged += HandleCatalogChanged;
         officialModels.CatalogChanged += HandleCatalogChanged;
+        authProviders.Changed += HandleAuthProviderRegistryChanged;
+        SyncAuthProviderSubscriptions();
         BindCollection();
         SynchronizeAll();
         return Task.CompletedTask;
@@ -52,7 +58,7 @@ public sealed class AssistantCatalogSynchronizer(
         CustomAssistant[] previous;
         lock (_assistantsLock)
         {
-            previous = [.. _assistants];
+            previous = [.. _assistantConfigurations.Keys];
         }
 
         foreach (var assistant in previous) UnbindAssistant(assistant);
@@ -63,8 +69,10 @@ public sealed class AssistantCatalogSynchronizer(
     {
         lock (_assistantsLock)
         {
-            if (_disposeState != 0 || !_assistants.Add(assistant)) return;
+            if (_disposeState != 0 || _assistantConfigurations.ContainsKey(assistant)) return;
             assistant.PropertyChanged += HandleAssistantChanged;
+            assistant.Configuration.PropertyChanged += HandleConfigurationChanged;
+            _assistantConfigurations[assistant] = assistant.Configuration;
         }
     }
 
@@ -72,8 +80,9 @@ public sealed class AssistantCatalogSynchronizer(
     {
         lock (_assistantsLock)
         {
-            if (!_assistants.Remove(assistant)) return;
+            if (!_assistantConfigurations.Remove(assistant, out var observedConfig)) return;
             assistant.PropertyChanged -= HandleAssistantChanged;
+            observedConfig.PropertyChanged -= HandleConfigurationChanged;
         }
     }
 
@@ -116,10 +125,68 @@ public sealed class AssistantCatalogSynchronizer(
     private void HandleAssistantChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(Assistant.Configuration) || sender is not CustomAssistant assistant) return;
+
+        lock (_assistantsLock)
+        {
+            if (_disposeState == 0 && _assistantConfigurations.TryGetValue(assistant, out var previous))
+            {
+                previous.PropertyChanged -= HandleConfigurationChanged;
+                assistant.Configuration.PropertyChanged += HandleConfigurationChanged;
+                _assistantConfigurations[assistant] = assistant.Configuration;
+            }
+        }
+
         Synchronize(assistant);
     }
 
+    private void HandleConfigurationChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(UserAssistantConfiguration.Authentication) && sender is AssistantConfiguration config)
+        {
+            catalog.Synchronize(config);
+        }
+    }
+
     private void HandleCatalogChanged(object? sender, EventArgs e) => SynchronizeAll(sender);
+
+    private void HandleAuthProviderRegistryChanged(object? sender, EventArgs e)
+    {
+        if (Volatile.Read(ref _disposeState) != 0) return;
+        SyncAuthProviderSubscriptions();
+        SynchronizeAll();
+    }
+
+    private void SyncAuthProviderSubscriptions()
+    {
+        var current = authProviders.Providers;
+        lock (_assistantsLock)
+        {
+            if (_disposeState != 0) return;
+
+            foreach (var retired in _subscribedAuthProviders.Where(existing => !current.Contains(existing)).ToArray())
+            {
+                retired.Changed -= HandleCatalogChanged;
+                if (retired is IAccountModelCatalogProvider accountCatalog)
+                {
+                    accountCatalog.CatalogChanged -= HandleCatalogChanged;
+                }
+
+                _subscribedAuthProviders.Remove(retired);
+            }
+
+            foreach (var added in current)
+            {
+                if (_subscribedAuthProviders.Add(added))
+                {
+                    added.Changed += HandleCatalogChanged;
+                    if (added is IAccountModelCatalogProvider accountCatalog)
+                    {
+                        accountCatalog.CatalogChanged += HandleCatalogChanged;
+                    }
+                }
+            }
+        }
+    }
 
     private void SynchronizeAll(object? source = null)
     {
@@ -127,7 +194,7 @@ public sealed class AssistantCatalogSynchronizer(
         lock (_assistantsLock)
         {
             if (_disposeState != 0) return;
-            assistants = [.. _assistants];
+            assistants = [.. _assistantConfigurations.Keys];
         }
 
         foreach (var assistant in assistants)
@@ -151,15 +218,27 @@ public sealed class AssistantCatalogSynchronizer(
         settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         presetModels.CatalogChanged -= HandleCatalogChanged;
         officialModels.CatalogChanged -= HandleCatalogChanged;
+        authProviders.Changed -= HandleAuthProviderRegistryChanged;
         _collection?.CollectionChanged -= HandleAssistantsChanged;
 
         lock (_assistantsLock)
         {
-            foreach (var assistant in _assistants)
+            foreach (var provider in _subscribedAuthProviders)
+            {
+                provider.Changed -= HandleCatalogChanged;
+                if (provider is IAccountModelCatalogProvider accountCatalog)
+                {
+                    accountCatalog.CatalogChanged -= HandleCatalogChanged;
+                }
+            }
+            _subscribedAuthProviders.Clear();
+
+            foreach (var (assistant, config) in _assistantConfigurations)
             {
                 assistant.PropertyChanged -= HandleAssistantChanged;
+                config.PropertyChanged -= HandleConfigurationChanged;
             }
-            _assistants.Clear();
+            _assistantConfigurations.Clear();
         }
     }
 }

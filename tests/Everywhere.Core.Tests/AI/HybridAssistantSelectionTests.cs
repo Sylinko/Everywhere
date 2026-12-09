@@ -150,7 +150,10 @@ public sealed class HybridAssistantSelectionTests
     {
         var provider = Substitute.For<IServiceProvider>();
         var settings = new Settings(provider);
-        var catalog = new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>());
+        var catalog = new AssistantCatalog(
+            Substitute.For<IPresetModelProvider>(),
+            Substitute.For<IOfficialModelProvider>(),
+            new Everywhere.Authentication.AuthenticationProviderRegistry());
         var resolver = new AssistantSpecializationResolver(catalog, settings);
 
         var current = new CustomAssistant
@@ -244,7 +247,7 @@ public sealed class HybridAssistantSelectionTests
         var custom = new CustomAssistant
         {
             Name = "Helper",
-            Configuration = new PresetAssistantConfiguration { ApiKey = Guid.Empty }
+            Configuration = new PresetAssistantConfiguration()
         };
         settings.Model.CustomAssistants.Add(custom);
 
@@ -254,7 +257,7 @@ public sealed class HybridAssistantSelectionTests
         {
             Assistant = new Assistant
             {
-                Configuration = new PresetAssistantConfiguration { ApiKey = apiKeyId }
+                Configuration = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = apiKeyId } }
             }
         };
         settings.SystemAssistant.ImageUnderstanding = new CustomHybridAssistant { AssistantId = custom.Id };
@@ -289,7 +292,7 @@ public sealed class HybridAssistantSelectionTests
         {
             Assistant = new Assistant
             {
-                Configuration = new PresetAssistantConfiguration { ApiKey = apiKeyId }
+                Configuration = new PresetAssistantConfiguration { Authentication = new ApiKeyAuthentication { ApiKeyId = apiKeyId } }
             }
         };
         Assert.That(

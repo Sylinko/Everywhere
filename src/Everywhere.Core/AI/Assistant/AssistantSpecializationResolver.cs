@@ -168,7 +168,7 @@ public sealed class AssistantSpecializationResolver(
         OfficialAssistantConfiguration => new OfficialAssistantConfiguration(),
         PresetAssistantConfiguration preset => new PresetAssistantConfiguration
         {
-            ApiKey = preset.ApiKey,
+            Authentication = AssistantSnapshotMapper.Copy(preset.Authentication),
             ProviderId = preset.ProviderId
         },
         _ => null

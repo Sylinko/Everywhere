@@ -88,7 +88,7 @@ public sealed class CloudAccountTests
             OnToken = _ => TokenSuccess("fresh-refresh", "fresh-access", "fresh-id")
         };
         var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
-        SetToken(cloud, "stale-access");
+        SetToken(cloud, "stale-access", secrets);
 
         await cloud.LoginAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
         Dispatcher.UIThread.RunJobs();
@@ -119,7 +119,7 @@ public sealed class CloudAccountTests
             }
         };
         var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
-        SetToken(cloud, "stale-access");
+        SetToken(cloud, "stale-access", secrets);
 
         using var cts = new CancellationTokenSource();
         var launchedAuthorize = false;
@@ -168,7 +168,7 @@ public sealed class CloudAccountTests
             OnToken = _ => TokenSuccess("fresh-refresh", "fresh-access", "fresh-id")
         };
         var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
-        SetToken(cloud, "stale-access");
+        SetToken(cloud, "stale-access", secrets);
 
         using var cts = new CancellationTokenSource();
         var launchedAuthorize = false;
@@ -220,7 +220,7 @@ public sealed class CloudAccountTests
             }
         };
         var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
-        SetToken(cloud, "stale-access");
+        SetToken(cloud, "stale-access", secrets);
 
         var previousLauncher = BetterBclLauncher.Shared;
         var launcher = Substitute.For<ILauncher>();
@@ -250,22 +250,46 @@ public sealed class CloudAccountTests
     }
 
     // Use a fresh in-memory token only: Initialize/SetToken/Logout would access the real OS vault.
-    private static void SetToken(OAuthCloudClient cloud, string account)
+    private static void SetToken(OAuthCloudClient cloud, string account, SecretStoreScope? secrets = null)
     {
         var session = Field(cloud, "_session");
-        var field = session.GetType().GetField("_tokenData", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new AssertionException("Missing token state.");
-        var constructor = field.FieldType.GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-            .Single(item => item.GetParameters().Length == 4);
-        field.SetValue(session, constructor.Invoke(["synthetic-refresh", account, "synthetic-id", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()]));
+        var baseType = session.GetType().BaseType ?? throw new AssertionException("Missing AuthenticationSession base type.");
+        var credentialsField = baseType.GetField("_credentials", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing _credentials state.");
+        var persistenceField = baseType.GetField("_persistence", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing _persistence state.");
+
+        var expiresAt = DateTimeOffset.UtcNow.AddHours(1);
+        var credentials = new Everywhere.Authentication.TokenCredentials
+        {
+            AccessToken = account,
+            RefreshToken = "synthetic-refresh",
+            IdToken = "synthetic-id",
+            ExpiresAt = expiresAt
+        };
+        credentialsField.SetValue(session, credentials);
+
+        if (secrets is null)
+        {
+            persistenceField.SetValue(session, Everywhere.Authentication.CredentialPersistence.MemoryOnly);
+            return;
+        }
+
+        string? persistedJson = $$"""{"refresh_token":"synthetic-refresh","access_token":"{{account}}","id_token":"synthetic-id","expires_at":{{expiresAt.ToUnixTimeSeconds()}},"revision":"{{credentials.Revision}}","renewal_pending":false}""";
+        secrets.Store.GetSecret("com.sylinko.everywhere", "oauth_token_data").Returns(_ => persistedJson);
+        secrets.Store
+            .When(store => store.SetSecret("com.sylinko.everywhere", "oauth_token_data", Arg.Any<string>()))
+            .Do(call => persistedJson = call.ArgAt<string>(2));
+        secrets.Store
+            .When(store => store.DeleteSecret("com.sylinko.everywhere", "oauth_token_data"))
+            .Do(_ => persistedJson = null);
+        persistenceField.SetValue(session, Everywhere.Authentication.CredentialPersistence.Durable);
     }
 
     private static bool HasRefreshToken(OAuthCloudClient cloud)
     {
-        var session = Field(cloud, "_session");
-        var property = session.GetType().GetProperty("HasRefreshToken", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            ?? throw new MissingMemberException(session.GetType().Name, "HasRefreshToken");
-        return property.GetValue(session) is true;
+        var session = (Everywhere.Authentication.AuthenticationSession)Field(cloud, "_session");
+        return session.Snapshot.Connected;
     }
 
     private static HttpResponseMessage InvalidTokenResponse() =>

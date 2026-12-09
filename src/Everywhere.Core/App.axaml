@@ -46,6 +46,8 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/CustomAssistantPromptSelector.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/CustomAssistantToolSettingsView.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ApiKeyComboBox.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/AssistantAuthenticationEditor.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/AuthenticationAccountComboBox.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/CompositeKeyboardShortcutInputBox.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/CreateApiKeyForm.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/CustomAssistantInformationForm.axaml"/>
@@ -55,6 +57,7 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HttpHeaderEditor.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/KeyboardShortcutInputBox.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ManageApiKeyForm.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ManageAuthenticationAccountsForm.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/McpImportForm.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/McpTransportConfigurationForm.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/ModalitiesSelector.axaml"/>

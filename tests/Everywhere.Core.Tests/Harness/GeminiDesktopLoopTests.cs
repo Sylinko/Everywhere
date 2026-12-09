@@ -173,7 +173,10 @@ public sealed class GeminiDesktopLoopTests
         services.GetService(typeof(Settings)).Returns(settings);
         settings.Plugin.ApprovalMode = ToolApprovalMode.FullAccess;
         var specializations = new AssistantSpecializationResolver(
-            new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+            new AssistantCatalog(
+                Substitute.For<IPresetModelProvider>(),
+                Substitute.For<IOfficialModelProvider>(),
+                new Everywhere.Authentication.AuthenticationProviderRegistry()),
             settings);
         using var essential = new EssentialPlugin(settings, specializations, blobs);
         await using var plugins = new ChatPluginManager(
@@ -195,12 +198,16 @@ public sealed class GeminiDesktopLoopTests
             Schema = ModelProviderSchema.GoogleInteractions,
             Endpoint = "https://fixture.invalid/v1",
             ModelId = "gemini-test",
-            ApiKey = key,
+            Authentication = new ApiKeyAuthentication { ApiKeyId = key },
             SupportsToolCall = true,
             InputModalities = Modalities.Text
         };
         var assistant = new CustomAssistant { Configuration = configuration };
-        var factory = new ModelSessionFactory(http, NullLoggerFactory.Instance);
+        var factory = new ModelSessionFactory(
+            http,
+            NullLoggerFactory.Instance,
+            new Everywhere.Authentication.AuthenticationProviderRegistry(),
+            new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
         using var visual = new ChatVisualService(new ImageViewRecoveryTests.UnusedHostConnectionSource());
         var chat = new ChatService(
             manager,

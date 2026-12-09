@@ -199,9 +199,9 @@ public sealed class WelcomeFlowTests
         await flow.ContinueCommand.ExecuteAsync(null); // -> Configure
 
         flow.SelectedPresetProvider = WelcomeFlow.PresetProviders.First(p => p.Id == "openai");
-        var configuration = flow.Assistant.Configuration;
+        var configuration = (UserAssistantConfiguration)flow.Assistant.Configuration;
         configuration.ModelId = "gpt-5-mini";
-        configuration.ApiKey = apiKey.Id;
+        configuration.SelectApiKeyAuthentication(apiKey.Id);
 
         await flow.ContinueCommand.ExecuteAsync(null);
         Assert.That(flow.IsConnectivityChecked, Is.True);
@@ -293,7 +293,7 @@ public sealed class WelcomeFlowTests
         Assert.That(flow.CurrentStep, Is.TypeOf<WelcomeLoginStep>());
     }
 
-    [Test]
+    [AvaloniaTest]
     public void CapabilityAndPreviewProjections_ReflectConfigurationAndPersonalizationChanges()
     {
         using var harness = new TestHarness();
@@ -391,7 +391,10 @@ public sealed class WelcomeFlowTests
         presetProvider.Catalog.Returns(presetCatalog);
         var officialProvider = Substitute.For<IOfficialModelProvider>();
         officialProvider.Catalog.Returns(OfficialModelCatalog.Empty);
-        var assistantCatalog = new AssistantCatalog(presetProvider, officialProvider);
+        var assistantCatalog = new AssistantCatalog(
+            presetProvider,
+            officialProvider,
+            new Everywhere.Authentication.AuthenticationProviderRegistry());
 
         using var harness = new TestHarness();
         using var flow = new WelcomeFlow(
@@ -481,7 +484,10 @@ public sealed class WelcomeFlowTests
         presetProvider.Catalog.Returns(presetCatalog);
         var officialProvider = Substitute.For<IOfficialModelProvider>();
         officialProvider.Catalog.Returns(OfficialModelCatalog.Empty);
-        var assistantCatalog = new AssistantCatalog(presetProvider, officialProvider);
+        var assistantCatalog = new AssistantCatalog(
+            presetProvider,
+            officialProvider,
+            new Everywhere.Authentication.AuthenticationProviderRegistry());
 
         using var harness = new TestHarness();
         using var flow = new WelcomeFlow(
@@ -840,7 +846,7 @@ public sealed class WelcomeFlowTests
         flow.SelectedApiKey = apiKey;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.That(flow.PresetConfiguration?.ApiKey, Is.EqualTo(apiKey.Id));
+        Assert.That(flow.PresetConfiguration?.GetApiKeyId(), Is.EqualTo(apiKey.Id));
         Assert.That(flow.SelectedApiKey, Is.SameAs(apiKey));
 
         flow.SelectedPresetProvider = WelcomeFlow.PresetProviders.First(p => p.Id == "anthropic");
@@ -849,7 +855,7 @@ public sealed class WelcomeFlowTests
         Assert.Multiple(() =>
         {
             Assert.That(flow.PresetConfiguration?.ProviderId, Is.EqualTo("anthropic"));
-            Assert.That(flow.PresetConfiguration?.ApiKey, Is.EqualTo(Guid.Empty));
+            Assert.That(flow.PresetConfiguration?.GetApiKeyId(), Is.EqualTo(Guid.Empty));
             Assert.That(flow.SelectedApiKey, Is.SameAs(ApiKey.Empty));
         });
     }

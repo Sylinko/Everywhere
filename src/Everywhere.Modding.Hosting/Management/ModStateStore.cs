@@ -28,15 +28,17 @@ public sealed class ModStateStore
     public ModStateDocument State { get; private set; } = new();
 
     private readonly ModPackageStore _packageStore;
+    private readonly Action<string>? _onModDataDeleted;
     private byte[]? _lastCommittedSnapshot;
 
     /// <summary>
     /// Initializes a state store bound to <paramref name="stateFilePath"/> and <paramref name="packageStore"/>.
     /// </summary>
-    public ModStateStore(string stateFilePath, ModPackageStore packageStore)
+    public ModStateStore(string stateFilePath, ModPackageStore packageStore, Action<string>? onModDataDeleted = null)
     {
         StateFilePath = Path.GetFullPath(stateFilePath);
         _packageStore = packageStore;
+        _onModDataDeleted = onModDataDeleted;
     }
 
     /// <summary>
@@ -849,6 +851,7 @@ public sealed class ModStateStore
                 Directory.Delete(path, recursive: true);
             }
 
+            _onModDataDeleted?.Invoke(modId);
             return true;
         }
         catch (IOException)

@@ -182,7 +182,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             : RuntimeConstants.UserFolderPath;
 
         _packageStore = new ModPackageStore(packageRoot, dataRoot, stagingRoot);
-        _stateStore = new ModStateStore(statePath, _packageStore);
+        _stateStore = new ModStateStore(statePath, _packageStore, Everywhere.Authentication.ModProtectedStorageCleanup.DeleteKeysForMod);
         _bootGuard = new ModBootGuard(_options.BootGuardFilePath ?? Path.Combine(stateDirectory, ModBootGuard.DefaultFileName));
         _operationLog = new ModOperationLog(_options.OperationLogPath ?? Path.Combine(stateDirectory, ModOperationLog.DefaultFileName));
 

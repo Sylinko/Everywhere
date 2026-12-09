@@ -554,7 +554,8 @@ public class ToolSettingsTests
             new AssistantSpecializationResolver(
                 new AssistantCatalog(
                     Substitute.For<IPresetModelProvider>(),
-                    Substitute.For<IOfficialModelProvider>()),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             Substitute.For<IBlobStorage>());
 

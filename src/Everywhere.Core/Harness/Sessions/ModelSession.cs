@@ -94,7 +94,7 @@ public abstract partial class ModelSession(AssistantConfiguration configuration,
     /// Recognizes a concrete SDK failure without re-encoding its cause as a category identifier.
     /// </summary>
     public virtual HandledChatException? NormalizeKnownException(ChatExceptionEvidence evidence) =>
-        ChatExceptionNormalizer.NormalizeKnownSdkException(evidence);
+        connection.ExceptionNormalizer?.Invoke(evidence) ?? ChatExceptionNormalizer.NormalizeKnownSdkException(evidence);
 
     /// <summary>
     /// Enriches connection-specific evidence after SDK extraction.

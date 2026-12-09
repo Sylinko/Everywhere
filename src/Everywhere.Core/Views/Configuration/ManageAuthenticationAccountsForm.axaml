@@ -1,0 +1,218 @@
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:c="clr-namespace:Everywhere.Configuration" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+  xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
+  <DataTemplate
+    x:Key="SignOutAccountDialogContentTemplate"
+    x:DataType="v:ManageAuthenticationAccountsForm+SignOutAccountDialogContent">
+    <StackPanel
+      MaxWidth="440" Spacing="10">
+      <TextBlock
+        Text="{Binding HeaderText}"
+        TextWrapping="Wrap"/>
+
+      <ScrollViewer
+        MaxHeight="160" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding References}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel
+                ItemSpacing="6" LineSpacing="6"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="c:ApiKeyReference">
+              <shadui:SmoothBorder
+                Padding="4,3,10,3"
+                Background="{DynamicResource CardBackgroundColor}"
+                BorderBrush="{DynamicResource BorderColor}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource FullCornerRadius}">
+                <StackPanel
+                  Orientation="Horizontal" Spacing="6">
+                  <Panel
+                    Width="{DynamicResource FontSizeXl}"
+                    Height="{DynamicResource FontSizeXl}"
+                    VerticalAlignment="Center">
+                    <v:IconPresenter
+                      FontSize="{DynamicResource FontSizeS}"
+                      Icon="{Binding Icon}"
+                      IconSize="{DynamicResource FontSizeM}"
+                      IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      LineHeight="{DynamicResource FontSizeXl}"
+                      Size="{DynamicResource FontSizeXl}"/>
+                    <Border
+                      Width="{DynamicResource FontSizeXl}"
+                      Height="{DynamicResource FontSizeXl}"
+                      ClipToBounds="True"
+                      CornerRadius="{DynamicResource FullCornerRadius}"
+                      IsVisible="{Binding IconUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <Image
+                        md:AsyncImageLoader.SizeToContent="Manual"
+                        md:AsyncImageLoader.Source="{Binding IconUrl}"
+                        mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"
+                        Stretch="UniformToFill"/>
+                    </Border>
+                  </Panel>
+
+                  <TextBlock
+                    VerticalAlignment="Center" FontSize="12"
+                    Text="{Binding NameKey^}"
+                    TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </shadui:SmoothBorder>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <TextBlock
+        Text="{Binding FooterText}"
+        TextWrapping="Wrap"/>
+    </StackPanel>
+  </DataTemplate>
+
+  <ControlTheme
+    x:Key="{x:Type v:ManageAuthenticationAccountsForm}"
+    TargetType="v:ManageAuthenticationAccountsForm">
+    <Setter Property="MinWidth" Value="360"/>
+    <Setter Property="Template">
+      <ControlTemplate TargetType="v:ManageAuthenticationAccountsForm">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel
+              Grid.Column="0" VerticalAlignment="Center"
+              Orientation="Horizontal" Spacing="8"
+              IsVisible="{TemplateBinding ShowProviderHeader}">
+              <v:IconPresenter
+                FontSize="{DynamicResource FontSizeM}"
+                Icon="{Binding ProviderIcon, RelativeSource={RelativeSource TemplatedParent}}"
+                IconSize="18"
+                IsVisible="{Binding HasProviderIcon, RelativeSource={RelativeSource TemplatedParent}}"
+                LineHeight="20"
+                Size="20"/>
+              <TextBlock
+                VerticalAlignment="Center" FontWeight="SemiBold"
+                Text="{Binding ProviderDisplayNameKey^, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </StackPanel>
+
+            <Button
+              Grid.Column="1" HorizontalAlignment="Right"
+              Classes="Secondary"
+              shadui:ButtonAssist.Icon="{TablerIconContent Plus}"
+              Command="{Binding SignInCommand, RelativeSource={RelativeSource TemplatedParent}}"
+              Content="{I18N {x:Static LocaleKey.ManageAccountsForm_AddAccountButton_Content}}"
+              IsEnabled="{Binding IsProviderAvailable, RelativeSource={RelativeSource TemplatedParent}}"/>
+          </Grid>
+
+          <Border
+            Padding="14,12" CornerRadius="8"
+            BorderBrush="{DynamicResource BorderColor}"
+            BorderThickness="1"
+            IsVisible="{Binding IsEmpty, RelativeSource={RelativeSource TemplatedParent}}">
+            <TextBlock
+              HorizontalAlignment="Center"
+              Foreground="{DynamicResource MutedColor}"
+              Text="{I18N {x:Static LocaleKey.ManageAccountsForm_EmptyState}}"/>
+          </Border>
+
+          <DataGrid
+            CanUserReorderColumns="False" CanUserResizeColumns="True"
+            CanUserSortColumns="False" GridLinesVisibility="Horizontal"
+            HeadersVisibility="Column"
+            IsVisible="{Binding HasAccounts, RelativeSource={RelativeSource TemplatedParent}}"
+            ItemsSource="{Binding Accounts, RelativeSource={RelativeSource TemplatedParent}}"
+            SelectionMode="Single">
+            <DataGrid.Columns>
+              <DataGridTemplateColumn
+                Width="*"
+                Header="{I18N {x:Static LocaleKey.ManageAccountsForm_AccountColumn_Header}}">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="v:ManageAuthenticationAccountsForm+AccountRowItem">
+                    <StackPanel
+                      VerticalAlignment="Center" Spacing="2">
+                      <TextBlock
+                        FontWeight="Medium"
+                        Text="{Binding DisplayName}"
+                        TextTrimming="CharacterEllipsis"/>
+                      <TextBlock
+                        Classes="Muted" FontSize="12"
+                        IsVisible="{Binding HasSecondaryLabel}"
+                        Text="{Binding SecondaryLabel}"
+                        TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn
+                Width="Auto"
+                Header="{I18N {x:Static LocaleKey.ManageAccountsForm_StatusColumn_Header}}">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="v:ManageAuthenticationAccountsForm+AccountRowItem">
+                    <StackPanel
+                      VerticalAlignment="Center" Orientation="Horizontal"
+                      Spacing="6">
+                      <Panel
+                        Width="8" Height="8"
+                        VerticalAlignment="Center">
+                        <Ellipse
+                          Width="8" Height="8"
+                          Fill="{DynamicResource SuccessColor}"
+                          IsVisible="{Binding IsConnected}"/>
+                        <Ellipse
+                          Width="8" Height="8"
+                          Fill="{DynamicResource WarningColor}"
+                          IsVisible="{Binding IsSignInRequired}"/>
+                        <Ellipse
+                          Width="8" Height="8"
+                          Fill="{DynamicResource DestructiveColor}"
+                          IsVisible="{Binding IsError}"/>
+                      </Panel>
+                      <TextBlock
+                        VerticalAlignment="Center" FontSize="12"
+                        Text="{Binding StatusKey^}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn
+                Width="Auto" Header="">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="v:ManageAuthenticationAccountsForm+AccountRowItem">
+                    <StackPanel
+                      HorizontalAlignment="Right" VerticalAlignment="Center"
+                      Orientation="Horizontal" Spacing="4">
+                      <Button
+                        Classes="Ghost Compact Uniform"
+                        Command="{Binding ReauthorizeCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=v:ManageAuthenticationAccountsForm}}"
+                        CommandParameter="{Binding}"
+                        ToolTip.Tip="{I18N {x:Static LocaleKey.ManageAccountsForm_ReauthorizeButton_ToolTip}}">
+                        <TablerIcon
+                          Kind="Refresh"
+                          Size="{DynamicResource FontSizeM}"/>
+                      </Button>
+
+                      <Button
+                        Classes="Ghost Compact Uniform"
+                        Command="{Binding SignOutCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=v:ManageAuthenticationAccountsForm}}"
+                        CommandParameter="{Binding}"
+                        ToolTip.Tip="{I18N {x:Static LocaleKey.ManageAccountsForm_SignOutButton_ToolTip}}">
+                        <TablerIcon
+                          Foreground="{DynamicResource DestructiveColor}"
+                          Kind="Trash"
+                          Size="{DynamicResource FontSizeL}"/>
+                      </Button>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

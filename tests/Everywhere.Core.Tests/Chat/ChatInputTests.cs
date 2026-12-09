@@ -324,7 +324,10 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             Substitute.For<IChatPluginManager>(),
             Substitute.For<IModelSessionFactory>(),
             new AssistantSpecializationResolver(
-                new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>()),
+                new AssistantCatalog(
+                    Substitute.For<IPresetModelProvider>(),
+                    Substitute.For<IOfficialModelProvider>(),
+                    new Everywhere.Authentication.AuthenticationProviderRegistry()),
                 settings),
             Substitute.For<IBlobStorage>(),
             settings,
@@ -459,7 +462,10 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         strategies.Registry.Returns(new StrategyRegistry([]));
         var actions = new TextSelectionToolbarActionsManager(settings, strategies);
         lifetime.Add(actions);
-        var catalog = new AssistantCatalog(Substitute.For<IPresetModelProvider>(), Substitute.For<IOfficialModelProvider>());
+        var catalog = new AssistantCatalog(
+            Substitute.For<IPresetModelProvider>(),
+            Substitute.For<IOfficialModelProvider>(),
+            new Everywhere.Authentication.AuthenticationProviderRegistry());
         var resolver = new AssistantSpecializationResolver(catalog, settings);
         var toolbar = new TextSelectionToolbarService(services, settings, resolver, Substitute.For<IOverlayInputWatcher>(),
             Substitute.For<IWindowHelper>(), actions, NullLogger<TextSelectionToolbarService>.Instance);

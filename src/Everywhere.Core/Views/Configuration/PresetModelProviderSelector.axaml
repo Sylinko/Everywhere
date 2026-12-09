@@ -1,0 +1,43 @@
+<ComboBox
+  x:Class="Everywhere.Views.PresetModelProviderSelector" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:aai="clr-namespace:Everywhere.AI;assembly=Everywhere.Abstractions"
+  xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" MinWidth="240"
+  HorizontalAlignment="Left" shadui:ControlAssist.MinHeight="40"
+  MaxDropDownHeight="480">
+  <ComboBox.ItemTemplate>
+    <DataTemplate x:DataType="aai:ModelProviderTemplate">
+      <StackPanel
+        VerticalAlignment="Center" Orientation="Horizontal"
+        Spacing="8">
+        <shadui:ThemeToggleBlock>
+          <shadui:ThemeToggleBlock.DarkContent>
+            <ControlTemplate>
+              <Image
+                Width="{DynamicResource FontSizeXl}"
+                Height="{DynamicResource FontSizeXl}"
+                md:AsyncImageLoader.SizeToContent="Manual"
+                md:AsyncImageLoader.Source="{Binding DarkIconUrl}"
+                mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+            </ControlTemplate>
+          </shadui:ThemeToggleBlock.DarkContent>
+          <shadui:ThemeToggleBlock.LightContent>
+            <ControlTemplate>
+              <Image
+                Width="{DynamicResource FontSizeXl}"
+                Height="{DynamicResource FontSizeXl}"
+                md:AsyncImageLoader.SizeToContent="Manual"
+                md:AsyncImageLoader.Source="{Binding LightIconUrl}"
+                mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+            </ControlTemplate>
+          </shadui:ThemeToggleBlock.LightContent>
+        </shadui:ThemeToggleBlock>
+
+        <TextBlock
+          VerticalAlignment="Center"
+          Text="{Binding DisplayNameKey^}"
+          TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </DataTemplate>
+  </ComboBox.ItemTemplate>
+</ComboBox>

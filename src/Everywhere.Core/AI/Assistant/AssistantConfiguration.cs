@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Common;
@@ -8,14 +9,15 @@ using Riok.Mapperly.Abstractions;
 namespace Everywhere.AI;
 
 /// <summary>
-/// Self-contained model and connection configuration. Loading it never requires a model catalog.
+/// Self-contained model and connection configuration. Loading it never requires a model catalog or loaded mods.
 /// </summary>
 [SettingsSerializedSubtree]
 [JsonPolymorphic]
 [JsonDerivedType(typeof(OfficialAssistantConfiguration), "official")]
 [JsonDerivedType(typeof(PresetAssistantConfiguration), "preset")]
 [JsonDerivedType(typeof(AdvancedAssistantConfiguration), "advanced")]
-public abstract partial class AssistantConfiguration : ObservableValidator, IModelDefinition, IHaveSettingsItems, ISyncRoot
+public abstract partial class AssistantConfiguration
+    : ObservableValidator, IModelDefinition, IHaveSettingsItems, ISyncRoot
 {
     [ObservableProperty]
     [NotifyDataErrorInfo]
@@ -25,18 +27,14 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
 
     [ObservableProperty]
     [DynamicLocaleKey(LocaleKey.Assistant_Schema_Header, LocaleKey.Assistant_Schema_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", Index = 1)]
     public partial ModelProviderSchema Schema { get; set; }
-
-    [ObservableProperty]
-    [SettingsItemIgnore]
-    public partial Guid ApiKey { get; set; }
 
     [ObservableProperty]
     [NotifyDataErrorInfo]
     [Required, MinLength(1)]
     [DynamicLocaleKey(LocaleKey.Assistant_ModelId_Header, LocaleKey.Assistant_ModelId_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", Index = 3)]
     public partial string? ModelId { get; set; }
 
     [ObservableProperty]
@@ -45,7 +43,7 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
 
     [ObservableProperty]
     [DynamicLocaleKey(LocaleKey.Assistant_SupportsToolCall_Header, LocaleKey.Assistant_SupportsToolCall_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", Index = 5)]
     public partial bool SupportsToolCall { get; set; }
 
     [ObservableProperty]
@@ -58,12 +56,12 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
 
     [ObservableProperty]
     [DynamicLocaleKey(LocaleKey.Assistant_ContextLimit_Header, LocaleKey.Assistant_ContextLimit_Description)]
-    [SettingsIntegerItem(IsSliderVisible = false, Group = "_")]
+    [SettingsIntegerItem(IsSliderVisible = false, Group = "_", Index = 6)]
     public partial int ContextLimit { get; set; }
 
     [ObservableProperty]
     [DynamicLocaleKey(LocaleKey.Assistant_OutputLimit_Header, LocaleKey.Assistant_OutputLimit_Description)]
-    [SettingsIntegerItem(IsSliderVisible = false, Group = "_")]
+    [SettingsIntegerItem(IsSliderVisible = false, Group = "_", Index = 7)]
     public partial int OutputLimit { get; set; }
 
     [ObservableProperty]
@@ -88,6 +86,7 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
     /// </summary>
     [JsonIgnore]
     [SettingsItemIgnore]
+    [MapperIgnore]
     public IReadOnlyList<string>? DefaultReasoningEffortValues
     {
         get;
@@ -100,6 +99,30 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
             OnPropertyChanged();
         }
     }
+
+    /// <summary>
+    /// Gets whether the endpoint field is editable by the user for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool HasEditableEndpoint => false;
+
+    /// <summary>
+    /// Gets whether custom HTTP request headers are supported for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool SupportsCustomRequestHeaders => true;
+
+    /// <summary>
+    /// Gets whether sampling parameters (such as temperature and top-p) are supported for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool SupportsSamplingParameters => true;
 
     [JsonIgnore]
     [SettingsItemIgnore]
@@ -140,48 +163,264 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
         ReasoningEffortValues = DefaultReasoningEffortValues is { } values ? [.. values] : []
     };
 
-    /// <summary>Applies all configuration fields owned by a catalog item.</summary>
-    /// <remarks>The caller must hold this configuration's synchronization lock.</remarks>
-    public virtual void Apply(AssistantCatalogItem catalogItem)
-    {
-        Schema = catalogItem.Schema;
-        Apply(catalogItem.Model);
-    }
-
     public bool Validate()
     {
         ValidateAllProperties();
         return !HasErrors;
     }
 
+    public virtual void Apply(AssistantCatalogItem catalogItem)
+    {
+        Schema = catalogItem.Schema;
+        Apply(catalogItem.Model);
+    }
+
     public static ValidationResult? ValidateEndpoint(string? endpoint, ValidationContext context)
     {
-        if (context.ObjectInstance is not AdvancedAssistantConfiguration) return ValidationResult.Success;
+        if (context.ObjectInstance is not AssistantConfiguration { HasEditableEndpoint: true })
+        {
+            return ValidationResult.Success;
+        }
+
         if (string.IsNullOrWhiteSpace(endpoint))
+        {
             return new ValidationResult(LocaleKey.ValidationErrorMessage_Required.I18N());
+        }
 
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
-            uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
             return new ValidationResult(LocaleKey.AdvancedAssistantConfigurator_InvalidEndpoint.I18N());
+        }
 
         return ValidationResult.Success;
     }
 
+    /// <summary>
+    /// Called by schema updates so subclasses managing credentials can adapt to schema changes.
+    /// </summary>
+    protected virtual void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue) { }
+
+    partial void OnSchemaChanged(ModelProviderSchema oldValue, ModelProviderSchema newValue) =>
+        OnSchemaModified(oldValue, newValue);
+
     private static bool HaveSameReasoningEffortValues(IReadOnlyList<string>? current, IReadOnlyList<string>? next) =>
         ReferenceEquals(current, next) ||
-        current is not null && next is not null && current.SequenceEqual(next, StringComparer.Ordinal);
+        (current is not null && next is not null && current.SequenceEqual(next, StringComparer.Ordinal));
+}
+
+/// <summary>
+/// Intermediate base class for user-configured assistants (preset and advanced) that carry
+/// credential references. Official gateway configurations do not carry user credentials.
+/// </summary>
+public abstract class UserAssistantConfiguration
+    : AssistantConfiguration, IJsonOnDeserializing, IJsonOnDeserialized
+{
+    private AssistantAuthentication _authentication = new ApiKeyAuthentication();
+    private ApiKeyAuthentication? _apiKeyDraft;
+    private readonly Dictionary<string, ExternalAuthentication> _externalDrafts = new(StringComparer.Ordinal);
+    private bool _isDeserializing;
+
+    /// <summary>
+    /// Gets or sets the polymorphic authentication reference for this assistant configuration.
+    /// Secrets remain in OS credential storage or mod-isolated encrypted stores, never in <c>settings.json</c>.
+    /// </summary>
+    [AllowNull]
+    [SettingsItemIgnore]
+    public AssistantAuthentication Authentication
+    {
+        get => _authentication;
+        set
+        {
+            value ??= new ApiKeyAuthentication();
+            if (ReferenceEquals(_authentication, value)) return;
+
+            if (!_isDeserializing)
+            {
+                SaveAuthenticationDraft(_authentication);
+            }
+
+            _authentication = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <inheritdoc />
+    public void OnDeserializing() => _isDeserializing = true;
+
+    /// <inheritdoc />
+    public void OnDeserialized() => _isDeserializing = false;
+
+    /// <summary>
+    /// Returns the selected API key identifier if <see cref="Authentication"/> is <see cref="ApiKeyAuthentication"/>;
+    /// otherwise <see cref="Guid.Empty"/>.
+    /// </summary>
+    public Guid GetApiKeyId() => Authentication is ApiKeyAuthentication apiKey ? apiKey.ApiKeyId : Guid.Empty;
+
+    /// <summary>
+    /// Selects <see cref="NoAuthentication"/> while retaining drafts for other authentication methods.
+    /// </summary>
+    public void SelectNoAuthentication()
+    {
+        if (Authentication is NoAuthentication) return;
+        Authentication = new NoAuthentication();
+    }
+
+    /// <summary>
+    /// Selects <see cref="ApiKeyAuthentication"/>, restoring any in-memory draft or applying <paramref name="apiKeyId"/>.
+    /// </summary>
+    public void SelectApiKeyAuthentication(Guid? apiKeyId = null)
+    {
+        if (Authentication is ApiKeyAuthentication existing)
+        {
+            if (apiKeyId is { } id) existing.ApiKeyId = id;
+            return;
+        }
+
+        var next = _apiKeyDraft ?? new ApiKeyAuthentication();
+        if (apiKeyId is { } explicitId)
+        {
+            next.ApiKeyId = explicitId;
+        }
+
+        Authentication = next;
+    }
+
+    /// <summary>
+    /// Selects <see cref="ExternalAuthentication"/> for <paramref name="providerId"/>,
+    /// restoring any saved draft or initializing it.
+    /// </summary>
+    public void SelectExternalAuthentication(string providerId, string? accountId = null, string? accountDisplayName = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+
+        if (Authentication is ExternalAuthentication existing &&
+            string.Equals(existing.ProviderId, providerId, StringComparison.Ordinal))
+        {
+            if (accountId is not null) existing.AccountId = accountId;
+            if (accountDisplayName is not null) existing.AccountDisplayName = accountDisplayName;
+            return;
+        }
+
+        var next = _externalDrafts.TryGetValue(providerId, out var draft)
+            ? draft
+            : new ExternalAuthentication { ProviderId = providerId };
+        if (accountId is not null) next.AccountId = accountId;
+        if (accountDisplayName is not null) next.AccountDisplayName = accountDisplayName;
+
+        Authentication = next;
+    }
+
+    /// <inheritdoc />
+    protected override void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue)
+    {
+        if (_isDeserializing) return;
+
+        if (newValue == ModelProviderSchema.Ollama)
+        {
+            SelectNoAuthentication();
+            return;
+        }
+
+        if (oldValue == ModelProviderSchema.Ollama && Authentication is NoAuthentication)
+        {
+            Authentication = _apiKeyDraft ?? new ApiKeyAuthentication();
+        }
+    }
+
+    /// <summary>
+    /// Cached custom-header permission propagated from the active <see cref="Authentication.IAuthenticationProvider"/>.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    internal bool AuthSupportsCustomRequestHeaders
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            OnPropertyChanged(nameof(SupportsCustomRequestHeaders));
+        }
+    } = true;
+
+    /// <summary>
+    /// Cached sampling-parameter permission propagated from the active <see cref="Authentication.IAuthenticationProvider"/>.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    internal bool AuthSupportsSamplingParameters
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            OnPropertyChanged(nameof(SupportsSamplingParameters));
+        }
+    } = true;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool SupportsCustomRequestHeaders => AuthSupportsCustomRequestHeaders;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool SupportsSamplingParameters => AuthSupportsSamplingParameters;
+
+    private void SaveAuthenticationDraft(AssistantAuthentication current)
+    {
+        switch (current)
+        {
+            case ApiKeyAuthentication apiKey:
+                _apiKeyDraft = apiKey;
+                break;
+            case ExternalAuthentication external when !string.IsNullOrWhiteSpace(external.ProviderId):
+                _externalDrafts[external.ProviderId] = external;
+                break;
+        }
+    }
 }
 
 [GeneratedSettingsItems(IncludeInheritedMembers = false)]
-public sealed partial class OfficialAssistantConfiguration : AssistantConfiguration;
+public sealed partial class OfficialAssistantConfiguration : AssistantConfiguration
+{
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool SupportsCustomRequestHeaders => false;
+}
 
 [GeneratedSettingsItems(IncludeInheritedMembers = false)]
-public sealed partial class PresetAssistantConfiguration : AssistantConfiguration
+public sealed partial class PresetAssistantConfiguration : UserAssistantConfiguration
 {
     [ObservableProperty]
     [SettingsItemIgnore]
     [NotifyPropertyChangedFor(nameof(ModelProviderTemplate))]
+    [NotifyPropertyChangedFor(nameof(HasAuthentication))]
     public partial string? ProviderId { get; set; }
+
+    /// <summary>
+    /// Gets whether the active preset template requires user authentication UI.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public bool HasAuthentication => (ModelProviderTemplate?.Schema ?? Schema) != ModelProviderSchema.Ollama;
+
+    /// <inheritdoc />
+    protected override void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue)
+    {
+        base.OnSchemaModified(oldValue, newValue);
+        OnPropertyChanged(nameof(HasAuthentication));
+    }
 
     public override void Apply(AssistantCatalogItem catalogItem)
     {
@@ -191,4 +430,11 @@ public sealed partial class PresetAssistantConfiguration : AssistantConfiguratio
 }
 
 [GeneratedSettingsItems]
-public sealed partial class AdvancedAssistantConfiguration : AssistantConfiguration;
+public sealed partial class AdvancedAssistantConfiguration : UserAssistantConfiguration
+{
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool HasEditableEndpoint => true;
+}
