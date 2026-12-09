@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Italian (Italiano) -->
 <root>
     <resheader name="resmimetype">
@@ -118,24 +118,6 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>Indietro</value>
     </data>
-    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
-        <value>Chiave API</value>
-    </data>
-    <data name="Assistant_Authentication_Description" xml:space="preserve">
-        <value>Scegli come Everywhere autentica le richieste per questo assistente.</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
-        <value>Account {0}</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
-        <value>Account esterno</value>
-    </data>
-    <data name="Assistant_Authentication_Header" xml:space="preserve">
-        <value>Autenticazione</value>
-    </data>
-    <data name="Assistant_Authentication_None" xml:space="preserve">
-        <value>Nessuna autenticazione</value>
-    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>Configura liberamente tutti i parametri del modello, compatibile con modelli di terze parti</value>
     </data>
@@ -186,6 +168,24 @@
     </data>
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>Chiave API</value>
+    </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>Chiave API</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Scegli come Everywhere autentica le richieste per questo assistente.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>Account {0}</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>Account esterno</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Autenticazione</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>Nessuna autenticazione</value>
     </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>Avanzato</value>
@@ -325,15 +325,6 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
-    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
-        <value>Connesso</value>
-    </data>
-    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
-        <value>Accesso richiesto</value>
-    </data>
-    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
-        <value>Non disponibile</value>
-    </data>
     <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
         <value>Gestisci account</value>
     </data>
@@ -342,6 +333,15 @@
     </data>
     <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
         <value>Accedi</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Connesso</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Accesso richiesto</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Non disponibile</value>
     </data>
     <data name="Authentication_ProviderUnavailable" xml:space="preserve">
         <value>Provider non disponibile</value>
@@ -1190,7 +1190,7 @@
         <value>{0} Link</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>Impossibile avviare MCP "{0}"</value>
+        <value>Impossibile avviare MCP &quot;{0}&quot;</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Configurazione MCP non valida.</value>
@@ -1651,9 +1651,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Sposta nel cestino il vecchio database delle chat e conserva gli allegati</value>
     </data>
-    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
-        <value>L'estensione del provider per questo assistente non è disponibile. Reinstalla o riattiva il relativo mod per continuare.</value>
-    </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Sempre fissato</value>
     </data>
@@ -1923,6 +1920,9 @@
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>Impostazioni assistente</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>L'estensione del provider per questo assistente non è disponibile. Reinstalla o riattiva il relativo mod per continuare.</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>Il modello dell'assistente attuale non è presente nel catalogo più recente. Le richieste potrebbero non riuscire.</value>
@@ -3096,9 +3096,6 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Cerca...</value>
     </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>L'estensione del provider richiesta non è caricata o non è attualmente disponibile.</value>
-    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Hai superato il limite di 5 ore per le richieste del modello. Riprova più tardi o passa a un modello senza limiti.</value>
     </data>
@@ -3134,6 +3131,9 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>Il contenuto della richiesta supera i limiti del servizio ufficiale. Riduci il contenuto o gli allegati e riprova.</value>
+    </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>L'estensione del provider richiesta non è caricata o non è attualmente disponibile.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Schema API del provider del modello non supportato.</value>
@@ -3225,13 +3225,6 @@ Se continui, l'altra copia disattiverà la modalità servizio.</value>
     <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
         <value>Accedi di nuovo</value>
     </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
-        <value>Disconnetti account</value>
-    </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
-        <value>Disconnettersi da "{0}"?
-Le credenziali locali verranno rimosse.</value>
-    </data>
     <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
         <value>Esci</value>
     </data>
@@ -3241,7 +3234,7 @@ Le credenziali locali verranno rimosse.</value>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>La disconnessione rimuoverà l'account da tale configurazione finché non ne verrà selezionato un altro.
 
-Disconnettersi da "{0}"?</value>
+Disconnettersi da &quot;{0}&quot;?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Questo account è attualmente utilizzato da 1 configurazione:</value>
@@ -3249,10 +3242,17 @@ Disconnettersi da "{0}"?</value>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>La disconnessione rimuoverà l'account da queste configurazioni finché non ne verrà selezionato un altro.
 
-Disconnettersi da "{0}"?</value>
+Disconnettersi da &quot;{0}&quot;?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Questo account è attualmente utilizzato da {0} configurazioni:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Disconnetti account</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>Disconnettersi da &quot;{0}&quot;?
+Le credenziali locali verranno rimosse.</value>
     </data>
     <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
         <value>Stato</value>
@@ -3263,7 +3263,7 @@ Disconnettersi da "{0}"?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Eliminandola, la chiave verrà rimossa da tale configurazione finché non ne verrà selezionata un’altra.
 
-Eliminare definitivamente "{0}"?</value>
+Eliminare definitivamente &quot;{0}&quot;?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Questa chiave API è attualmente utilizzata da 1 configurazione:</value>
@@ -3271,13 +3271,13 @@ Eliminare definitivamente "{0}"?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Eliminandola, la chiave verrà rimossa da queste configurazioni finché non ne verrà selezionata un’altra.
 
-Eliminare definitivamente "{0}"?</value>
+Eliminare definitivamente &quot;{0}&quot;?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Questa chiave API è attualmente utilizzata da {0} configurazioni:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>Eliminare definitivamente "{0}"?
+        <value>Eliminare definitivamente &quot;{0}&quot;?
 Questa azione non può essere annullata.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3358,24 +3358,6 @@ Questa azione non può essere annullata.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Intensità di Ragionamento</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>Annulla disinstallazione</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>Annulla aggiornamento</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>Il mod è incompatibile con questa versione di Everywhere</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>Questo mod fa riferimento ad API modificate o rimosse nella versione attuale. Aggiorna o disinstalla il mod.</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>Pulizia post-inizializzazione non riuscita</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>Il mod ha generato un errore anche durante la pulizia dopo l'avvio non riuscito. Il ricaricamento a caldo è sospeso fino al riavvio di Everywhere.</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Disabilita</value>
     </data>
@@ -3384,33 +3366,6 @@ Questa azione non può essere annullata.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Altre azioni</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>Verrà disattivato al riavvio</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>Verrà attivato al riavvio</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>Verrà disinstallato al riavvio</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>Verrà aggiornato al riavvio</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>Verrà aggiornato alla v{0} al riavvio</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>Attiva al riavvio</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>Impossibile salvare correttamente lo stato dei mod. Riavvia Everywhere prima di apportare ulteriori modifiche.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>Alcuni mod non hanno completato correttamente la pulizia. Puoi comunque disattivare, aggiornare o disinstallare i mod interessati, quindi riavviare Everywhere per applicare le modifiche.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>Le modifiche a caldo dei mod sono sospese fino al riavvio</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Prova a modificare la ricerca o a reimpostare i filtri attivi.</value>
@@ -3471,6 +3426,12 @@ Questa azione non può essere annullata.</value>
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Annulla disinstallazione</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Annulla aggiornamento</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>Disattiva mod dipendenti</value>
@@ -3604,6 +3565,18 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>Richiede la dipendenza compatibile «{0}» ({1}).</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Il mod è incompatibile con questa versione di Everywhere</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Questo mod fa riferimento ad API modificate o rimosse nella versione attuale. Aggiorna o disinstalla il mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Pulizia post-inizializzazione non riuscita</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Il mod ha generato un errore anche durante la pulizia dopo l'avvio non riuscito. Il ricaricamento a caldo è sospeso fino al riavvio di Everywhere.</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Inizializzazione del mod non riuscita</value>
@@ -3818,6 +3791,21 @@ Continuando verranno attivati anch'essi.</value>
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>Apri cartella mod</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Verrà disattivato al riavvio</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Verrà attivato al riavvio</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Verrà disinstallato al riavvio</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Verrà aggiornato al riavvio</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Verrà aggiornato alla v{0} al riavvio</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>Installazione di {0}...</value>
     </data>
@@ -3841,6 +3829,9 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Disattiva al riavvio</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Attiva al riavvio</value>
     </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>Disinstalla al riavvio</value>
@@ -3868,6 +3859,15 @@ Continuando verranno attivati anch'essi.</value>
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>Alcuni mod sono ancora in uso. Le modifiche in sospeso avranno effetto dopo il riavvio.</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Impossibile salvare correttamente lo stato dei mod. Riavvia Everywhere prima di apportare ulteriori modifiche.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Alcuni mod non hanno completato correttamente la pulizia. Puoi comunque disattivare, aggiornare o disinstallare i mod interessati, quindi riavviare Everywhere per applicare le modifiche.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Le modifiche a caldo dei mod sono sospese fino al riavvio</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Riavvio necessario</value>
@@ -4059,7 +4059,7 @@ Continuando verranno attivati anch'essi.</value>
         <value>Integrato</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Verificato dalla firma a chiave pubblica della fonte "{0}"</value>
+        <value>Verificato dalla firma a chiave pubblica della fonte &quot;{0}&quot;</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Importato da archivio locale (non verificato)</value>
@@ -4071,7 +4071,7 @@ Continuando verranno attivati anch'essi.</value>
         <value>Verificato dalla firma ufficiale del repository Everywhere</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
-        <value>Da fonte non firmata "{0}" (solo checksum SHA-256)</value>
+        <value>Da fonte non firmata &quot;{0}&quot; (solo checksum SHA-256)</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Firmato ({0})</value>
@@ -5115,52 +5115,52 @@ Rotellina o tasti numerici per cambiare modalità di selezione</value>
         <value>Selezione del testo</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
-        <value>Impossibile leggere la chiave del dizionario delle impostazioni "{0}" come "{1}".</value>
+        <value>Impossibile leggere la chiave del dizionario delle impostazioni &quot;{0}&quot; come &quot;{1}&quot;.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
-        <value>Il dizionario delle impostazioni "{0}" è immutabile e non può essere sostituito.</value>
+        <value>Il dizionario delle impostazioni &quot;{0}&quot; è immutabile e non può essere sostituito.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
-        <value>La lista delle impostazioni "{0}" richiede un array JSON.</value>
+        <value>La lista delle impostazioni &quot;{0}&quot; richiede un array JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
-        <value>Il dizionario delle impostazioni "{0}" richiede un oggetto JSON.</value>
+        <value>Il dizionario delle impostazioni &quot;{0}&quot; richiede un oggetto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
-        <value>L'oggetto delle impostazioni "{0}" richiede un oggetto JSON.</value>
+        <value>L'oggetto delle impostazioni &quot;{0}&quot; richiede un oggetto JSON.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
-        <value>La lista delle impostazioni "{0}" è immutabile e non può essere sostituita.</value>
+        <value>La lista delle impostazioni &quot;{0}&quot; è immutabile e non può essere sostituita.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
-        <value>Impossibile assegnare null al valore delle impostazioni non nullable "{0}".</value>
+        <value>Impossibile assegnare null al valore delle impostazioni non nullable &quot;{0}&quot;.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
-        <value>L'oggetto delle impostazioni "{0}" è nullo e non può essere creato.</value>
+        <value>L'oggetto delle impostazioni &quot;{0}&quot; è nullo e non può essere creato.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
-        <value>Impossibile analizzare il documento delle impostazioni "{0}"; è stato creato un nuovo documento in memoria.</value>
+        <value>Impossibile analizzare il documento delle impostazioni &quot;{0}&quot;; è stato creato un nuovo documento in memoria.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
-        <value>Il valore impostato "{0}" può essere null, ma la sua proprietà non è scrivibile e non può essere svuotata.</value>
+        <value>Il valore impostato &quot;{0}&quot; può essere null, ma la sua proprietà non è scrivibile e non può essere svuotata.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
-        <value>Impossibile leggere il valore delle impostazioni "{0}" come "{1}".</value>
+        <value>Impossibile leggere il valore delle impostazioni &quot;{0}&quot; come &quot;{1}&quot;.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
-        <value>L'albero serializzato "{0}" non può essere sostituito perché la proprietà non è scrivibile.</value>
+        <value>L'albero serializzato &quot;{0}&quot; non può essere sostituito perché la proprietà non è scrivibile.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
-        <value>Membro delle impostazioni sconosciuto "{0}".</value>
+        <value>Membro delle impostazioni sconosciuto &quot;{0}&quot;.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
-        <value>Il tipo "{0}" della proprietà delle impostazioni "{1}" non è supportato.</value>
+        <value>Il tipo &quot;{0}&quot; della proprietà delle impostazioni &quot;{1}&quot; non è supportato.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
-        <value>Impossibile scrivere il JSON delle impostazioni in "{0}" (tentativo {1}, lunghezza contenuto {2} byte).</value>
+        <value>Impossibile scrivere il JSON delle impostazioni in &quot;{0}&quot; (tentativo {1}, lunghezza contenuto {2} byte).</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
-        <value>Impossibile scrivere il percorso delle impostazioni "{0}".</value>
+        <value>Impossibile scrivere il percorso delle impostazioni &quot;{0}&quot;.</value>
     </data>
     <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
         <value>Visualizza documento</value>
@@ -5616,7 +5616,7 @@ Data di rilascio: {2}</value>
         <value>Comprensione delle immagini</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Quando l’assistente selezionato nella chat delega attività tramite lo strumento "Delega a un subagente", questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
+        <value>Quando l’assistente selezionato nella chat delega attività tramite lo strumento &quot;Delega a un subagente&quot;, questo assistente le gestisce in un contesto indipendente e restituisce i risultati.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistente</value>
@@ -6262,7 +6262,7 @@ Copia il comando qui sotto ed eseguilo nel terminale per aggiornare.</value>
         <value>La configurazione è incompleta. Fai clic su questa scheda per configurarla.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Lasciare questo valore predefinito se non si sa cosa fare. Deve iniziare con "http(s)://".</value>
+        <value>Lasciare questo valore predefinito se non si sa cosa fare. Deve iniziare con &quot;http(s)://&quot;.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API Url</value>
