@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Traditional Chinese - Hong Kong (繁體中文 - 香港) -->
 <root>
     <resheader name="resmimetype">
@@ -118,24 +118,6 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>上一個</value>
     </data>
-    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
-        <value>API 金鑰</value>
-    </data>
-    <data name="Assistant_Authentication_Description" xml:space="preserve">
-        <value>選擇此助手向服務發起請求時使用的驗證方式。</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
-        <value>{0} 帳戶</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
-        <value>外部帳戶</value>
-    </data>
-    <data name="Assistant_Authentication_Header" xml:space="preserve">
-        <value>驗證方式</value>
-    </data>
-    <data name="Assistant_Authentication_None" xml:space="preserve">
-        <value>無需驗證</value>
-    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>自由配置所有的模型參數，兼容第三方模型</value>
     </data>
@@ -186,6 +168,24 @@
     </data>
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>API 金鑰</value>
+    </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API 金鑰</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>選擇此助手向服務發起請求時使用的驗證方式。</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} 帳戶</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>外部帳戶</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>驗證方式</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>無需驗證</value>
     </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>進階</value>
@@ -325,15 +325,6 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
-    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
-        <value>已連線</value>
-    </data>
-    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
-        <value>需要重新登入</value>
-    </data>
-    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
-        <value>無法使用</value>
-    </data>
     <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
         <value>管理帳戶</value>
     </data>
@@ -342,6 +333,15 @@
     </data>
     <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
         <value>登入帳戶</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>已連線</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>需要重新登入</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>無法使用</value>
     </data>
     <data name="Authentication_ProviderUnavailable" xml:space="preserve">
         <value>供應商無法使用</value>
@@ -1190,13 +1190,13 @@
         <value>{0} 個網址</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>無法啟動 MCP "{0}"</value>
+        <value>無法啟動 MCP &quot;{0}&quot;</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>無效的 MCP 配置。</value>
     </data>
     <data name="ChatPluginManager_McpPluginCommandNotFound_StartFailure" xml:space="preserve">
-        <value>找不到 MCP 命令 "{0}"。請安裝它，或者修改命令路徑。</value>
+        <value>找不到 MCP 命令 &quot;{0}&quot;。請安裝它，或者修改命令路徑。</value>
     </data>
     <data name="ChatPluginManager_McpPluginMissingRuntime_StartFailure" xml:space="preserve">
         <value>這個 MCP 伺服器需要 {0}。請先安裝它再啟動伺服器。</value>
@@ -1651,9 +1651,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>將舊版聊天資料庫移至垃圾桶，保留附件</value>
     </data>
-    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
-        <value>此助手對應的模型供應商擴充功能目前無法使用，請重新安裝或啟用相關模組後再試。</value>
-    </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>總是固定</value>
     </data>
@@ -1923,6 +1920,9 @@
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>助手設定</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>此助手對應的模型供應商擴充功能目前無法使用，請重新安裝或啟用相關模組後再試。</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>當前助手的模型未出現在最新目錄中，請求可能會失敗</value>
@@ -3096,9 +3096,6 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜索...</value>
     </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>所需的供應商擴充功能尚未載入或目前無法使用。</value>
-    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>已超出 5 小時模型請求配額，請稍後重試或切換至不受配額限制的模型。</value>
     </data>
@@ -3134,6 +3131,9 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>請求內容超出官方服務限制。請減少輸入內容或附件後重試。</value>
+    </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>所需的供應商擴充功能尚未載入或目前無法使用。</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>不支援的模型提供者 API 架構。</value>
@@ -3225,13 +3225,6 @@
     <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
         <value>重新登入</value>
     </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
-        <value>登出帳戶</value>
-    </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
-        <value>確定要登出帳戶「{0}」嗎？
-本機憑證將會被清除。</value>
-    </data>
     <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
         <value>登出</value>
     </data>
@@ -3253,6 +3246,13 @@
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>目前有 {0} 個設定正在使用此帳戶：</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>登出帳戶</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>確定要登出帳戶「{0}」嗎？
+本機憑證將會被清除。</value>
     </data>
     <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
         <value>狀態</value>
@@ -3358,24 +3358,6 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考強度</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>取消解除安裝</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>取消更新</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>模組與目前版本的 Everywhere 不相容</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>此模組參照了目前版本中已變更或移除的介面，請更新或解除安裝該模組。</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>初始化回滾清理失敗</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>模組在初始化失敗後清理資源時也發生了例外狀況，熱載入已暫停直至重新啟動 Everywhere。</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>停用</value>
     </data>
@@ -3384,33 +3366,6 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>將於重新啟動後停用</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>將於重新啟動後啟用</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>將於重新啟動後解除安裝</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>將於重新啟動後更新</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>將於重新啟動後更新至 v{0}</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>重新啟動後啟用</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>模組狀態未能完整寫入磁碟，請先重新啟動 Everywhere 後再進行其他變更。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>部分模組未能乾淨釋放資源，熱載入已暫停。你仍可先停用、更新或解除安裝異常模組，然後重新啟動 Everywhere 以套用變更。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>模組熱切換已暫停</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>請嘗試調整搜尋關鍵字或清除目前篩選條件。</value>
@@ -3471,6 +3426,12 @@
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>取消解除安裝</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>取消更新</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>停用相依模組</value>
@@ -3604,6 +3565,18 @@
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>需要相容的依賴模組「{0}」（{1}）。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>模組與目前版本的 Everywhere 不相容</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>此模組參照了目前版本中已變更或移除的介面，請更新或解除安裝該模組。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>初始化回滾清理失敗</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>模組在初始化失敗後清理資源時也發生了例外狀況，熱載入已暫停直至重新啟動 Everywhere。</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>模組初始化失敗</value>
@@ -3818,6 +3791,21 @@
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>開啟模組資料夾</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>將於重新啟動後停用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>將於重新啟動後啟用</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>將於重新啟動後解除安裝</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>將於重新啟動後更新</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>將於重新啟動後更新至 v{0}</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>正在安裝 {0}...</value>
     </data>
@@ -3841,6 +3829,9 @@
     </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>重新啟動後停用</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>重新啟動後啟用</value>
     </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>重新啟動後解除安裝</value>
@@ -3868,6 +3859,15 @@
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>部分模組仍在使用資源，待處理的變更將於重新啟動後生效。</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>模組狀態未能完整寫入磁碟，請先重新啟動 Everywhere 後再進行其他變更。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>部分模組未能乾淨釋放資源，熱載入已暫停。你仍可先停用、更新或解除安裝異常模組，然後重新啟動 Everywhere 以套用變更。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>模組熱切換已暫停</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>需要重新啟動以完成變更</value>
@@ -6262,7 +6262,7 @@
         <value>目前引擎設定不完整，請點擊卡片進行設定。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>如果不確定該怎麼做，請保持預設值。必須以 "http(s)://" 開頭。</value>
+        <value>如果不確定該怎麼做，請保持預設值。必須以 &quot;http(s)://&quot; 開頭。</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API 網址</value>

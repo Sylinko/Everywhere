@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Turkish (Turkey) -->
 <root>
     <resheader name="resmimetype">
@@ -118,24 +118,6 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>Önceki</value>
     </data>
-    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
-        <value>API Anahtarı</value>
-    </data>
-    <data name="Assistant_Authentication_Description" xml:space="preserve">
-        <value>Everywhere'in bu asistan için istekleri nasıl doğrulayacağını seçin.</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
-        <value>{0} Hesabı</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
-        <value>Harici Hesap</value>
-    </data>
-    <data name="Assistant_Authentication_Header" xml:space="preserve">
-        <value>Kimlik Doğrulama</value>
-    </data>
-    <data name="Assistant_Authentication_None" xml:space="preserve">
-        <value>Kimlik doğrulama yok</value>
-    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>Tüm model parametrelerini serbestçe yapılandırın, üçüncü taraf modellerle uyumlu</value>
     </data>
@@ -186,6 +168,24 @@
     </data>
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>API Anahtarı</value>
+    </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API Anahtarı</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Everywhere'in bu asistan için istekleri nasıl doğrulayacağını seçin.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} Hesabı</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>Harici Hesap</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Kimlik Doğrulama</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>Kimlik doğrulama yok</value>
     </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>Gelişmiş</value>
@@ -325,15 +325,6 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
-    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
-        <value>Bağlı</value>
-    </data>
-    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
-        <value>Oturum açma gerekli</value>
-    </data>
-    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
-        <value>Kullanılamıyor</value>
-    </data>
     <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
         <value>Hesapları yönet</value>
     </data>
@@ -342,6 +333,15 @@
     </data>
     <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
         <value>Oturum aç</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Bağlı</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Oturum açma gerekli</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Kullanılamıyor</value>
     </data>
     <data name="Authentication_ProviderUnavailable" xml:space="preserve">
         <value>Sağlayıcı kullanılamıyor</value>
@@ -1070,7 +1070,7 @@
         <value>Bu dosyayı açabilecek yüklü bir uygulama yok.</value>
     </data>
     <data name="ChatLink_NoAssociatedApplication" xml:space="preserve">
-        <value>Bu dosyayı açmak için varsayılan bir uygulama yok. Menüden "Birlikte Aç…" seçeneğini belirleyin.</value>
+        <value>Bu dosyayı açmak için varsayılan bir uygulama yok. Menüden &quot;Birlikte Aç…&quot; seçeneğini belirleyin.</value>
     </data>
     <data name="ChatLink_NoBrowser" xml:space="preserve">
         <value>Lütfen sistem ayarlarından varsayılan tarayıcıyı belirleyip yeniden deneyin.</value>
@@ -1190,7 +1190,7 @@
         <value>{0} Bağlantı</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>MCP "{0}" başlatılamadı</value>
+        <value>MCP &quot;{0}&quot; başlatılamadı</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Geçersiz MCP yapılandırması.</value>
@@ -1651,9 +1651,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Eski sohbet veritabanını çöp kutusuna taşı (ek dosyalar korunsun)</value>
     </data>
-    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
-        <value>Bu asistan için sağlayıcı uzantısı kullanılamıyor. Devam etmek için ilgili Mod'u yeniden yükleyin veya yeniden etkinleştirin.</value>
-    </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Her zaman sabit</value>
     </data>
@@ -1923,6 +1920,9 @@
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>Asistan Ayarları</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>Bu asistan için sağlayıcı uzantısı kullanılamıyor. Devam etmek için ilgili Mod'u yeniden yükleyin veya yeniden etkinleştirin.</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>Geçerli asistanın modeli en son katalogda bulunmuyor. İstekler başarısız olabilir.</value>
@@ -3096,9 +3096,6 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Ara...</value>
     </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>Gerekli sağlayıcı uzantısı yüklü değil veya şu anda kullanılamıyor.</value>
-    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>5 saatlik model isteği kotasını aştınız, lütfen daha sonra tekrar deneyin veya kotaları olmayan bir modele geçin.</value>
     </data>
@@ -3134,6 +3131,9 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>İstek içeriği resmi hizmet sınırlarını aşıyor. Lütfen girişi veya ekleri azaltın ve tekrar deneyin.</value>
+    </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>Gerekli sağlayıcı uzantısı yüklü değil veya şu anda kullanılamıyor.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Desteklenmeyen model sağlayıcı API şeması.</value>
@@ -3225,13 +3225,6 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
         <value>Yeniden oturum aç</value>
     </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
-        <value>Hesap Oturumunu Kapat</value>
-    </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
-        <value>"{0}" oturumu kapatılsın mı?
-Yerel kimlik bilgileri kaldırılacak.</value>
-    </data>
     <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
         <value>Oturumu kapat</value>
     </data>
@@ -3241,7 +3234,7 @@ Yerel kimlik bilgileri kaldırılacak.</value>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Oturumu kapattığınızda başka bir hesap seçilene kadar hesap bu yapılandırmadan temizlenir.
 
-"{0}" oturumu kapatılsın mı?</value>
+&quot;{0}&quot; oturumu kapatılsın mı?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Bu hesap şu anda 1 yapılandırma tarafından kullanılıyor:</value>
@@ -3249,10 +3242,17 @@ Yerel kimlik bilgileri kaldırılacak.</value>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Oturumu kapattığınızda başka bir hesap seçilene kadar hesap bu yapılandırmalardan temizlenir.
 
-"{0}" oturumu kapatılsın mı?</value>
+&quot;{0}&quot; oturumu kapatılsın mı?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Bu hesap şu anda {0} yapılandırma tarafından kullanılıyor:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Hesap Oturumunu Kapat</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>&quot;{0}&quot; oturumu kapatılsın mı?
+Yerel kimlik bilgileri kaldırılacak.</value>
     </data>
     <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
         <value>Durum</value>
@@ -3263,7 +3263,7 @@ Yerel kimlik bilgileri kaldırılacak.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Silinmesi, başka bir anahtar seçilene kadar bu yapılandırmadaki anahtarı temizler.
 
-"{0}" kalıcı olarak silinsin mi?</value>
+&quot;{0}&quot; kalıcı olarak silinsin mi?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Bu API anahtarı şu anda 1 yapılandırmada kullanılıyor:</value>
@@ -3271,13 +3271,13 @@ Yerel kimlik bilgileri kaldırılacak.</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Silinmesi, başka bir anahtar seçilene kadar bu yapılandırmalardaki anahtarı temizler.
 
-"{0}" kalıcı olarak silinsin mi?</value>
+&quot;{0}&quot; kalıcı olarak silinsin mi?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Bu API anahtarı şu anda {0} yapılandırmada kullanılıyor:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>"{0}" kalıcı olarak silinsin mi?
+        <value>&quot;{0}&quot; kalıcı olarak silinsin mi?
 Bu işlem geri alınamaz.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3358,24 +3358,6 @@ Bu işlem geri alınamaz.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Düşünme Yoğunluğu</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>Kaldırmayı iptal et</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>Güncellemeyi iptal et</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>Mod, Everywhere'in bu sürümüyle uyumlu değil</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>Bu Mod, geçerli sürümde değiştirilen veya kaldırılan API'lere başvuruyor. Mod'u güncelleyin veya kaldırın.</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>Başlatma sonrası temizleme başarısız oldu</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>Mod, başarısız başlatma sonrası temizlik sırasında da bir hata oluşturdu. Everywhere yeniden başlatılana kadar sıcak yeniden yükleme duraklatıldı.</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Devre dışı bırak</value>
     </data>
@@ -3384,33 +3366,6 @@ Bu işlem geri alınamaz.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Diğer işlemler</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>Yeniden başlatmada devre dışı bırakılacak</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>Yeniden başlatmada etkinleştirilecek</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>Yeniden başlatmada kaldırılacak</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>Yeniden başlatmada güncellenecek</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>Yeniden başlatmada v{0} sürümüne güncellenecek</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>Yeniden başlatmada etkinleştir</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>Mod durumu düzgün kaydedilemedi. Başka değişiklikler yapmadan önce Everywhere'i yeniden başlatın.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>Bazı Mod'lar temiz bir şekilde sonlandırılamadı. Etkilenen Mod'ları devre dışı bırakabilir, güncelleyebilir veya kaldırabilir, ardından değişiklikleri uygulamak için Everywhere'i yeniden başlatabilirsiniz.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>Yeniden başlatılana kadar Mod sıcak değişiklikleri duraklatıldı</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Arama terimini değiştirmeyi veya etkin filtreleri temizlemeyi deneyin.</value>
@@ -3471,6 +3426,12 @@ Bu işlem geri alınamaz.</value>
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Kaldırmayı iptal et</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Güncellemeyi iptal et</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>Bağımlı Modları Devre Dışı Bırak</value>
@@ -3604,6 +3565,18 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>Uyumlu '{0}' ({1}) bağımlılığı gerekiyor.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod, Everywhere'in bu sürümüyle uyumlu değil</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Bu Mod, geçerli sürümde değiştirilen veya kaldırılan API'lere başvuruyor. Mod'u güncelleyin veya kaldırın.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Başlatma sonrası temizleme başarısız oldu</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Mod, başarısız başlatma sonrası temizlik sırasında da bir hata oluşturdu. Everywhere yeniden başlatılana kadar sıcak yeniden yükleme duraklatıldı.</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod başlatılamadı</value>
@@ -3818,6 +3791,21 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>Mod klasörünü aç</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Yeniden başlatmada devre dışı bırakılacak</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Yeniden başlatmada etkinleştirilecek</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Yeniden başlatmada kaldırılacak</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Yeniden başlatmada güncellenecek</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Yeniden başlatmada v{0} sürümüne güncellenecek</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>{0} yükleniyor...</value>
     </data>
@@ -3841,6 +3829,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Yeniden başlatmada devre dışı bırak</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Yeniden başlatmada etkinleştir</value>
     </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>Yeniden başlatmada kaldır</value>
@@ -3868,6 +3859,15 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>Bazı modlar hâlâ kullanımda. Bekleyen değişiklikler yeniden başlatma sonrasında geçerli olacak.</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod durumu düzgün kaydedilemedi. Başka değişiklikler yapmadan önce Everywhere'i yeniden başlatın.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Bazı Mod'lar temiz bir şekilde sonlandırılamadı. Etkilenen Mod'ları devre dışı bırakabilir, güncelleyebilir veya kaldırabilir, ardından değişiklikleri uygulamak için Everywhere'i yeniden başlatabilirsiniz.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Yeniden başlatılana kadar Mod sıcak değişiklikleri duraklatıldı</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Değişiklikler için yeniden başlatma gerekli</value>
@@ -4059,7 +4059,7 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
         <value>Yerleşik</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>"{0}" kaynağının açık anahtar imzasıyla doğrulandı</value>
+        <value>&quot;{0}&quot; kaynağının açık anahtar imzasıyla doğrulandı</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Yerel arşivden içe aktarıldı (doğrulanmamış)</value>
@@ -4071,7 +4071,7 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
         <value>Everywhere resmi depo imzasıyla doğrulandı</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
-        <value>İmzasız "{0}" kaynağından (yalnızca SHA-256 özeti)</value>
+        <value>İmzasız &quot;{0}&quot; kaynağından (yalnızca SHA-256 özeti)</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>İmzalı ({0})</value>
@@ -5112,52 +5112,52 @@ Seçim modlarını değiştirmek için kaydırma tekerleğini veya sayı tuşlar
         <value>Metin seçimi</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
-        <value>Ayar sözlüğü anahtarı "{0}" "{1}" olarak okunamadı.</value>
+        <value>Ayar sözlüğü anahtarı &quot;{0}&quot; &quot;{1}&quot; olarak okunamadı.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
-        <value>Ayar sözlüğü "{0}" değiştirilemez, bu nedenle değiştirilemez.</value>
+        <value>Ayar sözlüğü &quot;{0}&quot; değiştirilemez, bu nedenle değiştirilemez.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
-        <value>Ayar listesi "{0}" için JSON dizisi bekleniyor.</value>
+        <value>Ayar listesi &quot;{0}&quot; için JSON dizisi bekleniyor.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
-        <value>Ayar sözlüğü "{0}" için JSON nesnesi bekleniyor.</value>
+        <value>Ayar sözlüğü &quot;{0}&quot; için JSON nesnesi bekleniyor.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
-        <value>Ayar nesnesi "{0}" için JSON nesnesi bekleniyor.</value>
+        <value>Ayar nesnesi &quot;{0}&quot; için JSON nesnesi bekleniyor.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
-        <value>Ayar listesi "{0}" değiştirilemez, bu nedenle değiştirilemez.</value>
+        <value>Ayar listesi &quot;{0}&quot; değiştirilemez, bu nedenle değiştirilemez.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
-        <value>Boş değeri "{0}" için atanamaz, çünkü bu ayar değeri boş olamaz.</value>
+        <value>Boş değeri &quot;{0}&quot; için atanamaz, çünkü bu ayar değeri boş olamaz.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
-        <value>Ayar nesnesi "{0}" boş ve oluşturulamıyor.</value>
+        <value>Ayar nesnesi &quot;{0}&quot; boş ve oluşturulamıyor.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
-        <value>Ayar belgesi "{0}" ayrıştırılamadı, yeni bir bellek belgesi oluşturuldu.</value>
+        <value>Ayar belgesi &quot;{0}&quot; ayrıştırılamadı, yeni bir bellek belgesi oluşturuldu.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
-        <value>Ayar değeri "{0}" null olabilir, ancak özelliği yazılamaz, bu yüzden boş bırakılamaz.</value>
+        <value>Ayar değeri &quot;{0}&quot; null olabilir, ancak özelliği yazılamaz, bu yüzden boş bırakılamaz.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
-        <value>Ayar değeri "{0}" "{1}" olarak okunamadı.</value>
+        <value>Ayar değeri &quot;{0}&quot; &quot;{1}&quot; olarak okunamadı.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
-        <value>Serileştirilmiş alt ağaç "{0}" değiştirilemez, çünkü bu özellik yazılabilir değil.</value>
+        <value>Serileştirilmiş alt ağaç &quot;{0}&quot; değiştirilemez, çünkü bu özellik yazılabilir değil.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
-        <value>Bilinmeyen ayar üyesi "{0}".</value>
+        <value>Bilinmeyen ayar üyesi &quot;{0}&quot;.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
-        <value>Ayar özelliği "{1}" için tür "{0}" desteklenmiyor.</value>
+        <value>Ayar özelliği &quot;{1}&quot; için tür &quot;{0}&quot; desteklenmiyor.</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
-        <value>Ayar JSON'unu "{0}"'a yazmak başarısız oldu (deneme {1}, içerik uzunluğu {2} bayt).</value>
+        <value>Ayar JSON'unu &quot;{0}&quot;'a yazmak başarısız oldu (deneme {1}, içerik uzunluğu {2} bayt).</value>
     </data>
     <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
-        <value>Ayar yolu "{0}" yazılamadı.</value>
+        <value>Ayar yolu &quot;{0}&quot; yazılamadı.</value>
     </data>
     <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
         <value>Belgeyi görüntüle</value>
@@ -5613,7 +5613,7 @@ Yayın tarihi: {2}</value>
         <value>Görüntüleri anlama</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Sohbette seçilen asistan, "Alt ajana devret" aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
+        <value>Sohbette seçilen asistan, &quot;Alt ajana devret&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Alt Asistan</value>
@@ -5962,7 +5962,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Onay asistanını ayrı olarak belirttiğinizde, onay içeriği bu asistanın kullandığı hizmet tarafından işlenecektir. AI onayı hala yanlış değerlendirmeler yapabilir, istediğiniz zaman modları değiştirebilirsiniz.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerBody" xml:space="preserve">
-        <value>Varsayılan olarak, sohbette seçilen asistan kullanılır. "Sistem asistanı" ayarlarında ayrıca bir asistan belirleyebilirsiniz.</value>
+        <value>Varsayılan olarak, sohbette seçilen asistan kullanılır. &quot;Sistem asistanı&quot; ayarlarında ayrıca bir asistan belirleyebilirsiniz.</value>
     </data>
     <data name="ToolApproval_AutoDialog_ReviewerTitle" xml:space="preserve">
         <value>Onaylayacak Kişiyi Seçin</value>
@@ -6259,7 +6259,7 @@ Güncellemek için aşağıdaki komutu kopyalayıp terminalde çalıştırın.</
         <value>Yapılandırma eksik. Yapılandırmak için bu karta tıklayın.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Ne yapacağını bilmiyorsan varsayılan değerde bırak. "http(s)://" ile başlamalıdır.</value>
+        <value>Ne yapacağını bilmiyorsan varsayılan değerde bırak. &quot;http(s)://&quot; ile başlamalıdır.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API Adresi</value>

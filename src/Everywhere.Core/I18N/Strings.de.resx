@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- German (Deutsch) -->
 <root>
     <resheader name="resmimetype">
@@ -118,24 +118,6 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>Vorheriger</value>
     </data>
-    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
-        <value>API-Schlüssel</value>
-    </data>
-    <data name="Assistant_Authentication_Description" xml:space="preserve">
-        <value>Wählen Sie aus, wie Everywhere Anfragen für diesen Assistenten authentifiziert.</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
-        <value>{0}-Konto</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
-        <value>Externes Konto</value>
-    </data>
-    <data name="Assistant_Authentication_Header" xml:space="preserve">
-        <value>Authentifizierung</value>
-    </data>
-    <data name="Assistant_Authentication_None" xml:space="preserve">
-        <value>Keine Authentifizierung</value>
-    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>Alle Modellparameter frei konfigurieren, kompatibel mit Drittanbieter-Modellen</value>
     </data>
@@ -186,6 +168,24 @@
     </data>
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>API-Schlüssel</value>
+    </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API-Schlüssel</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>Wählen Sie aus, wie Everywhere Anfragen für diesen Assistenten authentifiziert.</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0}-Konto</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>Externes Konto</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>Authentifizierung</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>Keine Authentifizierung</value>
     </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>Erweitert</value>
@@ -325,15 +325,6 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
-    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
-        <value>Verbunden</value>
-    </data>
-    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
-        <value>Anmeldung erforderlich</value>
-    </data>
-    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
-        <value>Nicht verfügbar</value>
-    </data>
     <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
         <value>Konten verwalten</value>
     </data>
@@ -342,6 +333,15 @@
     </data>
     <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
         <value>Anmelden</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>Verbunden</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>Anmeldung erforderlich</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>Nicht verfügbar</value>
     </data>
     <data name="Authentication_ProviderUnavailable" xml:space="preserve">
         <value>Anbieter nicht verfügbar</value>
@@ -1190,7 +1190,7 @@
         <value>{0} Links</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>Konnte MCP "{0}" nicht starten</value>
+        <value>Konnte MCP &quot;{0}&quot; nicht starten</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>Ungültige MCP-Konfiguration.</value>
@@ -1651,9 +1651,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Alte Chatdatenbank in den Papierkorb verschieben (Anhänge behalten)</value>
     </data>
-    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
-        <value>Die Anbieter-Erweiterung für diesen Assistenten ist nicht verfügbar. Installieren oder aktivieren Sie den zugehörigen Mod erneut, um fortzufahren.</value>
-    </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>Immer angeheftet</value>
     </data>
@@ -1923,6 +1920,9 @@
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>Assistenteneinstellungen</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>Die Anbieter-Erweiterung für diesen Assistenten ist nicht verfügbar. Installieren oder aktivieren Sie den zugehörigen Mod erneut, um fortzufahren.</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>Das Modell des aktuellen Assistenten ist im neuesten Katalog nicht aufgeführt. Anfragen könnten fehlschlagen.</value>
@@ -3096,9 +3096,6 @@ Wenn Sie fortfahren, wird die andere Kopie den Dienstmodus beenden.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Suche...</value>
     </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>Die erforderliche Anbieter-Erweiterung ist nicht geladen oder derzeit nicht verfügbar.</value>
-    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Das 5-Stunden-Modell-Anforderungsquota wurde überschritten. Bitte versuchen Sie es später erneut oder wechseln Sie zu einem Modell ohne Quota-Beschränkung.</value>
     </data>
@@ -3134,6 +3131,9 @@ Wenn Sie fortfahren, wird die andere Kopie den Dienstmodus beenden.</value>
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>Der Inhalt der Anfrage überschreitet die Grenzen des offiziellen Dienstes. Bitte reduzieren Sie den Eingabetext oder die Anhänge und versuchen Sie es erneut.</value>
+    </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>Die erforderliche Anbieter-Erweiterung ist nicht geladen oder derzeit nicht verfügbar.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Nicht unterstützte API-Schema des Modellproviders.</value>
@@ -3225,13 +3225,6 @@ Wenn Sie fortfahren, wird die andere Kopie den Dienstmodus beenden.</value>
     <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
         <value>Erneut anmelden</value>
     </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
-        <value>Vom Konto abmelden</value>
-    </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
-        <value>Von "{0}" abmelden?
-Lokale Anmeldedaten werden entfernt.</value>
-    </data>
     <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
         <value>Abmelden</value>
     </data>
@@ -3241,7 +3234,7 @@ Lokale Anmeldedaten werden entfernt.</value>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Beim Abmelden wird das Konto aus dieser Konfiguration entfernt, bis ein anderes Konto ausgewählt wird.
 
-Von "{0}" abmelden?</value>
+Von &quot;{0}&quot; abmelden?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Dieses Konto wird derzeit von 1 Konfiguration verwendet:</value>
@@ -3249,10 +3242,17 @@ Von "{0}" abmelden?</value>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Beim Abmelden wird das Konto aus diesen Konfigurationen entfernt, bis ein anderes Konto ausgewählt wird.
 
-Von "{0}" abmelden?</value>
+Von &quot;{0}&quot; abmelden?</value>
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Dieses Konto wird derzeit von {0} Konfigurationen verwendet:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>Vom Konto abmelden</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>Von &quot;{0}&quot; abmelden?
+Lokale Anmeldedaten werden entfernt.</value>
     </data>
     <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
         <value>Status</value>
@@ -3263,7 +3263,7 @@ Von "{0}" abmelden?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Footer" xml:space="preserve">
         <value>Beim Löschen wird der Schlüssel aus dieser Konfiguration entfernt, bis ein anderer Schlüssel ausgewählt wird.
 
-"{0}" dauerhaft löschen?</value>
+&quot;{0}&quot; dauerhaft löschen?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfiguration_Dialog_Header" xml:space="preserve">
         <value>Dieser API-Schlüssel wird derzeit von 1 Konfiguration verwendet:</value>
@@ -3271,13 +3271,13 @@ Von "{0}" abmelden?</value>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Footer" xml:space="preserve">
         <value>Beim Löschen wird der Schlüssel aus diesen Konfigurationen entfernt, bis ein anderer Schlüssel ausgewählt wird.
 
-"{0}" dauerhaft löschen?</value>
+&quot;{0}&quot; dauerhaft löschen?</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKeyUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>Dieser API-Schlüssel wird derzeit von {0} Konfigurationen verwendet:</value>
     </data>
     <data name="ManageApiKeyForm_DeleteApiKey_Dialog_Message" xml:space="preserve">
-        <value>"{0}" dauerhaft löschen?
+        <value>&quot;{0}&quot; dauerhaft löschen?
 Diese Aktion kann nicht rückgängig gemacht werden.</value>
     </data>
     <data name="ManageApiKeyForm_KeyInUse" xml:space="preserve">
@@ -3358,24 +3358,6 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Denkschärfe</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>Deinstallation abbrechen</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>Aktualisierung abbrechen</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>Mod ist mit dieser Version von Everywhere inkompatibel</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>Dieser Mod verweist auf APIs, die in der aktuellen Version geändert oder entfernt wurden. Aktualisieren oder deinstallieren Sie den Mod.</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>Bereinigung nach Initialisierungsfehler fehlgeschlagen</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>Der Mod hat beim Bereinigen nach dem fehlgeschlagenen Start ebenfalls einen Fehler ausgelöst. Hot-Reload ist bis zum Neustart von Everywhere pausiert.</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>Deaktivieren</value>
     </data>
@@ -3384,33 +3366,6 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Weitere Aktionen</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>Wird beim Neustart deaktiviert</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>Wird beim Neustart aktiviert</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>Wird beim Neustart deinstalliert</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>Wird beim Neustart aktualisiert</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>Wird beim Neustart auf v{0} aktualisiert</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>Bei Neustart aktivieren</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>Der Mod-Status konnte nicht sauber gespeichert werden. Starten Sie Everywhere neu, bevor Sie weitere Änderungen vornehmen.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>Einige Mods konnten nicht sauber bereinigt werden. Sie können betroffene Mods weiterhin deaktivieren, aktualisieren oder deinstallieren und anschließend Everywhere neu starten.</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>Hot-Reload für Mods bis zum Neustart pausiert</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>Versuchen Sie, den Suchbegriff anzupassen oder aktive Filter zurückzusetzen.</value>
@@ -3471,6 +3426,12 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>Deinstallation abbrechen</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>Aktualisierung abbrechen</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>Abhängige Mods deaktivieren</value>
@@ -3604,6 +3565,18 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>Benötigt kompatible Abhängigkeit „{0}“ ({1}).</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod ist mit dieser Version von Everywhere inkompatibel</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>Dieser Mod verweist auf APIs, die in der aktuellen Version geändert oder entfernt wurden. Aktualisieren oder deinstallieren Sie den Mod.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>Bereinigung nach Initialisierungsfehler fehlgeschlagen</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>Der Mod hat beim Bereinigen nach dem fehlgeschlagenen Start ebenfalls einen Fehler ausgelöst. Hot-Reload ist bis zum Neustart von Everywhere pausiert.</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod konnte nicht initialisiert werden</value>
@@ -3818,6 +3791,21 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>Mod-Ordner öffnen</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>Wird beim Neustart deaktiviert</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>Wird beim Neustart aktiviert</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>Wird beim Neustart deinstalliert</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>Wird beim Neustart aktualisiert</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>Wird beim Neustart auf v{0} aktualisiert</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>{0} wird installiert...</value>
     </data>
@@ -3841,6 +3829,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Bei Neustart deaktivieren</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>Bei Neustart aktivieren</value>
     </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>Bei Neustart deinstallieren</value>
@@ -3868,6 +3859,15 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>Einige Mods werden noch verwendet. Ausstehende Änderungen werden nach dem Neustart wirksam.</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Der Mod-Status konnte nicht sauber gespeichert werden. Starten Sie Everywhere neu, bevor Sie weitere Änderungen vornehmen.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>Einige Mods konnten nicht sauber bereinigt werden. Sie können betroffene Mods weiterhin deaktivieren, aktualisieren oder deinstallieren und anschließend Everywhere neu starten.</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Hot-Reload für Mods bis zum Neustart pausiert</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Neustart erforderlich</value>
@@ -4044,7 +4044,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Automatisch als Abhängigkeit installiert</value>
     </data>
     <data name="ModPage_ToolTip_ChannelAvailable" xml:space="preserve">
-        <value>Kanal "{0}" verfügbar (v{1})</value>
+        <value>Kanal &quot;{0}&quot; verfügbar (v{1})</value>
     </data>
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>Deinstallieren</value>
@@ -4059,7 +4059,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Integriert</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>Durch Signatur der Quelle "{0}" verifiziert</value>
+        <value>Durch Signatur der Quelle &quot;{0}&quot; verifiziert</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>Aus lokalem Archiv importiert (nicht verifiziert)</value>
@@ -4071,7 +4071,7 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
         <value>Durch offizielle Everywhere-Repository-Signatur verifiziert</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
-        <value>Aus unsignierter Quelle "{0}" (nur SHA-256-Prüfsumme)</value>
+        <value>Aus unsignierter Quelle &quot;{0}&quot; (nur SHA-256-Prüfsumme)</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Signiert ({0})</value>
@@ -5613,7 +5613,7 @@ Veröffentlichungsdatum: {2}</value>
         <value>Bildverständnis</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug "An Subagenten delegieren" Aufgaben delegiert, bearbeitet dieser Assistent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück.</value>
+        <value>Wenn der im Chat ausgewählte Assistent über das Werkzeug &quot;An Subagenten delegieren&quot; Aufgaben delegiert, bearbeitet dieser Assistent sie in einem unabhängigen Kontext und gibt die Ergebnisse zurück.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subassistent</value>
@@ -6259,7 +6259,7 @@ Kopiere den Befehl unten und führe ihn im Terminal aus, um das Update durchzuf�
         <value>Die Konfiguration ist unvollständig. Klicken Sie auf diese Karte, um sie einzurichten.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Description" xml:space="preserve">
-        <value>Belassen Sie dies bei der Standardeinstellung, wenn Sie nicht wissen, was Sie tun sollen. Muss mit "http(s)://" beginnen.</value>
+        <value>Belassen Sie dies bei der Standardeinstellung, wenn Sie nicht wissen, was Sie tun sollen. Muss mit &quot;http(s)://&quot; beginnen.</value>
     </data>
     <data name="WebSearchEngineProvider_EndPoint_Header" xml:space="preserve">
         <value>API-URL</value>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- Japanese (日本語) -->
 <root>
     <resheader name="resmimetype">
@@ -118,24 +118,6 @@
     <data name="AskQuestionCard_PreviousButton_Content" xml:space="preserve">
         <value>前へ</value>
     </data>
-    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
-        <value>API キー</value>
-    </data>
-    <data name="Assistant_Authentication_Description" xml:space="preserve">
-        <value>このアシスタントのリクエストを Everywhere が認証する方法を選択します。</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
-        <value>{0} アカウント</value>
-    </data>
-    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
-        <value>外部アカウント</value>
-    </data>
-    <data name="Assistant_Authentication_Header" xml:space="preserve">
-        <value>認証</value>
-    </data>
-    <data name="Assistant_Authentication_None" xml:space="preserve">
-        <value>認証なし</value>
-    </data>
     <data name="AssistantConfiguratorSelector_AdvancedConfiguratorModel_Description" xml:space="preserve">
         <value>すべてのモデルパラメータを自由に設定し、サードパーティモデルに対応</value>
     </data>
@@ -186,6 +168,24 @@
     </data>
     <data name="Assistant_ApiKey_Header" xml:space="preserve">
         <value>APIキー</value>
+    </data>
+    <data name="Assistant_Authentication_ApiKey" xml:space="preserve">
+        <value>API キー</value>
+    </data>
+    <data name="Assistant_Authentication_Description" xml:space="preserve">
+        <value>このアシスタントのリクエストを Everywhere が認証する方法を選択します。</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccount" xml:space="preserve">
+        <value>{0} アカウント</value>
+    </data>
+    <data name="Assistant_Authentication_ExternalAccountFallback" xml:space="preserve">
+        <value>外部アカウント</value>
+    </data>
+    <data name="Assistant_Authentication_Header" xml:space="preserve">
+        <value>認証</value>
+    </data>
+    <data name="Assistant_Authentication_None" xml:space="preserve">
+        <value>認証なし</value>
     </data>
     <data name="Assistant_ConfiguratorSelector_Advanced" xml:space="preserve">
         <value>高度</value>
@@ -325,15 +325,6 @@
     <data name="Assistant_TopP_Header" xml:space="preserve">
         <value>top_p</value>
     </data>
-    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
-        <value>接続済み</value>
-    </data>
-    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
-        <value>再サインインが必要</value>
-    </data>
-    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
-        <value>利用不可</value>
-    </data>
     <data name="Authentication_AccountComboBox_ManageAccounts" xml:space="preserve">
         <value>アカウントを管理</value>
     </data>
@@ -342,6 +333,15 @@
     </data>
     <data name="Authentication_AccountComboBox_SignIn" xml:space="preserve">
         <value>サインイン</value>
+    </data>
+    <data name="Authentication_Account_Status_Connected" xml:space="preserve">
+        <value>接続済み</value>
+    </data>
+    <data name="Authentication_Account_Status_NeedsReauth" xml:space="preserve">
+        <value>再サインインが必要</value>
+    </data>
+    <data name="Authentication_Account_Status_Unavailable" xml:space="preserve">
+        <value>利用不可</value>
     </data>
     <data name="Authentication_ProviderUnavailable" xml:space="preserve">
         <value>プロバイダーを利用できません</value>
@@ -1190,7 +1190,7 @@
         <value>{0} リンク</value>
     </data>
     <data name="ChatPluginManager_Common_FailedToStartMcpPlugin" xml:space="preserve">
-        <value>MCP "{0}"の起動に失敗しました。</value>
+        <value>MCP &quot;{0}&quot;の起動に失敗しました。</value>
     </data>
     <data name="ChatPluginManager_Common_InvalidMcpTransportConfiguration" xml:space="preserve">
         <value>無効なMCP構成です。</value>
@@ -1651,9 +1651,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>旧バージョンのチャットデータベースをゴミ箱に移す（添付ファイルは残す）</value>
     </data>
-    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
-        <value>このアシスタントのプロバイダー拡張機能は利用できません。続行するには、関連する Mod を再インストールまたは再有効化してください。</value>
-    </data>
     <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
         <value>常に固定</value>
     </data>
@@ -1923,6 +1920,9 @@
     </data>
     <data name="ChatWindow_ModelWarning_OpenAssistantSettings" xml:space="preserve">
         <value>アシスタント設定</value>
+    </data>
+    <data name="ChatWindow_ModelWarning_ProviderUnavailable" xml:space="preserve">
+        <value>このアシスタントのプロバイダー拡張機能は利用できません。続行するには、関連する Mod を再インストールまたは再有効化してください。</value>
     </data>
     <data name="ChatWindow_ModelWarning_Unavailable" xml:space="preserve">
         <value>現在のアシスタントのモデルは最新のカタログに見つかりません。リクエストが失敗する可能性があります。</value>
@@ -3096,9 +3096,6 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>検索...</value>
     </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>必要なプロバイダー拡張機能が読み込まれていないか、現在利用できません。</value>
-    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>5時間のモデルリクエストの制限を超えました。後で再試行するか、制限のないモデルに切り替えてください。</value>
     </data>
@@ -3134,6 +3131,9 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>リクエスト内容が公式サービスの制限を超えています。入力内容または添付ファイルを減らして再試行してください。</value>
+    </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>必要なプロバイダー拡張機能が読み込まれていないか、現在利用できません。</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>サポートされていないモデルプロバイダーAPIスキーマです。</value>
@@ -3225,13 +3225,6 @@
     <data name="ManageAccountsForm_ReauthorizeButton_ToolTip" xml:space="preserve">
         <value>再サインイン</value>
     </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
-        <value>アカウントからサインアウト</value>
-    </data>
-    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
-        <value>「{0}」からサインアウトしますか？
-ローカルの認証情報は削除されます。</value>
-    </data>
     <data name="ManageAccountsForm_SignOutButton_Content" xml:space="preserve">
         <value>サインアウト</value>
     </data>
@@ -3253,6 +3246,13 @@
     </data>
     <data name="ManageAccountsForm_SignOutUsedByConfigurations_Dialog_Header" xml:space="preserve">
         <value>このアカウントは現在 {0} 件の設定で使用されています:</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Header" xml:space="preserve">
+        <value>アカウントからサインアウト</value>
+    </data>
+    <data name="ManageAccountsForm_SignOut_Dialog_Message" xml:space="preserve">
+        <value>「{0}」からサインアウトしますか？
+ローカルの認証情報は削除されます。</value>
     </data>
     <data name="ManageAccountsForm_StatusColumn_Header" xml:space="preserve">
         <value>状態</value>
@@ -3358,24 +3358,6 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考の強度</value>
     </data>
-    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
-        <value>アンインストールをキャンセル</value>
-    </data>
-    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
-        <value>更新をキャンセル</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
-        <value>Mod はこのバージョンの Everywhere と互換性がありません</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
-        <value>この Mod は現在のバージョンで変更または削除された API を参照しています。Mod を更新するかアンインストールしてください。</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
-        <value>初期化失敗後のクリーンアップに失敗しました</value>
-    </data>
-    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
-        <value>起動失敗後のクリーンアップ中にも Mod でエラーが発生しました。Everywhere を再起動するまでホットリロードは一時停止されます。</value>
-    </data>
     <data name="ModPage_DisableAction" xml:space="preserve">
         <value>無効化</value>
     </data>
@@ -3384,33 +3366,6 @@
     </data>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>その他の操作</value>
-    </data>
-    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
-        <value>再起動後に無効化</value>
-    </data>
-    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
-        <value>再起動後に有効化</value>
-    </data>
-    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
-        <value>再起動後にアンインストール</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
-        <value>再起動後に更新</value>
-    </data>
-    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
-        <value>再起動後に v{0} へ更新</value>
-    </data>
-    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
-        <value>再起動後に有効化</value>
-    </data>
-    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
-        <value>Mod の状態を正常に保存できませんでした。さらに変更を加える前に Everywhere を再起動してください。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
-        <value>一部の Mod が正常にクリーンアップされませんでした。Hot reload は一時停止されていますが、対象 Mod の無効化・更新・アンインストールを行ったうえで Everywhere を再起動して適用できます。</value>
-    </data>
-    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
-        <value>Mod のホットリロードは再起動まで一時停止中</value>
     </data>
     <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
         <value>検索キーワードを変更するか、適用中のフィルターを解除してください。</value>
@@ -3471,6 +3426,12 @@
     </data>
     <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
         <value>OpenAI (Responses API)</value>
+    </data>
+    <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
+        <value>アンインストールをキャンセル</value>
+    </data>
+    <data name="ModPage_CancelUpdateButton_Content" xml:space="preserve">
+        <value>更新をキャンセル</value>
     </data>
     <data name="ModPage_ConfirmCascadeDisable_DialogTitle" xml:space="preserve">
         <value>依存 Mod を無効化</value>
@@ -3604,6 +3565,18 @@
     </data>
     <data name="ModPage_Diagnostic_MissingDependency_WithVersion_Summary" xml:space="preserve">
         <value>互換性のある依存 Mod「{0}」（{1}）が必要です。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary" xml:space="preserve">
+        <value>Mod はこのバージョンの Everywhere と互換性がありません</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModIncompatibleBinary_Summary" xml:space="preserve">
+        <value>この Mod は現在のバージョンで変更または削除された API を参照しています。Mod を更新するかアンインストールしてください。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed" xml:space="preserve">
+        <value>初期化失敗後のクリーンアップに失敗しました</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModInitializeCleanupFailed_Summary" xml:space="preserve">
+        <value>起動失敗後のクリーンアップ中にも Mod でエラーが発生しました。Everywhere を再起動するまでホットリロードは一時停止されます。</value>
     </data>
     <data name="ModPage_Diagnostic_ModInitializeFailed" xml:space="preserve">
         <value>Mod の初期化に失敗しました</value>
@@ -3818,6 +3791,21 @@
     <data name="ModPage_OpenLocalFolderButton_ToolTip" xml:space="preserve">
         <value>Mod フォルダーを開く</value>
     </data>
+    <data name="ModPage_PendingRestart_Disable" xml:space="preserve">
+        <value>再起動後に無効化</value>
+    </data>
+    <data name="ModPage_PendingRestart_Enable" xml:space="preserve">
+        <value>再起動後に有効化</value>
+    </data>
+    <data name="ModPage_PendingRestart_Uninstall" xml:space="preserve">
+        <value>再起動後にアンインストール</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update" xml:space="preserve">
+        <value>再起動後に更新</value>
+    </data>
+    <data name="ModPage_PendingRestart_Update_WithVersion" xml:space="preserve">
+        <value>再起動後に v{0} へ更新</value>
+    </data>
     <data name="ModPage_ProgressToast_Installing" xml:space="preserve">
         <value>{0} をインストール中...</value>
     </data>
@@ -3841,6 +3829,9 @@
     </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>再起動後に無効化</value>
+    </data>
+    <data name="ModPage_RestartDialog_ActionEnable" xml:space="preserve">
+        <value>再起動後に有効化</value>
     </data>
     <data name="ModPage_RestartDialog_ActionUninstall" xml:space="preserve">
         <value>再起動後にアンインストール</value>
@@ -3868,6 +3859,15 @@
     </data>
     <data name="ModPage_RestartRequired_Description" xml:space="preserve">
         <value>一部の Mod がリソースを使用中です。保留中の変更は再起動後に適用されます。</value>
+    </data>
+    <data name="ModPage_RestartRequired_PersistenceDescription" xml:space="preserve">
+        <value>Mod の状態を正常に保存できませんでした。さらに変更を加える前に Everywhere を再起動してください。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Description" xml:space="preserve">
+        <value>一部の Mod が正常にクリーンアップされませんでした。Hot reload は一時停止されていますが、対象 Mod の無効化・更新・アンインストールを行ったうえで Everywhere を再起動して適用できます。</value>
+    </data>
+    <data name="ModPage_RestartRequired_StartupFault_Title" xml:space="preserve">
+        <value>Mod のホットリロードは再起動まで一時停止中</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>変更を適用するには再起動が必要です</value>
@@ -4059,7 +4059,7 @@
         <value>組み込み</value>
     </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
-        <value>ソース "{0}" の公開鍵署名で検証済み</value>
+        <value>ソース &quot;{0}&quot; の公開鍵署名で検証済み</value>
     </data>
     <data name="ModPage_Verification_LocalArchive" xml:space="preserve">
         <value>ローカルアーカイブからインポート（未検証）</value>
@@ -4071,7 +4071,7 @@
         <value>Everywhere 公式リポジトリ署名で検証済み</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
-        <value>未署名のソース "{0}" から提供（SHA-256 チェックサムのみ）</value>
+        <value>未署名のソース &quot;{0}&quot; から提供（SHA-256 チェックサムのみ）</value>
     </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>署名済み ({0})</value>
