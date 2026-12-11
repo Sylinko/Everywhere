@@ -46,6 +46,13 @@ internal static class Program
                     Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.PackageCreationResult));
                     return 0;
                 }
+                case ["merge", var output, .. var inputs] when inputs.Length > 0:
+                {
+                    var archivePath = ModMerger.Merge(output, inputs);
+                    var result = new PackageCreationResult { Path = archivePath };
+                    Console.WriteLine(JsonSerializer.Serialize(result, SdkJsonSerializerContext.Default.PackageCreationResult));
+                    return 0;
+                }
                 case ["keygen", var privateKeyPath, var publicKeyPath]:
                 {
                     var result = ModIndexBuilder.GenerateKeyPair(privateKeyPath, publicKeyPath);
@@ -67,7 +74,7 @@ internal static class Program
                 default:
                 {
                     await Console.Error.WriteLineAsync(
-                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | stage <pack-directory> | pack <pack-directory> | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
+                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | stage <pack-directory> | pack <pack-directory> | merge <output-zip> <input-1> [input-2 ...] | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
                     return 2;
                 }
             }
