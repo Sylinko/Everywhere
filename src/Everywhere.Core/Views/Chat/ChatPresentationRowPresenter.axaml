@@ -131,7 +131,7 @@
         </DataTemplate>
 
         <DataTemplate x:DataType="v:ActivityGroupPresentationRow">
-          <Panel Margin="-7,0">
+          <Panel Margin="-6">
             <Expander
               x:Name="PART_GroupExpander" Classes="NoIcon"
               Padding="10,6" Background="Transparent"
@@ -211,8 +211,9 @@
                   <DataTemplate x:DataType="v:ActivityGroupPresentationRow">
                     <ScrollViewer
                       MaxHeight="320" Margin="-4,6,-4,-2"
-                      Padding="4,2" HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Hidden">
+                      Padding="4,2"
+                      BringIntoViewOnFocusChange="False"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
                       <Interaction.Behaviors>
                         <in:AutoScrollBehavior/>
                       </Interaction.Behaviors>

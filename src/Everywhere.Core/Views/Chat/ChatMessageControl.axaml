@@ -90,6 +90,163 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+
+      <v:ConditionalContentControl
+        Margin="0,2,0,0"
+        Condition="{Binding HasFallbackDetails}">
+        <v:ConditionalContentControl.TrueContent>
+          <DataTemplate x:DataType="c:ChatFunctionState">
+            <ContentControl Content="{Binding FallbackDetails}">
+              <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="c:ChatFunctionFallbackDetails">
+                  <StackPanel Spacing="8">
+                    <StackPanel
+                      IsVisible="{Binding HasInputs}"
+                      Spacing="4">
+                      <TextBlock
+                        Classes="Muted" Margin="0,4,0,0"
+                        FontSize="{DynamicResource FontSizeS}"
+                        Text="{I18N {x:Static LocaleKey.ChatFunctionDetails_Input}}"/>
+                      <ItemsControl ItemsSource="{Binding Inputs}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="4"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="c:ChatFunctionFallbackCodeBlock">
+                            <StackPanel Spacing="2">
+                              <md:CodeBlock
+                                Classes="Compact" MaxHeight="240"
+                                Margin="0"
+                                Code="{Binding Code}"
+                                Language="{Binding Language}"/>
+                              <TextBlock
+                                Classes="Muted"
+                                FontSize="{DynamicResource FontSizeS}"
+                                IsVisible="{Binding IsTruncated}"
+                                Text="{I18N {x:Static LocaleKey.ChatFunctionDetails_OutputTruncated}}"/>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel
+                      IsVisible="{Binding HasOutputs}"
+                      Spacing="4">
+                      <TextBlock
+                        Classes="Muted" Margin="0,4,0,0"
+                        FontSize="{DynamicResource FontSizeS}"
+                        Text="{I18N {x:Static LocaleKey.ChatFunctionDetails_Output}}"/>
+                      <ItemsControl ItemsSource="{Binding Outputs}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="6"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.DataTemplates>
+                          <DataTemplate DataType="c:ChatFunctionFallbackCodeOutputItem">
+                            <StackPanel Spacing="2">
+                              <md:CodeBlock
+                                Classes="Compact" MaxHeight="240"
+                                Margin="0"
+                                Code="{Binding Code}"
+                                Language="{Binding Language}"/>
+                              <TextBlock
+                                Classes="Muted"
+                                FontSize="{DynamicResource FontSizeS}"
+                                IsVisible="{Binding IsTruncated}"
+                                Text="{I18N {x:Static LocaleKey.ChatFunctionDetails_OutputTruncated}}"/>
+                            </StackPanel>
+                          </DataTemplate>
+
+                          <DataTemplate DataType="c:ChatFunctionFallbackImagesOutputItem">
+                            <ItemsControl ItemsSource="{Binding Images}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                  <WrapPanel
+                                    ItemSpacing="12" LineSpacing="8"/>
+                                </ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="c:ChatFunctionFallbackImage">
+                                  <StackPanel
+                                    MaxWidth="240" Spacing="4">
+                                    <TextBlock
+                                      FontSize="{DynamicResource FontSizeS}"
+                                      Text="{Binding DisplayName}"
+                                      TextTrimming="CharacterEllipsis"
+                                      ToolTip.Tip="{Binding Attachment.FilePath}"/>
+                                    <Button
+                                      Padding="0" HorizontalAlignment="Left"
+                                      Background="Transparent" BorderThickness="0"
+                                      CornerRadius="6" Cursor="Hand"
+                                      ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}">
+                                      <Interaction.Behaviors>
+                                        <in:OpenImageViewerBehavior
+                                          AltText="{Binding DisplayName}"
+                                          Image="{Binding Attachment.Image}"
+                                          Source="{Binding Attachment.FilePath}"/>
+                                      </Interaction.Behaviors>
+
+                                      <Image
+                                        MaxWidth="240" MaxHeight="200"
+                                        Source="{Binding Attachment.Image}"
+                                        Stretch="Uniform"/>
+                                    </Button>
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </DataTemplate>
+
+                          <DataTemplate DataType="c:ChatFunctionFallbackUrlsOutputItem">
+                            <ItemsControl ItemsSource="{Binding Urls}">
+                              <ItemsControl.Styles>
+                                <Style Selector="Button.Link">
+                                  <Setter Property="Background" Value="{DynamicResource BorderColor30}"/>
+                                  <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource SelectionColor}"/>
+                                  <Setter Property="Padding" Value="6,2"/>
+                                  <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}"/>
+                                </Style>
+                              </ItemsControl.Styles>
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                  <WrapPanel
+                                    ItemSpacing="6" LineSpacing="4"/>
+                                </ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="c:ChatFunctionFallbackUrl">
+                                  <Button
+                                    Classes="Ghost Compact Link"
+                                    Command="{Binding $parent[v:ChatMessageItemsControl].OpenUrlCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{Binding Uri}"
+                                    ToolTip.Tip="{Binding Uri}">
+                                    <StackPanel Orientation="Horizontal">
+                                      <TablerIcon
+                                        Kind="Link" Size="12"/>
+                                      <TextBlock
+                                        Margin="4,0,0,0"
+                                        FontSize="{DynamicResource FontSizeS}"
+                                        Text="{Binding DisplayName}"/>
+                                    </StackPanel>
+                                  </Button>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                      </ItemsControl>
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+          </DataTemplate>
+        </v:ConditionalContentControl.TrueContent>
+      </v:ConditionalContentControl>
     </StackPanel>
   </DataTemplate>
 

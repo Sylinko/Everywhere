@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>Conteúdo de diagnóstico truncado</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>Entrada</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>Saída</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>Conteúdo truncado</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>A ferramenta retornou um erro.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>Acessar a Área de Transferência</value>
     </data>

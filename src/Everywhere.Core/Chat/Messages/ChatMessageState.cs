@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Everywhere.Chat.Plugins;
+using Everywhere.Harness;
 using Tabler.Avalonia;
 
 namespace Everywhere.Chat;
@@ -93,13 +95,34 @@ public sealed record ChatFunctionState(
     bool IsWaitingForUserInput,
     bool CanCancel,
     IReadOnlyList<ChatPluginDisplayBlock> DisplayBlocks,
-    IReadOnlyList<ViewImageFunctionResult> ImageViews
+    IReadOnlyList<ViewImageFunctionResult> ImageViews,
+    ImmutableArray<ToolCallRecord> Calls = default,
+    ImmutableArray<ToolResultRecord> Results = default
 ) : ChatMessageState
 {
     /// <summary>
+    /// Gets whether the call has fallback input/output details to display when no custom
+    /// display blocks or image views were published.
+    /// </summary>
+    public bool HasFallbackDetails =>
+        DisplayBlocks.Count == 0 &&
+        ImageViews.Count == 0 &&
+        ToolCallPresentationFormatter.HasFallbackDetails(Calls, Results);
+
+    /// <summary>
     /// Gets whether the call has anything to present when expanded.
     /// </summary>
-    public bool HasDetails => ErrorMessageKey is not null || DisplayBlocks.Count > 0 || ImageViews.Count > 0;
+    public bool HasDetails =>
+        ErrorMessageKey is not null ||
+        DisplayBlocks.Count > 0 ||
+        ImageViews.Count > 0 ||
+        HasFallbackDetails;
+
+    /// <summary>
+    /// Gets formatted fallback input/output details when expanded without custom display blocks.
+    /// </summary>
+    public ChatFunctionFallbackDetails? FallbackDetails =>
+        HasFallbackDetails ? ToolCallPresentationFormatter.BuildFallbackDetails(Calls, Results) : null;
 }
 
 /// <summary>

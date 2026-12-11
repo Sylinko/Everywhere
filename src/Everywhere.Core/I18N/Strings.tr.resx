@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>Tanı içeriği kesildi</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>Girdi</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>Çıktı</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>İçerik kesildi</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>Araç bir hata döndürdü.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>Pano Erişimi</value>
     </data>

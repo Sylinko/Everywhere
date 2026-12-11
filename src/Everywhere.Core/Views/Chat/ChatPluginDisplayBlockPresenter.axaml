@@ -85,14 +85,15 @@
                     TextBlock.TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding FullPath}">
                     <Interaction.Behaviors>
-                      <in:ChatFileLinkBehavior Reference="{Binding}" Icon="{Binding #ReferenceIcon}"/>
+                      <in:ChatFileLinkBehavior
+                        Icon="{Binding #ReferenceIcon}"
+                        Reference="{Binding}"/>
                     </Interaction.Behaviors>
                     <HyperlinkButton.Content>
                       <StackPanel
                         Orientation="Horizontal" Spacing="4">
                         <TablerIcon
-                          x:Name="ReferenceIcon"
-                          Size="14"/>
+                          x:Name="ReferenceIcon" Size="14"/>
                         <TextBlock
                           FontSize="{DynamicResource FontSizeS}"
                           Text="{Binding FullPath, Mode=OneTime}"
@@ -180,6 +181,7 @@
 
         <DataTemplate DataType="plugins:ChatPluginCodeBlockDisplayBlock">
           <md:CodeBlock
+            Classes="Compact" MaxHeight="240"
             Code="{Binding Code}"
             Language="{Binding Language}"/>
         </DataTemplate>

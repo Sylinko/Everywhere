@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>진단 내용이 잘림</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>입력</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>출력</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>내용이 잘렸습니다</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>도구가 오류를 반환했습니다.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>클립보드 접근</value>
     </data>

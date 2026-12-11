@@ -517,6 +517,7 @@
           <ScrollViewer
             x:Name="ChatMessageScrollViewer" Grid.Row="0"
             DockPanel.Dock="Top" HorizontalContentAlignment="Stretch"
+            BringIntoViewOnFocusChange="False"
             HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel>
               <ItemsControl

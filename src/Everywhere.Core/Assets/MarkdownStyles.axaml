@@ -70,7 +70,7 @@
                           CornerRadius="6" Focusable="True"
                           ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
                           <Interaction.Behaviors>
-                            <in:CopiedButtonBehavior/>
+                            <in:CopiedButtonBehavior InvokeCommand="False"/>
                           </Interaction.Behaviors>
                         </Button>
 
@@ -84,17 +84,12 @@
                       </DockPanel>
                     </Border>
 
-                    <ScrollViewer
-                      x:Name="PART_ScrollViewer"
-                      HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
-                      VerticalScrollBarVisibility="Disabled">
-                      <ContentPresenter
-                        x:Name="PART_ContentPresenter" Margin="14,10"
-                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                        Content="{TemplateBinding Content}"
-                        ContentTemplate="{TemplateBinding ContentTemplate}"/>
-                    </ScrollViewer>
+                    <ContentPresenter
+                      x:Name="PART_ContentPresenter" Margin="14,10"
+                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                      Content="{TemplateBinding Content}"
+                      ContentTemplate="{TemplateBinding ContentTemplate}"/>
                   </DockPanel>
                 </Border>
                 <Border
@@ -106,6 +101,61 @@
             </ControlTemplate>
           </Setter.Value>
         </Setter>
+
+        <Style Selector="^.Compact">
+          <Setter Property="Template">
+            <ControlTemplate TargetType="md:CodeBlock">
+              <Panel>
+                <Border
+                  Padding="{TemplateBinding BorderThickness}"
+                  Background="{TemplateBinding Background}"
+                  ClipToBounds="True"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+                  <Panel>
+                    <ScrollViewer
+                      x:Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+                      <ContentPresenter
+                        x:Name="PART_ContentPresenter" Margin="14,10"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                    </ScrollViewer>
+
+                    <Button
+                      x:Name="PART_CopyButton" Classes="Ghost"
+                      Width="28" Height="28"
+                      Margin="12,6" Padding="0"
+                      HorizontalAlignment="Right" VerticalAlignment="Top"
+                      shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
+                      shadui:ButtonAssist.IconSize="15"
+                      AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+                      CornerRadius="6" Focusable="True"
+                      ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+                      <Interaction.Behaviors>
+                        <in:CopiedButtonBehavior InvokeCommand="False"/>
+                      </Interaction.Behaviors>
+                    </Button>
+                  </Panel>
+                </Border>
+                <Border
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  IsHitTestVisible="False"/>
+              </Panel>
+            </ControlTemplate>
+          </Setter>
+        </Style>
+
+        <Style Selector="^.Compact /template/ Button#PART_CopyButton">
+          <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <Style Selector="^.Compact:pointerover /template/ Button#PART_CopyButton">
+          <Setter Property="IsVisible" Value="True"/>
+        </Style>
       </ControlTheme>
 
       <!--  MarkdownAlert  -->
@@ -231,84 +281,82 @@
         <Setter Property="Padding" Value="0"/>
 
         <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="md:MarkdownTable">
-              <Panel>
-                <Border
-                  Padding="{TemplateBinding BorderThickness}"
-                  Background="{TemplateBinding Background}"
-                  ClipToBounds="True"
-                  CornerRadius="{TemplateBinding CornerRadius}">
-                  <DockPanel>
-                    <Border
-                      x:Name="PART_HeaderBar" DockPanel.Dock="Top"
-                      Padding="10,4,6,4"
-                      Background="{DynamicResource MarkdownBlockHeaderColor}"
-                      BorderBrush="{DynamicResource BorderColor60}"
-                      BorderThickness="0,0,0,1" CornerRadius="9,9,0,0">
-                      <StackPanel
-                        HorizontalAlignment="Right" Orientation="Horizontal"
-                        Spacing="4">
-                        <Border
-                          x:Name="PART_ModeSwitcher" Padding="2"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{DynamicResource BorderColor60}"
-                          BorderThickness="1" CornerRadius="7"
-                          IsVisible="{TemplateBinding CanUseStackedLayout}">
-                          <StackPanel
-                            Orientation="Horizontal" Spacing="2">
-                            <Button
-                              x:Name="PART_StackedViewButton" Classes="Ghost Minimal MarkdownIconAction"
-                              Width="24" Height="22"
-                              shadui:ButtonAssist.Icon="{TablerIconContent LayoutList}"
-                              shadui:ButtonAssist.IconSize="14"
-                              AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsRows_Tip}}"
-                              CornerRadius="5" Focusable="True"
-                              ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsRows_Tip}}"/>
-                            <Button
-                              x:Name="PART_TableViewButton" Classes="Ghost Minimal MarkdownIconAction"
-                              Width="24" Height="22"
-                              shadui:ButtonAssist.Icon="{TablerIconContent Table}"
-                              shadui:ButtonAssist.IconSize="14"
-                              AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsMatrix_Tip}}"
-                              CornerRadius="5" Focusable="True"
-                              ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsMatrix_Tip}}"/>
-                          </StackPanel>
-                        </Border>
+          <ControlTemplate TargetType="md:MarkdownTable">
+            <Panel>
+              <Border
+                Padding="{TemplateBinding BorderThickness}"
+                Background="{TemplateBinding Background}"
+                ClipToBounds="True"
+                CornerRadius="{TemplateBinding CornerRadius}">
+                <DockPanel>
+                  <Border
+                    x:Name="PART_HeaderBar" DockPanel.Dock="Top"
+                    Padding="10,4,6,4"
+                    Background="{DynamicResource MarkdownBlockHeaderColor}"
+                    BorderBrush="{DynamicResource BorderColor60}"
+                    BorderThickness="0,0,0,1" CornerRadius="9,9,0,0">
+                    <StackPanel
+                      HorizontalAlignment="Right" Orientation="Horizontal"
+                      Spacing="4">
+                      <Border
+                        x:Name="PART_ModeSwitcher" Padding="2"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{DynamicResource BorderColor60}"
+                        BorderThickness="1" CornerRadius="7"
+                        IsVisible="{TemplateBinding CanUseStackedLayout}">
+                        <StackPanel
+                          Orientation="Horizontal" Spacing="2">
+                          <Button
+                            x:Name="PART_StackedViewButton" Classes="Ghost Minimal MarkdownIconAction"
+                            Width="24" Height="22"
+                            shadui:ButtonAssist.Icon="{TablerIconContent LayoutList}"
+                            shadui:ButtonAssist.IconSize="14"
+                            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsRows_Tip}}"
+                            CornerRadius="5" Focusable="True"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsRows_Tip}}"/>
+                          <Button
+                            x:Name="PART_TableViewButton" Classes="Ghost Minimal MarkdownIconAction"
+                            Width="24" Height="22"
+                            shadui:ButtonAssist.Icon="{TablerIconContent Table}"
+                            shadui:ButtonAssist.IconSize="14"
+                            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsMatrix_Tip}}"
+                            CornerRadius="5" Focusable="True"
+                            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_ViewAsMatrix_Tip}}"/>
+                        </StackPanel>
+                      </Border>
 
-                        <Button
-                          x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
-                          Width="26" Height="26"
-                          shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
-                          shadui:ButtonAssist.IconSize="14"
-                          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_Expand_Tip}}"
-                          CornerRadius="6" Focusable="True"
-                          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_Expand_Tip}}"/>
-                      </StackPanel>
-                    </Border>
+                      <Button
+                        x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
+                        Width="26" Height="26"
+                        shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
+                        shadui:ButtonAssist.IconSize="14"
+                        AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownTable_Expand_Tip}}"
+                        CornerRadius="6" Focusable="True"
+                        ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownTable_Expand_Tip}}"/>
+                    </StackPanel>
+                  </Border>
 
-                    <ScrollViewer
-                      x:Name="PART_ScrollViewer"
-                      HorizontalScrollBarVisibility="{TemplateBinding EffectiveHorizontalScrollBarVisibility}"
-                      VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}">
-                      <ContentPresenter
-                        x:Name="PART_ContentPresenter"
-                        Padding="{TemplateBinding Padding}"
-                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                        Content="{TemplateBinding Content}"
-                        ContentTemplate="{TemplateBinding ContentTemplate}"/>
-                    </ScrollViewer>
-                  </DockPanel>
-                </Border>
-                <Border
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{TemplateBinding CornerRadius}"
-                  IsHitTestVisible="False"/>
-              </Panel>
-            </ControlTemplate>
-          </Setter.Value>
+                  <ScrollViewer
+                    x:Name="PART_ScrollViewer"
+                    HorizontalScrollBarVisibility="{TemplateBinding EffectiveHorizontalScrollBarVisibility}"
+                    VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}">
+                    <ContentPresenter
+                      x:Name="PART_ContentPresenter"
+                      Padding="{TemplateBinding Padding}"
+                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                      Content="{TemplateBinding Content}"
+                      ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
+              <Border
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                IsHitTestVisible="False"/>
+            </Panel>
+          </ControlTemplate>
         </Setter>
 
         <Style Selector="^:table /template/ Button#PART_TableViewButton">
@@ -333,40 +381,38 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
 
         <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="md:MarkdownTableCell">
-              <Border
-                Padding="{TemplateBinding Padding}"
-                Background="{TemplateBinding Background}"
-                BackgroundSizing="{TemplateBinding BackgroundSizing}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                ClipToBounds="True"
-                CornerRadius="{TemplateBinding CornerRadius}">
-                <Grid
-                  ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                  <TextBlock
-                    x:Name="PART_HeaderLabel" Grid.Row="0"
-                    Grid.Column="0" MinWidth="76"
-                    MaxWidth="136" Margin="0,0,12,0"
-                    VerticalAlignment="Top" Focusable="False"
-                    FontSize="{DynamicResource FontSizeS}"
-                    Foreground="{DynamicResource MutedColor}"
-                    IsHitTestVisible="False" IsVisible="False"
-                    LineHeight="{DynamicResource LineHeightS}"
-                    Text="{TemplateBinding HeaderText}"
-                    TextWrapping="Wrap"/>
-                  <ContentPresenter
-                    x:Name="PART_ContentPresenter" Grid.Row="0"
-                    Grid.Column="1"
-                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                    Content="{TemplateBinding Content}"
-                    ContentTemplate="{TemplateBinding ContentTemplate}"/>
-                </Grid>
-              </Border>
-            </ControlTemplate>
-          </Setter.Value>
+          <ControlTemplate TargetType="md:MarkdownTableCell">
+            <Border
+              Padding="{TemplateBinding Padding}"
+              Background="{TemplateBinding Background}"
+              BackgroundSizing="{TemplateBinding BackgroundSizing}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              ClipToBounds="True"
+              CornerRadius="{TemplateBinding CornerRadius}">
+              <Grid
+                ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                <TextBlock
+                  x:Name="PART_HeaderLabel" Grid.Row="0"
+                  Grid.Column="0" MinWidth="76"
+                  MaxWidth="136" Margin="0,0,12,0"
+                  VerticalAlignment="Top" Focusable="False"
+                  FontSize="{DynamicResource FontSizeS}"
+                  Foreground="{DynamicResource MutedColor}"
+                  IsHitTestVisible="False" IsVisible="False"
+                  LineHeight="{DynamicResource LineHeightS}"
+                  Text="{TemplateBinding HeaderText}"
+                  TextWrapping="Wrap"/>
+                <ContentPresenter
+                  x:Name="PART_ContentPresenter" Grid.Row="0"
+                  Grid.Column="1"
+                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                  Content="{TemplateBinding Content}"
+                  ContentTemplate="{TemplateBinding ContentTemplate}"/>
+              </Grid>
+            </Border>
+          </ControlTemplate>
         </Setter>
 
         <Style Selector="^[IsHeader=True]">
@@ -453,166 +499,168 @@
         <Setter Property="Margin" Value="0,6"/>
 
         <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="mermaid:MarkdownMermaid">
-              <Panel>
-                <Border
-                  Padding="{TemplateBinding BorderThickness}"
-                  Background="{TemplateBinding Background}"
-                  ClipToBounds="True"
-                  CornerRadius="{TemplateBinding CornerRadius}">
-                  <DockPanel>
-                    <Border
-                      DockPanel.Dock="Top" Padding="12,4,6,4"
-                      Background="{DynamicResource MarkdownBlockHeaderColor}"
-                      BorderBrush="{DynamicResource BorderColor60}"
-                      BorderThickness="0,0,0,1" CornerRadius="9,9,0,0">
-                      <DockPanel LastChildFill="True">
-                        <StackPanel
-                          DockPanel.Dock="Left" VerticalAlignment="Center"
-                          Orientation="Horizontal" Spacing="6">
-                          <TablerIcon
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource MutedColor}"
-                            Kind="Sitemap" Size="14"/>
-                          <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="{DynamicResource FontSizeS}"
-                            FontWeight="Medium"
-                            Foreground="{DynamicResource MutedColor}"
-                            Text="{Binding DiagramTypeName, RelativeSource={RelativeSource TemplatedParent}, x:DataType=mermaid:MarkdownMermaid, TargetNullValue=Mermaid}"/>
-                        </StackPanel>
+          <ControlTemplate TargetType="mermaid:MarkdownMermaid">
+            <Panel>
+              <Border
+                Padding="{TemplateBinding BorderThickness}"
+                Background="{TemplateBinding Background}"
+                ClipToBounds="True"
+                CornerRadius="{TemplateBinding CornerRadius}">
+                <DockPanel>
+                  <Border
+                    DockPanel.Dock="Top" Padding="12,4,6,4"
+                    Background="{DynamicResource MarkdownBlockHeaderColor}"
+                    BorderBrush="{DynamicResource BorderColor60}"
+                    BorderThickness="0,0,0,1" CornerRadius="9,9,0,0">
+                    <DockPanel LastChildFill="True">
+                      <StackPanel
+                        DockPanel.Dock="Left" VerticalAlignment="Center"
+                        Orientation="Horizontal" Spacing="6">
+                        <TablerIcon
+                          VerticalAlignment="Center"
+                          Foreground="{DynamicResource MutedColor}"
+                          Kind="Sitemap" Size="14"/>
+                        <TextBlock
+                          VerticalAlignment="Center"
+                          FontSize="{DynamicResource FontSizeS}"
+                          FontWeight="Medium"
+                          Foreground="{DynamicResource MutedColor}"
+                          Text="{Binding DiagramTypeName, RelativeSource={RelativeSource TemplatedParent}, x:DataType=mermaid:MarkdownMermaid, TargetNullValue=Mermaid}"/>
+                      </StackPanel>
 
-                        <StackPanel
-                          DockPanel.Dock="Right" HorizontalAlignment="Right"
-                          Orientation="Horizontal" Spacing="2">
-                          <ToggleButton
-                            x:Name="PART_ToggleSourceButton" Classes="Minimal MarkdownIconAction"
-                            Width="28" Height="28"
-                            shadui:ButtonAssist.CheckedBackground="{DynamicResource PrimaryColor10}"
-                            shadui:ButtonAssist.CheckedForeground="{DynamicResource PrimaryColor}"
-                            shadui:ButtonAssist.Icon="{TablerIconContent Code}"
-                            shadui:ButtonAssist.IconSize="15"
-                            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"
-                            Background="Transparent" BorderThickness="0"
-                            CornerRadius="6" Focusable="True"
-                            IsChecked="{TemplateBinding IsSourceVisible, Mode=TwoWay}"
-                            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"/>
-                          <Button
-                            x:Name="PART_CopyButton" Classes="Ghost Minimal MarkdownIconAction"
-                            Width="28" Height="28"
-                            shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
-                            shadui:ButtonAssist.IconSize="15"
-                            AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
-                            CornerRadius="6" Focusable="True"
-                            ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}"/>
-                          <Button
-                            x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
-                            Width="28" Height="28"
-                            shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
-                            shadui:ButtonAssist.IconSize="15"
-                            AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"
-                            CornerRadius="6" Focusable="True"
-                            IsVisible="{TemplateBinding IsDiagramReady}"
-                            ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"/>
-                        </StackPanel>
-                      </DockPanel>
+                      <StackPanel
+                        DockPanel.Dock="Right" HorizontalAlignment="Right"
+                        Orientation="Horizontal" Spacing="2">
+                        <ToggleButton
+                          x:Name="PART_ToggleSourceButton" Classes="Minimal MarkdownIconAction"
+                          Width="28" Height="28"
+                          shadui:ButtonAssist.CheckedBackground="{DynamicResource PrimaryColor10}"
+                          shadui:ButtonAssist.CheckedForeground="{DynamicResource PrimaryColor}"
+                          shadui:ButtonAssist.Icon="{TablerIconContent Code}"
+                          shadui:ButtonAssist.IconSize="15"
+                          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"
+                          Background="Transparent" BorderThickness="0"
+                          CornerRadius="6" Focusable="True"
+                          IsChecked="{TemplateBinding IsSourceVisible, Mode=TwoWay}"
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_ToggleSource_Tip}}"/>
+                        <Button
+                          x:Name="PART_CopyButton" Classes="Ghost Minimal MarkdownIconAction"
+                          Width="28" Height="28"
+                          shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
+                          shadui:ButtonAssist.IconSize="15"
+                          AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+                          CornerRadius="6" Focusable="True"
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+                          <Interaction.Behaviors>
+                            <in:CopiedButtonBehavior InvokeCommand="False"/>
+                          </Interaction.Behaviors>
+                        </Button>
+                        <Button
+                          x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
+                          Width="28" Height="28"
+                          shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
+                          shadui:ButtonAssist.IconSize="15"
+                          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"
+                          CornerRadius="6" Focusable="True"
+                          IsVisible="{TemplateBinding IsDiagramReady}"
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+
+                  <Panel>
+                    <!--  Streaming skeleton while fence is still open  -->
+                    <Border
+                      x:Name="PART_StreamingSkeleton" Height="72"
+                      Padding="16,12" IsVisible="False">
+                      <StackPanel
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Orientation="Horizontal" Spacing="10">
+                        <Border
+                          Width="28" Height="22"
+                          Background="{DynamicResource SecondaryColor}"
+                          BorderBrush="{DynamicResource BorderColor}"
+                          BorderThickness="1" CornerRadius="5"/>
+                        <Border
+                          Width="12" Height="1"
+                          VerticalAlignment="Center"
+                          Background="{DynamicResource BorderColor}"/>
+                        <Border
+                          Width="34" Height="22"
+                          Background="{DynamicResource PrimaryColor10}"
+                          BorderBrush="{DynamicResource PrimaryColor25}"
+                          BorderThickness="1" CornerRadius="5"/>
+                        <TextBlock
+                          Margin="4,0,0,0" VerticalAlignment="Center"
+                          FontSize="{DynamicResource FontSizeS}"
+                          Foreground="{DynamicResource MutedColor}"
+                          Text="{I18N {x:Static LocaleKey.MarkdownMermaid_Streaming_Status}}"/>
+                      </StackPanel>
                     </Border>
 
-                    <Panel>
-                      <!--  Streaming skeleton while fence is still open  -->
+                    <!--  Preserved source (error state or user toggled source view)  -->
+                    <StackPanel
+                      x:Name="PART_SourceSurface" IsVisible="False"
+                      Spacing="0">
                       <Border
-                        x:Name="PART_StreamingSkeleton" Height="72"
-                        Padding="16,12" IsVisible="False">
+                        x:Name="PART_ErrorBanner" Padding="12,8"
+                        Background="{DynamicResource ErrorColor5}"
+                        BorderBrush="{DynamicResource ErrorColor20}"
+                        BorderThickness="0,0,0,1" IsVisible="False">
                         <StackPanel
-                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                          Orientation="Horizontal" Spacing="10">
-                          <Border
-                            Width="28" Height="22"
-                            Background="{DynamicResource SecondaryColor}"
-                            BorderBrush="{DynamicResource BorderColor}"
-                            BorderThickness="1" CornerRadius="5"/>
-                          <Border
-                            Width="12" Height="1"
+                          Orientation="Horizontal" Spacing="8">
+                          <TablerIcon
                             VerticalAlignment="Center"
-                            Background="{DynamicResource BorderColor}"/>
-                          <Border
-                            Width="34" Height="22"
-                            Background="{DynamicResource PrimaryColor10}"
-                            BorderBrush="{DynamicResource PrimaryColor25}"
-                            BorderThickness="1" CornerRadius="5"/>
+                            Foreground="{DynamicResource ErrorColor}"
+                            Kind="AlertCircle" Size="15"/>
                           <TextBlock
-                            Margin="4,0,0,0" VerticalAlignment="Center"
+                            VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSizeS}"
-                            Foreground="{DynamicResource MutedColor}"
-                            Text="{I18N {x:Static LocaleKey.MarkdownMermaid_Streaming_Status}}"/>
+                            Foreground="{DynamicResource ForegroundLeadColor}"
+                            Text="{I18N {x:Static LocaleKey.MarkdownMermaid_Error_Message}}"
+                            TextWrapping="Wrap"/>
                         </StackPanel>
                       </Border>
 
-                      <!--  Preserved source (error state or user toggled source view)  -->
-                      <StackPanel
-                        x:Name="PART_SourceSurface" IsVisible="False"
-                        Spacing="0">
-                        <Border
-                          x:Name="PART_ErrorBanner" Padding="12,8"
-                          Background="{DynamicResource ErrorColor5}"
-                          BorderBrush="{DynamicResource ErrorColor20}"
-                          BorderThickness="0,0,0,1" IsVisible="False">
-                          <StackPanel
-                            Orientation="Horizontal" Spacing="8">
-                            <TablerIcon
-                              VerticalAlignment="Center"
-                              Foreground="{DynamicResource ErrorColor}"
-                              Kind="AlertCircle" Size="15"/>
-                            <TextBlock
-                              VerticalAlignment="Center"
-                              FontSize="{DynamicResource FontSizeS}"
-                              Foreground="{DynamicResource ForegroundLeadColor}"
-                              Text="{I18N {x:Static LocaleKey.MarkdownMermaid_Error_Message}}"
-                              TextWrapping="Wrap"/>
-                          </StackPanel>
-                        </Border>
+                      <ScrollViewer
+                        HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ContentPresenter
+                          x:Name="PART_ContentPresenter" Margin="14,10"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          FontFamily="{DynamicResource MonospaceFontFamily}"
+                          FontSize="{DynamicResource FontSizeS}"/>
+                      </ScrollViewer>
+                    </StackPanel>
 
-                        <ScrollViewer
-                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                          <ContentPresenter
-                            x:Name="PART_ContentPresenter" Margin="14,10"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            FontFamily="{DynamicResource MonospaceFontFamily}"
-                            FontSize="{DynamicResource FontSizeS}"/>
-                        </ScrollViewer>
-                      </StackPanel>
-
-                      <!--  Inline click-to-open preview without wheel capture  -->
-                      <Button
-                        x:Name="PART_PreviewButton" Padding="16,14"
-                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        shadui:ButtonAssist.HoverBackground="{DynamicResource GhostHoverColor50}"
-                        AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"
-                        Background="Transparent" BorderThickness="0"
-                        CornerRadius="0" Cursor="Hand"
-                        IsVisible="False">
-                        <Viewbox
-                          MaxHeight="248" Stretch="Uniform"
-                          StretchDirection="DownOnly">
-                          <ContentPresenter Content="{TemplateBinding Diagram}"/>
-                        </Viewbox>
-                      </Button>
-                    </Panel>
-                  </DockPanel>
-                </Border>
-                <Border
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{TemplateBinding CornerRadius}"
-                  IsHitTestVisible="False"/>
-              </Panel>
-            </ControlTemplate>
-          </Setter.Value>
+                    <!--  Inline click-to-open preview without wheel capture  -->
+                    <Button
+                      x:Name="PART_PreviewButton" Padding="16,14"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      VerticalContentAlignment="Center"
+                      shadui:ButtonAssist.HoverBackground="{DynamicResource GhostHoverColor50}"
+                      AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_Expand_Tip}}"
+                      Background="Transparent" BorderThickness="0"
+                      CornerRadius="0" Cursor="Hand"
+                      IsVisible="False">
+                      <Viewbox
+                        MaxHeight="248" Stretch="Uniform"
+                        StretchDirection="DownOnly">
+                        <ContentPresenter Content="{TemplateBinding Diagram}"/>
+                      </Viewbox>
+                    </Button>
+                  </Panel>
+                </DockPanel>
+              </Border>
+              <Border
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                IsHitTestVisible="False"/>
+            </Panel>
+          </ControlTemplate>
         </Setter>
 
         <Style Selector="^:open:not(:source) /template/ Border#PART_StreamingSkeleton">
@@ -661,71 +709,69 @@
         <Setter Property="Margin" Value="0,6"/>
 
         <Setter Property="Template">
-          <Setter.Value>
-            <ControlTemplate TargetType="md:MarkdownImage">
-              <Panel>
-                <Border
-                  Padding="{TemplateBinding BorderThickness}"
-                  Background="{TemplateBinding Background}"
-                  ClipToBounds="True"
-                  CornerRadius="{TemplateBinding CornerRadius}">
-                  <Panel>
-                    <Border
-                      x:Name="PART_LoadingState" Height="192"
-                      MinWidth="220" IsVisible="False">
+          <ControlTemplate TargetType="md:MarkdownImage">
+            <Panel>
+              <Border
+                Padding="{TemplateBinding BorderThickness}"
+                Background="{TemplateBinding Background}"
+                ClipToBounds="True"
+                CornerRadius="{TemplateBinding CornerRadius}">
+                <Panel>
+                  <Border
+                    x:Name="PART_LoadingState" Height="192"
+                    MinWidth="220" IsVisible="False">
+                    <TablerIcon
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Foreground="{DynamicResource MutedColor}"
+                      Kind="Photo" Size="22"/>
+                  </Border>
+
+                  <Border
+                    x:Name="PART_FailedState" Padding="14,10"
+                    IsVisible="False">
+                    <StackPanel
+                      Orientation="Horizontal" Spacing="8">
                       <TablerIcon
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        VerticalAlignment="Center"
                         Foreground="{DynamicResource MutedColor}"
-                        Kind="Photo" Size="22"/>
-                    </Border>
+                        Kind="PhotoOff" Size="16"/>
+                      <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="{DynamicResource FontSizeS}"
+                        Foreground="{DynamicResource MutedColor}"
+                        Text="{I18N {x:Static LocaleKey.MarkdownImage_Error_Message}}"/>
+                    </StackPanel>
+                  </Border>
 
-                    <Border
-                      x:Name="PART_FailedState" Padding="14,10"
-                      IsVisible="False">
-                      <StackPanel
-                        Orientation="Horizontal" Spacing="8">
-                        <TablerIcon
-                          VerticalAlignment="Center"
-                          Foreground="{DynamicResource MutedColor}"
-                          Kind="PhotoOff" Size="16"/>
-                        <TextBlock
-                          VerticalAlignment="Center"
-                          FontSize="{DynamicResource FontSizeS}"
-                          Foreground="{DynamicResource MutedColor}"
-                          Text="{I18N {x:Static LocaleKey.MarkdownImage_Error_Message}}"/>
-                      </StackPanel>
-                    </Border>
+                  <ContentPresenter
+                    x:Name="PART_ContentPresenter"
+                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                    Content="{TemplateBinding Content}"
+                    ContentTemplate="{TemplateBinding ContentTemplate}"/>
 
-                    <ContentPresenter
-                      x:Name="PART_ContentPresenter"
-                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                      Content="{TemplateBinding Content}"
-                      ContentTemplate="{TemplateBinding ContentTemplate}"/>
-
-                    <Button
-                      x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
-                      Width="28" Height="28"
-                      Margin="8" HorizontalAlignment="Right"
-                      VerticalAlignment="Top"
-                      shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
-                      shadui:ButtonAssist.IconSize="14"
-                      AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"
-                      Background="{DynamicResource PopupBackgroundColor}"
-                      BorderBrush="{DynamicResource BorderColor}"
-                      BorderThickness="1" CornerRadius="6"
-                      Focusable="True" IsVisible="False"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"/>
-                  </Panel>
-                </Border>
-                <Border
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{TemplateBinding CornerRadius}"
-                  IsHitTestVisible="False"/>
-              </Panel>
-            </ControlTemplate>
-          </Setter.Value>
+                  <Button
+                    x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
+                    Width="28" Height="28"
+                    Margin="8" HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
+                    shadui:ButtonAssist.IconSize="14"
+                    AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"
+                    Background="{DynamicResource PopupBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1" CornerRadius="6"
+                    Focusable="True" IsVisible="False"
+                    ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"/>
+                </Panel>
+              </Border>
+              <Border
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                IsHitTestVisible="False"/>
+            </Panel>
+          </ControlTemplate>
         </Setter>
 
         <Style Selector="^:loading /template/ Border#PART_LoadingState">
@@ -1068,7 +1114,11 @@
                   BorderBrush="{DynamicResource BorderColor}"
                   BorderThickness="1" CornerRadius="6"
                   Focusable="True"
-                  ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMath_CopySource_Tip}}"/>
+                  ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMath_CopySource_Tip}}">
+                  <Interaction.Behaviors>
+                    <in:CopiedButtonBehavior InvokeCommand="False"/>
+                  </Interaction.Behaviors>
+                </Button>
                 <Button
                   x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
                   Width="26" Height="26"

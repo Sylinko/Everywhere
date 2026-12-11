@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>診断内容が切り詰められました</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>入力</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>出力</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>内容が切り詰められました</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>ツールがエラーを返しました。</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>クリップボードにアクセス</value>
     </data>

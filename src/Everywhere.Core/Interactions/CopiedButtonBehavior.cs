@@ -28,6 +28,15 @@ public sealed class CopiedButtonBehavior : Behavior<Button>
     private static readonly AttachedProperty<CopiedButtonBehavior?> OwnerProperty =
         AvaloniaProperty.RegisterAttached<CopiedButtonBehavior, Button, CopiedButtonBehavior?>("CopyFeedbackOwner");
 
+    public static readonly StyledProperty<bool> InvokeCommandProperty =
+        AvaloniaProperty.Register<CopiedButtonBehavior, bool>(nameof(InvokeCommand), true);
+
+    public bool InvokeCommand
+    {
+        get => GetValue(InvokeCommandProperty);
+        set => SetValue(InvokeCommandProperty, value);
+    }
+
     private IDisposable? _feedbackTimer;
     private IDisposable? _hitTestOverride;
     private IDisposable? _iconOverride;
@@ -81,18 +90,26 @@ public sealed class CopiedButtonBehavior : Behavior<Button>
     {
         try
         {
-            var command = button.Command;
-            var parameter = button.CommandParameter;
-            if (command?.CanExecute(parameter) is not true) return;
-
-            _hitTestOverride = button.SetValue(InputElement.IsHitTestVisibleProperty, false, BindingPriority.Animation);
-            if (command is IAsyncRelayCommand asyncCommand)
+            var invokeCommand = GetValue(InvokeCommandProperty);
+            if (invokeCommand)
             {
-                await asyncCommand.ExecuteAsync(parameter);
+                var command = button.Command;
+                var parameter = button.CommandParameter;
+                if (command?.CanExecute(parameter) is not true) return;
+
+                _hitTestOverride = button.SetValue(InputElement.IsHitTestVisibleProperty, false, BindingPriority.Animation);
+                if (command is IAsyncRelayCommand asyncCommand)
+                {
+                    await asyncCommand.ExecuteAsync(parameter);
+                }
+                else
+                {
+                    command.Execute(parameter);
+                }
             }
             else
             {
-                command.Execute(parameter);
+                _hitTestOverride = button.SetValue(InputElement.IsHitTestVisibleProperty, false, BindingPriority.Animation);
             }
 
             // Removing/disabling the behavior or detaching the button clears this override.

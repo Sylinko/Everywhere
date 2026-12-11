@@ -128,9 +128,9 @@ partial class ChatService
                     await chatContext.DispatchAsync(() =>
                     {
                         message.Icon = TablerIconKind.X;
-                        var errorKey = scope is null ?
-                            LocaleKey.HandledFunctionInvokingException_FunctionCallingDisabled :
-                            LocaleKey.HandledFunctionInvokingException_FunctionNotFound;
+                        var errorKey = scope is null
+                            ? LocaleKey.HandledFunctionInvokingException_FunctionCallingDisabled
+                            : LocaleKey.HandledFunctionInvokingException_FunctionNotFound;
                         message.ErrorMessageKey = new FormattedDynamicLocaleKey(errorKey, new DirectLocaleKey(call.Name));
                         message.AddResult(new ToolResultRecord(call.Name, null, call.CallId, reason.ToString()));
                     });
@@ -276,6 +276,10 @@ partial class ChatService
                         {
                             message.ErrorMessageKey ??= error.GetFriendlyMessage();
                         }
+                        else if (result.Record.Result is ToolContentResult { IsError: true } errorContent)
+                        {
+                            message.ErrorMessageKey ??= ToolCallPresentationFormatter.CreateErrorMessageKey(errorContent);
+                        }
                     });
                     cancellationToken.ThrowIfCancellationRequested();
                 }
@@ -387,7 +391,7 @@ partial class ChatService
             scope?.TryGetBinding(call.Name, out binding, out suggestions);
             var message = new FunctionCallChatMessage(
                 binding?.Function.Icon ?? binding?.Plugin.Icon ?? TablerIconKind.Hammer,
-                binding?.Function.HeaderKey ?? new DirectLocaleKey(call.Name))
+                BuildMessageHeaderKey(binding, call.Name))
             {
                 IsBusy = true
             };
@@ -415,6 +419,21 @@ partial class ChatService
         }
 
         return (span, batch);
+    }
+
+    private static IDynamicLocaleKey BuildMessageHeaderKey(ToolBinding? binding, string fallbackName)
+    {
+        if (binding is null)
+        {
+            return new DirectLocaleKey(fallbackName);
+        }
+
+        if (binding.Plugin is McpChatPluginSnapshot mcpPlugin && !string.IsNullOrWhiteSpace(mcpPlugin.HeaderKey.ToString()))
+        {
+            return new AggregateDynamicLocaleKey([mcpPlugin.HeaderKey, binding.Function.HeaderKey], " / ");
+        }
+
+        return binding.Function.HeaderKey;
     }
 
     private static ToolResultRecord CreateSteerSkippedResult(MEAI.FunctionCallContent call, ToolBinding? binding) =>

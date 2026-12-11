@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>Диагностическое содержимое обрезано</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>Входные данные</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>Выходные данные</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>Содержимое обрезано</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>Инструмент вернул ошибку.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>Доступ к буферу обмена</value>
     </data>

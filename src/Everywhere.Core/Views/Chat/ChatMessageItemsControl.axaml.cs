@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat;
 using Everywhere.Chat.Links;
@@ -175,8 +176,7 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
     public ChatMessageItemsControl()
     {
         LayoutUpdated += HandleLayoutUpdated;
-        AddHandler(PointerPressedEvent, HandleStreamingScrollPointerPressed,
-            Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, HandleStreamingScrollPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     /// <summary>

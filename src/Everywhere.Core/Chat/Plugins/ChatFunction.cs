@@ -6,6 +6,7 @@ using Everywhere.Chat.Permissions;
 using Everywhere.Harness;
 using Everywhere.Harness.Mcp;
 using Microsoft.Extensions.AI;
+using ModelContextProtocol.Protocol;
 using Tabler.Avalonia;
 
 namespace Everywhere.Chat.Plugins;
@@ -367,6 +368,9 @@ public sealed class NativeChatFunction : ChatFunction
 public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 {
     /// <inheritdoc />
+    public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey(ResolveDisplayName(_tool.ProtocolTool));
+
+    /// <inheritdoc />
     public override ChatFunctionPermissions Permissions => ChatFunctionPermissions.MCP;
 
     /// <inheritdoc />
@@ -377,6 +381,9 @@ public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 
     /// <inheritdoc />
     public override ManagedMcpClientTool Function => _tool;
+
+    /// <inheritdoc />
+    public override BeforeCallHook BeforeCallHook => CreateBeforeCallDisplayBlock;
 
     /// <inheritdoc />
     public override PermissionConsentHook PermissionConsentHook => PermissionConsent;
@@ -401,6 +408,33 @@ public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
     /// Captures the current tool without mutating the live settings UI descriptor on later discovery.
     /// </summary>
     public McpChatFunction Snapshot() => (McpChatFunction)MemberwiseClone();
+
+    private static string ResolveDisplayName(Tool protocolTool)
+    {
+        if (!string.IsNullOrWhiteSpace(protocolTool.Title))
+        {
+            return protocolTool.Title.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(protocolTool.Annotations?.Title))
+        {
+            return protocolTool.Annotations.Title.Trim();
+        }
+
+        return protocolTool.Name;
+    }
+
+    private static ChatPluginDisplayBlock? CreateBeforeCallDisplayBlock(FunctionCallContent content)
+    {
+        var arguments = content.Arguments switch
+        {
+            null or { Count: 0 } => null,
+            IReadOnlyDictionary<string, object?> readOnly => readOnly,
+            _ => new Dictionary<string, object?>(content.Arguments)
+        };
+        var json = ToolCallPresentationFormatter.FormatArgumentsJson(arguments, out _);
+        return json is null ? null : new ChatPluginCodeBlockDisplayBlock(json, "json");
+    }
 
     /// <summary>
     /// Prepares server-specific consent using snapshot values, without retaining the live MCP plugin.

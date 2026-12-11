@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>Diagnoseinhalt wurde gekürzt</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>Eingabe</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>Ausgabe</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>Inhalt gekürzt</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>Das Tool hat einen Fehler zurückgegeben.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>Zugriff auf Zwischenablage</value>
     </data>

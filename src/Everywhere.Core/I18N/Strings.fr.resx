@@ -871,6 +871,18 @@
     <data name="ChatErrorDetails_Truncated" xml:space="preserve">
         <value>Contenu de diagnostic tronqué</value>
     </data>
+    <data name="ChatFunctionDetails_Input" xml:space="preserve">
+        <value>Entrée</value>
+    </data>
+    <data name="ChatFunctionDetails_Output" xml:space="preserve">
+        <value>Sortie</value>
+    </data>
+    <data name="ChatFunctionDetails_OutputTruncated" xml:space="preserve">
+        <value>Contenu tronqué</value>
+    </data>
+    <data name="ChatFunctionDetails_ToolReturnedError" xml:space="preserve">
+        <value>L'outil a renvoyé une erreur.</value>
+    </data>
     <data name="ChatFunctionPermissions_ClipboardAccess" xml:space="preserve">
         <value>Accéder au presse-papiers</value>
     </data>

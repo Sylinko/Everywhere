@@ -592,24 +592,46 @@ public sealed partial class ManagedMcpClient : IAsyncDisposable
     /// <summary>
     /// Invokes a tool on the active MCP session, transparently reconnecting once if an HTTP session expired.
     /// </summary>
-    public async ValueTask<object?> CallToolAsync(
+    public ValueTask<object?> CallToolAsync(
         string toolName,
         IReadOnlyDictionary<string, object?> arguments,
         CancellationToken cancellationToken
-    )
+    ) => CallToolAsync(toolName, arguments, connectionProgress: null, toolProgress: null, cancellationToken);
+
+    /// <summary>
+    /// Invokes a tool on the active MCP session with optional connection and execution progress reporting,
+    /// transparently reconnecting once if an HTTP session expired.
+    /// </summary>
+    public async ValueTask<object?> CallToolAsync(
+        string toolName,
+        IReadOnlyDictionary<string, object?> arguments,
+        IProgress<IDynamicLocaleKey>? connectionProgress,
+        IProgress<ProgressNotificationValue>? toolProgress,
+        CancellationToken cancellationToken)
     {
-        var client = await EnsureConnectedAsync(failedClient: null, onConnecting: null, progress: null, cancellationToken);
+        Func<ValueTask>? onConnecting = connectionProgress is null
+            ? null
+            : () =>
+            {
+                connectionProgress.Report(
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.ChatContext_BusyMessage_StartingMcp,
+                        McpChatPlugin.HeaderKey));
+                return ValueTask.CompletedTask;
+            };
+
+        var client = await EnsureConnectedAsync(failedClient: null, onConnecting, connectionProgress, cancellationToken);
 
         try
         {
-            return await client.CallToolAsync(toolName, arguments, cancellationToken: cancellationToken);
+            return await client.CallToolAsync(toolName, arguments, progress: toolProgress, cancellationToken: cancellationToken);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ShouldReconnectAfterFailure(client, ex))
         {
             _logger.LogWarning(ex, "Session expired while calling {ToolName} on {PluginName}, reconnecting...", toolName, McpChatPlugin.Name);
 
-            client = await EnsureConnectedAsync(failedClient: client, onConnecting: null, progress: null, cancellationToken);
-            return await client.CallToolAsync(toolName, arguments, cancellationToken: cancellationToken);
+            client = await EnsureConnectedAsync(failedClient: client, onConnecting, connectionProgress, cancellationToken);
+            return await client.CallToolAsync(toolName, arguments, progress: toolProgress, cancellationToken: cancellationToken);
         }
     }
 

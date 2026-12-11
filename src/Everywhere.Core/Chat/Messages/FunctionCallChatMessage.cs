@@ -253,7 +253,9 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
             IsWaitingForUserInput,
             isRunning && CanCancel,
             DisplayBlocks,
-            imageViews is null ? Array.Empty<ViewImageFunctionResult>() : imageViews);
+            imageViews is null ? Array.Empty<ViewImageFunctionResult>() : imageViews,
+            _calls,
+            _results);
     }
 
     /// <summary>
