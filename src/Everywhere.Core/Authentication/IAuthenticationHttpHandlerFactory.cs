@@ -1,10 +1,12 @@
 using System.Net;
+using Everywhere.Initialization;
 
 namespace Everywhere.Authentication;
 
 /// <summary>
 /// Creates proxy-aware, security-hardened primary <see cref="HttpMessageHandler"/> instances
-/// for authentication flows and mod-owned resource transports.
+/// for authentication flows and mod-owned resource transports. Connections are established
+/// through <see cref="Everywhere.Common.HappyEyeballsConnector"/>.
 /// </summary>
 public interface IAuthenticationHttpHandlerFactory
 {
@@ -18,11 +20,5 @@ public interface IAuthenticationHttpHandlerFactory
 internal sealed class AuthenticationHttpHandlerFactory(IWebProxy webProxy) : IAuthenticationHttpHandlerFactory
 {
     public HttpMessageHandler CreateHandler(bool allowAutoRedirect = false, bool useCookies = false) =>
-        new HttpClientHandler
-        {
-            Proxy = webProxy,
-            UseProxy = true,
-            AllowAutoRedirect = allowAutoRedirect,
-            UseCookies = useCookies
-        };
+        NetworkExtension.CreatePrimaryHttpHandler(webProxy, useProxy: true, allowAutoRedirect, useCookies);
 }

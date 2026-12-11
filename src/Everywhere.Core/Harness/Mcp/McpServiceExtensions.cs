@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http.Headers;
 using Everywhere.Common;
+using Everywhere.Initialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -31,12 +32,11 @@ public static class McpServiceExtensions
                     client.Timeout = TimeSpan.FromSeconds(30);
                 })
             .ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-                new HttpClientHandler
-                {
-                    Proxy = serviceProvider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true,
-                    AllowAutoRedirect = true,
-                })
+                NetworkExtension.CreatePrimaryHttpHandler(
+                    serviceProvider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler<ContentLengthBufferingHandler>()
             .AddHttpMessageHandler<McpSessionExpiryHandler>();
 

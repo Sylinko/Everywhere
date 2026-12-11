@@ -1,7 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using System.Net.Sockets;
-using System.Runtime.ExceptionServices;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Chat.Links;
@@ -90,8 +88,6 @@ public sealed class NetworkInitializer : IAsyncInitializer, IDisposable
 /// </summary>
 public static class NetworkExtension
 {
-    internal const string CustomModelHttpClientName = "CustomModel";
-
     /// <summary>
     /// Gets the <see cref="HttpRequestOptionsKey{TValue}"/> for the custom user agent option.
     /// </summary>
@@ -100,7 +96,8 @@ public static class NetworkExtension
     /// <summary>
     /// Configures network services with proxy settings from the application settings.
     /// This method registers a singleton <see cref="DynamicWebProxy"/> to handle proxying HTTP requests.
-    /// It also configures the default <see cref="HttpClient"/> to use this dynamic proxy.
+    /// It also configures the default <see cref="HttpClient"/> to use this dynamic proxy and Happy Eyeballs
+    /// (RFC 8305) connection racing across address families.
     /// Then adds the <see cref="NetworkInitializer"/> to handle dynamic changes and initial application of proxy settings.
     /// </summary>
     /// <param name="services"></param>
@@ -130,21 +127,12 @@ public static class NetworkExtension
                     client.Timeout = TimeSpan.FromSeconds(10);
                 })
             .ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-                new HttpClientHandler
-                {
-                    // Resolve the singleton instance of DynamicWebProxy.
-                    Proxy = serviceProvider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true,
-                    AllowAutoRedirect = true,
-                })
-            .AddHttpMessageHandler<UserAgentHandler>();
-
-        services.AddHttpClient(CustomModelHttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
-            {
-                Proxy = provider.GetRequiredService<IWebProxy>(),
-                ConnectCallback = ConnectCustomModelAsync,
-            })
+                // Resolve the singleton instance of DynamicWebProxy.
+                CreatePrimaryHttpHandler(
+                    serviceProvider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler<UserAgentHandler>();
 
         services.AddSingleton<WebPreviewService>()
@@ -168,11 +156,12 @@ public static class NetworkExtension
 
                     client.Timeout = TimeSpan.FromSeconds(10);
                 })
-            .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
-            {
-                Proxy = provider.GetRequiredService<IWebProxy>(),
-                UseProxy = true
-            })
+            .ConfigurePrimaryHttpMessageHandler(provider =>
+                CreatePrimaryHttpHandler(
+                    provider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler<UserAgentHandler>()
             .RemoveAllLoggers();
 #endif
@@ -180,42 +169,29 @@ public static class NetworkExtension
         return services;
     }
 
-    private static async ValueTask<Stream> ConnectCustomModelAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    /// <summary>
+    /// Creates the primary <see cref="SocketsHttpHandler"/> used by Everywhere HTTP clients.
+    /// Connections are established through <see cref="HappyEyeballsConnector"/> so an unresponsive
+    /// address family (for example a silently dropped IPv6 route) cannot stall the request.
+    /// </summary>
+    /// <param name="proxy">The proxy to use; <see langword="null"/> with <paramref name="useProxy"/> uses the system default proxy.</param>
+    /// <param name="useProxy">Whether the handler uses a proxy.</param>
+    /// <param name="allowAutoRedirect">Whether redirects are followed automatically.</param>
+    /// <param name="useCookies">Whether the handler stores and sends cookies.</param>
+    public static SocketsHttpHandler CreatePrimaryHttpHandler(
+        IWebProxy? proxy,
+        bool useProxy,
+        bool allowAutoRedirect,
+        bool useCookies)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        using var connection = new SocketAsyncEventArgs { RemoteEndPoint = context.DnsEndPoint };
-        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.Completed += (_, _) => completed.TrySetResult();
-
-        // Race address families at the TCP layer so an unresponsive route cannot hold up the other family.
-        if (Socket.ConnectAsync(SocketType.Stream, ProtocolType.Tcp, connection, ConnectAlgorithm.Parallel))
+        return new SocketsHttpHandler
         {
-            using var registration = cancellationToken.Register(() => Socket.CancelConnectAsync(connection));
-            await completed.Task.ConfigureAwait(false);
-        }
-
-        var socket = connection.ConnectSocket;
-        try
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (connection.SocketError != SocketError.Success)
-            {
-                ExceptionDispatchInfo.Throw(connection.ConnectByNameError ?? new SocketException((int)connection.SocketError));
-            }
-
-            if (socket is null)
-            {
-                throw new InvalidOperationException("The connect operation did not return a socket.");
-            }
-
-            socket.NoDelay = true;
-            return new NetworkStream(socket, ownsSocket: true);
-        }
-        catch
-        {
-            socket?.Dispose();
-            throw;
-        }
+            Proxy = proxy,
+            UseProxy = useProxy,
+            AllowAutoRedirect = allowAutoRedirect,
+            UseCookies = useCookies,
+            ConnectCallback = HappyEyeballsConnector.ConnectAsync,
+        };
     }
 
     /// <summary>
