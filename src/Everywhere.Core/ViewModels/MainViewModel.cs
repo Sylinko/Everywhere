@@ -46,6 +46,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
     public PersistentState PersistentState { get; }
 
     private readonly SourceList<NavigationBarItem> _itemsSource = new();
+    private readonly Dictionary<string, RegisteredRoute> _registeredRoutes = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _navigationHistory = [];
     private readonly IServiceProvider _serviceProvider;
 
@@ -191,6 +192,66 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             page.Detach();
             bindings.Dispose();
             ClearNavigationItem(childItem);
+        });
+    }
+
+    /// <summary>
+    /// Registers a non-sidebar string route on the UI thread that participates in navigation history.
+    /// Register the returned asynchronous resource with the mod context so hot unload detaches the view
+    /// if currently active and prunes matching history entries.
+    /// </summary>
+    /// <param name="routeKey">Single-segment case-insensitive root route key (for example <c>"everywhere.live2d.studio"</c>).</param>
+    /// <param name="pageFactory">Factory invoked with decoded remaining path segments to construct the target page.</param>
+    public IAsyncDisposable RegisterRoute(
+        string routeKey,
+        Func<IReadOnlyList<string>, Control> pageFactory)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        ArgumentNullException.ThrowIfNull(pageFactory);
+
+        if (string.IsNullOrWhiteSpace(routeKey))
+        {
+            throw new ArgumentException("Route key cannot be empty.", nameof(routeKey));
+        }
+
+        var normalizedKey = routeKey.Trim();
+        if (normalizedKey.Contains('/'))
+        {
+            throw new ArgumentException("Route key must be a single path segment without '/'.", nameof(routeKey));
+        }
+
+        if (BuiltInRouteTypes.ContainsKey(normalizedKey) ||
+            _registeredRoutes.ContainsKey(normalizedKey) ||
+            _itemsSource.Items.AsValueEnumerable().Any(item =>
+                item.Tag is string tag && string.Equals(tag, normalizedKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException($"Route '{normalizedKey}' is already registered.");
+        }
+
+        _registeredRoutes[normalizedKey] = new RegisteredRoute(normalizedKey, pageFactory);
+
+        return new NavigationRegistration(() =>
+        {
+            _registeredRoutes.Remove(normalizedKey);
+
+            string? fallbackRoute = null;
+            if (SelectedItem is { Tag: string activeTag } activeItem &&
+                string.Equals(activeTag, normalizedKey, StringComparison.OrdinalIgnoreCase) &&
+                !_itemsSource.Items.Contains(activeItem))
+            {
+                var survivor = FindNavigationBarItem(_itemsSource.Items, candidate => candidate.Route is not null);
+                SetSelectedItemInternally(survivor);
+                ClearNavigationItem(activeItem);
+                fallbackRoute = survivor is not null ? TryBuildCanonicalRoute(survivor) : null;
+            }
+
+            PruneHistoryByRootRoute(normalizedKey);
+            if (!string.IsNullOrWhiteSpace(fallbackRoute))
+            {
+                RecordHistoryRoute(fallbackRoute);
+            }
+
+            NotifyNavigationHistoryChanged();
         });
     }
 
@@ -533,6 +594,25 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             return true;
         }
 
+        if (_registeredRoutes.TryGetValue(segments[0], out var registered))
+        {
+            var remainingSegments = segments.Length > 1 ? segments[1..] : [];
+            var dynamicPage = registered.Factory(remainingSegments);
+            var navItem = new NavigationBarItem(dynamicPage) { Tag = registered.CanonicalKey };
+            SetSelectedItemInternally(navItem);
+            if (dynamicPage is IReactiveView reactiveView)
+            {
+                reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
+            }
+
+            if (recordHistory)
+            {
+                RecordHistoryRoute(BuildCanonicalRoute(registered.CanonicalKey, remainingSegments));
+            }
+
+            return true;
+        }
+
         if (recordHistory)
         {
             Log.ForContext<MainViewModel>().Warning("Failed to navigate to route {Route} because no navigation item matched it", routeString);
@@ -859,6 +939,8 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
     }
 
     private readonly record struct NavigationRouteMatch(NavigationBarItem Item, IReadOnlyList<string> RemainingSegments);
+
+    private readonly record struct RegisteredRoute(string CanonicalKey, Func<IReadOnlyList<string>, Control> Factory);
 
     /// <summary>
     /// Releases its removal callback after one use so a disposed token cannot retain mod views.
