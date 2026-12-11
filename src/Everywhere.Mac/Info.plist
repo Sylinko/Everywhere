@@ -46,6 +46,10 @@
 	<string>Everywhere needs to capture the screen to analyze visual elements.</string>
 	<key>NSAccessibilityUsageDescription</key>
 	<string>Everywhere needs accessibility permissions to interact with other applications.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Everywhere needs microphone access when speech recognition mods are enabled.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Everywhere needs speech recognition permission when speech recognition mods are enabled.</string>
 	<key>CFBundleTypeRole</key>
 	<string>Editor</string>
 	<key>CFBundleURLTypes</key>

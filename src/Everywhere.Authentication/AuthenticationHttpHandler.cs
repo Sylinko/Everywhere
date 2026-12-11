@@ -51,8 +51,7 @@ public class AuthenticationHttpHandler : DelegatingHandler
         ValidateDestination(request.RequestUri);
 
         var lifetime = _expectedLifetime ?? _session.Snapshot.Lifetime;
-        var lease = await _session.AcquireLeaseAsync(lifetime, cancellationToken).ConfigureAwait(false)
-            ?? throw CreateMissingSessionException();
+        var lease = await _session.AcquireLeaseAsync(lifetime, cancellationToken).ConfigureAwait(false) ?? throw CreateMissingSessionException();
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lease.CancellationToken);
         var replaySnapshot = await TryCaptureReplaySnapshotAsync(request, linked.Token).ConfigureAwait(false);

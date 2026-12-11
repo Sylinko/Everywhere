@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
@@ -9,7 +10,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Threading;
 using AvaloniaEdit;
+using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Everywhere.Patches.Contracts.Views;
 using Everywhere.Utilities;
@@ -18,6 +21,9 @@ using Serilog;
 
 namespace Everywhere.Views;
 
+/// <summary>
+/// A control that provides a text editor with a leading inline object.
+/// </summary>
 [TemplatePart("PART_TextEditor", typeof(TextEditor), IsRequired = true)]
 public class ChatTextEditor : TemplatedControl
 {
@@ -94,10 +100,22 @@ public class ChatTextEditor : TemplatedControl
         set => SetValue(LeadingContentTemplateProperty, value);
     }
 
+    public static readonly DirectProperty<ChatTextEditor, bool> IsComposingProperty =
+        AvaloniaProperty.RegisterDirect<ChatTextEditor, bool>(
+            nameof(IsComposing),
+            o => o.IsComposing);
+
+    /// <summary>
+    /// Gets whether an inline composition session or native IME preedit is currently active.
+    /// </summary>
+    public bool IsComposing => _isComposing;
+
     private IDisposable? _textChangedSubscription;
     private TextEditor? _textEditor;
     private bool _isTextChanging;
     private string? _text;
+    private bool _isComposing;
+    private ChatTextCompositionSession? _activeComposition;
 
     static ChatTextEditor()
     {
@@ -132,6 +150,7 @@ public class ChatTextEditor : TemplatedControl
         _textEditor = e.NameScope.Find<TextEditor>("PART_TextEditor").NotNull();
         _textEditor.Text = CreateDocumentText(_text);
         _textEditor.TextArea.TextView.ElementGenerators.Add(new LeadingContentElementGenerator(this, _textEditor));
+        _textEditor.TextArea.TextView.ElementGenerators.Add(new CompositionElementGenerator(this));
         _textEditor.TextArea.TextView.BackgroundRenderers.Add(new PlaceholderTextRenderer(this, _textEditor));
 
         _textEditor.TextChanged += HandleTextEditorTextChanged;
@@ -141,12 +160,14 @@ public class ChatTextEditor : TemplatedControl
             KeyDownEvent,
             HandleTextEditorKeyDownClipboard,
             RoutingStrategies.Tunnel);
+
+        _activeComposition?.AttachToEditor(_textEditor);
     }
 
     protected override Size MeasureOverride(Size availableSize)
     {
         var size = base.MeasureOverride(availableSize);
-        if (_textEditor is not { } editor || PlaceholderTextRenderer.GetLayout(editor, PlaceholderText) is not { } layout) return size;
+        if (_textEditor is not { } editor || PlaceholderTextRenderer.GetLayout(this, editor, PlaceholderText) is not { } layout) return size;
 
         // AvaloniaEdit measures the empty document before drawing its background. Fallback glyphs in the
         // placeholder can extend below that line, especially when an inline object shifts the text origin.
@@ -209,11 +230,76 @@ public class ChatTextEditor : TemplatedControl
                     document.Remove(0, 1);
                 }
             }
+
+            RefreshTextViewVisuals();
         }
         else if (change.Property == PlaceholderTextProperty && _textEditor != null)
         {
-            _textEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+            RefreshTextViewVisuals();
         }
+    }
+
+    /// <summary>
+    /// Begins an exclusive inline composition session at the current caret or selection.
+    /// Must be called on the UI thread; dispose the returned session to restore editor input.
+    /// </summary>
+    public IChatTextCompositionSession BeginComposition()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (_activeComposition is not null)
+        {
+            throw new InvalidOperationException("A composition session is already active.");
+        }
+
+        var session = new ChatTextCompositionSession(this);
+        _activeComposition = session;
+        session.AttachToEditor(_textEditor);
+        UpdateIsComposing();
+        RefreshTextViewVisuals();
+        return session;
+    }
+
+    internal bool IsVisuallyEmpty()
+    {
+        if (_textEditor?.Document is not { } document) return true;
+        if (!string.IsNullOrWhiteSpace(_activeComposition?.PreviewText)) return false;
+        if (!string.IsNullOrWhiteSpace(PreeditText)) return false;
+
+        for (var i = 0; i < document.TextLength; i++)
+        {
+            if (document.GetCharAt(i) != ObjectReplacementCharacter) return false;
+        }
+
+        return true;
+    }
+
+    internal bool TryGetCompositionPreview(out int offset, [NotNullWhen(true)] out string? previewText)
+    {
+        if (_activeComposition is { } session)
+        {
+            return session.TryGetPreview(out offset, out previewText);
+        }
+
+        offset = 0;
+        previewText = null;
+        return false;
+    }
+
+    private int GetMinimumEditableOffset(TextDocument document) =>
+        LeadingContent is not null && document.TextLength > 0 && document.GetCharAt(0) == ObjectReplacementCharacter ? 1 : 0;
+
+    private void RefreshTextViewVisuals()
+    {
+        if (_textEditor is not { } textEditor) return;
+
+        textEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+        textEditor.TextArea.TextView.Redraw();
+    }
+
+    private void UpdateIsComposing()
+    {
+        var isComposing = _activeComposition is not null || !string.IsNullOrEmpty(PreeditText);
+        SetAndRaise(IsComposingProperty, ref _isComposing, isComposing);
     }
 
     public void Focus()
@@ -384,13 +470,175 @@ public class ChatTextEditor : TemplatedControl
     {
         PreeditText = e.PreeditText;
         PreeditRect = e.CursorRectangle;
+        UpdateIsComposing();
+        RefreshTextViewVisuals();
     }
 
     #endregion
 
+    private sealed class ChatTextCompositionSession(ChatTextEditor owner) : IChatTextCompositionSession
+    {
+        private int _anchorOffset;
+        private int _selectionLength;
+        private bool _isSelectionConsumed;
+        private bool _wasReadOnlyBeforeComposition;
+        private string? _previewText;
+        private bool _isDisposed;
+        private bool _isAttachedToEditor;
+
+        public string? PreviewText
+        {
+            get => _previewText;
+            set
+            {
+                Dispatcher.UIThread.VerifyAccess();
+                ObjectDisposedException.ThrowIf(_isDisposed, this);
+                if (string.Equals(_previewText, value, StringComparison.Ordinal)) return;
+
+                _previewText = value;
+                owner.RefreshTextViewVisuals();
+            }
+        }
+
+        public void Commit(string text)
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            ArgumentNullException.ThrowIfNull(text);
+
+            var trimmed = text.Trim();
+            if (trimmed.Length == 0)
+            {
+                _previewText = null;
+                owner.RefreshTextViewVisuals();
+                return;
+            }
+
+            if (owner._textEditor is not { Document: { } document } textEditor)
+            {
+                _previewText = null;
+                return;
+            }
+
+            var minOffset = owner.GetMinimumEditableOffset(document);
+            var offset = Math.Clamp(_anchorOffset, minOffset, document.TextLength);
+            var replacementLength = _isSelectionConsumed
+                ? 0
+                : Math.Clamp(_selectionLength, 0, document.TextLength - offset);
+            var insertText = PrepareCommittedText(document, offset, replacementLength, trimmed);
+
+            document.BeginUpdate();
+            try
+            {
+                if (replacementLength > 0)
+                {
+                    document.Remove(offset, replacementLength);
+                }
+
+                document.Insert(offset, insertText);
+            }
+            finally
+            {
+                document.EndUpdate();
+            }
+
+            _anchorOffset = offset + insertText.Length;
+            _selectionLength = 0;
+            _isSelectionConsumed = true;
+            _previewText = null;
+            textEditor.Select(_anchorOffset, 0);
+            textEditor.TextArea.Caret.BringCaretToView();
+            owner.RefreshTextViewVisuals();
+        }
+
+        public void Reset()
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+            _previewText = null;
+            _selectionLength = 0;
+            _isSelectionConsumed = true;
+            owner.RefreshTextViewVisuals();
+        }
+
+        public void Dispose()
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            if (_isDisposed) return;
+
+            _isDisposed = true;
+            _previewText = null;
+            if (ReferenceEquals(owner._activeComposition, this))
+            {
+                owner._activeComposition = null;
+            }
+
+            if (_isAttachedToEditor && owner._textEditor is { } textEditor)
+            {
+                textEditor.IsReadOnly = _wasReadOnlyBeforeComposition;
+            }
+
+            owner.UpdateIsComposing();
+            owner.RefreshTextViewVisuals();
+        }
+
+        internal void AttachToEditor(TextEditor? textEditor)
+        {
+            if (_isDisposed || textEditor is not { Document: { } document }) return;
+
+            if (!_isAttachedToEditor)
+            {
+                _isAttachedToEditor = true;
+                var minOffset = owner.GetMinimumEditableOffset(document);
+                _anchorOffset = Math.Clamp(textEditor.SelectionStart, minOffset, document.TextLength);
+                _selectionLength = Math.Clamp(textEditor.SelectionLength, 0, document.TextLength - _anchorOffset);
+                _wasReadOnlyBeforeComposition = textEditor.IsReadOnly;
+            }
+
+            textEditor.IsReadOnly = true;
+        }
+
+        internal bool TryGetPreview(out int offset, [NotNullWhen(true)] out string? previewText)
+        {
+            if (_isDisposed || string.IsNullOrWhiteSpace(_previewText) || owner._textEditor?.Document is not { } document)
+            {
+                offset = 0;
+                previewText = null;
+                return false;
+            }
+
+            var minOffset = owner.GetMinimumEditableOffset(document);
+            offset = Math.Clamp(_anchorOffset, minOffset, document.TextLength);
+            previewText = _previewText;
+            return true;
+        }
+
+        private static string PrepareCommittedText(TextDocument document, int offset, int replacementLength, string text)
+        {
+            var needsLeadingSpace =
+                offset > 0 &&
+                document.GetCharAt(offset - 1) is var previous &&
+                previous != ObjectReplacementCharacter &&
+                !char.IsWhiteSpace(previous) &&
+                !char.IsPunctuation(text[0]);
+            var afterOffset = offset + replacementLength;
+            var needsTrailingSpace =
+                afterOffset < document.TextLength &&
+                !char.IsWhiteSpace(document.GetCharAt(afterOffset)) &&
+                !char.IsPunctuation(text[^1]);
+
+            return $"{(needsLeadingSpace ? " " : string.Empty)}{text}{(needsTrailingSpace ? " " : string.Empty)}";
+        }
+    }
 }
 
-file class LeadingContentElementGenerator(ChatTextEditor chatTextEditor, TextEditor textEditor) : VisualLineElementGenerator
+/// <summary>
+/// A visual line element generator that creates a visual line element for the leading inline object.
+/// </summary>
+/// <param name="chatTextEditor"></param>
+/// <param name="textEditor"></param>
+public class LeadingContentElementGenerator(ChatTextEditor chatTextEditor, TextEditor textEditor) : VisualLineElementGenerator
 {
     public override int GetFirstInterestedOffset(int startOffset)
     {
@@ -419,7 +667,12 @@ file class LeadingContentElementGenerator(ChatTextEditor chatTextEditor, TextEdi
     }
 }
 
-file class CenteredInlineObjectElement(int documentLength, Control element) : InlineObjectElement(documentLength, element)
+/// <summary>
+/// A visual line element that represents an inline object and is vertically centered relative to the text baseline.
+/// </summary>
+/// <param name="documentLength"></param>
+/// <param name="element"></param>
+public class CenteredInlineObjectElement(int documentLength, Control element) : InlineObjectElement(documentLength, element)
 {
     public override TextRun CreateTextRun(int startVisualColumn, ITextRunConstructionContext context)
     {
@@ -427,7 +680,13 @@ file class CenteredInlineObjectElement(int documentLength, Control element) : In
     }
 }
 
-file class CenteredInlineObjectRun(int length, TextRunProperties? properties, Control element) : InlineObjectRun(length, properties, element)
+/// <summary>
+/// A text run that represents an inline object and is vertically centered relative to the text baseline.
+/// </summary>
+/// <param name="length"></param>
+/// <param name="properties"></param>
+/// <param name="element"></param>
+public class CenteredInlineObjectRun(int length, TextRunProperties? properties, Control element) : InlineObjectRun(length, properties, element)
 {
     public override double Baseline
     {
@@ -447,24 +706,28 @@ file class CenteredInlineObjectRun(int length, TextRunProperties? properties, Co
     }
 }
 
-file class PlaceholderTextRenderer(ChatTextEditor chatTextEditor, TextEditor textEditor) : IBackgroundRenderer
+/// <summary>
+/// A background renderer that draws the placeholder text when the editor is empty.
+/// </summary>
+/// <param name="chatTextEditor"></param>
+/// <param name="textEditor"></param>
+public class PlaceholderTextRenderer(ChatTextEditor chatTextEditor, TextEditor textEditor) : IBackgroundRenderer
 {
     public KnownLayer Layer => KnownLayer.Background;
 
     public void Draw(TextView textView, DrawingContext drawingContext)
     {
-        if (GetLayout(textEditor, chatTextEditor.PlaceholderText) is not { } layout) return;
+        if (GetLayout(chatTextEditor, textEditor, chatTextEditor.PlaceholderText) is not { } layout) return;
 
         using var _ = drawingContext.PushOpacity(0.5);
         drawingContext.DrawText(layout.Text, layout.Origin);
     }
 
-    public static (FormattedText Text, Point Origin)? GetLayout(TextEditor textEditor, string? placeholderText)
+    public static (FormattedText Text, Point Origin)? GetLayout(ChatTextEditor chatTextEditor, TextEditor textEditor, string? placeholderText)
     {
         var view = textEditor.TextArea.TextView;
         var document = view.Document;
-        if (string.IsNullOrEmpty(placeholderText) || document is null) return null;
-        if (document.TextLength > 1 || document.TextLength == 1 && document.GetCharAt(0) != ChatTextEditor.ObjectReplacementCharacter) return null;
+        if (string.IsNullOrEmpty(placeholderText) || document is null || !chatTextEditor.IsVisuallyEmpty()) return null;
 
         var typeface = new Typeface(textEditor.FontFamily, textEditor.FontStyle, textEditor.FontWeight, textEditor.FontStretch);
         var text = new FormattedText(
@@ -477,5 +740,66 @@ file class PlaceholderTextRenderer(ChatTextEditor chatTextEditor, TextEditor tex
         var line = view.GetOrConstructVisualLine(document.GetLineByNumber(1));
         var origin = line.GetVisualPosition(document.TextLength, VisualYPosition.TextTop);
         return (text, origin);
+    }
+}
+
+/// <summary>
+/// A visual line element generator that creates a visual line element for the inline composition preview text.
+/// </summary>
+/// <param name="chatTextEditor"></param>
+public class CompositionElementGenerator(ChatTextEditor chatTextEditor) : VisualLineElementGenerator
+{
+    public override int GetFirstInterestedOffset(int startOffset)
+    {
+        if (!chatTextEditor.TryGetCompositionPreview(out var offset, out _)) return -1;
+        return offset >= startOffset ? offset : -1;
+    }
+
+    public override VisualLineElement? ConstructElement(int offset)
+    {
+        if (!chatTextEditor.TryGetCompositionPreview(out var anchorOffset, out var previewText) || anchorOffset != offset)
+        {
+            return null;
+        }
+
+        var sanitized = previewText.Replace('\r', ' ').Replace('\n', ' ');
+        return string.IsNullOrEmpty(sanitized) ? null : new CompositionVisualLineElement(sanitized);
+    }
+}
+
+/// <summary>
+/// A visual line element that represents the inline composition preview text. It is rendered with an underline and a semi-transparent foreground color.
+/// </summary>
+/// <param name="text"></param>
+public class CompositionVisualLineElement(string text) : VisualLineElement(text.Length, 0)
+{
+    public override bool CanSplit => text.Length > 1;
+
+    public override TextRun CreateTextRun(int startVisualColumn, ITextRunConstructionContext context)
+    {
+        var relativeOffset = startVisualColumn - VisualColumn;
+        var properties = TextRunProperties.Clone();
+        properties.SetTextDecorations(TextDecorations.Underline);
+        if (properties.ForegroundBrush is ISolidColorBrush solid)
+        {
+            properties.SetForegroundBrush(new SolidColorBrush(solid.Color, solid.Opacity * 0.65));
+        }
+
+        return new TextCharacters(text.AsMemory(relativeOffset), properties);
+    }
+
+    public override void Split(int splitVisualColumn, IList<VisualLineElement> elements, int elementIndex)
+    {
+        if (splitVisualColumn <= VisualColumn || splitVisualColumn >= VisualColumn + VisualLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(splitVisualColumn));
+        }
+
+        var splitIndex = splitVisualColumn - VisualColumn;
+        var first = new CompositionVisualLineElement(text[..splitIndex]);
+        var second = new CompositionVisualLineElement(text[splitIndex..]);
+        SplitHelper(first, second, splitVisualColumn, RelativeTextOffset);
+        elements[elementIndex] = first;
+        elements.Insert(elementIndex + 1, second);
     }
 }

@@ -7,7 +7,7 @@ namespace Everywhere.Views;
 
 public partial class TextSelectionToolbarWindow
 {
-    private bool IsInputComposing => _inputCapture?.IsComposing ?? !string.IsNullOrEmpty(_inputEditor?.PreeditText);
+    private bool IsInputComposing => (_inputCapture?.IsComposing ?? false) || _inputEditor?.IsComposing == true;
 
     private IOverlayInputWatch? _inputWatch;
     private IWindowInputCapture? _inputCapture;

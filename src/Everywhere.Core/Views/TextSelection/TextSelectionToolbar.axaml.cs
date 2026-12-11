@@ -373,7 +373,12 @@ public partial class TextSelectionToolbar : UserControl
 
     private void HandleExcludeApplicationClick(object? sender, RoutedEventArgs e) => ExcludeApplicationRequested?.Invoke();
 
-    private void HandleEnterFreeformChatClick(object? sender, RoutedEventArgs e)
+    private void HandleEnterFreeformChatClick(object? sender, RoutedEventArgs e) => EnterFreeformChat();
+
+    /// <summary>
+    /// Enters freeform chat mode and requests delegated host input for the editor.
+    /// </summary>
+    public void EnterFreeformChat()
     {
         if (!IsFreeformChatEnabled)
         {
