@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using System.Runtime.Loader;
+using CommunityToolkit.Mvvm.Input;
 using Everywhere.Collections;
 using Everywhere.Configuration;
 
@@ -18,10 +19,29 @@ public sealed class DynamicNotificationManager : IDisposable
         _keyValueStorage = keyValueStorage;
         _scope = scope;
 
-        Notifications = _notificationsSource
+        Notifications = CreateNotificationsView(
+            _notificationsSource,
+            out _notificationsViewDisposable);
+    }
+
+    private static IReadOnlyBindableList<DynamicNotification> CreateNotificationsView(
+        ObservableCollections.ObservableDictionary<string, DynamicNotification> source,
+        out IDisposable viewDisposable)
+    {
+        using var contextualReflection = AssemblyLoadContext.EnterContextualReflection(null);
+        if (ExecutionContext.IsFlowSuppressed())
+        {
+            return source
+                .CreateView(kv => kv.Value)
+                .ToNotifyCollectionChanged(AvaloniaCollectionEventDispatcher.Instance)
+                .ToReadOnlyBindableList(out viewDisposable);
+        }
+
+        using var suppressedFlow = ExecutionContext.SuppressFlow();
+        return source
             .CreateView(kv => kv.Value)
             .ToNotifyCollectionChanged(AvaloniaCollectionEventDispatcher.Instance)
-            .ToReadOnlyBindableList(out _notificationsViewDisposable);
+            .ToReadOnlyBindableList(out viewDisposable);
     }
 
     /// <summary>
@@ -90,6 +110,7 @@ public sealed class DynamicNotificationManager : IDisposable
 
     public void Dispose()
     {
+        _notificationsSource.Clear();
         _notificationsViewDisposable.Dispose();
     }
 }

@@ -649,11 +649,17 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
                 IsManagedAssembly(path))
             .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
+        var hostFramework = OperatingSystem.IsWindows()
+            ? "net11.0-windows10.0.19041.0"
+            : OperatingSystem.IsMacOS()
+                ? "net11.0-macos"
+                : "net11.0";
+
         var sourceEnvironment = new ModHostEnvironment(
             RuntimeIdentifier: RuntimeInformation.RuntimeIdentifier,
             HostVersion: RuntimeConstants.Version.ToString(),
             ModApiVersion: "1.0.0",
-            HostFramework: "net11.0");
+            HostFramework: hostFramework);
         return (sourceEnvironment, new HostAssemblyCatalog(hostFiles));
     }
 

@@ -147,6 +147,7 @@ internal static class ModPackager
             .SelectMany(dependency => dependency.Assemblies)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var entryAssembly = Path.GetFileName(assemblyPath);
+        var runtimePackAssemblies = ReadRuntimePackAssemblyNames(Path.ChangeExtension(assemblyPath, ".deps.json"));
 
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var explicitPackFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -204,6 +205,13 @@ internal static class ModPackager
 
                     if (!string.Equals(name, entryAssembly, StringComparison.OrdinalIgnoreCase) &&
                         IsDependencyAssembly(identity, dependencyAssemblies))
+                    {
+                        continue;
+                    }
+
+                    if (!string.Equals(name, entryAssembly, StringComparison.OrdinalIgnoreCase) &&
+                        identity.Name is { Length: > 0 } simpleName &&
+                        runtimePackAssemblies.Contains(simpleName))
                     {
                         continue;
                     }
@@ -749,6 +757,74 @@ internal static class ModPackager
         }
 
         files.Add(relativePath, source);
+    }
+
+    /// <summary>
+    /// Reads target-framework runtime-pack assembly simple names from the build <c>.deps.json</c>
+    /// so platform-projection runtime packs (for example <c>Microsoft.Windows.SDK.NET.Ref</c>)
+    /// supplied by a matching-TFM host are never bundled into a mod archive.
+    /// </summary>
+    private static HashSet<string> ReadRuntimePackAssemblyNames(string depsPath)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(depsPath)) return result;
+
+        using var stream = File.OpenRead(depsPath);
+        using var document = JsonDocument.Parse(stream);
+        var root = document.RootElement;
+        if (!root.TryGetProperty("libraries", out var librariesElement) ||
+            librariesElement.ValueKind != JsonValueKind.Object)
+        {
+            return result;
+        }
+
+        var runtimePackLibraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var library in librariesElement.EnumerateObject())
+        {
+            if (library.Value.ValueKind == JsonValueKind.Object &&
+                library.Value.TryGetProperty("type", out var typeElement) &&
+                typeElement.ValueKind == JsonValueKind.String &&
+                string.Equals(typeElement.GetString(), "runtimepack", StringComparison.OrdinalIgnoreCase))
+            {
+                runtimePackLibraries.Add(library.Name);
+            }
+        }
+
+        if (runtimePackLibraries.Count == 0 ||
+            !root.TryGetProperty("runtimeTarget", out var runtimeTargetElement) ||
+            runtimeTargetElement.ValueKind != JsonValueKind.Object ||
+            !runtimeTargetElement.TryGetProperty("name", out var targetNameElement) ||
+            targetNameElement.ValueKind != JsonValueKind.String ||
+            targetNameElement.GetString() is not { Length: > 0 } targetName ||
+            !root.TryGetProperty("targets", out var targetsElement) ||
+            targetsElement.ValueKind != JsonValueKind.Object ||
+            !targetsElement.TryGetProperty(targetName, out var targetElement) ||
+            targetElement.ValueKind != JsonValueKind.Object)
+        {
+            return result;
+        }
+
+        foreach (var library in targetElement.EnumerateObject())
+        {
+            if (!runtimePackLibraries.Contains(library.Name) ||
+                library.Value.ValueKind != JsonValueKind.Object ||
+                !library.Value.TryGetProperty("runtime", out var runtimeElement) ||
+                runtimeElement.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            foreach (var asset in runtimeElement.EnumerateObject())
+            {
+                var simpleName = Path.GetFileNameWithoutExtension(asset.Name);
+                if (!string.IsNullOrWhiteSpace(simpleName))
+                {
+                    result.Add(simpleName);
+                }
+            }
+        }
+
+        return result;
     }
 
     private sealed record PreparedPackage(

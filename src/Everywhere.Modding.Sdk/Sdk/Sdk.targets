@@ -153,12 +153,16 @@
     </AssignTargetPath>
     <ItemGroup>
       <!-- Copy-local membership determines which resolved references are shipped. RAR supplies
-           typed reference/satellite lists; NuGet supplies AssetType on its runtime assets. -->
+           typed reference/satellite lists; NuGet supplies AssetType on its runtime assets.
+           Target-framework runtime-pack assets (e.g., Microsoft.Windows.SDK.NET.Ref) are
+           supplied by the matching-TFM host and must never be bundled into a mod archive. -->
       <_EverywhereResolvedAssembly Include="@(ReferencePath);@(ReferenceDependencyPaths);@(ReferenceSatellitePaths)"/>
       <_EverywhereOtherReference Include="@(ReferenceCopyLocalPaths)"/>
       <_EverywhereOtherReference Remove="@(_EverywhereResolvedAssembly)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike"/>
+      <_EverywhereOtherReference Remove="@(RuntimePackAsset)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike"/>
       <_EverywhereManagedReference Include="@(ReferenceCopyLocalPaths)"/>
       <_EverywhereManagedReference Remove="@(_EverywhereOtherReference)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike"/>
+      <_EverywhereManagedReference Remove="@(RuntimePackAsset)" MatchOnMetadata="FullPath" MatchOnMetadataOptions="PathLike"/>
       <_EverywhereNativeCopyLocal Include="@(NativeCopyLocalItems)"
                                   Exclude="@(_NativeRestoredAppHostNETCore)"
                                   Condition="'%(NativeCopyLocalItems.CopyLocal)' == 'true' And '$(RuntimeIdentifier)' != ''"/>

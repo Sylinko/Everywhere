@@ -2326,7 +2326,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 descriptor.HostVersion,
                 descriptor.ModApiVersion,
                 descriptor.Framework);
-            catalog = new HostAssemblyCatalog(references.Assemblies.Values);
+            catalog = new HostAssemblyCatalog(references.RuntimeAssemblies.Values);
             return true;
         }
         catch (Exception exception) when (exception is ModValidationException or IOException)
