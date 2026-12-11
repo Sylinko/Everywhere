@@ -96,7 +96,8 @@ public static class NetworkExtension
     /// <summary>
     /// Configures network services with proxy settings from the application settings.
     /// This method registers a singleton <see cref="DynamicWebProxy"/> to handle proxying HTTP requests.
-    /// It also configures the default <see cref="HttpClient"/> to use this dynamic proxy.
+    /// It also configures the default <see cref="HttpClient"/> to use this dynamic proxy and Happy Eyeballs
+    /// (RFC 8305) connection racing across address families.
     /// Then adds the <see cref="NetworkInitializer"/> to handle dynamic changes and initial application of proxy settings.
     /// </summary>
     /// <param name="services"></param>
@@ -126,13 +127,12 @@ public static class NetworkExtension
                     client.Timeout = TimeSpan.FromSeconds(10);
                 })
             .ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-                new HttpClientHandler
-                {
-                    // Resolve the singleton instance of DynamicWebProxy.
-                    Proxy = serviceProvider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true,
-                    AllowAutoRedirect = true,
-                })
+                // Resolve the singleton instance of DynamicWebProxy.
+                CreatePrimaryHttpHandler(
+                    serviceProvider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler<UserAgentHandler>();
 
         services.AddSingleton<WebPreviewService>()
@@ -156,16 +156,42 @@ public static class NetworkExtension
 
                     client.Timeout = TimeSpan.FromSeconds(10);
                 })
-            .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
-            {
-                Proxy = provider.GetRequiredService<IWebProxy>(),
-                UseProxy = true
-            })
+            .ConfigurePrimaryHttpMessageHandler(provider =>
+                CreatePrimaryHttpHandler(
+                    provider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler<UserAgentHandler>()
             .RemoveAllLoggers();
 #endif
 
         return services;
+    }
+
+    /// <summary>
+    /// Creates the primary <see cref="SocketsHttpHandler"/> used by Everywhere HTTP clients.
+    /// Connections are established through <see cref="HappyEyeballsConnector"/> so an unresponsive
+    /// address family (for example a silently dropped IPv6 route) cannot stall the request.
+    /// </summary>
+    /// <param name="proxy">The proxy to use; <see langword="null"/> with <paramref name="useProxy"/> uses the system default proxy.</param>
+    /// <param name="useProxy">Whether the handler uses a proxy.</param>
+    /// <param name="allowAutoRedirect">Whether redirects are followed automatically.</param>
+    /// <param name="useCookies">Whether the handler stores and sends cookies.</param>
+    public static SocketsHttpHandler CreatePrimaryHttpHandler(
+        IWebProxy? proxy,
+        bool useProxy,
+        bool allowAutoRedirect,
+        bool useCookies)
+    {
+        return new SocketsHttpHandler
+        {
+            Proxy = proxy,
+            UseProxy = useProxy,
+            AllowAutoRedirect = allowAutoRedirect,
+            UseCookies = useCookies,
+            ConnectCallback = HappyEyeballsConnector.ConnectAsync,
+        };
     }
 
     /// <summary>

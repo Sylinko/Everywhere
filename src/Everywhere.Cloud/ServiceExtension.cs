@@ -34,11 +34,12 @@ public static class ServiceExtension
                         }
                         client.Timeout = TimeSpan.FromSeconds(15);
                     })
-                .ConfigurePrimaryHttpMessageHandler(provider => new HttpClientHandler
-                {
-                    Proxy = provider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true
-                })
+                .ConfigurePrimaryHttpMessageHandler(provider =>
+                    NetworkExtension.CreatePrimaryHttpHandler(
+                        provider.GetRequiredService<IWebProxy>(),
+                        useProxy: true,
+                        allowAutoRedirect: true,
+                        useCookies: true))
                 .AddHttpMessageHandler(_ => new UserAgentHandler());
 
             services.AddSingleton<OAuthCloudClient>();
@@ -95,12 +96,11 @@ public static class ServiceExtension
                     client.Timeout = timeout;
                 })
             .ConfigurePrimaryHttpMessageHandler(serviceProvider =>
-                new HttpClientHandler
-                {
-                    Proxy = serviceProvider.GetRequiredService<IWebProxy>(),
-                    UseProxy = true,
-                    AllowAutoRedirect = true,
-                })
+                NetworkExtension.CreatePrimaryHttpHandler(
+                    serviceProvider.GetRequiredService<IWebProxy>(),
+                    useProxy: true,
+                    allowAutoRedirect: true,
+                    useCookies: true))
             .AddHttpMessageHandler(x => x.GetRequiredService<ICloudClient>().CreateAuthenticationHandler())
             .AddHttpMessageHandler(_ => new UserAgentHandler());
     }

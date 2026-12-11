@@ -272,12 +272,12 @@ public static class ServiceExtensions
         {
             services
                 .AddHttpClient(ModManager.HttpClientName, static client => client.Timeout = TimeSpan.FromMinutes(5))
-                .ConfigurePrimaryHttpMessageHandler(static serviceProvider => new HttpClientHandler
-                {
-                    Proxy = serviceProvider.GetService<IWebProxy>(),
-                    UseProxy = true,
-                    AllowAutoRedirect = true
-                });
+                .ConfigurePrimaryHttpMessageHandler(static serviceProvider =>
+                    NetworkExtension.CreatePrimaryHttpHandler(
+                        serviceProvider.GetService<IWebProxy>(),
+                        useProxy: true,
+                        allowAutoRedirect: true,
+                        useCookies: true));
 
             return services
                 .AddSingleton(sp => new ModManager(sp, options, builtInSources: sp.GetServices<IModRepositorySource>()))

@@ -2,6 +2,7 @@
 using System.Net;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Initialization;
 
 namespace Everywhere.Linux.Common;
 
@@ -77,9 +78,10 @@ public static class LinuxUpdateDownload
     }
 
     /// <summary>
-    /// Applies saved proxy behavior unless an explicit terminal override is supplied.
+    /// Applies saved proxy behavior unless an explicit terminal override is supplied,
+    /// returning a <see cref="SocketsHttpHandler"/> configured for Happy Eyeballs connections.
     /// </summary>
-    public static HttpClientHandler CreateHandler(ProxySettings settings, string? proxyOverride)
+    public static SocketsHttpHandler CreateHandler(ProxySettings settings, string? proxyOverride)
     {
         var proxy = new DynamicWebProxy();
         if (proxyOverride is null)
@@ -94,9 +96,9 @@ public static class LinuxUpdateDownload
             {
                 throw new ArgumentException("Unsupported proxy scheme.");
             }
-            return new HttpClientHandler { Proxy = new WebProxy(uri), UseProxy = true, AllowAutoRedirect = false };
+            return NetworkExtension.CreatePrimaryHttpHandler(new WebProxy(uri), useProxy: true, allowAutoRedirect: false, useCookies: true);
         }
         var useProxy = proxyOverride != "none" && !(proxyOverride is null && settings.Mode == ProxyMode.None);
-        return new HttpClientHandler { Proxy = proxy, UseProxy = useProxy, AllowAutoRedirect = false };
+        return NetworkExtension.CreatePrimaryHttpHandler(proxy, useProxy, allowAutoRedirect: false, useCookies: true);
     }
 }
