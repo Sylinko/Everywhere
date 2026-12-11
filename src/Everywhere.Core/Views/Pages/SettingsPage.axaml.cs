@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Everywhere.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +25,7 @@ public sealed partial class SettingsPage : UserControl, IMainViewNavigationTopLe
     /// instances into the visual tree while ignoring <c>ItemTemplate</c>, causing a runtime crash when
     /// navigated to or laid out repeatedly.
     /// </summary>
-    public Item[] Items { get; }
+    public ObservableCollection<Item> Items { get; }
 
     public SettingsPage(IServiceProvider serviceProvider)
     {
@@ -45,6 +46,17 @@ public sealed partial class SettingsPage : UserControl, IMainViewNavigationTopLe
     }
 
     public IEnumerable<IMainViewNavigationSubItem> CreateSubItems() => Items.Select(i => i.Page);
+
+    internal void InsertItem(Item item)
+    {
+        var index = Items
+            .AsValueEnumerable()
+            .TakeWhile(existing => existing.Category.Index <= item.Category.Index)
+            .Count();
+        Items.Insert(index, item);
+    }
+
+    internal bool RemoveItem(Item item) => Items.Remove(item);
 
     /// <summary>
     /// Non-Control view-model wrapper pairing a settings category with its sub-page.

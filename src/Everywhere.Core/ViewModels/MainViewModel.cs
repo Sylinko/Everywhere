@@ -128,30 +128,94 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             bindings.Dispose();
             ClearNavigationItem(item);
         });
+    }
 
-        static NavigationBarItem CreateNavigationItem(IMainViewNavigationItem navigationPage, CompositeDisposable disposables)
+    /// <summary>
+    /// Registers a dynamic settings category under <see cref="SettingsPage"/> on the UI thread.
+    /// Register the returned asynchronous resource with the mod context so hot unload removes the
+    /// category from both the settings hub and navigation bar and detaches mod-owned settings items.
+    /// </summary>
+    public IAsyncDisposable RegisterSettingsCategory(ISettingsCategory category)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        ArgumentNullException.ThrowIfNull(category);
+
+        var settingsNavItem = FindNavigationBarItem(_itemsSource.Items, item => item.Route is SettingsPage)
+            ?? throw new InvalidOperationException("Settings navigation item is not registered.");
+        var settingsPage = (SettingsPage)settingsNavItem.Route!;
+        if (settingsNavItem.Children
+            .AsValueEnumerable()
+            .Any(child =>
+                child.Route is IMainViewNavigationItem nav &&
+                string.Equals(nav.RouteKey, category.RouteKey, StringComparison.OrdinalIgnoreCase)))
         {
-            var navigationItem = new NavigationBarItem
+            throw new InvalidOperationException($"Settings category with route key '{category.RouteKey}' is already registered.");
+        }
+
+        var page = new SettingsCategoryPage(category);
+        var settingsPageItem = new SettingsPage.Item(category, page);
+        var bindings = new CompositeDisposable();
+        var childItem = CreateNavigationItem(page, bindings);
+        var parentRouteKey = ((IMainViewNavigationItem)settingsPage).RouteKey;
+        var removedRouteKey = page.RouteKey;
+
+        settingsPage.InsertItem(settingsPageItem);
+        var insertIndex = settingsNavItem.Children
+            .AsValueEnumerable()
+            .TakeWhile(existing => existing.Route is not IMainViewNavigationItem navigation || navigation.Index <= page.Index)
+            .Count();
+        settingsNavItem.Children.Insert(insertIndex, childItem);
+
+        return new NavigationRegistration(() =>
+        {
+            string? fallbackRoute = null;
+            if (FindNavigationBarItem([childItem], candidate => ReferenceEquals(candidate, SelectedItem)) is not null)
             {
-                Icon = navigationPage.Icon,
-                Tag = navigationPage.RouteKey,
-                Route = navigationPage
-            };
-            disposables.Add(navigationItem.Bind(ContentControl.ContentProperty, navigationPage.TitleKey.ToBinding()));
-            disposables.Add(navigationItem.Bind(NavigationBarItem.ToolTipProperty, navigationPage.TitleKey.ToBinding()));
-            return navigationItem;
-        }
+                SetSelectedItemInternally(settingsNavItem);
+                fallbackRoute = TryBuildCanonicalRoute(settingsNavItem);
+            }
 
-        static void ClearNavigationItem(NavigationBarItem navigationItem)
+            settingsNavItem.Children.Remove(childItem);
+            settingsPage.RemoveItem(settingsPageItem);
+
+            PruneHistoryBySubRoute(parentRouteKey, removedRouteKey);
+            if (!string.IsNullOrWhiteSpace(fallbackRoute))
+            {
+                RecordHistoryRoute(fallbackRoute);
+            }
+            else
+            {
+                NotifyNavigationHistoryChanged();
+            }
+
+            page.Detach();
+            bindings.Dispose();
+            ClearNavigationItem(childItem);
+        });
+    }
+
+    private static NavigationBarItem CreateNavigationItem(IMainViewNavigationItem navigationPage, CompositeDisposable disposables)
+    {
+        var navigationItem = new NavigationBarItem
         {
-            foreach (var child in navigationItem.Children) ClearNavigationItem(child);
+            Icon = navigationPage.Icon,
+            Tag = navigationPage.RouteKey,
+            Route = navigationPage
+        };
+        disposables.Add(navigationItem.Bind(ContentControl.ContentProperty, navigationPage.TitleKey.ToBinding()));
+        disposables.Add(navigationItem.Bind(NavigationBarItem.ToolTipProperty, navigationPage.TitleKey.ToBinding()));
+        return navigationItem;
+    }
 
-            navigationItem.Children.Clear();
-            navigationItem.Route = null;
-            navigationItem.Content = null;
-            navigationItem.ClearValue(NavigationBarItem.ToolTipProperty);
-            navigationItem.Tag = null;
-        }
+    private static void ClearNavigationItem(NavigationBarItem navigationItem)
+    {
+        foreach (var child in navigationItem.Children) ClearNavigationItem(child);
+
+        navigationItem.Children.Clear();
+        navigationItem.Route = null;
+        navigationItem.Content = null;
+        navigationItem.ClearValue(NavigationBarItem.ToolTipProperty);
+        navigationItem.Tag = null;
     }
 
     protected override void Dispose(bool disposing)
@@ -293,8 +357,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             reactiveView.ViewModel.OnNavigatedTo([]);
         }
 
-        var canonicalRoute = TryBuildCanonicalRoute(value)
-            ?? (value.Route is not null ? TryGetBuiltInRouteKey(value.Route.GetType()) : null);
+        var canonicalRoute = TryBuildCanonicalRoute(value) ?? (value.Route is not null ? TryGetBuiltInRouteKey(value.Route.GetType()) : null);
         if (!string.IsNullOrWhiteSpace(canonicalRoute))
         {
             RecordHistoryRoute(canonicalRoute);
@@ -559,6 +622,28 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
     {
         if (string.IsNullOrWhiteSpace(removedRouteKey) || _navigationHistory.Count == 0) return;
 
+        PruneHistory(segments =>
+            segments.Length > 0 &&
+            string.Equals(segments[0], removedRouteKey, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void PruneHistoryBySubRoute(string parentRouteKey, string removedSubRouteKey)
+    {
+        if (string.IsNullOrWhiteSpace(parentRouteKey) ||
+            string.IsNullOrWhiteSpace(removedSubRouteKey) ||
+            _navigationHistory.Count == 0)
+        {
+            return;
+        }
+
+        PruneHistory(segments =>
+            segments.Length >= 2 &&
+            string.Equals(segments[0], parentRouteKey, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(segments[1], removedSubRouteKey, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void PruneHistory(Func<string[], bool> shouldRemove)
+    {
         var targetIndex = _navigationHistoryIndex;
         var filtered = new List<string>(_navigationHistory.Count);
         var nextIndex = -1;
@@ -567,8 +652,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         {
             var entry = _navigationHistory[i];
             var segments = SplitRoute(entry);
-            var isRemoved = segments.Length > 0 &&
-                            string.Equals(segments[0], removedRouteKey, StringComparison.OrdinalIgnoreCase);
+            var isRemoved = shouldRemove(segments);
             if (!isRemoved &&
                 (filtered.Count == 0 || !string.Equals(filtered[^1], entry, StringComparison.OrdinalIgnoreCase)))
             {

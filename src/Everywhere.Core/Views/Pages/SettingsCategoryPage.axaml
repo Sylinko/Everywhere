@@ -26,8 +26,8 @@
     <ScrollViewer
       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <v:SettingsItemsControl
-        MaxWidth="1000" Margin="0,0,16,16"
-        HorizontalAlignment="Stretch"
+        x:Name="SettingsItemsControl" MaxWidth="1000"
+        Margin="0,0,16,16" HorizontalAlignment="Stretch"
         ItemsSource="{Binding #Self.SettingItems}"/>
     </ScrollViewer>
   </DockPanel>

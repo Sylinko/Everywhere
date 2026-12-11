@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Everywhere.Configuration;
 using Tabler.Avalonia;
 
@@ -10,25 +11,38 @@ namespace Everywhere.Views.Pages;
 /// </summary>
 public sealed partial class SettingsCategoryPage : UserControl, IMainViewNavigationSubItem
 {
-    public int Index => _settingsCategory.Index;
+    public int Index { get; }
 
-    public string RouteKey => _settingsCategory.RouteKey;
+    public string RouteKey { get; }
 
-    public TablerIconKind Icon => _settingsCategory.Icon;
+    public TablerIconKind Icon { get; }
 
-    public IDynamicLocaleKey TitleKey => _settingsCategory.TitleKey;
+    public IDynamicLocaleKey TitleKey => _settingsCategory?.TitleKey ?? DirectLocaleKey.Empty;
 
-    public SettingsItems SettingItems => _settingsCategory.SettingsItems;
+    public SettingsItems? SettingItems => _settingsCategory?.SettingsItems;
 
-    public Type GroupType => _settingsCategory.GroupType;
+    public Type GroupType { get; }
 
-    public IDynamicLocaleKey? DescriptionKey => _settingsCategory.DescriptionKey;
+    public IDynamicLocaleKey? DescriptionKey => _settingsCategory?.DescriptionKey;
 
-    private readonly ISettingsCategory _settingsCategory;
+    private ISettingsCategory? _settingsCategory;
 
     public SettingsCategoryPage(ISettingsCategory settingsCategory)
     {
         _settingsCategory = settingsCategory;
+        Index = settingsCategory.Index;
+        RouteKey = settingsCategory.RouteKey;
+        Icon = settingsCategory.Icon;
+        GroupType = settingsCategory.GroupType;
         InitializeComponent();
+    }
+
+    public void Detach()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        _settingsCategory = null;
+        SettingsItemsControl.ItemsSource = null;
+        SettingsItemsControl.DataContext = null;
+        DataContext = null;
     }
 }
