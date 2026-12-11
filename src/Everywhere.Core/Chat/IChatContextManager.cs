@@ -19,6 +19,12 @@ public interface IChatContextManager : IIncrementalLoader
     ChatMetadata? CurrentMetadata { get; set; }
 
     /// <summary>
+    /// Gets the latest history selection version, or <see langword="null"/> while a selection is loading.
+    /// This value changes when a selection is requested, before the current context is published.
+    /// </summary>
+    long? SettledSelectionVersion { get; }
+
+    /// <summary>
     /// Re-evaluates relative date sections for currently materialized history without clearing loaded rows.
     /// </summary>
     void RefreshHistorySections();

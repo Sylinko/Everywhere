@@ -389,9 +389,11 @@ public sealed partial class ChatWindowViewModel :
         var isOpened = IsOpened;
         var destination = ChatContextManager.Current;
         var draft = destination.Input.ActiveDraft;
+        var selectionVersion = ChatContextManager.SettledSelectionVersion;
         try
         {
-            if (!CanStartNewChatOnActivation && draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
+            if ((selectionVersion is null || !CanStartNewChatOnActivation) &&
+                draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
 
             // Hide the chat window to avoid picking itself
             if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
@@ -408,20 +410,35 @@ public sealed partial class ChatWindowViewModel :
             using var screenshot = bitmap;
             if (screenshot is null) return;
 
-            var attachment = await Task.Run(() => CreateFromBitmapAsync(screenshot, cancellationToken), cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            // Only a successfully imported screenshot can start a chat. Keep the original
-            // draft if the user navigated while the picker or import was running.
-            if (!isOpened && ReferenceEquals(destination, ChatContextManager.Current) && CanStartNewChatOnActivation)
+            var hasReachedAttachmentLimit = false;
+            try
             {
-                ChatContextManager.CreateNewCommand.Execute(null);
-                destination = ChatContextManager.Current;
-                draft = destination.Input.ActiveDraft;
+                var attachment = await Task.Run(() => CreateFromBitmapAsync(screenshot, cancellationToken), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Keep the original draft if a history selection is pending or changed during capture.
+                if (!isOpened && selectionVersion is not null && selectionVersion == ChatContextManager.SettledSelectionVersion &&
+                    ReferenceEquals(destination, ChatContextManager.Current) && CanStartNewChatOnActivation)
+                {
+                    ChatContextManager.CreateNewCommand.Execute(null);
+                    destination = ChatContextManager.Current;
+                    draft = destination.Input.ActiveDraft;
+                }
+
+                hasReachedAttachmentLimit = !AddImportedAttachment(destination, draft, attachment) &&
+                    draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount;
+            }
+            finally
+            {
+                if (!isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
             }
 
-            AddImportedAttachment(destination, draft, attachment);
-            if (!isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
+            if (hasReachedAttachmentLimit)
+            {
+                ToastHost.CreateToast(LocaleKey.ChatWindow_ScreenshotAttachmentLimitReached.I18N())
+                    .DismissOnClick()
+                    .ShowWarning();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

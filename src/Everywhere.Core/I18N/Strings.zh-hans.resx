@@ -1894,6 +1894,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>撤回到输入框继续编辑</value>
     </data>
+    <data name="ChatWindow_ScreenshotAttachmentLimitReached" xml:space="preserve">
+        <value>草稿的附件数量已达上限。移除一个附件后即可添加截图。</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>滚动到底部</value>
     </data>
