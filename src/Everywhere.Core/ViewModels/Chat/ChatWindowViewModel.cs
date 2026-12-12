@@ -169,6 +169,8 @@ public sealed partial class ChatWindowViewModel :
     private ChatInputState Input => ChatContextManager.Current.Input;
     private bool CanChangeDraft => !_submittingDrafts.Contains(Input.ActiveDraft);
     private SourceList<ChatAttachment> ChatAttachmentsSource => Input.ActiveDraft.AttachmentsSource;
+    private bool CanStartNewChatOnActivation =>
+        !IsOpened && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null);
 
     private static readonly DynamicLocaleKey NewChatTitleKey = new(LocaleKey.ChatContext_Metadata_Topic_New);
     private static readonly DynamicLocaleKey NewTemporaryChatTitleKey = new(LocaleKey.ChatContext_Temporary_New);
@@ -321,7 +323,7 @@ public sealed partial class ChatWindowViewModel :
 
     public void PrepareChatWindowActivation()
     {
-        if (!IsOpened && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null))
+        if (CanStartNewChatOnActivation)
             ChatContextManager.CreateNewCommand.Execute(null);
     }
 
@@ -384,14 +386,16 @@ public sealed partial class ChatWindowViewModel :
     [RelayCommand]
     private async Task TakeScreenshotAsync(CancellationToken cancellationToken)
     {
+        var isOpened = IsOpened;
         var destination = ChatContextManager.Current;
         var draft = destination.Input.ActiveDraft;
+        var selectionVersion = ChatContextManager.SettledSelectionVersion;
         try
         {
-            if (draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
+            if ((selectionVersion is null || !CanStartNewChatOnActivation) &&
+                draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
 
             // Hide the chat window to avoid picking itself
-            var isOpened = IsOpened;
             if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
             var bitmap = default(Bitmap?);
             try
@@ -400,16 +404,41 @@ public sealed partial class ChatWindowViewModel :
             }
             finally
             {
-                if (isOpened || bitmap is not null)
-                {
-                    WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
-                }
+                if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
             }
 
             using var screenshot = bitmap;
-            if (bitmap is null) return;
+            if (screenshot is null) return;
 
-            AddImportedAttachment(destination, draft, await Task.Run(() => CreateFromBitmapAsync(bitmap, cancellationToken), cancellationToken));
+            var hasReachedAttachmentLimit = false;
+            try
+            {
+                var attachment = await Task.Run(() => CreateFromBitmapAsync(screenshot, cancellationToken), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Keep the original draft if a history selection is pending or changed during capture.
+                if (!isOpened && selectionVersion is not null && selectionVersion == ChatContextManager.SettledSelectionVersion &&
+                    ReferenceEquals(destination, ChatContextManager.Current) && CanStartNewChatOnActivation)
+                {
+                    ChatContextManager.CreateNewCommand.Execute(null);
+                    destination = ChatContextManager.Current;
+                    draft = destination.Input.ActiveDraft;
+                }
+
+                hasReachedAttachmentLimit = !AddImportedAttachment(destination, draft, attachment) &&
+                    draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount;
+            }
+            finally
+            {
+                if (!isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
+            }
+
+            if (hasReachedAttachmentLimit)
+            {
+                ToastHost.CreateToast(LocaleKey.ChatWindow_ScreenshotAttachmentLimitReached.I18N())
+                    .DismissOnClick()
+                    .ShowWarning();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

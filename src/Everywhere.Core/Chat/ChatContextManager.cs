@@ -60,6 +60,7 @@ public sealed partial class ChatContextManager :
             if (!_metadataMap.ContainsKey(value.Id))
                 throw new ArgumentException("The provided conversation is not part of the history.", nameof(value));
 
+            _selectionVersion++;
             var previous = _current;
             if (previous?.Data.Metadata.Id == value.Id)
             {
@@ -73,6 +74,9 @@ public sealed partial class ChatContextManager :
             SwitchCurrentAsync(value.Id, previous, cancellation).Detach(_logger.ToExceptionHandler());
         }
     }
+
+    /// <inheritdoc />
+    public long? SettledSelectionVersion => _currentSwitchCancellation is null ? _selectionVersion : null;
 
     /// <inheritdoc />
     public IReadOnlyBindableList<ChatHistorySection> AllHistory { get; }
@@ -143,6 +147,7 @@ public sealed partial class ChatContextManager :
     private RootChatContext? _current;
     private RootChatContext? _newChatDraft;
     private CancellationTokenSource? _currentSwitchCancellation;
+    private long _selectionVersion;
 
     private readonly ConcurrentDictionary<Guid, ChatMetadata> _metadataMap = [];
     private const int DefaultHistoryPageSize = 100;

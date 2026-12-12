@@ -1960,6 +1960,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Withdraw back into input box</value>
     </data>
+    <data name="ChatWindow_ScreenshotAttachmentLimitReached" xml:space="preserve">
+        <value>The draft has reached its attachment limit. Remove an attachment before adding the screenshot.</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Scroll to bottom</value>
     </data>
