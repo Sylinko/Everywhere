@@ -227,6 +227,7 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         IPtyConnection? pty = null;
         TerminalSession? session = null;
         IAsyncDisposable? watchdogRegistration = null;
+        CancellationTokenRegistration? cancellationAbortRegistration = null;
 
         await using var outputWriter = executionContext.CreateOutputWriter(
             $"Terminal output for: {description}",
@@ -237,6 +238,15 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         {
             pty = await PtyProvider.SpawnAsync(options, cancellationToken);
             session = TerminalSession.FromPtyOptions(pty, options);
+            cancellationAbortRegistration = cancellationToken.Register(
+                static state =>
+                {
+                    if (state is TerminalSession terminalSession)
+                    {
+                        terminalSession.RequestAbort();
+                    }
+                },
+                session);
             watchdogRegistration = await _watchdogManager.RegisterProcessAsync(pty.Pid);
             using var foregroundBudget = executionContext.BeginForegroundBudget(ForegroundBudget);
 
@@ -294,7 +304,11 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             outcomeName = "canceled";
             errorType = nameof(OperationCanceledException);
             executeActivity?.SetTag("terminal.canceled", true);
-            if (pty is not null)
+            if (session is not null)
+            {
+                session.TerminateProcessTree();
+            }
+            else if (pty is not null)
             {
                 try { pty.Kill(); }
                 catch
@@ -315,10 +329,17 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         }
         finally
         {
+            if (cancellationAbortRegistration is { } abortRegistration)
+            {
+                await abortRegistration.DisposeAsync();
+            }
+
             try
             {
                 if (session is not null)
                 {
+                    await session.WaitForPendingOperationsBeforeDisposeAsync(TimeSpan.FromSeconds(1));
+
                     if (OperatingSystem.IsWindows())
                     {
                         await session.CancelPendingReadAsync();
@@ -336,6 +357,11 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 try
                 {
                     pty?.Dispose();
+                }
+                catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                {
+                    // Ignore disposal I/O errors after forced cancellation/termination so they never
+                    // mask an OperationCanceledException or other primary failure.
                 }
                 finally
                 {

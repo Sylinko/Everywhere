@@ -140,7 +140,8 @@ public static class ShellIntegrationScript
                 env["EVERYWHERE_NONCE"] = nonce;
                 // ZDOTDIR trick: point zsh to our wrapper dir so it sources our .zshrc
                 // USER_ZDOTDIR preserves the original ZDOTDIR for the wrapper to restore
-                env["USER_ZDOTDIR"] = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var wrapperDirectory = WrapperDirectory;
+                env["USER_ZDOTDIR"] = ResolveUserZdotdir(wrapperDirectory);
                 env["ZDOTDIR"] = PrepareZshWrapper();
                 break;
             }
@@ -159,26 +160,62 @@ public static class ShellIntegrationScript
         return env;
     }
 
+    private static string ResolveUserZdotdir(string wrapperDirectory)
+    {
+        var normalizedWrapper = Path.TrimEndingDirectorySeparator(Path.GetFullPath(wrapperDirectory));
+        var pathComparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+        foreach (var variableName in (string[])["ZDOTDIR", "USER_ZDOTDIR"])
+        {
+            var candidate = Environment.GetEnvironmentVariable(variableName);
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            try
+            {
+                var normalizedCandidate = Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate.Trim()));
+                if (!string.Equals(normalizedCandidate, normalizedWrapper, pathComparison))
+                {
+                    return candidate.Trim();
+                }
+            }
+            catch
+            {
+                // Ignore malformed ZDOTDIR environment values and continue fallback.
+            }
+        }
+
+        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    }
+
     /// <summary>
-    /// For Zsh, creates a wrapper .zshrc in the data directory that restores ZDOTDIR, sources the user's
-    /// original .zshrc, and then sources the integration script so user prompt frameworks cannot clobber hooks.
-    /// Returns the wrapper directory path (for ZDOTDIR).
+    /// For Zsh, creates wrapper .zshenv and .zshrc files in the data directory that preserve and restore
+    /// ZDOTDIR, source the user's original rc files, and then source the integration script so user prompt
+    /// frameworks cannot clobber hooks. Returns the wrapper directory path (for ZDOTDIR).
     /// </summary>
     private static string PrepareZshWrapper()
     {
         var wrapperDirectory = WrapperDirectory;
+        var wrapperZshenv = Path.Combine(wrapperDirectory, ".zshenv");
         var wrapperZshrc = Path.Combine(wrapperDirectory, ".zshrc");
         var scriptPath = EnsureZshScript();
-        var userZshrc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".zshrc");
+
+        const string zshenvContent =
+            """
+            # Everywhere Shell Integration .zshenv wrapper
+            if [ -n "${USER_ZDOTDIR:-}" ] && [ "${USER_ZDOTDIR}" != "${ZDOTDIR:-}" ] && [ -f "$USER_ZDOTDIR/.zshenv" ]; then
+            	source "$USER_ZDOTDIR/.zshenv"
+            fi
+
+            """;
+        WriteWrapperIfChanged(wrapperZshenv, zshenvContent.Replace("\r\n", "\n"));
 
         var contentBuilder = new StringBuilder()
             .Append("# Everywhere Shell Integration wrapper\n")
-            .Append("if [ -n \"${USER_ZDOTDIR:-}\" ]; then ZDOTDIR=\"$USER_ZDOTDIR\"; fi\n");
-
-        if (File.Exists(userZshrc))
-        {
-            contentBuilder.Append("source ").Append(QuotePosix(userZshrc)).Append('\n');
-        }
+            .Append("if [ -n \"${USER_ZDOTDIR:-}\" ]; then ZDOTDIR=\"$USER_ZDOTDIR\"; fi\n")
+            .Append("if [ -n \"${USER_ZDOTDIR:-}\" ] && [ -f \"$USER_ZDOTDIR/.zshrc\" ]; then source \"$USER_ZDOTDIR/.zshrc\"; fi\n");
 
         if (scriptPath is not null)
         {

@@ -336,6 +336,8 @@
       <ResolvedFileToPublish
         Condition="$([System.String]::Copy('%(RelativePath)').Replace('\','/').StartsWith('Assets/', System.StringComparison.OrdinalIgnoreCase))">
         <PublishFolderType>Resource</PublishFolderType>
+        <TargetPath>$([System.String]::Copy('%(RelativePath)').Replace('\','/').Substring(7))</TargetPath>
+        <Link>$([System.String]::Copy('%(RelativePath)').Replace('\','/').Substring(7))</Link>
         <RelativePath>$([System.String]::Copy('%(RelativePath)').Replace('\','/').Substring(7))</RelativePath>
       </ResolvedFileToPublish>
       <ResolvedFileToPublish
@@ -343,6 +345,19 @@
         <PublishFolderType>Assembly</PublishFolderType>
       </ResolvedFileToPublish>
     </ItemGroup>
+  </Target>
+
+  <Target Name="_VerifyBundledAssetsInAppBundle"
+          AfterTargets="_CreateAppBundle"
+          Condition="'$(IsMacEnabled)' == 'true'">
+    <Error Condition="!Exists('$(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.zsh')"
+           Text="Missing flattened macOS bundle asset: $(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.zsh" />
+    <Error Condition="!Exists('$(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.bash')"
+           Text="Missing flattened macOS bundle asset: $(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.bash" />
+    <Error Condition="!Exists('$(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.ps1')"
+           Text="Missing flattened macOS bundle asset: $(AppBundleDir)/Contents/Resources/Terminal/shellIntegration.ps1" />
+    <Error Condition="!Exists('$(AppBundleDir)/Contents/Resources/Skills/everywhere/SKILL.md')"
+           Text="Missing flattened macOS bundle asset: $(AppBundleDir)/Contents/Resources/Skills/everywhere/SKILL.md" />
   </Target>
 
 </Project>

@@ -36,12 +36,17 @@ public sealed class TerminalSession
     public long BytesRead { get; private set; }
 
     private const int ReadBufferSize = 4096;
+    private const int DefaultWriteChunkSize = 256;
     private static readonly TimeSpan BracketedPasteProbeIdlePeriod = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan BracketedPasteProbeTimeout = TimeSpan.FromSeconds(3);
 
+    private readonly Lock _lifecycleLock = new();
     private Task<int>? _pendingReadTask;
     private CancellationTokenSource? _pendingReadCancellation;
     private bool? _isBracketedPasteInputSupported;
+    private Task? _abortTask;
+    private Task? _pendingWriteTask;
+    private bool _isDisposing;
 
     public TerminalSession(IPtyConnection pty, TerminalDimensions dimensions, string? shellPath = null)
     {
@@ -50,9 +55,7 @@ public sealed class TerminalSession
         ShellPath = shellPath;
         TextDecoder = new PtyTextDecoder(ReadBufferSize);
         ResponseWriter = new TerminalResponseWriter(pty);
-        Parser = new TerminalParser(
-            terminalResponseHandler: ResponseWriter.Queue,
-            dimensions: dimensions);
+        Parser = new TerminalParser(terminalResponseHandler: ResponseWriter.Queue, dimensions: dimensions);
     }
 
     public static TerminalSession FromPtyOptions(IPtyConnection pty, PtyOptions options)
@@ -200,6 +203,226 @@ public sealed class TerminalSession
         return Pty.WriterStream.FlushAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Writes input to the PTY in small chunks on a background thread while concurrently draining
+    /// <see cref="IPtyConnection.ReaderStream"/> so full-duplex PTYs (such as macOS zsh/bash) cannot
+    /// deadlock when commands exceed the kernel input queue (~1 KB).
+    /// Returns <see langword="true"/> if the PTY reader reached end-of-stream before writing finished.
+    /// </summary>
+    internal ValueTask<bool> WriteInputWhileDrainingAsync(
+        string input,
+        int chunkSize = DefaultWriteChunkSize,
+        CancellationToken cancellationToken = default)
+    {
+        return input.Length == 0
+            ? ValueTask.FromResult(false)
+            : WriteInputWhileDrainingAsync(Encoding.UTF8.GetBytes(input), chunkSize, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes UTF-8/raw bytes to the PTY in small chunks while concurrently draining PTY output.
+    /// Returns <see langword="true"/> if the PTY reader reached end-of-stream before writing finished.
+    /// </summary>
+    private async ValueTask<bool> WriteInputWhileDrainingAsync(
+        ReadOnlyMemory<byte> payload,
+        int chunkSize = DefaultWriteChunkSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (payload.IsEmpty)
+        {
+            return false;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var resolvedChunkSize = chunkSize > 0 ? chunkSize : DefaultWriteChunkSize;
+        var writerTask = Task.Run(() => WriteChunks(payload, resolvedChunkSize, cancellationToken), CancellationToken.None);
+        lock (_lifecycleLock)
+        {
+            _pendingWriteTask = writerTask;
+        }
+
+        try
+        {
+            var cancelTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var cancelRegistration = cancellationToken.Register(
+                static state =>
+                {
+                    if (state is TaskCompletionSource tcs)
+                    {
+                        tcs.TrySetResult();
+                    }
+                },
+                cancelTcs);
+
+            var reachedEndOfStream = false;
+            while (!writerTask.IsCompleted)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+
+                var readTask = GetPendingRead();
+                var completedTask = await Task.WhenAny(writerTask, readTask, cancelTcs.Task).ConfigureAwait(false);
+                if (completedTask == writerTask || completedTask == cancelTcs.Task)
+                {
+                    break;
+                }
+
+                var outcome = await CompleteReadAsync(readTask, cancellationToken, flushResponses: false).ConfigureAwait(false);
+                if (outcome == TerminalReadOutcome.EndOfStream)
+                {
+                    reachedEndOfStream = true;
+                    break;
+                }
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                RequestAbort();
+                writerTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            if (reachedEndOfStream)
+            {
+                if (!writerTask.IsCompleted)
+                {
+                    await Task.WhenAny(writerTask, Task.Delay(50, CancellationToken.None)).ConfigureAwait(false);
+                }
+
+                if (!writerTask.IsCompleted || writerTask.IsFaulted)
+                {
+                    writerTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                    return true;
+                }
+            }
+
+            try
+            {
+                await writerTask.ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    RequestAbort();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                var probeOutcome = await ReadOrIdleAsync(TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
+                if (probeOutcome == TerminalReadOutcome.EndOfStream ||
+                    await TryObserveTerminationAsync(TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false) is not null)
+                {
+                    return true;
+                }
+
+                throw;
+            }
+
+            await FlushTerminalResponsesAsync(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+        finally
+        {
+            if (writerTask.IsCompleted)
+            {
+                lock (_lifecycleLock)
+                {
+                    if (ReferenceEquals(_pendingWriteTask, writerTask))
+                    {
+                        _pendingWriteTask = null;
+                    }
+                }
+            }
+        }
+    }
+
+    private void WriteChunks(ReadOnlyMemory<byte> payload, int chunkSize, CancellationToken cancellationToken)
+    {
+        var span = payload.Span;
+        for (var offset = 0; offset < span.Length; offset += chunkSize)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var count = Math.Min(chunkSize, span.Length - offset);
+            Pty.WriterStream.Write(span.Slice(offset, count));
+            Pty.WriterStream.Flush();
+        }
+    }
+
+    /// <summary>
+    /// Requests idempotent, off-thread termination of the PTY process tree when execution is canceled.
+    /// </summary>
+    internal void RequestAbort()
+    {
+        lock (_lifecycleLock)
+        {
+            if (_isDisposing || _abortTask is not null)
+            {
+                return;
+            }
+
+            _abortTask = Task.Run(TerminateProcessTree);
+        }
+    }
+
+    /// <summary>
+    /// Forcefully terminates the PTY process tree via <see cref="IPtyConnection.Kill"/>. Never throws.
+    /// </summary>
+    public void TerminateProcessTree()
+    {
+        try
+        {
+            Pty.Kill();
+        }
+        catch
+        {
+            // Ignore errors during forced teardown.
+        }
+    }
+
+    /// <summary>
+    /// Marks the session as disposing and waits up to <paramref name="timeout"/> for any in-flight
+    /// abort or chunked write task to unwind before the caller disposes the underlying PTY handles.
+    /// </summary>
+    internal async Task WaitForPendingOperationsBeforeDisposeAsync(TimeSpan timeout)
+    {
+        Task? abortTask;
+        Task? writeTask;
+        lock (_lifecycleLock)
+        {
+            _isDisposing = true;
+            abortTask = _abortTask;
+            writeTask = _pendingWriteTask;
+            _pendingWriteTask = null;
+        }
+
+        if (abortTask is not null)
+        {
+            try
+            {
+                await abortTask.WaitAsync(timeout).ConfigureAwait(false);
+            }
+            catch
+            {
+                abortTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+            }
+        }
+
+        if (writeTask is not null)
+        {
+            try
+            {
+                await writeTask.WaitAsync(timeout).ConfigureAwait(false);
+            }
+            catch
+            {
+                writeTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+            }
+        }
+    }
+
     public async ValueTask WritePasteAsync(string text, CancellationToken cancellationToken = default)
     {
         if (text.Length == 0) return;
@@ -326,7 +549,10 @@ public sealed class TerminalSession
         }
     }
 
-    private async ValueTask<TerminalReadOutcome> CompleteReadAsync(Task<int> readTask, CancellationToken cancellationToken)
+    private async ValueTask<TerminalReadOutcome> CompleteReadAsync(
+        Task<int> readTask,
+        CancellationToken cancellationToken,
+        bool flushResponses = true)
     {
         try
         {
@@ -334,25 +560,30 @@ public sealed class TerminalSession
             if (bytesRead == 0)
             {
                 Parser.Feed(TextDecoder.Flush());
-                try
+                if (flushResponses)
                 {
-                    await FlushTerminalResponsesAsync(cancellationToken);
+                    try
+                    {
+                        await FlushTerminalResponsesAsync(cancellationToken);
+                    }
+                    catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                    {
+                        // The slave side already closed; ignore broken pipe errors when flushing trailing responses.
+                    }
                 }
-                catch (Exception ex) when (ex is IOException or ObjectDisposedException)
-                {
-                    // The slave side already closed; ignore broken pipe errors when flushing trailing responses.
-                }
+
                 return TerminalReadOutcome.EndOfStream;
             }
 
             BytesRead += bytesRead;
             Parser.Feed(TextDecoder.Decode(ReadBuffer.AsSpan(0, bytesRead)));
-            await FlushTerminalResponsesAsync(cancellationToken);
+            if (flushResponses)
+            {
+                await FlushTerminalResponsesAsync(cancellationToken);
+            }
             return TerminalReadOutcome.Data;
         }
-        catch (IOException ex) when (readTask.IsFaulted &&
-                                     (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) &&
-                                     (ex.HResult & 0xffff) == 5)
+        catch (IOException ex) when (readTask.IsFaulted && (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && (ex.HResult & 0xffff) == 5)
         {
             // A Unix PTY master reports EIO rather than a zero-byte read when its slave closes.
             Parser.Feed(TextDecoder.Flush());
@@ -393,9 +624,10 @@ public sealed class TerminalSession
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Pty.WriterStream.Write("\e[200~"u8);
-            Pty.WriterStream.Write(Encoding.UTF8.GetBytes(probe));
-            await WriteInputAsync("\e[201~\r"u8, cancellationToken);
+            if (await WriteInputWhileDrainingAsync($"\e[200~{probe}\e[201~\r", cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
 
             using var timeoutCts = new CancellationTokenSource(BracketedPasteProbeTimeout);
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);

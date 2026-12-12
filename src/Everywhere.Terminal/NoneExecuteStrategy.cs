@@ -71,11 +71,7 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                try { session.Pty.Kill(); }
-                catch
-                {
-                    // ignore
-                }
+                session.TerminateProcessTree();
                 run.Cancel();
                 throw;
             }
@@ -99,7 +95,7 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
                     cancellationToken);
 
                 LogNoneSendingCtrlC();
-                await session.WriteInputAsync("\x03"u8, cancellationToken);
+                await session.WriteInputWhileDrainingAsync("\x03", cancellationToken: cancellationToken);
 
                 // Brief wait for Ctrl+C echo to settle (quiet 200ms = idle, max wait 500ms)
                 await session.WaitForIdleAsync(
@@ -107,133 +103,121 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
                     TimeSpan.FromMilliseconds(200),
                     cancellationToken);
 
-                LogNoneSendingCommand(shellKind, shellType);
-                session.Parser.BeginCapture(run.Output);
-                await SendCommandAsync();
-
-                LogNoneWaitingForCommandOutputStart();
-                await WaitForCommandOutputStartAsync(run.Output);
-
-                LogNoneWaitingForIdleWithPromptHeuristics();
-                var hasReceivedData = HasCapturedData(run.Output);
-                var consecutiveIdlePolls = 0;
-                const int pollIntervalMs = 150;
-                const int minIdlePolls = 4; // 4 x 150ms = 600ms idle
-                const int maxFallbackIdlePolls = 200; // ~30s safety cap if an unrecognized prompt never matches
-                var timedOut = false;
-                var reachedEndOfStream = false;
-                PtyTermination? observedTermination = null;
-                var isOutputIncomplete = false;
-
                 var effectiveTimeout = options.Timeout ?? Timeout.InfiniteTimeSpan;
                 using var timeoutCts = effectiveTimeout == Timeout.InfiniteTimeSpan
                     ? new CancellationTokenSource()
                     : new CancellationTokenSource(effectiveTimeout);
                 using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
                 var linkedToken = linkedCts.Token;
-                using var terminationObserveCts = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
-                var rootExitTask = session.Pty.WaitForTerminationAsync(terminationObserveCts.Token);
+
+                LogNoneSendingCommand(shellKind, shellType);
+                session.Parser.BeginCapture(run.Output);
+
+                var timedOut = false;
+                var reachedEndOfStream = false;
+                PtyTermination? observedTermination = null;
+                var isOutputIncomplete = false;
 
                 try
                 {
-                    while (!linkedToken.IsCancellationRequested)
+                    if (await SendCommandAsync(linkedToken))
                     {
-                        var (outcome, termination) = await session.ReadOrWaitAsync(
-                            TimeSpan.FromMilliseconds(pollIntervalMs),
-                            rootExitTask,
-                            linkedToken);
-                        if (outcome == TerminalReadOutcome.Data)
-                        {
-                            consecutiveIdlePolls = 0;
-                            hasReceivedData = true;
-
-                            if (CheckForPrompt(run.Output))
-                            {
-                                LogNonePromptObservedAfterData();
-                            }
-                        }
-                        else if (outcome == TerminalReadOutcome.EndOfStream)
-                        {
-                            reachedEndOfStream = true;
-                            break;
-                        }
-                        else if (outcome == TerminalReadOutcome.Terminated)
-                        {
-                            observedTermination = termination;
-                            isOutputIncomplete = !await session.DrainUntilEndOfStreamAsync(TimeSpan.FromSeconds(2), linkedToken);
-                            if (isOutputIncomplete)
-                            {
-                                LogNoneIncompleteOutputAfterTermination(shellKind);
-                            }
-                            break;
-                        }
-                        else
-                        {
-                            // Idle - no data within pollIntervalMs
-                            if (!hasReceivedData) continue;
-
-                            consecutiveIdlePolls++;
-                            if (consecutiveIdlePolls >= minIdlePolls)
-                            {
-                                if (CheckForPrompt(run.Output))
-                                {
-                                    LogNoneIdleDetectedWithPrompt();
-                                    break;
-                                }
-
-                                // Fallback: if terminal stays silent for ~30s without prompt match,
-                                // settle to prevent indefinite hangs on unrecognized prompts.
-                                if (consecutiveIdlePolls >= maxFallbackIdlePolls)
-                                {
-                                    LogNoneMaximumIdleThresholdReached(shellKind, shellType, run.Output.Count, session.BytesRead);
-                                    break;
-                                }
-                            }
-                        }
+                        return (false, true, null, false);
                     }
-                }
-                catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-                {
-                    timedOut = true;
+
+                    LogNoneWaitingForCommandOutputStart();
+                    await WaitForCommandOutputStartAsync(run.Output, linkedToken);
+
+                    LogNoneWaitingForIdleWithPromptHeuristics();
+                    var hasReceivedData = HasCapturedData(run.Output);
+                    var consecutiveIdlePolls = 0;
+                    const int pollIntervalMs = 150;
+                    const int minIdlePolls = 4; // 4 x 150ms = 600ms idle
+                    const int maxFallbackIdlePolls = 200; // ~30s safety cap if an unrecognized prompt never matches
+
+                    using var terminationObserveCts = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
+                    var rootExitTask = session.Pty.WaitForTerminationAsync(terminationObserveCts.Token);
+
                     try
                     {
-                        session.Pty.Kill();
+                        while (!linkedToken.IsCancellationRequested)
+                        {
+                            var (outcome, termination) = await session.ReadOrWaitAsync(
+                                TimeSpan.FromMilliseconds(pollIntervalMs),
+                                rootExitTask,
+                                linkedToken);
+                            if (outcome == TerminalReadOutcome.Data)
+                            {
+                                consecutiveIdlePolls = 0;
+                                hasReceivedData = true;
+
+                                if (CheckForPrompt(run.Output))
+                                {
+                                    LogNonePromptObservedAfterData();
+                                }
+                            }
+                            else if (outcome == TerminalReadOutcome.EndOfStream)
+                            {
+                                reachedEndOfStream = true;
+                                break;
+                            }
+                            else if (outcome == TerminalReadOutcome.Terminated)
+                            {
+                                observedTermination = termination;
+                                isOutputIncomplete = !await session.DrainUntilEndOfStreamAsync(TimeSpan.FromSeconds(2), linkedToken);
+                                if (isOutputIncomplete)
+                                {
+                                    LogNoneIncompleteOutputAfterTermination(shellKind);
+                                }
+                                break;
+                            }
+                            else
+                            {
+                                // Idle - no data within pollIntervalMs
+                                if (!hasReceivedData) continue;
+
+                                consecutiveIdlePolls++;
+                                if (consecutiveIdlePolls >= minIdlePolls)
+                                {
+                                    if (CheckForPrompt(run.Output))
+                                    {
+                                        LogNoneIdleDetectedWithPrompt();
+                                        break;
+                                    }
+
+                                    // Fallback: if terminal stays silent for ~30s without prompt match,
+                                    // settle to prevent indefinite hangs on unrecognized prompts.
+                                    if (consecutiveIdlePolls >= maxFallbackIdlePolls)
+                                    {
+                                        LogNoneMaximumIdleThresholdReached(shellKind, shellType, run.Output.Count, session.BytesRead);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
                     }
-                    catch
+                    finally
                     {
-                        // ignore
+                        await terminationObserveCts.CancelAsync();
+                        rootExitTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
                     }
                 }
-                finally
+                catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
                 {
-                    await terminationObserveCts.CancelAsync();
-                    rootExitTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                    timedOut = true;
+                    session.TerminateProcessTree();
                 }
 
                 if (cancellationToken.IsCancellationRequested)
                 {
-                    try
-                    {
-                        session.Pty.Kill();
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                    session.TerminateProcessTree();
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
                 if (timeoutCts.IsCancellationRequested && !timedOut)
                 {
                     timedOut = true;
-                    try
-                    {
-                        session.Pty.Kill();
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                    session.TerminateProcessTree();
                 }
 
                 if (timedOut)
@@ -266,35 +250,52 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
         }
 
         /// <summary>
-        /// Send command line by line for multi-line commands.
-        /// Does not use bracketed paste mode - each line is sent as a separate Enter keypress.
-        /// This is safe without Shell Integration or PSReadLine.
+        /// Sends a command using bracketed paste when the shell already enabled DECSET ?2004,
+        /// or verbatim line-by-line (preserving indentation and blank lines) while concurrently
+        /// draining PTY output so commands exceeding the kernel input buffer do not deadlock.
+        /// Returns <see langword="true"/> if the PTY reached end-of-stream while writing.
         /// </summary>
-        private async Task SendCommandAsync()
+        private async ValueTask<bool> SendCommandAsync(CancellationToken sendCancellationToken)
         {
             var isMultiline = OutputCleaner.IsMultilineCommand(script, shellType);
             if (isMultiline)
             {
-                // Multi-line: split and send line by line
-                var lines = script.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
-                foreach (var line in lines)
+                if (session.Parser.IsBracketedPasteModeEnabled)
                 {
-                    var trimmed = line.Trim();
-                    if (trimmed.Length == 0) continue;
+                    var normalizedScript = script.Replace("\r\n", "\n").Replace("\r", "\n");
+                    return await session.WriteInputWhileDrainingAsync(
+                        $"\e[200~{normalizedScript}\e[201~\r",
+                        cancellationToken: sendCancellationToken);
+                }
 
-                    await session.WriteInputAsync($"{trimmed}\r", cancellationToken);
-                    // Brief pause between lines to let the shell process each one
-                    await Task.Delay(100, cancellationToken);
-                }
-            }
-            else
-            {
-                var trimmed = script.Trim();
-                if (trimmed.Length > 0)
+                var lines = script.TrimEnd('\r', '\n').Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+                for (var i = 0; i < lines.Length; i++)
                 {
-                    await session.WriteInputAsync($"{NormalizeCommandNewlines(trimmed)}\r", cancellationToken);
+                    if (await session.WriteInputWhileDrainingAsync($"{lines[i]}\r", cancellationToken: sendCancellationToken))
+                    {
+                        return true;
+                    }
+
+                    if (i + 1 < lines.Length)
+                    {
+                        // Drain command echo/prompts between lines instead of sleeping blindly.
+                        await session.WaitForIdleAsync(
+                            TimeSpan.FromMilliseconds(100),
+                            TimeSpan.FromMilliseconds(20),
+                            sendCancellationToken);
+                    }
                 }
+
+                return false;
             }
+
+            var trimmed = script.Trim();
+            if (trimmed.Length > 0)
+            {
+                return await session.WriteInputWhileDrainingAsync($"{NormalizeCommandNewlines(trimmed)}\r", cancellationToken: sendCancellationToken);
+            }
+
+            return false;
         }
 
         private static string NormalizeCommandNewlines(string script)
@@ -305,10 +306,10 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
         /// <summary>
         /// Wait for command output to begin.
         /// </summary>
-        private async Task WaitForCommandOutputStartAsync(TerminalLineBuffer output)
+        private async Task WaitForCommandOutputStartAsync(TerminalLineBuffer output, CancellationToken waitCancellationToken)
         {
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(waitCancellationToken, timeoutCts.Token);
             var linkedToken = linkedCts.Token;
 
             try
@@ -324,7 +325,7 @@ public sealed partial class NoneExecuteStrategy(ILogger logger) : ExecuteStrateg
                     }
                 }
             }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (!waitCancellationToken.IsCancellationRequested)
             {
                 // Timeout while waiting for command output to start.
             }

@@ -46,15 +46,24 @@ __everywhere_prompt_end_armed=""
 __everywhere_escape_value() {
 	builtin emulate -L zsh
 	builtin local LC_ALL=C str="$1" i byte token out='' val
+	if [[ "$str" != *[$'\x01'-$'\x08'$'\x0b'$'\x0c'$'\x0e'-$'\x1f']* ]]; then
+		str="${str//\\/\\\\}"
+		str="${str//;/\\x3b}"
+		str="${str//$'\n'/\\x0a}"
+		str="${str//$'\r'/\\x0d}"
+		str="${str//$'\t'/\\x09}"
+		builtin print -r -- "$str"
+		return
+	fi
 	for (( i = 0; i < ${#str}; ++i )); do
 		byte="${str:$i:1}"
-		val=$(printf "%d" "'$byte")
-		if (( val < 31 )); then
-			token=$(printf "\\\\x%02x" "'$byte")
-		elif [ "$byte" = "\\" ]; then
+		if [ "$byte" = "\\" ]; then
 			token="\\\\"
 		elif [ "$byte" = ";" ]; then
 			token="\\x3b"
+		elif [[ "$byte" < " " ]]; then
+			builtin printf -v val "%d" "'$byte"
+			builtin printf -v token '\\x%02x' "$val"
 		else
 			token="$byte"
 		fi

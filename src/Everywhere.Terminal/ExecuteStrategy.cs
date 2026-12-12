@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using Everywhere.Common;
+using Everywhere.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace Everywhere.Terminal;
@@ -34,6 +36,7 @@ public abstract partial class ExecuteStrategy
 {
     private static readonly TimeSpan DefaultDetectAbsoluteTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan DefaultDetectIdleTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ScopeTeardownTimeout = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// Detect whether Shell Integration is available by reading initial PTY output
@@ -289,6 +292,15 @@ public abstract partial class ExecuteStrategy
             });
 
         using var linkedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await using var abortRegistration = cancellationToken.Register(
+            static state =>
+            {
+                if (state is TerminalSession terminalSession)
+                {
+                    terminalSession.RequestAbort();
+                }
+            },
+            session);
         var scope = CreateExecutionScope(channel.Writer, session, script, shellType, resolvedOptions, linkedCancellationTokenSource.Token);
         var scopeTask = RunScopeAsync();
 
@@ -305,7 +317,11 @@ public abstract partial class ExecuteStrategy
 
             try
             {
-                await scopeTask;
+                await scopeTask.WaitAsync(ScopeTeardownTimeout, CancellationToken.None);
+            }
+            catch (TimeoutException)
+            {
+                scopeTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
             }
             catch (OperationCanceledException) when (linkedCancellationTokenSource.IsCancellationRequested)
             {

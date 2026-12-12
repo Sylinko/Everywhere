@@ -60,25 +60,24 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
         {
             var shellKind = ShellIntegrationScript.GetShellKind(shellType, session.ShellPath);
             var isMultiline = OutputCleaner.IsMultilineCommand(script, shellType);
-            var isBracketedPasteSupported = isMultiline && await session.IsBracketedPasteInputSupportedAsync(shellType, cancellationToken);
-            _usedLineByLine = isMultiline && !isBracketedPasteSupported;
+            bool isBracketedPasteSupported;
+            try
+            {
+                isBracketedPasteSupported = isMultiline && await session.IsBracketedPasteInputSupportedAsync(shellType, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                session.TerminateProcessTree();
+                throw;
+            }
 
+            _usedLineByLine = isMultiline && !isBracketedPasteSupported;
             session.Parser.ShellIntegrationMarkerReceived += HandleMarker;
 
             try
             {
                 session.Parser.BeginCapture(fallbackBuffer);
                 _capturingFallback = true;
-
-                _submittedCommandCount = await SendCommandAsync(
-                    session,
-                    script,
-                    shellKind,
-                    shellType,
-                    isMultiline,
-                    isBracketedPasteSupported,
-                    logger,
-                    cancellationToken);
 
                 const int pollIntervalMs = 150;
                 var consecutiveIdlePolls = 0;
@@ -91,107 +90,123 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                     : new CancellationTokenSource(effectiveTimeout);
                 using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
                 var linkedToken = linkedCts.Token;
-                using var terminationObserveCts = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
-                var rootExitTask = session.Pty.WaitForTerminationAsync(terminationObserveCts.Token);
 
+                var writeReachedEndOfStream = false;
                 try
                 {
-                    while (!linkedToken.IsCancellationRequested)
+                    (_submittedCommandCount, writeReachedEndOfStream) = await SendCommandAsync(
+                        session,
+                        script,
+                        shellKind,
+                        shellType,
+                        isMultiline,
+                        isBracketedPasteSupported,
+                        logger,
+                        linkedToken);
+                }
+                catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    _timedOut = true;
+                    RecordRichDegradation(shellKind, "read_timeout");
+                    LogRichReadTimedOut(shellKind);
+                    session.TerminateProcessTree();
+                }
+
+                if (!_timedOut)
+                {
+                    using var terminationObserveCts = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
+                    var rootExitTask = session.Pty.WaitForTerminationAsync(terminationObserveCts.Token);
+
+                    try
                     {
-                        try
+                        if (writeReachedEndOfStream)
                         {
-                            if (_commandCount > 0 && _hasCommandFinished && _hasFinalPrompt && !_hasLoggedFinalPrompt)
-                            {
-                                _hasLoggedFinalPrompt = true;
-                                LogRichCommandOutputReachedPrompt(_commandCount, _promptStartLine);
-                            }
+                            _reachedEndOfStream = true;
+                        }
 
-                            if (HasReachedTerminalPrompt())
+                        while (!writeReachedEndOfStream && !linkedToken.IsCancellationRequested)
+                        {
+                            try
                             {
-                                break;
-                            }
-
-                            var (outcome, termination) = await session.ReadOrWaitAsync(
-                                TimeSpan.FromMilliseconds(pollIntervalMs),
-                                rootExitTask,
-                                linkedToken);
-
-                            if (outcome == TerminalReadOutcome.Data)
-                            {
-                                consecutiveIdlePolls = 0;
-                            }
-                            else if (outcome == TerminalReadOutcome.EndOfStream)
-                            {
-                                _reachedEndOfStream = true;
-                                break;
-                            }
-                            else if (outcome == TerminalReadOutcome.Terminated)
-                            {
-                                _termination = termination;
-                                _isOutputIncomplete = !await session.DrainUntilEndOfStreamAsync(TimeSpan.FromSeconds(2), linkedToken);
-                                if (_isOutputIncomplete)
+                                if (_commandCount > 0 && _hasCommandFinished && _hasFinalPrompt && !_hasLoggedFinalPrompt)
                                 {
-                                    LogRichIncompleteOutputAfterTermination(shellKind);
-                                }
-                                break;
-                            }
-                            else
-                            {
-                                consecutiveIdlePolls++;
-                                if (_activeRun is not null)
-                                {
-                                    // Never complete a running command on idle or prompt regex while C -> D is pending.
-                                    if (!_hasLoggedActiveIdleWait && consecutiveIdlePolls >= silentLogPolls)
-                                    {
-                                        _hasLoggedActiveIdleWait = true;
-                                        LogRichCommandIsSilentButStillRunning();
-                                    }
-
-                                    continue;
+                                    _hasLoggedFinalPrompt = true;
+                                    LogRichCommandOutputReachedPrompt(_commandCount, _promptStartLine);
                                 }
 
-                                // Only after D has already settled the active run can A + short idle finish
-                                // (supports line-by-line multi-command batches and test sequences omitting trailing B).
-                                if (_hasCommandFinished && _hasFinalPrompt && consecutiveIdlePolls >= minIdlePolls)
+                                if (HasReachedTerminalPrompt())
                                 {
                                     break;
                                 }
-                            }
-                        }
-                        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-                        {
-                            _timedOut = true;
-                            RecordRichDegradation(shellKind, "read_timeout");
-                            LogRichReadTimedOut(shellKind);
-                            try
-                            {
-                                session.Pty.Kill();
-                            }
-                            catch
-                            {
-                                // ignore
-                            }
 
-                            break;
+                                var (outcome, termination) = await session.ReadOrWaitAsync(
+                                    TimeSpan.FromMilliseconds(pollIntervalMs),
+                                    rootExitTask,
+                                    linkedToken);
+
+                                if (outcome == TerminalReadOutcome.Data)
+                                {
+                                    consecutiveIdlePolls = 0;
+                                }
+                                else if (outcome == TerminalReadOutcome.EndOfStream)
+                                {
+                                    _reachedEndOfStream = true;
+                                    break;
+                                }
+                                else if (outcome == TerminalReadOutcome.Terminated)
+                                {
+                                    _termination = termination;
+                                    _isOutputIncomplete = !await session.DrainUntilEndOfStreamAsync(TimeSpan.FromSeconds(2), linkedToken);
+                                    if (_isOutputIncomplete)
+                                    {
+                                        LogRichIncompleteOutputAfterTermination(shellKind);
+                                    }
+                                    break;
+                                }
+                                else
+                                {
+                                    consecutiveIdlePolls++;
+                                    if (_activeRun is not null)
+                                    {
+                                        // Never complete a running command on idle or prompt regex while C -> D is pending.
+                                        if (!_hasLoggedActiveIdleWait && consecutiveIdlePolls >= silentLogPolls)
+                                        {
+                                            _hasLoggedActiveIdleWait = true;
+                                            LogRichCommandIsSilentButStillRunning();
+                                        }
+
+                                        continue;
+                                    }
+
+                                    // Only after D has already settled the active run can A + short idle finish
+                                    // (supports line-by-line multi-command batches and test sequences omitting trailing B).
+                                    if (_hasCommandFinished && _hasFinalPrompt && consecutiveIdlePolls >= minIdlePolls)
+                                    {
+                                        break;
+                                    }
+                                }
+                            }
+                            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                            {
+                                _timedOut = true;
+                                RecordRichDegradation(shellKind, "read_timeout");
+                                LogRichReadTimedOut(shellKind);
+                                session.TerminateProcessTree();
+
+                                break;
+                            }
                         }
                     }
-                }
-                finally
-                {
-                    await terminationObserveCts.CancelAsync();
-                    rootExitTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                    finally
+                    {
+                        await terminationObserveCts.CancelAsync();
+                        rootExitTask.Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                    }
                 }
 
                 if (cancellationToken.IsCancellationRequested)
                 {
-                    try
-                    {
-                        session.Pty.Kill();
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                    session.TerminateProcessTree();
 
                     cancellationToken.ThrowIfCancellationRequested();
                 }
@@ -201,14 +216,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                     _timedOut = true;
                     RecordRichDegradation(shellKind, "read_timeout");
                     LogRichReadTimedOut(shellKind);
-                    try
-                    {
-                        session.Pty.Kill();
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
+                    session.TerminateProcessTree();
                 }
 
                 session.Parser.EndCapture();
@@ -239,14 +247,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                try
-                {
-                    session.Pty.Kill();
-                }
-                catch
-                {
-                    // ignore
-                }
+                session.TerminateProcessTree();
 
                 FlushFallbackToOutputSink();
                 _activeRun?.Cancel();
@@ -427,7 +428,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
         /// Send command using bracketed paste mode for multi-line commands when the
         /// shell has proven that bracketed paste input is consumed atomically.
         /// </summary>
-        private async static Task<int> SendCommandAsync(
+        private async static Task<(int SubmittedCommandCount, bool ReachedEndOfStream)> SendCommandAsync(
             TerminalSession session,
             string script,
             string shellKind,
@@ -435,8 +436,7 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
             bool isMultiline,
             bool useBracketedPaste,
             ILogger logger,
-            CancellationToken cancellationToken
-        )
+            CancellationToken cancellationToken)
         {
             if (isMultiline)
             {
@@ -451,19 +451,24 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                 LogRichSendingMultiLineCommandUsingBracketedPaste(logger, shellKind, shellType, session.Dimensions);
 
                 var normalizedScript = script.Replace("\r\n", "\n").Replace("\r", "\n");
-                await session.WriteInputAsync($"\e[200~{normalizedScript}\e[201~\r", cancellationToken);
-                return 1;
+                var reachedEndOfStream = await session.WriteInputWhileDrainingAsync(
+                    $"\e[200~{normalizedScript}\e[201~\r",
+                    cancellationToken: cancellationToken);
+                return (1, reachedEndOfStream);
             }
 
             LogRichSendingSingleLineCommand(logger, shellKind, shellType);
 
             var trimmed = script.Trim();
+            var singleLineEndOfStream = false;
             if (trimmed.Length > 0)
             {
-                await session.WriteInputAsync($"{NormalizeCommandNewlines(trimmed)}\r", cancellationToken);
+                singleLineEndOfStream = await session.WriteInputWhileDrainingAsync(
+                    $"{NormalizeCommandNewlines(trimmed)}\r",
+                    cancellationToken: cancellationToken);
             }
 
-            return 1;
+            return (1, singleLineEndOfStream);
         }
 
         private static void RecordRichDegradation(string shellKind, string reason)
@@ -479,25 +484,37 @@ public sealed partial class RichExecuteStrategy(ILogger logger) : ExecuteStrateg
                 });
         }
 
-        private async static Task<int> SendLineByLineAsync(
+        private async static Task<(int SubmittedCommandCount, bool ReachedEndOfStream)> SendLineByLineAsync(
             TerminalSession session,
             string script,
-            CancellationToken cancellationToken
-        )
+            CancellationToken cancellationToken)
         {
-            var lines = script.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
-            var sentCount = 0;
-            foreach (var line in lines)
+            var normalizedScript = script.TrimEnd('\r', '\n');
+            if (normalizedScript.Length == 0)
             {
-                var trimmed = line.Trim();
-                if (trimmed.Length == 0) continue;
-
-                sentCount++;
-                await session.WriteInputAsync($"{trimmed}\r", cancellationToken);
-                await Task.Delay(100, cancellationToken);
+                return (1, false);
             }
 
-            return Math.Max(sentCount, 1);
+            var lines = normalizedScript.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+            var sentCount = 0;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                sentCount++;
+                if (await session.WriteInputWhileDrainingAsync($"{lines[i]}\r", cancellationToken: cancellationToken))
+                {
+                    return (Math.Max(sentCount, 1), true);
+                }
+
+                if (i + 1 < lines.Length)
+                {
+                    await session.WaitForIdleAsync(
+                        TimeSpan.FromMilliseconds(100),
+                        TimeSpan.FromMilliseconds(20),
+                        cancellationToken);
+                }
+            }
+
+            return (Math.Max(sentCount, 1), false);
         }
 
         private static string NormalizeCommandNewlines(string script)

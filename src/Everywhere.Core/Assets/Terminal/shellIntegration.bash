@@ -27,6 +27,9 @@ __everywhere_configure_non_interactive_env() {
     export GH_PAGER=cat
     export MANPAGER=cat
     export GIT_TERMINAL_PROMPT=0
+    if [[ $- == *i* ]]; then
+        bind 'set disable-completion on' 2>/dev/null || true
+    fi
 }
 
 __everywhere_configure_non_interactive_env
@@ -36,18 +39,27 @@ __everywhere_in_command_execution=""
 __everywhere_in_prompt=""
 
 __everywhere_escape_value() {
-    local str="$1"
-    local out="" byte val
-    local i
+    local LC_ALL=C str="$1"
+    if [[ "$str" != *[$'\x01'-$'\x08'$'\x0b'$'\x0c'$'\x0e'-$'\x1f']* ]]; then
+        str="${str//\\/\\\\}"
+        str="${str//;/\\x3b}"
+        str="${str//$'\n'/\\x0a}"
+        str="${str//$'\r'/\\x0d}"
+        str="${str//$'\t'/\\x09}"
+        printf '%s' "$str"
+        return
+    fi
+    local out="" byte val token i
     for (( i = 0; i < ${#str}; ++i )); do
         byte="${str:$i:1}"
-        val=$(printf "%d" "'$byte")
-        if (( val < 31 )); then
-            out+="$(printf '\\x%02x' "$val")"
-        elif [ "$byte" = "\\" ]; then
+        if [ "$byte" = "\\" ]; then
             out+="\\\\"
         elif [ "$byte" = ";" ]; then
             out+="\\x3b"
+        elif [[ "$byte" < " " ]]; then
+            printf -v val "%d" "'$byte"
+            printf -v token '\\x%02x' "$val"
+            out+="$token"
         else
             out+="$byte"
         fi

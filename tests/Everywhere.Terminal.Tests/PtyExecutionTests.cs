@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.Text;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Porta.Pty;
@@ -157,11 +158,8 @@ public class PtyExecutionTests
     /// </summary>
     private static PtyOptions BuildShellIntegrationPtyOptions(string shellPath, ShellType shellType, string? cwd = null)
     {
-        var shellArgs = ShellIntegrationScript.BuildShellArgs(shellType, shellPath);
-        if (shellArgs is null)
-        {
-            Assert.Ignore($"Shell integration script is not available for {shellType}");
-        }
+        var shellArgs = ShellIntegrationScript.BuildShellArgs(shellType, shellPath)
+            ?? throw new AssertionException($"Shell integration script is not available for {shellType}");
 
         var nonce = Guid.NewGuid().ToString("N")[..16];
         var environment = ShellIntegrationScript.BuildEnvironmentVariables(shellType, nonce);
@@ -588,7 +586,7 @@ public class PtyExecutionTests
         var pty = Substitute.For<IPtyConnection>();
         pty.ReaderStream.Returns(readerStream);
         pty.WriterStream.Returns(writerStream);
-        pty.Pid.Returns(12345);
+        pty.Pid.Returns(0);
         return (new TerminalSession(pty, TerminalDimensions.Default), writerStream);
     }
 
@@ -603,7 +601,7 @@ public class PtyExecutionTests
         var pty = Substitute.For<IPtyConnection>();
         pty.ReaderStream.Returns(readerStream);
         pty.WriterStream.Returns(writerStream);
-        pty.Pid.Returns(12345);
+        pty.Pid.Returns(0);
         pty.WaitForTerminationAsync(Arg.Any<CancellationToken>())
             .Returns(callInfo =>
             {
@@ -1152,7 +1150,7 @@ public class PtyExecutionTests
         var pty = Substitute.For<IPtyConnection>();
         pty.ReaderStream.Returns(readerStream);
         pty.WriterStream.Returns(writerStream);
-        pty.Pid.Returns(12345);
+        pty.Pid.Returns(0);
         pty.WaitForTerminationAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(new PtyTermination(PtyTerminationKind.Exited, 23)));
         var session = new TerminalSession(pty, TerminalDimensions.Default, "pwsh.exe");
@@ -1542,6 +1540,510 @@ public class PtyExecutionTests
         var written = Encoding.UTF8.GetString(writerStream.ToArray());
         Assert.That(written, Does.Contain("Write-Output 'ok'\r"));
         Assert.That(written, Does.Not.Contain("\e[200~"));
+    }
+
+    [Test]
+    public async Task DetectAndExecute_RealUnixShells_UseRichStrategyAndPreserveZdotdir()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Ignore("Unix shell integration test only runs on macOS/Linux.");
+            return;
+        }
+
+        var shells = GetAvailableRealShells().Where(static s => s.Type is ShellType.Zsh or ShellType.Bash).ToArray();
+        Assert.That(shells, Is.Not.Empty, "Expected at least one Unix shell (zsh/bash).");
+
+        foreach (var (shellPath, shellType) in shells)
+        {
+            var options = BuildShellIntegrationPtyOptions(shellPath, shellType);
+            using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+            try
+            {
+                var session = TerminalSession.FromPtyOptions(pty, options);
+                var strategy = await ExecuteStrategy.DetectStrategyAsync(session, shellType, _logger, CancellationToken.None, shellPath);
+                Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>(), $"Expected RichExecuteStrategy for {shellPath}");
+
+                var run = await ExecuteSingleRunAsync(
+                    strategy,
+                    session,
+                    "echo \"UNIX_RICH_OK\"; (exit 17)",
+                    shellType,
+                    TimeSpan.FromSeconds(15),
+                    CancellationToken.None);
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(run.OutputText, Does.Contain("UNIX_RICH_OK"));
+                    Assert.That(run.ExitCode, Is.EqualTo(17));
+                });
+            }
+            finally
+            {
+                try { pty.Kill(); }
+                catch { /* ignore */ }
+            }
+        }
+
+        // Regression: ShellIntegrationScript must preserve a user's custom ZDOTDIR and .zshenv/.zshrc.
+        var zshShell = shells.FirstOrDefault(static s => s.Type == ShellType.Zsh);
+        if (zshShell.ShellPath is not null)
+        {
+            var customZdotdir = Path.Combine(Path.GetTempPath(), $"everywhere-zdotdir-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(customZdotdir);
+            var previousZdotdir = Environment.GetEnvironmentVariable("ZDOTDIR");
+            var previousUserZdotdir = Environment.GetEnvironmentVariable("USER_ZDOTDIR");
+            try
+            {
+                await File.WriteAllTextAsync(
+                    Path.Combine(customZdotdir, ".zshenv"),
+                    "export EVERYWHERE_TEST_ZSHENV=1\n",
+                    new UTF8Encoding(false));
+                await File.WriteAllTextAsync(
+                    Path.Combine(customZdotdir, ".zshrc"),
+                    "export EVERYWHERE_TEST_ZSHRC=1\n",
+                    new UTF8Encoding(false));
+
+                Environment.SetEnvironmentVariable("ZDOTDIR", customZdotdir);
+                Environment.SetEnvironmentVariable("USER_ZDOTDIR", null);
+
+                var options = BuildShellIntegrationPtyOptions(zshShell.ShellPath, ShellType.Zsh);
+                using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+                try
+                {
+                    var session = TerminalSession.FromPtyOptions(pty, options);
+                    var strategy = await ExecuteStrategy.DetectStrategyAsync(session, ShellType.Zsh, _logger, CancellationToken.None, zshShell.ShellPath);
+                    Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>());
+
+                    var run = await ExecuteSingleRunAsync(
+                        strategy,
+                        session,
+                        "printf 'ZSHENV=%s ZSHRC=%s ZDOTDIR=%s\\n' \"$EVERYWHERE_TEST_ZSHENV\" \"$EVERYWHERE_TEST_ZSHRC\" \"$ZDOTDIR\"",
+                        ShellType.Zsh,
+                        TimeSpan.FromSeconds(15),
+                        CancellationToken.None);
+
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(run.OutputText, Does.Contain("ZSHENV=1"));
+                        Assert.That(run.OutputText, Does.Contain("ZSHRC=1"));
+                        Assert.That(run.OutputText, Does.Contain($"ZDOTDIR={customZdotdir}"));
+                        Assert.That(run.ExitCode, Is.EqualTo(0));
+                    });
+                }
+                finally
+                {
+                    try { pty.Kill(); }
+                    catch { /* ignore */ }
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("ZDOTDIR", previousZdotdir);
+                Environment.SetEnvironmentVariable("USER_ZDOTDIR", previousUserZdotdir);
+                if (Directory.Exists(customZdotdir))
+                {
+                    Directory.Delete(customZdotdir, recursive: true);
+                }
+            }
+        }
+    }
+
+    public enum LargeMultilineExecutionMode
+    {
+        Rich,
+        NoneDefault,
+        NoneLineByLine,
+    }
+
+    // Regression: commands > 1 KB previously deadlocked in macOS PTY writes (~1,022 B kernel queue),
+    // stalled in shellIntegration.zsh per-byte subshell escaping, or lost indentation/blank lines.
+    [TestCase(LargeMultilineExecutionMode.Rich)]
+    [TestCase(LargeMultilineExecutionMode.NoneDefault)]
+    [TestCase(LargeMultilineExecutionMode.NoneLineByLine)]
+    public async Task LargeMultilineScript_Over10Kb_PreservesIndentationBlankLinesAndUnicode_WithoutDeadlock(
+        LargeMultilineExecutionMode mode)
+    {
+        var shells = GetAvailableRealShells();
+        Assert.That(shells, Is.Not.Empty);
+
+        foreach (var (shellPath, shellType) in shells)
+        {
+            if (mode == LargeMultilineExecutionMode.NoneLineByLine && shellType == ShellType.PowerShell)
+            {
+                continue;
+            }
+
+            // GNU readline intercepts raw Tab as filename completion in interactive bash when neither
+            // shell integration (Rich) nor bracketed paste is active.
+            var useTabIndent = mode == LargeMultilineExecutionMode.Rich || shellType != ShellType.Bash;
+            var bodyBuilder = new StringBuilder();
+            for (var i = 0; i < 160; i++)
+            {
+                if (i % 15 == 0)
+                {
+                    bodyBuilder.Append('\n');
+                }
+
+                var indent = i % 3 == 0 ? "    " : i % 3 == 1 ? (useTabIndent ? "\t" : "  ") : "        ";
+                bodyBuilder.Append(indent)
+                    .Append($"line_{i:D3}_中文进度验证_")
+                    .Append("abcdefghijklmnopqrstuvwxyz0123456789")
+                    .Append('\n');
+            }
+
+            var expectedBody = bodyBuilder.ToString().Replace("\r\n", "\n");
+            Assert.That(Encoding.UTF8.GetByteCount(expectedBody), Is.GreaterThan(10_000));
+
+            var tempDir = Path.Combine(Path.GetTempPath(), $"everywhere-large-pty-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                var targetFile = Path.Combine(tempDir, "payload.txt");
+                var script = shellType == ShellType.PowerShell
+                    ? $"$content = @'\n{expectedBody}'@\n[System.IO.File]::WriteAllText('{targetFile.Replace("'", "''")}', $content + \"`n\", [System.Text.UTF8Encoding]::new($false))\nWrite-Output 'LARGE_OK'"
+                    : $"cat <<'__EVERYWHERE_EOF__' > '{targetFile.Replace("'", "'\\''")}'\n{expectedBody}__EVERYWHERE_EOF__\necho LARGE_OK";
+
+                PtyOptions options;
+                if (mode == LargeMultilineExecutionMode.Rich)
+                {
+                    options = BuildShellIntegrationPtyOptions(shellPath, shellType, tempDir);
+                }
+                else
+                {
+                    options = BuildTestPtyOptions(shellPath, shellType, tempDir);
+                    if (mode == LargeMultilineExecutionMode.NoneLineByLine)
+                    {
+                        if (shellType == ShellType.Zsh && options.Environment is { } zshEnv)
+                        {
+                            var zdotdir = Path.Combine(tempDir, "no-bp-zdotdir");
+                            Directory.CreateDirectory(zdotdir);
+                            await File.WriteAllTextAsync(
+                                Path.Combine(zdotdir, ".zshrc"),
+                                "unset zle_bracketed_paste\nPS1='%# '\n",
+                                new UTF8Encoding(false));
+                            zshEnv["ZDOTDIR"] = zdotdir;
+                        }
+                        else if (shellType == ShellType.Bash && options.Environment is { } bashEnv)
+                        {
+                            var inputRc = Path.Combine(tempDir, "inputrc");
+                            await File.WriteAllTextAsync(
+                                inputRc,
+                                "set enable-bracketed-paste off\n",
+                                new UTF8Encoding(false));
+                            bashEnv["INPUTRC"] = inputRc;
+                        }
+                    }
+                }
+
+                using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+                try
+                {
+                    var session = TerminalSession.FromPtyOptions(pty, options);
+                    ExecuteStrategy strategy;
+                    if (mode == LargeMultilineExecutionMode.Rich)
+                    {
+                        strategy = await ExecuteStrategy.DetectStrategyAsync(session, shellType, _logger, CancellationToken.None, shellPath);
+                        Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>(), $"Expected RichExecuteStrategy for {shellPath}");
+                    }
+                    else
+                    {
+                        if (mode == LargeMultilineExecutionMode.NoneLineByLine)
+                        {
+                            await session.WaitForIdleAsync(TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(150), CancellationToken.None);
+                            Assert.That(session.Parser.IsBracketedPasteModeEnabled, Is.False, $"Expected DECSET 2004 disabled for {shellPath}");
+                        }
+                        strategy = new NoneExecuteStrategy(_logger);
+                    }
+
+                    var run = await ExecuteSingleRunAsync(
+                        strategy,
+                        session,
+                        script,
+                        shellType,
+                        TimeSpan.FromSeconds(25),
+                        CancellationToken.None);
+
+                    Assert.That(File.Exists(targetFile), Is.True, $"Target file was not written on {shellPath} ({mode}). Output:\n{run.OutputText}");
+                    var actualBody = (await File.ReadAllTextAsync(targetFile, Encoding.UTF8)).Replace("\r\n", "\n");
+                    Assert.That(actualBody, Is.EqualTo(expectedBody), $"Content mismatch on {shellPath} ({mode})");
+                    Assert.That(run.OutputText, Does.Contain("LARGE_OK"));
+                    if (mode == LargeMultilineExecutionMode.Rich)
+                    {
+                        Assert.That(run.ExitCode, Is.EqualTo(0));
+                    }
+                }
+                finally
+                {
+                    try { pty.Kill(); }
+                    catch { /* ignore */ }
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
+        }
+    }
+
+    // Regression: when a foreground child stops consuming stdin so PTY write blocks in the kernel buffer,
+    // canceling the execution token must abort promptly and kill the shell instead of hanging forever.
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Execute_WhenPtyWriteBufferBlocksAndCanceled_TerminatesPromptly(bool useRichStrategy)
+    {
+        var (shellPath, shellType) = DetectPlatformShell();
+        var options = useRichStrategy
+            ? BuildShellIntegrationPtyOptions(shellPath, shellType)
+            : BuildTestPtyOptions(shellPath, shellType);
+
+        using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+        var session = TerminalSession.FromPtyOptions(pty, options);
+        try
+        {
+            ExecuteStrategy strategy = useRichStrategy
+                ? await ExecuteStrategy.DetectStrategyAsync(session, shellType, _logger, CancellationToken.None, shellPath)
+                : new NoneExecuteStrategy(_logger);
+            if (useRichStrategy)
+            {
+                Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>());
+                // Cache bracketed-paste capability while the shell is at the prompt (before `sleep 90`
+                // causes zsh preexec to emit DECSET ?2004l), so `hugePayload` enters WriteInputWhileDrainingAsync.
+                Assert.That(await session.IsBracketedPasteInputSupportedAsync(shellType, CancellationToken.None), Is.True);
+            }
+
+            using var shellProcess = Process.GetProcessById(pty.Pid);
+
+            // Occupy the foreground without consuming stdin so the subsequent 20 KB payload fills the kernel PTY queue.
+            var blockerCommand = shellType == ShellType.PowerShell ? "Start-Sleep -Seconds 90\r" : "sleep 90\r";
+            await session.WriteInputAsync(blockerCommand, CancellationToken.None);
+            await Task.Delay(300);
+            await session.WaitForIdleAsync(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50), CancellationToken.None);
+
+            var hugePayload = string.Join('\n', Enumerable.Range(0, 260).Select(static i => $"echo BLOCKED_LINE_{i:D3}_" + new string('x', 60)));
+            using var cancelCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(400));
+            var sw = Stopwatch.StartNew();
+
+            var ex = await Assert.CatchAsync<OperationCanceledException>(async () =>
+                await DrainExecuteAsync(strategy, session, hugePayload, shellType, TimeSpan.FromSeconds(30), cancelCts.Token));
+            sw.Stop();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(ex, Is.Not.Null);
+                Assert.That(sw.Elapsed, Is.LessThan(TimeSpan.FromSeconds(5)));
+            });
+
+            await shellProcess.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            await session.WaitForPendingOperationsBeforeDisposeAsync(TimeSpan.FromSeconds(1));
+
+            if (OperatingSystem.IsWindows())
+            {
+                await session.CancelPendingReadAsync();
+            }
+            else
+            {
+                session.DiscardPendingRead();
+            }
+        }
+    }
+
+    // Regression: canceling execution must kill the entire process tree including SIGHUP-ignoring grandchildren.
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Execute_WhenCanceledWithSighupIgnoringGrandchild_KillsEntireProcessTree(bool useRichStrategy)
+    {
+        var (shellPath, shellType) = DetectPlatformShell();
+        var options = useRichStrategy
+            ? BuildShellIntegrationPtyOptions(shellPath, shellType)
+            : BuildTestPtyOptions(shellPath, shellType);
+
+        using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+        var session = TerminalSession.FromPtyOptions(pty, options);
+        try
+        {
+            ExecuteStrategy strategy = useRichStrategy
+                ? await ExecuteStrategy.DetectStrategyAsync(session, shellType, _logger, CancellationToken.None, shellPath)
+                : new NoneExecuteStrategy(_logger);
+            if (useRichStrategy)
+            {
+                Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>());
+            }
+
+            using var shellProcess = Process.GetProcessById(pty.Pid);
+            var command = shellType == ShellType.PowerShell
+                ? "& (Get-Process -Id $PID).Path -NoProfile -Command 'Write-Output \"child=$PID\"; & (Get-Process -Id $PID).Path -NoProfile -Command \"Write-Output grandchild=`$PID; Start-Sleep -Seconds 90\"'"
+                : "sh -c 'trap \"\" HUP; (trap \"\" HUP; sleep 90) & echo \"child=$$ grandchild=$!\"; wait'";
+
+            using var cancelCts = new CancellationTokenSource();
+            using var safetyTimeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancelCts.Token, safetyTimeoutCts.Token);
+            var runOutputText = string.Empty;
+            var sw = Stopwatch.StartNew();
+            await Assert.CatchAsync<OperationCanceledException>(async () =>
+            {
+                await foreach (var run in strategy.ExecuteAsync(session, command, shellType, TimeSpan.FromSeconds(30), linkedCts.Token))
+                {
+                    var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(10);
+                    while (DateTimeOffset.UtcNow < deadline && !linkedCts.IsCancellationRequested)
+                    {
+                        runOutputText = run.OutputText;
+                        if (System.Text.RegularExpressions.Regex.IsMatch(runOutputText, @"child=\d+") &&
+                            System.Text.RegularExpressions.Regex.IsMatch(runOutputText, @"grandchild=\d+"))
+                        {
+                            break;
+                        }
+
+                        await Task.Delay(50, linkedCts.Token);
+                    }
+
+                    await cancelCts.CancelAsync();
+                    await run.WaitAsync(linkedCts.Token);
+                }
+            });
+            sw.Stop();
+            Assert.That(cancelCts.IsCancellationRequested, Is.True, "Test safety timeout elapsed before child/grandchild PIDs were observed.");
+
+            var childMatch = System.Text.RegularExpressions.Regex.Match(runOutputText, @"child=(\d+)");
+            var grandchildMatch = System.Text.RegularExpressions.Regex.Match(runOutputText, @"grandchild=(\d+)");
+            Assert.Multiple(() =>
+            {
+                Assert.That(childMatch.Success, Is.True, $"Missing child PID in output:\n{runOutputText}");
+                Assert.That(grandchildMatch.Success, Is.True, $"Missing grandchild PID in output:\n{runOutputText}");
+                Assert.That(sw.Elapsed, Is.LessThan(TimeSpan.FromSeconds(8)));
+            });
+
+            var childPid = int.Parse(childMatch.Groups[1].Value);
+            var grandchildPid = int.Parse(grandchildMatch.Groups[1].Value);
+
+            await shellProcess.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            await WaitForProcessExitByIdAsync(childPid, TimeSpan.FromSeconds(5));
+            await WaitForProcessExitByIdAsync(grandchildPid, TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            await session.WaitForPendingOperationsBeforeDisposeAsync(TimeSpan.FromSeconds(1));
+
+            if (OperatingSystem.IsWindows())
+            {
+                await session.CancelPendingReadAsync();
+            }
+            else
+            {
+                session.DiscardPendingRead();
+            }
+        }
+    }
+
+    private static List<(string ShellPath, ShellType Type)> GetAvailableRealShells()
+    {
+        var shells = new List<(string ShellPath, ShellType Type)>();
+        if (OperatingSystem.IsWindows())
+        {
+            if ((FindInPath("pwsh.exe") ?? FindInPath("pwsh")) is { } pwsh)
+            {
+                shells.Add((pwsh, ShellType.PowerShell));
+            }
+
+            var legacyPs = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                @"WindowsPowerShell\v1.0\powershell.exe");
+            if (File.Exists(legacyPs))
+            {
+                shells.Add((legacyPs, ShellType.PowerShell));
+            }
+
+            return shells;
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            if (File.Exists("/bin/zsh")) shells.Add(("/bin/zsh", ShellType.Zsh));
+            if (File.Exists("/bin/bash")) shells.Add(("/bin/bash", ShellType.Bash));
+            return shells;
+        }
+
+        var bash = File.Exists("/bin/bash") ? "/bin/bash" : FindInPath("bash");
+        if (bash is not null) shells.Add((bash, ShellType.Bash));
+        var zsh = File.Exists("/bin/zsh") ? "/bin/zsh" : FindInPath("zsh");
+        if (zsh is not null) shells.Add((zsh, ShellType.Zsh));
+        return shells;
+    }
+
+    private static async Task WaitForProcessExitByIdAsync(int pid, TimeSpan timeout)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            await process.WaitForExitAsync().WaitAsync(timeout);
+        }
+        catch (ArgumentException)
+        {
+            // Process already exited before lookup.
+        }
+    }
+
+    // Regression: normal command completion must not abort or kill the underlying PTY session,
+    // allowing subsequent commands to run on the same TerminalSession.
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Execute_WhenCompletedNormally_PreservesSessionForSubsequentCommand(bool useRichStrategy)
+    {
+        var (shellPath, shellType) = DetectPlatformShell();
+        var options = useRichStrategy
+            ? BuildShellIntegrationPtyOptions(shellPath, shellType)
+            : BuildTestPtyOptions(shellPath, shellType);
+
+        using var pty = await PtyProvider.SpawnAsync(options, CancellationToken.None);
+        var session = TerminalSession.FromPtyOptions(pty, options);
+        try
+        {
+            ExecuteStrategy strategy = useRichStrategy
+                ? await ExecuteStrategy.DetectStrategyAsync(session, shellType, _logger, CancellationToken.None, shellPath)
+                : new NoneExecuteStrategy(_logger);
+            if (useRichStrategy)
+            {
+                Assert.That(strategy, Is.TypeOf<RichExecuteStrategy>());
+            }
+
+            var firstCommand = shellType == ShellType.PowerShell ? "Write-Output 'FIRST_RUN'" : "echo FIRST_RUN";
+            var secondCommand = shellType == ShellType.PowerShell ? "Write-Output 'SECOND_RUN'" : "echo SECOND_RUN";
+
+            var firstRun = await ExecuteSingleRunAsync(strategy, session, firstCommand, shellType, TimeSpan.FromSeconds(15), CancellationToken.None);
+            var secondRun = await ExecuteSingleRunAsync(strategy, session, secondCommand, shellType, TimeSpan.FromSeconds(15), CancellationToken.None);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(firstRun.OutputText, Does.Contain("FIRST_RUN"));
+                Assert.That(secondRun.OutputText, Does.Contain("SECOND_RUN"));
+                Assert.That(pty.WaitForExit(0), Is.False, "Normal command completion must not terminate the shell.");
+                if (useRichStrategy)
+                {
+                    Assert.That(firstRun.ExitCode, Is.Zero);
+                    Assert.That(secondRun.ExitCode, Is.Zero);
+                }
+            }
+        }
+        finally
+        {
+            try { pty.Kill(); }
+            catch { /* ignore */ }
+
+            if (OperatingSystem.IsWindows())
+            {
+                await session.CancelPendingReadAsync();
+            }
+            else
+            {
+                session.DiscardPendingRead();
+            }
+        }
     }
 
     [Test]
