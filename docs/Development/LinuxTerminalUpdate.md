@@ -87,6 +87,20 @@ can select a schema-1 website catalog instead.
 - `ew update --no-installer-update`: use the bundled script directly.
 - `ew update --proxy none`: override saved network behavior for this invocation.
 
+On NixOS, `ew update` lists active and retained generations and offers actions for
+the selected installation. `--nix-action list` works offline. A user profile
+upgrades the exact flake entry recorded by Nix. Nix controls package downloads and
+the installed flake determines the channel. `--nix-action rollback` and
+`--nix-action prune` preview the affected generations before asking for confirmation.
+After removal, the current profile generation still sets the rollback boundary.
+The updater can restore an earlier generation containing Everywhere, even when
+the current one no longer includes it.
+Cleanup can remove all eligible older generations or keep the latest one. It
+defaults to Cancel. Both operations affect the whole user profile.
+Declarative installations display configuration
+and rebuild instructions for NixOS or Home Manager. See the
+[installer guide](../../tools/linux-installer/README.md#nixos) for examples and scope.
+
 Arch downloads the selected official archive and makes a local native package. It uses
 `pacman -U`, never an AUR helper or a full system upgrade. Unsupported systems and
 missing assets fail explicitly. The independent installer's README documents the
@@ -102,7 +116,7 @@ may still lack RPM assets until this workflow is published and a new tag is buil
 The script validates installed ownership, architecture, release URL, SHA256, size,
 package metadata and the installed version after the transaction. It does not bypass
 signature checks, force dependency removal, or silently downgrade. Missing assets or
-unsupported sources fail explicitly. NixOS, immutable systems, Alpine/musl and portable
+unsupported sources fail explicitly. OSTree systems, Alpine/musl and portable
 installs require their own installation workflow. openSUSE is not yet an enabled
 installer backend; its package dependencies and runtime need separate validation.
 

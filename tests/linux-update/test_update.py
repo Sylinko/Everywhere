@@ -45,6 +45,7 @@ class InstallerTests(unittest.TestCase):
         with patch.object(u.shutil, 'which', return_value='/bin/tool'), patch.object(u.Path, 'exists', return_value=False):
             supported = [
                 ({'ID': 'arch', 'VERSION_ID': ''}, 'pacman'),
+                ({'ID': 'nixos'}, 'nix'),
                 ({'ID': 'cachyos', 'ID_LIKE': 'arch'}, 'pacman'),
                 ({'ID': 'ubuntu', 'VERSION_ID': '24.04'}, 'apt-get'),
                 ({'ID': 'ubuntu', 'VERSION_ID': '26.04'}, 'apt-get'),
@@ -61,7 +62,6 @@ class InstallerTests(unittest.TestCase):
                 {'ID': 'debian', 'VERSION_ID': '12'},
                 {'ID': 'fedora', 'VERSION_ID': '39'},
                 {'ID': 'opensuse-tumbleweed', 'ID_LIKE': 'opensuse suse'},
-                {'ID': 'nixos'},
                 {'ID': 'alpine'},
                 {'ID': 'unknown'},
             ]

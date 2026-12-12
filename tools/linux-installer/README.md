@@ -6,7 +6,7 @@ The application package includes a generated snapshot of this installer. `ew upd
 
 ## Download sources
 
-The application source is the official **Sylinko/Everywhere** repository. Stable and Canary targets are selected from that repository's published GitHub Releases, including pagination. Package repositories and AUR do not decide the target. Drafts, inconsistent channels and installer-only tags are ignored. The newest release must have the required asset; older releases are not silently substituted. Downloads validate HTTPS, size, SHA256 and native package metadata.
+The application source is the official **Sylinko/Everywhere** repository. The DEB, RPM and Arch backends select Stable and Canary from that repository's published GitHub Releases, including pagination. Drafts, inconsistent channels and installer-only tags are ignored. The newest release must have the required asset; older releases are not silently substituted. Downloads validate HTTPS, size, SHA256 and native package metadata. On NixOS the selected flake supplies the package and its fixed-output hash.
 
 The installer checks the manifest hosted by the official download center:
 
@@ -40,9 +40,56 @@ Existing updates use the application's saved channel, or infer the installed bui
 - Ubuntu 24.04+ (and Ubuntu/Debian-based derivatives such as Linux Mint 22+, Pop!_OS 24+) and Debian 13+: local DEB installed with apt, including dependency resolution.
 - Fedora 40+ (and Fedora-based derivatives): local RPM installed with dnf. Published official releases must actually contain an RPM asset; older tags may not.
 - Arch, EndeavourOS, Manjaro, CachyOS, Garuda and Arch-based derivatives: the verified official tar.zst is repackaged with makepkg and installed with `pacman -U`. No AUR helper, repository-target lookup or full system upgrade. Artwork/license come from release assets, the official tar.zst payload or the same official tag's source files. Only regular files/directories are accepted in the application archive; traversal, symlinks and oversized expansion are rejected.
-- Other releases, architectures without artifacts, immutable systems and NixOS fail explicitly. This list is routing support, not native acceptance on every listed release. Ubuntu/Debian/Fedora require separate native transaction acceptance for this installer revision.
+- NixOS on x86_64 supports a user profile, NixOS configuration or Home Manager. See below.
+- Other releases, architectures without artifacts and OSTree systems fail explicitly. Ubuntu/Debian/Fedora require separate native transaction acceptance for this installer revision.
 
-The bootstrap reports a missing Python interpreter rather than installing a runtime without permission. Arch packaging requires makepkg, fakeroot and zstd. makepkg resolves missing application dependencies through its normal --syncdeps transaction. Native package managers retain dependency/signature checks and their ordinary confirmation prompts. Installing through this tool can subsequently be superseded by an explicit package-source operation; this tool does not pin system packages or rewrite repository configuration.
+On NixOS the bootstrap can run Python in a temporary `nix shell`. On other systems it reports a missing interpreter. Arch packaging requires makepkg, fakeroot and zstd. makepkg resolves missing application dependencies through its normal --syncdeps transaction. Native package managers retain dependency/signature checks and their ordinary confirmation prompts. Installing through this tool can subsequently be superseded by an explicit package-source operation; this tool does not pin system packages or rewrite repository configuration.
+
+## NixOS
+
+On a clean machine, choose a user profile or request instructions for a declarative
+configuration. All menus use ↑/↓ to navigate, Enter to select and Esc to cancel.
+Rollback and cleanup confirmations start on Cancel. The channel picker offers Stable and Canary. A profile
+installation uses `github:pasical/Everywhere-mirror#everywhere-bin` or
+`#everywhere-canary`. Nix handles flake resolution and downloads with its own network
+settings. Profile upgrades follow the original entry and channel in the manifest.
+
+```sh
+python3 installer.py install --nix-mode profile --channel stable
+python3 installer.py install --nix-mode nixos --channel stable
+python3 installer.py install --nix-mode home-manager --channel canary
+ew update --nix-action list
+ew update --nix-action upgrade --nix-profile ~/.nix-profile
+ew update --nix-action rollback --nix-generation 12 --dry-run
+ew update --nix-action prune --dry-run
+```
+
+`ew update` shows the current user's default and named profiles, Home Manager and
+NixOS generations containing Everywhere. Supply `--nix-profile PATH` to select an
+existing user profile outside the standard directories. Only generations with a
+matching package or executable link count. An arbitrary cached Nix store output
+does not establish an installation. Use `--nix-mode` to select one installation
+method when several are present. If several user profiles match, specify the
+profile path with `--nix-profile PATH`.
+
+If you removed Everywhere and an earlier generation still contains it, you can
+restore that generation. When `ew` is no longer on PATH, run the standalone
+installer from this directory. Omit `--dry-run` to review and confirm the change.
+
+```sh
+python3 installer.py update --nix-action rollback --nix-profile ~/.nix-profile --dry-run
+```
+
+Rollback restores **the entire selected user profile**. A generation marked
+**Same version** can change other packages while keeping the current Everywhere
+version. Cleanup applies to earlier generations containing Everywhere. Choose
+**Remove all**, **Keep latest** to retain the newest of those generations, or
+**Cancel** (the default). Nix assigns generation numbers independently of
+Everywhere versions. Both actions require confirmation on the
+controlling terminal. Listing, rollback and cleanup skip installer self-update.
+NixOS and Home Manager users receive instructions for their own configuration.
+The updater leaves system rebuilds, configuration edits and garbage collection
+to the user.
 
 ## Repository manifest protocol
 

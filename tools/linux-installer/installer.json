@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "protocol": 1,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "asset": {
     "url": "https://download.sylinko.com/everywhere/linux/installer.py",
-    "size": 48559,
-    "sha256": "e7a982ceb0da2fa0d2a68fd296e3dd6d9909e63095393ed891e03d95a375322a"
+    "size": 70423,
+    "sha256": "9a337a026997ea8a05f51a8e8c77641a4c8ac13e312011a497c785feeb208eb2"
   }
 }

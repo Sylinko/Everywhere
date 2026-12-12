@@ -17,18 +17,23 @@ print_python_hint() {
         echo 'Install python3 (3.9+) using your system package manager, then run this command again.' >&2
     fi
 }
-if ! command -v python3 >/dev/null 2>&1; then
-    print_python_hint
-    exit 1
-fi
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || {
+run_python() {
+    if command -v python3 >/dev/null 2>&1; then
+        python3 "$@"
+    elif command -v nix >/dev/null 2>&1 && grep -Eq '^ID=(nixos|"nixos")$' /etc/os-release; then
+        nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#python3 --command python3 "$@"
+    else
+        return 1
+    fi
+}
+run_python -c 'import sys; sys.exit(sys.version_info < (3, 9))' || {
     print_python_hint
     exit 1
 }
 installer_tmp=$(mktemp -d)
 trap 'rm -rf "$installer_tmp"' EXIT HUP INT TERM
 # The initial HTTPS bootstrap is the trust entry point, just like downloading install.sh.
-python3 - "$installer_tmp/installer.py" <<'PY'
+run_python - "$installer_tmp/installer.py" <<'PY'
 import hashlib
 import json
 import os
@@ -116,4 +121,4 @@ except KeyboardInterrupt:
     print('Canceled.', file=sys.stderr)
     sys.exit(130)
 PY
-python3 "$installer_tmp/installer.py" --no-installer-update "$@"
+run_python "$installer_tmp/installer.py" --no-installer-update "$@"

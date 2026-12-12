@@ -4,6 +4,7 @@ import argparse
 import contextlib
 try:
     import fcntl
+    import pwd
     import termios
     import tty
 except ImportError:
@@ -16,11 +17,13 @@ import os
 from pathlib import Path
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from typing import NamedTuple, Optional
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -75,10 +78,10 @@ COPY = {
     'channel': 'Release channel',
     'channel_compact': 'Channel',
     'stable': 'Stable',
-    'stable_desc': 'Recommended · Official release',
+    'stable_desc': 'Recommended release',
     'canary': 'Canary',
-    'canary_desc': 'Preview · Experimental build',
-    'keys': '↑/↓ Navigate · Enter Select · Esc Cancel',
+    'canary_desc': 'Preview of upcoming changes',
+    'keys': '↑/↓ Navigate    Enter Select    Esc Cancel',
     'keys_compact': '↑↓  Enter  Esc',
     'system_label': 'System',
     'desktop_label': 'Desktop',
@@ -86,7 +89,7 @@ COPY = {
     'bundled_installer': 'Using bundled installer (check unavailable).',
     'using_installer': 'Installer {version}',
     'checking_release': 'Checking releases',
-    'target': '{version} · {channel}',
+    'target': '{version} ({channel})',
     'download': 'Download',
     'retry': 'Retrying download ({attempt}/3)',
     'verify': 'Verifying',
@@ -103,6 +106,49 @@ COPY = {
     'preview': 'Preview complete.',
     'failed': 'Installation failed: {error}',
     'canceled': 'Canceled.',
+    'nix_install': 'Installation method',
+    'nix_profile': 'Nix profile',
+    'nix_system': 'NixOS',
+    'nix_home': 'Home Manager',
+    'nix_install_now': 'Install now',
+    'nix_system_steps': 'Show system configuration steps',
+    'nix_home_steps': 'Show user configuration steps',
+    'nix_versions': 'Everywhere versions',
+    'nix_empty': 'No Everywhere versions found in your profiles or NixOS generations.',
+    'nix_select': 'Select installation',
+    'nix_manage': 'Manage Everywhere',
+    'nix_upgrade': 'Update',
+    'nix_upgrade_desc': 'Upgrade Everywhere in this profile',
+    'nix_rollback': 'Roll back',
+    'nix_rollback_desc': 'Restore a profile generation',
+    'nix_prune': 'Clean up',
+    'nix_prune_desc': 'Remove older profile generations',
+    'nix_pick_generation': 'Restore profile generation',
+    'nix_confirm_rollback': 'Roll back all packages in this profile to generation {number} (Everywhere {versions})?',
+    'nix_cleanup': 'Clean up older generations',
+    'nix_cleanup_scope': 'Cleanup removes rollback history for all packages in these generations.',
+    'nix_cleanup_candidates': 'Older generations  {numbers}',
+    'nix_remove_all': 'Remove all',
+    'nix_remove_all_desc': 'Delete all older generations',
+    'nix_keep_latest': 'Keep latest',
+    'nix_keep_latest_desc': 'Keep generation {number} for rollback',
+    'nix_confirm': 'Confirm profile change',
+    'nix_cancel': 'Cancel',
+    'nix_managed': 'Everywhere is managed by {manager}. Check {setting} (usually in {path}).',
+    'nix_config': 'Add Everywhere to {setting} (usually in {path}).',
+    'nix_input': 'In flake.nix, add this input and pass inputs to the module.',
+    'nix_package': 'Add this package to {setting}.',
+    'nix_update_input': 'If your input is named everywhere, run this in the directory containing flake.nix.',
+    'nix_rebuild': 'Apply with your usual configuration arguments.',
+    'nix_module': 'For Home Manager as a NixOS module, use sudo nixos-rebuild switch.',
+    'nix_external': 'Automatic updates require one Everywhere flake entry. Update this package through its original source.',
+    'nix_nothing_to_prune': 'No older generations to remove.',
+    'nix_changed': 'Active Everywhere version in this profile: {versions}',
+    'nix_pruned': 'Removed the selected generations. Nix garbage collection controls when storage is reclaimed.',
+    'nix_restore': 'Restore',
+    'nix_removed': 'Everywhere was removed from this profile. Rolling back restores all packages in the selected generation.',
+    'nix_same_version': 'Same version',
+    'nix_unchanged': 'This changes the profile, but keeps Everywhere at {versions}.',
 }
 
 BANNER_MASCOT = (
@@ -127,21 +173,33 @@ def session_summary(environ=None):
     desktops = [item.strip().lower() for item in env.get('XDG_CURRENT_DESKTOP', '').split(':') if item.strip()]
     hyprland = env.get('HYPRLAND_INSTANCE_SIGNATURE', '')
     if session_type == 'x11' and display:
-        return 'X11 · Standard integration'
+        return 'X11  [Standard integration]'
     if wayland_display:
         if 'kde' in desktops or 'plasma' in desktops:
-            return 'KDE Plasma (Wayland) · Window & shortcut mode'
+            return 'KDE Plasma (Wayland)  [Window & shortcut mode]'
         if 'gnome' in desktops:
-            return 'GNOME (Wayland) · Window & shortcut mode'
+            return 'GNOME (Wayland)  [Window & shortcut mode]'
         if 'niri' in desktops:
-            return 'Niri (Wayland) · Window mode'
+            return 'Niri (Wayland)  [Window mode]'
         if 'hyprland' in desktops or hyprland:
-            return 'Hyprland (Wayland) · Full integration'
+            return 'Hyprland (Wayland)  [Full integration]'
     if hyprland:
-        return 'Hyprland (Wayland) · Full integration'
+        return 'Hyprland (Wayland)  [Full integration]'
     if display:
-        return 'X11 · Standard integration'
+        return 'X11  [Standard integration]'
     return None
+
+
+class MenuOption(NamedTuple):
+    value: object
+    label: str
+    description: str = ''
+
+
+CHANNELS = (
+    MenuOption('stable', COPY['stable'], COPY['stable_desc']),
+    MenuOption('canary', COPY['canary'], COPY['canary_desc']),
+)
 
 
 class TerminalUI:
@@ -242,7 +300,7 @@ class TerminalUI:
 
     def environment(self, info, machine, manager, width=None):
         pretty = info.get('PRETTY_NAME') or info.get('NAME') or info.get('ID') or 'Linux'
-        self.info_row('system_label', '%s (%s) · %s' % (pretty, machine, manager), width=width)
+        self.info_row('system_label', '%s (%s)  [%s]' % (pretty, machine, manager), width=width)
         desktop = session_summary()
         if desktop:
             self.info_row('desktop_label', desktop, width=width)
@@ -254,23 +312,38 @@ class TerminalUI:
             text = '%s %s' % (prefix, text)
         self.write(self.style(text, role))
 
-    def choice(self, selected, width):
-        """Render a bounded card; only the two options are interactive."""
-        inner = max(12, min(50, width - 4))
-        title = COPY['channel'] if inner >= 20 else COPY['channel_compact']
+    def choice(self, selected, width, title=COPY['channel'], options=CHANNELS, height=24):
+        """Keep the selected row visible even for a long list of generations."""
+        inner = max(6, min(50, width - 4))
+        visible = min(len(options), max(1, height - 4))
+        start = min(max(0, selected - visible // 2), len(options) - visible)
+        if visible < len(options):
+            title = '[%d/%d] %s' % (selected + 1, len(options), title)
+        elif title == COPY['channel'] and inner < 20:
+            title = COPY['channel_compact']
+        title = title[:inner - 3]
         top = '╭─ ' + title + ' ' + '─' * max(0, inner - len(title) - 3) + '╮'
         lines = [self.style(top)]
-        for index, key in enumerate(('stable', 'canary')):
+        label_width = max(8, max(len(option.label) for option in options) + 2)
+        for index, option in enumerate(options[start:start + visible], start):
             marker = '❯ ' if index == selected else '  '
-            name = COPY[key]
-            label = (' %s%-8s %s' % (marker, name, COPY[key + '_desc'])) if inner >= 46 else (marker + name)
-            content = label[:inner].ljust(inner)
+            label = (' ' if inner >= 46 else '') + marker + option.label
+            if option.description and inner >= 46:
+                label = ' ' + marker + option.label.ljust(label_width) + ' ' + option.description
+            if len(label) > inner:
+                # Keep the profile name at the end of a long path visible.
+                if option.description:
+                    label = label[:inner - 1] + '…'
+                else:
+                    split = inner // 2
+                    label = label[:split] + '…' + label[-(inner - split - 1):]
+            content = label.ljust(inner)
             if index == selected:
                 content = self.style(content, 'selected')
             lines.append(self.style('│') + content + self.style('│'))
         lines.append(self.style('╰' + '─' * inner + '╯'))
         hint = COPY['keys'] if width >= 48 else COPY['keys_compact']
-        lines.append(self.style(hint, 'muted'))
+        lines.append(self.style(hint[:width], 'muted'))
         return '\r\n'.join(lines)
 
 
@@ -439,7 +512,7 @@ def fetch(url, destination=None, limit=8 * 1024 * 1024):
         time.sleep(attempt + 1)
 
 
-INSTALLER_VERSION = '0.3.0'
+INSTALLER_VERSION = '0.4.0'
 INSTALLER_URL = 'https://download.sylinko.com/everywhere/linux/installer.json'
 CATALOG_URL = 'https://download.sylinko.com/everywhere/linux/releases.json'
 
@@ -524,16 +597,20 @@ def refresh_installer(source, arguments):
     return subprocess.run([sys.executable, str(script), '--no-installer-update', *arguments], check=False).returncode
 
 
-def choose_channel():
+def choose_option(title, options, default=None, *, initial=0):
     """Read the controlling terminal, including when stdin contains a curl script."""
     try:
         terminal = open('/dev/tty', 'r+b', buffering=0)
     except OSError as exc:
-        raise UpdateError('Choose --channel stable or --channel canary in a terminal.') from exc
+        if default is not None:
+            return default
+        if options is CHANNELS:
+            raise UpdateError('Choose --channel stable or --channel canary in a terminal.') from exc
+        raise UpdateError('Run this operation in a terminal to choose or confirm a Nix profile action.') from exc
     with terminal:
         fd = terminal.fileno()
         previous = termios.tcgetattr(fd)
-        selected = 0
+        selected = initial
         # The menu owns /dev/tty even if stdout is being logged separately.
         ui = TerminalUI()
         is_interactive = os.environ.get('TERM') != 'dumb'
@@ -543,11 +620,15 @@ def choose_channel():
             if is_interactive:
                 terminal.write(b'\x1b[?25l')
             while True:
-                width = shutil.get_terminal_size((80, 24)).columns
-                terminal.write(ui.choice(selected, width).encode())
+                size = os.get_terminal_size(fd)
+                frame = ui.choice(selected, size.columns or 80, title, options, size.lines or 24)
+                terminal.write(frame.encode())
                 key = terminal.read(1)
                 if key in (b'\r', b'\n'):
-                    return COPY['stable' if selected == 0 else 'canary'].lower()
+                    if is_interactive:
+                        # Only the active menu should show navigation hints.
+                        terminal.write(b'\r\x1b[2K')
+                    return options[selected].value
                 if key in (b'\x03', b'\x04', b''):
                     raise KeyboardInterrupt
                 if key == b'\x1b':
@@ -555,13 +636,13 @@ def choose_channel():
                     while len(sequence) < 2 and select.select([fd], [], [], 0.1)[0]:
                         sequence += terminal.read(1)
                     if sequence in (b'[A', b'OA'):
-                        selected = (selected - 1) % 2
+                        selected = (selected - 1) % len(options)
                     elif sequence in (b'[B', b'OB'):
-                        selected = (selected + 1) % 2
+                        selected = (selected + 1) % len(options)
                     elif not sequence:
                         raise KeyboardInterrupt
                 if is_interactive:
-                    terminal.write(b'\x1b[4A\r')
+                    terminal.write(b'\x1b[%dA\r' % frame.count('\n'))
                 else:
                     terminal.write(b'\r\n')
         finally:
@@ -569,6 +650,10 @@ def choose_channel():
             if is_interactive:
                 terminal.write(b'\x1b[?25h')
             terminal.write(b'\r\n')
+
+
+def choose_channel():
+    return choose_option(COPY['channel'], CHANNELS)
 
 
 def backend(info):
@@ -581,10 +666,12 @@ def backend(info):
     major = int(major_match.group(1)) if major_match else None
     if Path('/run/ostree-booted').exists():
         raise UpdateError('This immutable system is not supported.')
-    if (not distro or distro in ('nixos', 'guix', 'alpine', 'gentoo', 'void', 'slackware') or
+    if (not distro or distro in ('guix', 'alpine', 'gentoo', 'void', 'slackware') or
             'suse' in distro or any('suse' in item for item in id_like)):
         raise UpdateError('Unsupported system: %s %s.' % (raw_distro, raw_version))
-    if distro in ('arch', 'endeavouros', 'manjaro', 'cachyos', 'garuda', 'artix', 'archcraft',
+    if distro == 'nixos':
+        manager = 'nix'
+    elif distro in ('arch', 'endeavouros', 'manjaro', 'cachyos', 'garuda', 'artix', 'archcraft',
                   'arcolinux', 'rebornos') or 'arch' in id_like:
         manager = 'pacman'
     elif distro == 'ubuntu':
@@ -914,6 +1001,374 @@ def lock():
         os.close(fd)
 
 
+NIX_FLAKE = 'github:pasical/Everywhere-mirror'
+NIX = ['nix', '--extra-experimental-features', 'nix-command flakes']
+NIX_PACKAGE = re.compile(r'^[a-z0-9]{32}-everywhere(?:-bin)?-(\d[\w.+-]*)$', re.IGNORECASE)
+NIX_LOCATIONS = {'profile': COPY['nix_profile'], 'nixos': COPY['nix_system'], 'home-manager': COPY['nix_home']}
+
+
+class NixGeneration(NamedTuple):
+    kind: str
+    profile: Path
+    number: Optional[int]
+    active: bool
+    versions: tuple[str, ...]
+    entries: tuple[str, ...]
+    store_path: Path
+
+
+def nix_versions(paths):
+    versions = set()
+    for path in paths:
+        match = NIX_PACKAGE.fullmatch(Path(path).name)
+        if match:
+            versions.add(match[1])
+    return tuple(sorted(versions))
+
+
+def nix_contents(path, kind):
+    """Match direct profile entries, not executables exported by Home Manager."""
+    manifest = path / 'manifest.json'
+    if kind == 'profile' and manifest.is_file():
+        elements = json.loads(manifest.read_text())['elements']
+        # Older manifests identify packages by index instead of name.
+        items = enumerate(elements) if isinstance(elements, list) else elements.items()
+        versions = set()
+        entries = []
+        for name, element in items:
+            if not element.get('active', True):
+                continue
+            found = nix_versions(element.get('storePaths', []))
+            versions.update(found)
+            if found and (element.get('originalUrl') or element.get('originalUri')):
+                entries.append(str(name))
+        return tuple(sorted(versions)), tuple(entries)
+
+    if kind == 'nixos':
+        user = pwd.getpwuid(os.getuid()).pw_name
+        directories = [path / 'sw/bin', path / 'etc/profiles/per-user' / user / 'bin']
+    elif kind == 'home-manager':
+        directories = [path / 'home-path/bin']
+    else:
+        directories = [path / 'bin']
+    # Inspect links only. Executing an installed binary can open the desktop application.
+    parts = []
+    for directory in directories:
+        for name in ('Everywhere', 'everywhere', 'ew'):
+            link = directory / name
+            if link.exists():
+                parts.extend(link.resolve().parts)
+    return nix_versions(parts), ()
+
+
+def nix_profile_link(path):
+    """Resolve an alias such as ~/.nix-profile, keeping the profile's generation links."""
+    if path.is_symlink():
+        target = Path(os.path.abspath(path.parent / os.readlink(path)))
+        if target.is_symlink() and not target.name.endswith('-link'):
+            return target
+    return path
+
+
+def nix_profile_locations(custom_profile):
+    state = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state')
+    user = pwd.getpwuid(os.getuid()).pw_name
+    legacy = Path('/nix/var/nix/profiles/per-user') / user
+    modern = state / 'nix/profiles'
+    yield 'nixos', Path('/nix/var/nix/profiles/system'), Path('/run/current-system')
+
+    # A Home Manager module may have only a GC root, without a standalone profile.
+    home = state / 'home-manager'
+    current_home = home / 'gcroots/current-home'
+    for directory in (modern, legacy, home / 'profiles'):
+        profile = directory / 'home-manager'
+        if profile.exists():
+            yield 'home-manager', profile, current_home if current_home.exists() else profile
+            break
+    else:
+        if current_home.exists():
+            yield 'home-manager', current_home, current_home
+
+    profiles = set()
+    for directory in (modern, legacy):
+        for path in directory.glob('*'):
+            if path.is_symlink() and not path.name.endswith('-link'):
+                profiles.add(nix_profile_link(path))
+    for alias in (Path.home() / '.nix-profile', state / 'nix/profile', custom_profile):
+        if alias is not None and alias.is_symlink():
+            profiles.add(nix_profile_link(alias))
+    for profile in sorted(profiles):
+        if profile.name == 'home-manager' or profile == Path('/nix/var/nix/profiles/system'):
+            continue
+        if profile.is_symlink() and profile.lstat().st_uid == os.getuid():
+            yield 'profile', profile, profile
+
+
+def nix_generations(kind, profile, active_link):
+    """The running NixOS generation can differ from the one selected for the next boot."""
+    current = active_link.resolve()
+    selected = None
+    if profile.is_symlink() and profile.resolve() == current:
+        selected = Path(os.readlink(profile)).name
+    pattern = re.compile(re.escape(profile.name) + r'-(\d+)-link')
+    generations = []
+    for link in profile.parent.glob('*-link'):
+        match = pattern.fullmatch(link.name)
+        if match and link.is_symlink() and link.exists():
+            generations.append((int(match[1]), link))
+
+    found_active = False
+    for number, link in sorted(generations, reverse=True):
+        path = link.resolve()
+        active = not found_active and path == current and (not selected or selected == link.name)
+        found_active |= active
+        versions, entries = nix_contents(path, kind)
+        # Keep the current generation as the rollback boundary after uninstall.
+        if versions or (kind == 'profile' and active):
+            yield NixGeneration(kind, profile, number, active, versions, entries, path)
+    if not found_active and current.exists():
+        versions, entries = nix_contents(current, kind)
+        if versions:
+            yield NixGeneration(kind, profile, None, True, versions, entries, current)
+
+
+def nix_show_inventory(records):
+    UI.status('nix_versions', role='accent')
+    width = max((len(', '.join(record.versions)) for record in records), default=0)
+    previous = None
+    for record in records:
+        if previous != record.profile:
+            UI.write('  %s  %s' % (NIX_LOCATIONS[record.kind], UI.style(str(record.profile), 'muted')))
+            previous = record.profile
+        version = ', '.join(record.versions).ljust(width)
+        generation = 'Generation %d' % record.number if record.number is not None else ''
+        status = UI.style('  [active]', 'success') if record.active else ''
+        UI.write('    %s  %s%s' % (version, UI.style(generation, 'muted'), status))
+    if not records:
+        UI.status('nix_empty')
+
+
+def nix_declarative_help(kind, attribute, updating):
+    system = kind == 'nixos'
+    setting = 'environment.systemPackages' if system else 'home.packages'
+    path = '/etc/nixos/configuration.nix' if system else '~/.config/home-manager/home.nix'
+    if updating:
+        UI.status('nix_managed', manager=NIX_LOCATIONS[kind], setting=setting, path=path)
+        UI.status('nix_update_input')
+        UI.write('  nix flake update everywhere')
+    else:
+        UI.status('nix_config', setting=setting, path=path)
+        UI.status('nix_input')
+        UI.write('  inputs.everywhere.url = "%s";' % NIX_FLAKE)
+        UI.status('nix_package', setting=setting)
+        UI.write('  inputs.everywhere.packages.x86_64-linux.' + attribute)
+    UI.status('nix_rebuild')
+    UI.write('  sudo nixos-rebuild switch' if system else '  home-manager switch')
+    if not system:
+        UI.status('nix_module')
+    if updating:
+        UI.write('  Rollback    sudo nixos-rebuild switch --rollback' if system else
+                 '  Rollback    home-manager generations, then activate the chosen generation.')
+
+
+def nix_rollback_target(current, older, generation, dry_run):
+    if generation is not None:
+        older = [record for record in older if record.number == generation]
+    if not older:
+        raise UpdateError('No matching earlier generation contains Everywhere.')
+    if len(older) == 1 or dry_run:
+        return older[0]
+    choices = []
+    for record in older:
+        label = COPY['nix_same_version'] if record.versions == current.versions else ', '.join(record.versions)
+        choices.append(MenuOption(record, '%s  (Generation %d)' % (label, record.number)))
+    return choose_option(COPY['nix_pick_generation'], choices)
+
+
+def nix_apply_profile_change(command, profile, history):
+    """Recheck the selected generations after the user has reviewed the operation."""
+    with lock():
+        if list(nix_generations('profile', profile, profile)) != history:
+            raise UpdateError('The selected profile changed. Check its generations and try again.')
+        execute(command, False)
+        return list(nix_generations('profile', profile, profile))
+
+
+def nix_prune(profile, history, older, dry_run):
+    if not older:
+        UI.status('nix_nothing_to_prune')
+        return
+
+    # Nix's "old" selector also deletes generations newer than a rolled-back profile.
+    numbers = [str(record.number) for record in older]
+    command = ['nix-env', '--profile', str(profile), '--delete-generations']
+    choices = [
+        MenuOption(numbers, COPY['nix_remove_all'], COPY['nix_remove_all_desc']),
+        MenuOption(numbers[1:], COPY['nix_keep_latest'], COPY['nix_keep_latest_desc'].format(number=numbers[0])),
+        MenuOption(None, COPY['nix_cancel']),
+    ]
+    UI.write(str(profile))
+    UI.status('nix_cleanup_candidates', numbers=', '.join(numbers))
+    UI.status('nix_cleanup_scope')
+    if dry_run:
+        UI.write('Dry run')
+        for option in choices[:2]:
+            preview = shlex.join(command + option.value) if option.value else COPY['nix_nothing_to_prune']
+            UI.write('  %s    %s' % (option.label, preview))
+        return
+
+    removals = choose_option(COPY['nix_cleanup'], choices, initial=2)
+    if removals is None:
+        UI.status('canceled')
+        return
+    if not removals:
+        UI.status('nix_nothing_to_prune')
+        return
+    after = nix_apply_profile_change(command + removals, profile, history)
+    if after != [record for record in history if str(record.number) not in removals]:
+        raise UpdateError('Could not verify profile cleanup.')
+    UI.status('nix_pruned')
+
+
+def nix_earlier_generations(current, history):
+    if current.number is None:
+        return []
+    return [record for record in history if record.versions and record.number is not None
+            and record.number < current.number]
+
+
+def nix_profile_action(args, current, history):
+    older = nix_earlier_generations(current, history)
+    profile = str(current.profile)
+    action = args.nix_action or 'upgrade'
+    if not current.versions:
+        UI.status('nix_removed')
+        action = 'rollback'
+    elif not args.nix_action and args.action == 'update' and not args.dry_run:
+        choices = [MenuOption('upgrade', COPY['nix_upgrade'], COPY['nix_upgrade_desc'])]
+        if older:
+            choices.append(MenuOption('rollback', COPY['nix_rollback'], COPY['nix_rollback_desc']))
+            choices.append(MenuOption('prune', COPY['nix_prune'], COPY['nix_prune_desc']))
+        UI.write('')
+        action = choose_option(COPY['nix_manage'], choices, 'upgrade')
+
+    if action != 'upgrade' and not args.dry_run and not shutil.which('nix-env'):
+        raise UpdateError('Required system tool is missing: nix-env')
+    if action == 'prune':
+        return nix_prune(current.profile, history, older, args.dry_run)
+    if action == 'upgrade':
+        if len(current.entries) != 1:
+            UI.status('nix_external')
+            return
+        command = NIX + ['profile', 'upgrade', '--refresh', '--profile', profile, '--', current.entries[0]]
+    else:
+        target = nix_rollback_target(current, older, args.nix_generation, args.dry_run)
+        command = ['nix-env', '--profile', profile, '--switch-generation', str(target.number)]
+        if target.versions == current.versions:
+            UI.status('nix_unchanged', versions=', '.join(current.versions))
+        UI.status('nix_confirm_rollback', number=target.number, versions=', '.join(target.versions))
+
+    if args.dry_run:
+        UI.write('Dry run: ' + shlex.join(command))
+        return
+    if action == 'rollback':
+        UI.write(profile)
+        confirmed = choose_option(COPY['nix_confirm'], [
+            MenuOption(False, COPY['nix_cancel']),
+            MenuOption(True, COPY['nix_rollback']),
+        ])
+        if not confirmed:
+            UI.status('canceled')
+            return
+    after = nix_apply_profile_change(command, current.profile, history)
+    active = next((record for record in after if record.active), None)
+    if not active or not active.versions or (action == 'rollback' and active.number != target.number):
+        raise UpdateError('Could not verify the active Everywhere generation.')
+    if action == 'upgrade' and active == current:
+        UI.status('current', role='success', prefix='✓')
+        return
+    UI.status('nix_changed', versions=', '.join(active.versions))
+    if active.versions != current.versions:
+        UI.status('restart')
+
+
+def nix_install(args, arch):
+    if arch != 'x64':
+        raise UpdateError('The Everywhere binary flake currently publishes x86_64-linux only.')
+    mode = args.nix_mode
+    if not mode:
+        mode = 'profile' if args.dry_run else choose_option(COPY['nix_install'], [
+            MenuOption('profile', COPY['nix_profile'], COPY['nix_install_now']),
+            MenuOption('nixos', COPY['nix_system'], COPY['nix_system_steps']),
+            MenuOption('home-manager', COPY['nix_home'], COPY['nix_home_steps']),
+        ], 'profile')
+    channel = args.channel
+    if channel == 'auto':
+        channel = 'stable' if args.dry_run else choose_channel()
+    attribute = 'everywhere-canary' if channel == 'canary' else 'everywhere-bin'
+    if mode != 'profile':
+        nix_declarative_help(mode, attribute, False)
+        return
+    command = NIX + ['profile', 'add', '%s#%s' % (NIX_FLAKE, attribute)]
+    if args.dry_run:
+        UI.write('Dry run: ' + shlex.join(command))
+        return
+    with lock():
+        execute(command, False)
+    UI.status('open')
+    UI.status('launch_update')
+
+
+def nix_select_installation(candidates, dry_run):
+    if len(candidates) == 1:
+        return candidates[0]
+    if dry_run:
+        if sum(record.kind == 'profile' for record in candidates) > 1:
+            raise UpdateError('Multiple Nix profiles found. Select one with --nix-profile PATH.')
+        raise UpdateError('Select an installation with --nix-mode or --nix-profile.')
+    choices = []
+    for record in candidates:
+        label = NIX_LOCATIONS[record.kind] if record.versions else COPY['nix_restore']
+        choices.append(MenuOption(record, '%s  %s' % (label, record.profile)))
+    return choose_option(COPY['nix_select'], choices)
+
+
+def manage_nix(args, arch):
+    profile = None
+    if args.nix_profile:
+        profile = nix_profile_link(Path(args.nix_profile).expanduser().absolute())
+    histories = {}
+    for kind, path, active_link in nix_profile_locations(profile):
+        if args.nix_mode and kind != args.nix_mode:
+            continue
+        if profile and (kind != 'profile' or path != profile):
+            continue
+        histories[path] = list(nix_generations(kind, path, active_link))
+    installed = [record for history in histories.values() for record in history if record.versions]
+    if args.action == 'update' or installed:
+        nix_show_inventory(installed)
+    if args.nix_action == 'list':
+        return 0
+
+    candidates = [record for record in installed if record.active]
+    if args.action == 'update' and args.nix_action in (None, 'rollback'):
+        for history in histories.values():
+            current = next((record for record in history if record.active), None)
+            if current and not current.versions and nix_earlier_generations(current, history):
+                candidates.append(current)
+    if not candidates:
+        if profile or args.action == 'update':
+            raise UpdateError('No active Everywhere installation found in the selected Nix profiles.')
+        nix_install(args, arch)
+        return 0
+    current = nix_select_installation(candidates, args.dry_run)
+    if current.kind == 'profile':
+        nix_profile_action(args, current, histories[current.profile])
+    else:
+        nix_declarative_help(current.kind, None, True)
+    return 0
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(prog='Everywhere installer')
     parser.add_argument('action', nargs='?', choices=('install', 'update'), default='install')
@@ -928,6 +1383,12 @@ def main(arguments=None):
     parser.add_argument('--mirror', help='select official, github, or an HTTPS GitHub mirror prefix')
     parser.add_argument('--proxy', help='override application proxy for this invocation')
     parser.add_argument('--installer-version', action='version', version=INSTALLER_VERSION)
+    parser.add_argument('--nix-mode', choices=('profile', 'nixos', 'home-manager'),
+                        help='choose the NixOS installation method or configuration')
+    parser.add_argument('--nix-action', choices=('list', 'upgrade', 'rollback', 'prune'),
+                        help='manage NixOS installations with ew update')
+    parser.add_argument('--nix-profile', metavar='PATH', help='select an existing user Nix profile')
+    parser.add_argument('--nix-generation', type=int, metavar='N', help='select a generation for Nix rollback')
     raw = list(sys.argv[1:] if arguments is None else arguments)
     args = parser.parse_args(raw)
     if platform.system() != 'Linux':
@@ -938,16 +1399,28 @@ def main(arguments=None):
         if not os.environ.get('EVERYWHERE_UPDATE_TRANSPORT'):
             raise UpdateError('Use HTTPS_PROXY for standalone installation; --proxy requires ew update.')
         os.environ['EVERYWHERE_UPDATE_PROXY'] = args.proxy
-    if not args.no_installer_update:
+    info = distro_info()
+    nix_options = args.nix_mode or args.nix_action or args.nix_profile or args.nix_generation is not None
+    if nix_options and info.get('ID', '').lower() != 'nixos':
+        parser.error('Nix options are available on NixOS only.')
+    if args.nix_action and args.action != 'update':
+        parser.error('--nix-action requires update.')
+    if args.nix_profile and args.nix_mode not in (None, 'profile'):
+        parser.error('--nix-profile selects a user profile. Use --nix-mode profile or omit --nix-mode.')
+    if args.nix_generation is not None and (args.nix_action != 'rollback' or args.nix_generation < 1):
+        parser.error('--nix-generation requires rollback and a positive generation number.')
+    local_nix_action = args.nix_action in ('list', 'rollback', 'prune')
+    if not args.no_installer_update and not local_nix_action:
         UI.status('checking_installer')
         result = refresh_installer(args.installer_manifest, raw)
         if result is not None:
             return result
     UI.header()
-    info = distro_info()
     manager = backend(info)
     arch = architecture(platform.machine())
     UI.environment(info, platform.machine(), manager)
+    if manager == 'nix':
+        return manage_nix(args, arch)
     current = installed(manager)
     if args.action == 'update' and not current:
         raise UpdateError('Everywhere is not installed. Run the installer without update first.')
