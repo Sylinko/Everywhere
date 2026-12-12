@@ -42,7 +42,9 @@ def collect_errors(tree, names):
 ui = next(ast.literal_eval(node.value) for node in module.body
           if isinstance(node, ast.Assign) and any(isinstance(name, ast.Name) and name.id == 'COPY'
                                                   for name in node.targets))
-lines = ['# Installer copy review — 0.3.0', '',
+version = next(node.value.value for node in module.body
+               if isinstance(node, ast.Assign) and node.targets[0].id == 'INSTALLER_VERSION')
+lines = ['# Installer copy review — ' + version, '',
          'English text is listed exactly as owned by the installer. Braces mark runtime values.',
          'Native package-manager messages, operating-system exception details and argparse-generated',
          'usage/invalid-argument syntax are supplied by those components, not fixed installer copy.', '',
@@ -80,14 +82,14 @@ lines += ['', 'Program: `Everywhere installer`. Actions: `install`, `update`.',
           '  │  █   █  │  █▀▀  ▀▄ ▄▀ █▀▀  █▀▀▄  ▀█▀  █ █ █ █▀▀█ █▀▀  █▀▀▄ █▀▀ ',
           '  │         │  ▀▀▀▀   ▀   ▀▀▀▀ ▀  ▀   ▀    ▀ ▀  ▀  ▀ ▀▀▀▀ ▀  ▀ ▀▀▀▀',
           '  ╰─────────╯  Context-aware Desktop AI Assistant', '',
-          '  System    Arch Linux (x86_64) · pacman',
-          '  Desktop   Hyprland (Wayland) · Full integration', '',
-          '╭─ Release channel ──────────────────────────────────╮',
-          '│ ❯ Stable   Recommended · Official release          │',
-          '│   Canary   Preview · Experimental build            │',
-          '╰────────────────────────────────────────────────────╯',
-          '↑/↓ Navigate · Enter Select · Esc Cancel', '',
-          'Checking releases', '◆ 0.9.0-canary.20261110.31 · Canary',
+          '  System    Arch Linux (x86_64)  [pacman]',
+          '  Desktop   Hyprland (Wayland)  [Full integration]', '',
+          '╭─ Release channel ────────────────────────────────╮',
+          '│ ❯ Stable   Recommended release                   │',
+          '│   Canary   Preview of upcoming changes           │',
+          '╰──────────────────────────────────────────────────╯',
+          '↑/↓ Navigate    Enter Select    Esc Cancel', '',
+          'Checking releases', '◆ 0.9.0-canary.20261110.31 (Canary)',
           'Download  ━━━━━━━━━─────   60%  39.4 / 65.7 MiB  4.1 MiB/s  00:06',
           '• Verifying', '• Preparing package', '• Installing', '✓ Updated to 0.9.0-canary.20261110.31',
           'Restart Everywhere.', '```', '',

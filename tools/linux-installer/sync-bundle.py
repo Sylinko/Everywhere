@@ -12,6 +12,7 @@ root = Path(__file__).parent
 files = {
     root / 'installer.py': args.checkout / 'src/Everywhere.Linux/Update/linux-update.py',
     root / 'tests/test_installer.py': args.checkout / 'tests/linux-update/test_update.py',
+    root / 'tests/test_nix.py': args.checkout / 'tests/linux-update/test_nix.py',
     root / 'tests/test_process_flow.py': args.checkout / 'tests/linux-update/test_process_flow.py',
     root / 'tests/test_presentation.py': args.checkout / 'tests/linux-update/test_presentation.py',
 }

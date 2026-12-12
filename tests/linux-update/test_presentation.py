@@ -63,6 +63,16 @@ class PresentationTests(unittest.TestCase):
                 for line in ANSI.sub('', ui.choice(0, width)).splitlines():
                     self.assertLessEqual(len(line), width)
 
+    def test_long_menu_scrolls_without_wrapping_or_losing_selection(self):
+        ui = u.TerminalUI(io.StringIO())
+        options = [u.MenuOption(i, 'Generation %d' % i) for i in range(1, 51)]
+        for selected in (0, 30, 49):
+            frame = ui.choice(selected, 32, 'Restore profile generation', options, height=8)
+            self.assertIn('❯ Generation %d' % (selected + 1), frame)
+            self.assertIn('%d/50' % (selected + 1), frame)
+            self.assertEqual(len(frame.splitlines()), 7)
+            self.assertTrue(all(len(line) <= 32 for line in frame.splitlines()))
+
     def test_no_color_and_dumb_terminal(self):
         with patch.dict(os.environ, {'NO_COLOR': '', 'TERM': 'xterm'}, clear=True):
             self.assertNotIn('\x1b', u.TerminalUI(TtyOutput()).choice(0, 80))

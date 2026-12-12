@@ -31,7 +31,7 @@ class ProcessFlowTests(unittest.TestCase):
             state.write_text('1.0.0')
             log = root / 'transaction.log'
             scripts = {
-                'dpkg-query': '#!/bin/sh\nversion=$(/bin/cat "$TEST_STATE")\nprintf "install ok installed\\t%s" "$version"\n',
+                'dpkg-query': '#!/bin/sh\nread -r version < "$TEST_STATE"\nprintf "install ok installed\\t%s" "$version"\n',
                 'dpkg-deb': '#!/bin/sh\ncase "$3" in Package) printf everywhere;; Version) printf 1.2.0;; Architecture) printf amd64;; esac\n',
                 'sudo': '#!/bin/sh\n[ "$1" = -- ] && shift\nexec "$@"\n',
                 'apt-get': '#!/bin/sh\nprintf "%s\\n" "$@" > "$TEST_LOG"\n[ "$TEST_FAIL" = 1 ] && exit 7\nprintf 1.2.0 > "$TEST_STATE"\n',
