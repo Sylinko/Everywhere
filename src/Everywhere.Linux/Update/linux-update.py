@@ -145,6 +145,10 @@ COPY = {
     'nix_nothing_to_prune': 'No older generations to remove.',
     'nix_changed': 'Active Everywhere version in this profile: {versions}',
     'nix_pruned': 'Removed the selected generations. Nix garbage collection controls when storage is reclaimed.',
+    'nix_restore': 'Restore',
+    'nix_removed': 'Everywhere was removed from this profile. Rolling back restores all packages in the selected generation.',
+    'nix_same_version': 'Same version',
+    'nix_unchanged': 'This changes the profile, but keeps Everywhere at {versions}.',
 }
 
 BANNER_MASCOT = (
@@ -1119,7 +1123,8 @@ def nix_generations(kind, profile, active_link):
         active = not found_active and path == current and (not selected or selected == link.name)
         found_active |= active
         versions, entries = nix_contents(path, kind)
-        if versions:
+        # Keep the current generation as the rollback boundary after uninstall.
+        if versions or (kind == 'profile' and active):
             yield NixGeneration(kind, profile, number, active, versions, entries, path)
     if not found_active and current.exists():
         versions, entries = nix_contents(current, kind)
@@ -1166,15 +1171,17 @@ def nix_declarative_help(kind, attribute, updating):
                  '  Rollback    home-manager generations, then activate the chosen generation.')
 
 
-def nix_rollback_target(older, generation, dry_run):
+def nix_rollback_target(current, older, generation, dry_run):
     if generation is not None:
         older = [record for record in older if record.number == generation]
     if not older:
         raise UpdateError('No matching earlier generation contains Everywhere.')
     if len(older) == 1 or dry_run:
         return older[0]
-    choices = [MenuOption(record, '%s  (Generation %d)' % (', '.join(record.versions), record.number))
-               for record in older]
+    choices = []
+    for record in older:
+        label = COPY['nix_same_version'] if record.versions == current.versions else ', '.join(record.versions)
+        choices.append(MenuOption(record, '%s  (Generation %d)' % (label, record.number)))
     return choose_option(COPY['nix_pick_generation'], choices)
 
 
@@ -1223,12 +1230,21 @@ def nix_prune(profile, history, older, dry_run):
     UI.status('nix_pruned')
 
 
+def nix_earlier_generations(current, history):
+    if current.number is None:
+        return []
+    return [record for record in history if record.versions and record.number is not None
+            and record.number < current.number]
+
+
 def nix_profile_action(args, current, history):
-    older = [record for record in history if current.number is not None and
-             record.number is not None and record.number < current.number]
+    older = nix_earlier_generations(current, history)
     profile = str(current.profile)
     action = args.nix_action or 'upgrade'
-    if not args.nix_action and args.action == 'update' and not args.dry_run:
+    if not current.versions:
+        UI.status('nix_removed')
+        action = 'rollback'
+    elif not args.nix_action and args.action == 'update' and not args.dry_run:
         choices = [MenuOption('upgrade', COPY['nix_upgrade'], COPY['nix_upgrade_desc'])]
         if older:
             choices.append(MenuOption('rollback', COPY['nix_rollback'], COPY['nix_rollback_desc']))
@@ -1246,8 +1262,10 @@ def nix_profile_action(args, current, history):
             return
         command = NIX + ['profile', 'upgrade', '--refresh', '--profile', profile, '--', current.entries[0]]
     else:
-        target = nix_rollback_target(older, args.nix_generation, args.dry_run)
+        target = nix_rollback_target(current, older, args.nix_generation, args.dry_run)
         command = ['nix-env', '--profile', profile, '--switch-generation', str(target.number)]
+        if target.versions == current.versions:
+            UI.status('nix_unchanged', versions=', '.join(current.versions))
         UI.status('nix_confirm_rollback', number=target.number, versions=', '.join(target.versions))
 
     if args.dry_run:
@@ -1264,8 +1282,11 @@ def nix_profile_action(args, current, history):
             return
     after = nix_apply_profile_change(command, current.profile, history)
     active = next((record for record in after if record.active), None)
-    if not active or (action == 'rollback' and active.number != target.number):
+    if not active or not active.versions or (action == 'rollback' and active.number != target.number):
         raise UpdateError('Could not verify the active Everywhere generation.')
+    if action == 'upgrade' and active == current:
+        UI.status('current', role='success', prefix='✓')
+        return
     UI.status('nix_changed', versions=', '.join(active.versions))
     if active.versions != current.versions:
         UI.status('restart')
@@ -1298,37 +1319,51 @@ def nix_install(args, arch):
     UI.status('launch_update')
 
 
+def nix_select_installation(candidates, dry_run):
+    if len(candidates) == 1:
+        return candidates[0]
+    if dry_run:
+        if sum(record.kind == 'profile' for record in candidates) > 1:
+            raise UpdateError('Multiple Nix profiles found. Select one with --nix-profile PATH.')
+        raise UpdateError('Select an installation with --nix-mode or --nix-profile.')
+    choices = []
+    for record in candidates:
+        label = NIX_LOCATIONS[record.kind] if record.versions else COPY['nix_restore']
+        choices.append(MenuOption(record, '%s  %s' % (label, record.profile)))
+    return choose_option(COPY['nix_select'], choices)
+
+
 def manage_nix(args, arch):
     profile = None
     if args.nix_profile:
         profile = nix_profile_link(Path(args.nix_profile).expanduser().absolute())
-    records = []
+    histories = {}
     for kind, path, active_link in nix_profile_locations(profile):
         if args.nix_mode and kind != args.nix_mode:
             continue
         if profile and (kind != 'profile' or path != profile):
             continue
-        records.extend(nix_generations(kind, path, active_link))
-    if args.action == 'update' or records:
-        nix_show_inventory(records)
+        histories[path] = list(nix_generations(kind, path, active_link))
+    installed = [record for history in histories.values() for record in history if record.versions]
+    if args.action == 'update' or installed:
+        nix_show_inventory(installed)
     if args.nix_action == 'list':
         return 0
 
-    active = [record for record in records if record.active]
-    if not active:
+    candidates = [record for record in installed if record.active]
+    if args.action == 'update' and args.nix_action in (None, 'rollback'):
+        for history in histories.values():
+            current = next((record for record in history if record.active), None)
+            if current and not current.versions and nix_earlier_generations(current, history):
+                candidates.append(current)
+    if not candidates:
         if profile or args.action == 'update':
             raise UpdateError('No active Everywhere installation found in the selected Nix profiles.')
         nix_install(args, arch)
         return 0
-    current = active[0]
-    if len(active) > 1:
-        if args.dry_run:
-            raise UpdateError('Select an installation with --nix-mode or --nix-profile.')
-        current = choose_option(COPY['nix_select'], [
-            MenuOption(record, '%s  %s' % (NIX_LOCATIONS[record.kind], record.profile)) for record in active])
+    current = nix_select_installation(candidates, args.dry_run)
     if current.kind == 'profile':
-        history = [record for record in records if record.profile == current.profile]
-        nix_profile_action(args, current, history)
+        nix_profile_action(args, current, histories[current.profile])
     else:
         nix_declarative_help(current.kind, None, True)
     return 0

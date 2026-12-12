@@ -69,10 +69,20 @@ NixOS generations containing Everywhere. Supply `--nix-profile PATH` to select a
 existing user profile outside the standard directories. Only generations with a
 matching package or executable link count. An arbitrary cached Nix store output
 does not establish an installation. Use `--nix-mode` to select one installation
-method when several are present.
+method when several are present. If several user profiles match, specify the
+profile path with `--nix-profile PATH`.
 
-Rollback changes **every package in the selected user profile**. Cleanup applies
-to generations older than the active one that contain Everywhere. Choose
+If you removed Everywhere and an earlier generation still contains it, you can
+restore that generation. When `ew` is no longer on PATH, run the standalone
+installer from this directory. Omit `--dry-run` to review and confirm the change.
+
+```sh
+python3 installer.py update --nix-action rollback --nix-profile ~/.nix-profile --dry-run
+```
+
+Rollback restores **the entire selected user profile**. A generation marked
+**Same version** can change other packages while keeping the current Everywhere
+version. Cleanup applies to earlier generations containing Everywhere. Choose
 **Remove all**, **Keep latest** to retain the newest of those generations, or
 **Cancel** (the default). Nix assigns generation numbers independently of
 Everywhere versions. Both actions require confirmation on the
