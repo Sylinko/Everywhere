@@ -41,13 +41,14 @@ class NixTests(unittest.TestCase):
         self.addCleanup(transaction.stop)
 
     def generation(self, number, version):
-        directory = self.home / ('generation-%s' % number)
+        directory = self.home / ('%s-generation-%s' % (self.profile.name, number))
         directory.mkdir()
-        output = '/nix/store/' + 'a' * 32 + '-everywhere-bin-' + version
-        element = {'storePaths': [output], 'originalUrl': u.NIX_FLAKE}
-        elements = {'mirror': element, 'other': {'storePaths': ['/nix/store/other']}}
+        elements = {'other': {'storePaths': ['/nix/store/other']}}
+        if version:
+            output = '/nix/store/' + 'a' * 32 + '-everywhere-bin-' + version
+            elements['mirror'] = {'storePaths': [output], 'originalUrl': u.NIX_FLAKE}
         (directory / 'manifest.json').write_text(json.dumps({'elements': elements}))
-        link = self.profile.with_name('profile-%d-link' % number)
+        link = self.profile.with_name('%s-%d-link' % (self.profile.name, number))
         link.symlink_to(directory)
         self.profile.unlink(missing_ok=True)
         self.profile.symlink_to(link.name)
@@ -81,6 +82,63 @@ class NixTests(unittest.TestCase):
         u.main(['update', '--no-installer-update', '--nix-action', 'upgrade', '--nix-profile', str(self.profile)])
         self.execute.assert_called_once_with(
             u.NIX + ['profile', 'upgrade', '--refresh', '--profile', str(self.profile), '--', 'mirror'], False)
+        self.assertIn('Already up to date.', self.output.getvalue())
+        self.assertNotIn('Restart Everywhere.', self.output.getvalue())
+
+    def test_multiple_profiles_require_a_path_for_preview(self):
+        self.generation(1, '0.9.0')
+        self.profile = self.profile.with_name('preview')
+        self.generation(1, '1.0.0-canary.42')
+        args = ['update', '--no-installer-update', '--nix-mode', 'profile', '--dry-run']
+        with self.assertRaisesRegex(u.UpdateError, '--nix-profile PATH'):
+            u.main(args)
+        u.main(args + ['--nix-profile', str(self.profile)])
+        self.assertIn('--profile %s -- mirror' % self.profile, self.output.getvalue())
+        self.execute.assert_not_called()
+
+    def test_restore_after_removal_defaults_to_cancel_and_verifies_the_restored_version(self):
+        self.generation(1, '0.9.0')
+        self.generation(2, None)
+        args = ['update', '--nix-action', 'rollback', '--nix-profile', str(self.profile)]
+        with patch.object(u, 'choose_option', side_effect=lambda title, options: options[0].value):
+            u.main(['update', '--no-installer-update', '--nix-profile', str(self.profile)])
+        self.assertIn('Everywhere was removed', self.output.getvalue())
+        self.assertNotIn('[active]', self.output.getvalue())
+        self.execute.assert_not_called()
+
+        def restore(command, privileged):
+            self.assertEqual(command, ['nix-env', '--profile', str(self.profile), '--switch-generation', '1'])
+            self.profile.unlink()
+            self.profile.symlink_to('profile-1-link')
+
+        self.execute.side_effect = restore
+        with patch.object(u, 'choose_option', side_effect=lambda title, options: options[1].value):
+            u.main(args)
+        self.assertIn('Active Everywhere version in this profile: 0.9.0', self.output.getvalue())
+
+    def test_removed_package_cannot_be_upgraded_or_restored_from_a_newer_generation(self):
+        self.generation(2, '0.9.0')
+        self.generation(1, None)
+        args = ['update', '--no-installer-update', '--nix-profile', str(self.profile)]
+        with self.assertRaisesRegex(u.UpdateError, 'No active'):
+            u.main(args + ['--nix-action', 'rollback'])
+        self.generation(3, None)
+        for action in ('upgrade', 'prune'):
+            with self.assertRaisesRegex(u.UpdateError, 'No active'):
+                u.main(args + ['--nix-action', action])
+        self.execute.assert_not_called()
+
+    def test_rollback_distinguishes_profile_changes_from_version_changes(self):
+        self.generation(1, '0.8.0')
+        self.generation(2, '0.9.0')
+        self.generation(3, '0.9.0')
+        with patch.object(u, 'choose_option', side_effect=lambda title, options: options[0].value) as choose:
+            u.main(['update', '--nix-action', 'rollback', '--nix-profile', str(self.profile)])
+        targets = choose.call_args_list[0].args[1]
+        self.assertIn('Same version', targets[0].label)
+        self.assertIn('0.8.0', targets[1].label)
+        self.assertIn('keeps Everywhere at 0.9.0', self.output.getvalue())
+        self.execute.assert_not_called()
 
     def test_declarative_copy_uses_running_generation_and_never_mutates(self):
         store = self.home / ('b' * 32 + '-everywhere-bin-0.9.0') / 'bin'

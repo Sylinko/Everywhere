@@ -92,6 +92,9 @@ the selected installation. `--nix-action list` works offline. A user profile
 upgrades the exact flake entry recorded by Nix. Nix controls package downloads and
 the installed flake determines the channel. `--nix-action rollback` and
 `--nix-action prune` preview the affected generations before asking for confirmation.
+After removal, the current profile generation still sets the rollback boundary.
+The updater can restore an earlier generation containing Everywhere, even when
+the current one no longer includes it.
 Cleanup can remove all eligible older generations or keep the latest one. It
 defaults to Cancel. Both operations affect the whole user profile.
 Declarative installations display configuration

@@ -80,6 +80,10 @@ usage/invalid-argument syntax are supplied by those components, not fixed instal
 | U70 | nix_nothing_to_prune | No older generations to remove. |
 | U71 | nix_changed | Active Everywhere version in this profile: {versions} |
 | U72 | nix_pruned | Removed the selected generations. Nix garbage collection controls when storage is reclaimed. |
+| U73 | nix_restore | Restore |
+| U74 | nix_removed | Everywhere was removed from this profile. Rolling back restores all packages in the selected generation. |
+| U75 | nix_same_version | Same version |
+| U76 | nix_unchanged | This changes the profile, but keeps Everywhere at {versions}. |
 
 Progress data: percentage; received/total bytes; average speed; estimated remaining time.
 Units: `B`, `KiB`, `MiB`, `GiB`, `/s`. Unknown remaining time: `--:--`.
@@ -147,16 +151,17 @@ Native stages keep their normal interactive confirmations.
 | E56 | Required system tool is missing: nix-env |
 | E57 | Could not verify the active Everywhere generation. |
 | E58 | The Everywhere binary flake currently publishes x86_64-linux only. |
-| E59 | No active Everywhere installation found in the selected Nix profiles. |
+| E59 | Multiple Nix profiles found. Select one with --nix-profile PATH. |
 | E60 | Select an installation with --nix-mode or --nix-profile. |
-| E61 | This installer supports Linux only. |
-| E62 | Use HTTPS_PROXY for standalone installation; --proxy requires ew update. |
-| E63 | Everywhere is not installed. Run the installer without update first. |
-| E64 | Packaging resource is too large. |
-| E65 | The release is missing required packaging resources. |
-| E66 | Missing packaging resource: {label} |
-| E67 | Installation changed while downloading; please retry. |
-| E68 | Installation completed without the expected version. Check the package manager output. |
+| E61 | No active Everywhere installation found in the selected Nix profiles. |
+| E62 | This installer supports Linux only. |
+| E63 | Use HTTPS_PROXY for standalone installation; --proxy requires ew update. |
+| E64 | Everywhere is not installed. Run the installer without update first. |
+| E65 | Packaging resource is too large. |
+| E66 | The release is missing required packaging resources. |
+| E67 | Missing packaging resource: {label} |
+| E68 | Installation changed while downloading; please retry. |
+| E69 | Installation completed without the expected version. Check the package manager output. |
 
 Every E message is displayed through `Installation failed: {error}`.
 
