@@ -44,7 +44,7 @@ public sealed class ChatLinkTests
         var interaction = new ChatLinkInteraction(fileOperations, previews, settings, NullLogger<ChatLinkInteraction>.Instance);
         var path = Path.GetTempFileName();
         var directory = Directory.CreateTempSubdirectory("chat-link-");
-        var renderer = new ChatLinkRenderer
+        var renderer = new BetterMarkdownRenderer
         {
             Margin = new Thickness(16),
             DocumentUpdate = new MarkdownDocumentUpdate.Full(
@@ -258,7 +258,7 @@ public sealed class ChatLinkTests
             if (entry.IsDirectory) path += Path.DirectorySeparatorChar;
             return $"[{entry.Name}]({ChatLinkTarget.ToFileUri(path)})";
         }));
-        var renderer = new ChatLinkRenderer { DocumentUpdate = new MarkdownDocumentUpdate.Full(Markdown.Parse(markdown)) };
+        var renderer = new BetterMarkdownRenderer { DocumentUpdate = new MarkdownDocumentUpdate.Full(Markdown.Parse(markdown)) };
         var blocks = renderer.EnumerateTextBlocks();
         var references = cases.Select(entry => new ChatPluginFileReference(Path.Combine(root, entry.Name)) { IsDirectory = entry.IsDirectory });
 
@@ -395,7 +395,7 @@ public sealed class ChatLinkTests
             "and [query](https://1.0.0.1/article?token=abc)\n\n" +
             string.Concat(Enumerable.Repeat("Spacer paragraph\n\n", 25)) +
             "[below fold](https://1.1.1.1/story)";
-        var renderer = new ChatLinkRenderer { DocumentUpdate = new MarkdownDocumentUpdate.Full(Markdown.Parse(markdown)) };
+        var renderer = new BetterMarkdownRenderer { DocumentUpdate = new MarkdownDocumentUpdate.Full(Markdown.Parse(markdown)) };
         var scroll = new ScrollViewer
         {
             Content = renderer,

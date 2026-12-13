@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>停止</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>アプリのツール</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>ツール</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>MCP サーバー</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>アプリのツール</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>設定</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>エンター</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>スペース</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>マイナス</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>プラス</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>マイナス</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>スペース</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>サービスへの接続が中断されたか、接続を確立できませんでした。</value>
@@ -3111,6 +3111,9 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>検索...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>必要なプロバイダー拡張機能が読み込まれていないか、現在利用できません。</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>5時間のモデルリクエストの制限を超えました。後で再試行するか、制限のないモデルに切り替えてください。</value>
     </data>
@@ -3146,9 +3149,6 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>リクエスト内容が公式サービスの制限を超えています。入力内容または添付ファイルを減らして再試行してください。</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>必要なプロバイダー拡張機能が読み込まれていないか、現在利用できません。</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>サポートされていないモデルプロバイダーAPIスキーマです。</value>
@@ -3304,6 +3304,102 @@
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>キー</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>注意</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>重要</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>注記</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>ヒント</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>警告</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>コードをコピー</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>画像のアドレスをコピー</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>画像をコピー</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>画像を読み込めません</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>画像を再読み込み</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>数式をコピー</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>ソースをコピー</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>図を描画できませんでした。ソースを保持しています。</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>図を生成中…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>ソースを切り替え</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>図を表示</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>ソースを表示</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>実際のサイズ (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>ウィンドウに合わせる</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>画像を表示</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>数式</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>図</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>テーブル</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>拡大</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>縮小</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown をコピー</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>別ウィンドウで開く</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>テーブル表示</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>行表示</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>以下にMCP設定JSONを貼り付けるか、ローカルファイルからインポートしてください。</value>
     </data>
@@ -3373,74 +3469,8 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考の強度</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>無効化</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>有効化</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>その他の操作</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>検索キーワードを変更するか、適用中のフィルターを解除してください。</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>一致する Mod が見つかりません</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>このカテゴリには現在のフィルターに一致する Mod がありません。</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>現在のフィルターに一致するインストール済み Mod がありません。</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>その他</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>すべて更新</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>{0} 件の Mod アップデートが利用可能です</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>音声</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>画像</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>テキスト</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>動画</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Modの詳細</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>アンインストールをキャンセル</value>
@@ -3626,6 +3656,9 @@
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>実行時の Mod 変更は適用されましたが、状態ファイルを保存できませんでした。状態を同期するため Everywhere を再起動してください。</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>無効化</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>ドロップして {0} 個の Mod を一括インストール</value>
     </data>
@@ -3650,6 +3683,9 @@
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>まだ Mod がインストールされていません</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>有効化</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>この Mod を有効または無効にする</value>
     </data>
@@ -3662,12 +3698,6 @@
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>有効なソース内に次の必須の依存関係が見つかりませんでした:</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>すべてのカテゴリ</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>すべてのソース</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>フィルターと並び替え</value>
     </data>
@@ -3677,20 +3707,29 @@
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>並び替え</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>すべてのカテゴリ</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>すべてのソース</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>ローカル Mod をインポート</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>ローカルフォルダーをインポート...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>Mod フォルダーを選択</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>パッケージ (.zip) をインポート...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>ローカルフォルダーをインポート...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Mod パッケージ (.zip) を選択</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>パッケージ (.zip) をインポート...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>非互換</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>この Mod には利用可能なパッケージ版がありません。</value>
@@ -3700,9 +3739,6 @@
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>互換性のある Everywhere が必要です（現在: {0}、Mod API {1}）。</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>非互換</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>インストール</value>
@@ -3799,6 +3835,9 @@
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>ライセンスを表示</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>その他の操作</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技術詳細</value>
@@ -3910,6 +3949,21 @@
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Mod を検索...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>検索キーワードを変更するか、適用中のフィルターを解除してください。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>一致する Mod が見つかりません</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>このカテゴリには現在のフィルターに一致する Mod がありません。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>現在のフィルターに一致するインストール済み Mod がありません。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>その他</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>この Mod には現在のプラットフォーム向けのビルドが含まれていません。</value>
@@ -4064,11 +4118,32 @@
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>アンインストール</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>すべて更新</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>更新あり</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>{0} に更新</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} 件の Mod アップデートが利用可能です</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>署名済み ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>ローカルアーカイブ</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>ローカル開発ディレクトリ</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>公式認証済み</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>未署名 ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>組み込み</value>
@@ -4087,21 +4162,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>未署名のソース &quot;{0}&quot; から提供（SHA-256 チェックサムのみ）</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>署名済み ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>ローカルアーカイブ</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>ローカル開発ディレクトリ</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>公式認証済み</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>未署名 ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>詳細を表示</value>
@@ -4122,6 +4182,45 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Mod エラー ({0})</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>音声</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>画像</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>テキスト</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>動画</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>配額制限なし</value>
@@ -6408,83 +6507,5 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>参加しない場合は、必要なデータのみが送信されます。ご安心ください。この選択はコア機能に影響を与えません。</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>Modの詳細</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>行表示</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>テーブル表示</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>別ウィンドウで開く</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>Markdown をコピー</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>ソースを切り替え</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>別ウィンドウで開く</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>図を生成中…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>図を描画できませんでした。ソースを保持しています。</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>別ウィンドウで開く</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>画像を読み込めません</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>別ウィンドウで開く</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>LaTeX をコピー</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>拡大</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>縮小</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>ウィンドウに合わせる</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>実際のサイズ (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>画像を表示</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>図</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>テーブル</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>数式</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>注記</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>ヒント</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>重要</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>警告</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>注意</value>
     </data>
 </root>

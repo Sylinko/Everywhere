@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>Остановить</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>Инструменты приложения</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>Инструменты</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>Сервер MCP</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>Инструменты приложения</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Настройки</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>Ввод</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>Пробел</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Минус</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>Плюс</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>Минус</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>Пробел</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>Соединение с сервисом было прервано или не удалось его установить.</value>
@@ -3111,6 +3111,9 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Поиск...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>Требуемое расширение провайдера не загружено или в данный момент недоступно.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Превышен лимит запросов модели на 5 часов, пожалуйста, попробуйте позже или переключитесь на модель без ограничений.</value>
     </data>
@@ -3146,9 +3149,6 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>Содержимое запроса превышает лимиты официального сервиса. Пожалуйста, уменьшите объем ввода или вложений и попробуйте снова.</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>Требуемое расширение провайдера не загружено или в данный момент недоступно.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Неподдерживаемая схема API провайдера модели.</value>
@@ -3304,6 +3304,102 @@
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>Ключ</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Осторожно</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Важно</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Примечание</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>Совет</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Предупреждение</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>Копировать код</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>Копировать адрес изображения</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>Копировать изображение</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>Не удалось загрузить изображение</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>Перезагрузить изображение</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>Копировать формулу</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>Копировать исходный код</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>Не удалось отобразить диаграмму. Исходный код сохранён.</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Создание диаграммы…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Показать/скрыть исходный код</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>Показать диаграмму</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>Показать исходный код</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Реальный размер (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>По размеру окна</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Просмотр изображения</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Формула</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Диаграмма</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Таблица</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Увеличить</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Уменьшить</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Копировать Markdown</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Открыть в окне</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Табличный вид</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Построчный вид</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>Вставьте ваш JSON конфигурации MCP ниже или импортируйте его из локального файла.</value>
     </data>
@@ -3373,74 +3469,8 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Интенсивность рассуждений</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>Отключить</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>Включить</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>Дополнительные действия</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>Попробуйте изменить поисковый запрос или сбросить активные фильтры.</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>Подходящие моды не найдены</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>В этой категории нет модов, соответствующих текущим фильтрам.</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>Нет установленных модов, соответствующих текущим фильтрам.</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>Другое</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>Обновить все</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>Доступно обновлений модов: {0}</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>Аудио</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>Изображение</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>Текст</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>Видео</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Подробности мода</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>Отменить удаление</value>
@@ -3626,6 +3656,9 @@
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>Изменения в среде выполнения применены, но файл состояния не удалось сохранить. Перезапустите Everywhere для синхронизации состояния.</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Отключить</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Перетащите {0} модов сюда для установки</value>
     </data>
@@ -3650,6 +3683,9 @@
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>Пока нет установленных модов</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Включить</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>Включить или отключить этот мод</value>
     </data>
@@ -3662,12 +3698,6 @@
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>Не удалось найти следующие обязательные зависимости ни в одном включённом источнике:</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>Все категории</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>Все источники</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>Фильтрация и сортировка</value>
     </data>
@@ -3677,20 +3707,29 @@
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>Сортировка</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>Все категории</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>Все источники</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>Импортировать локальный мод</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>Импортировать локальную папку...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>Выберите папку мода</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>Импортировать пакет (.zip)...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>Импортировать локальную папку...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Выберите пакет мода (.zip)</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>Импортировать пакет (.zip)...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>Несовместим</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>Для этого мода нет доступных версий пакета.</value>
@@ -3700,9 +3739,6 @@
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>Требуется совместимая версия Everywhere (текущая: {0}, Mod API {1}).</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>Несовместим</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>Установить</value>
@@ -3799,6 +3835,9 @@
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Просмотреть лицензию</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Дополнительные действия</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Технические подробности</value>
@@ -3910,6 +3949,21 @@
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Поиск модов...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Попробуйте изменить поисковый запрос или сбросить активные фильтры.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Подходящие моды не найдены</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>В этой категории нет модов, соответствующих текущим фильтрам.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Нет установленных модов, соответствующих текущим фильтрам.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Другое</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>Этот мод не содержит сборки для вашей текущей платформы.</value>
@@ -4064,11 +4118,32 @@
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>Удалить</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Обновить все</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>Обновление</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>Обновить до {0}</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>Доступно обновлений модов: {0}</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>Подписано ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>Локальный архив</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>Локальный каталог</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>Проверено официально</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>Без подписи ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Встроенный</value>
@@ -4087,21 +4162,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Из неподписанного источника «{0}» (только контрольная сумма SHA-256)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>Подписано ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>Локальный архив</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>Локальный каталог</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>Проверено официально</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>Без подписи ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Подробнее</value>
@@ -4122,6 +4182,45 @@
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Ошибка мода ({0})</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>Аудио</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>Изображение</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>Текст</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>Видео</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Без Ограничений Квоты</value>
@@ -6408,83 +6507,5 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Если вы не присоединитесь, будут отправляться только необходимые данные. Пожалуйста, будьте уверены, что этот выбор не повлияет на основные функции.</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>Подробности мода</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>Построчный вид</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>Табличный вид</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>Открыть в окне</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>Копировать Markdown</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>Показать/скрыть исходный код</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>Открыть в окне</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>Создание диаграммы…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>Не удалось отобразить диаграмму. Исходный код сохранён.</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>Открыть в окне</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>Не удалось загрузить изображение</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>Открыть в окне</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>Копировать LaTeX</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>Увеличить</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>Уменьшить</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>По размеру окна</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>Реальный размер (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>Просмотр изображения</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>Диаграмма</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>Таблица</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>Формула</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>Примечание</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>Совет</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>Важно</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>Предупреждение</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>Осторожно</value>
     </data>
 </root>

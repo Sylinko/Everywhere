@@ -103,6 +103,11 @@
             Icon="{TablerIconContent Code}"
             IsVisible="{Binding #Self.IsSourceToggleVisible}"/>
           <MenuItem
+            Command="{Binding #Self.CopyImageCommand}"
+            Header="{I18N {x:Static LocaleKey.MarkdownImage_CopyImage}}"
+            Icon="{TablerIconContent Photo}"
+            IsVisible="{Binding #Self.CanCopyImage}"/>
+          <MenuItem
             Command="{Binding #Self.CopySourceCommand}"
             Header="{I18N {x:Static LocaleKey.Common_Copy}}"
             Icon="{TablerIconContent Copy}"

@@ -6,7 +6,7 @@ namespace Everywhere.Views.Modding;
 /// <summary>
 /// Renders third-party mod README Markdown with web link previews while blocking HTML and local filesystem links.
 /// </summary>
-public sealed class ModReadmeMarkdownRenderer : ChatLinkRenderer
+public class ModReadmeMarkdownRenderer : BetterMarkdownRenderer
 {
     /// <summary>
     /// Defines the Markdown document text displayed by this renderer.

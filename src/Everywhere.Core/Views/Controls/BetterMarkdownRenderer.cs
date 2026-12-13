@@ -19,9 +19,9 @@ using Tabler.Avalonia;
 namespace Everywhere.Views;
 
 /// <summary>
-/// Opts chat Markdown into file actions and previews. Other Markdown surfaces keep their own link policy.
+/// Opts Markdown into file actions and previews. Other Markdown surfaces keep their own link policy.
 /// </summary>
-public class ChatLinkRenderer : MarkdownRenderer
+public class BetterMarkdownRenderer : MarkdownRenderer
 {
     /// <summary>
     /// Gets or sets whether local filesystem links are decorated, previewed, and actionable.
@@ -47,9 +47,8 @@ public class ChatLinkRenderer : MarkdownRenderer
     private ScrollViewer? _scrollViewer;
     private bool _isPreviewDismissed;
 
-    public ChatLinkRenderer()
+    public BetterMarkdownRenderer()
     {
-        Classes.Add("ChatLink");
         // Register before a detached renderer can receive its first DocumentUpdate.
         // The renderer owns this scope; node release removes per-link resources.
         NodeHooks.Register<LinkInlineNode>(

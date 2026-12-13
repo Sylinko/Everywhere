@@ -53,7 +53,7 @@
         </DataTemplate>
 
         <DataTemplate DataType="plugins:ChatPluginMarkdownDisplayBlock">
-          <v:ChatMarkdownRenderer Source="{Binding MarkdownBuilder}"/>
+          <v:BufferedMarkdownRenderer Source="{Binding MarkdownBuilder}"/>
         </DataTemplate>
 
         <DataTemplate DataType="v:ChatProgressBlockState">

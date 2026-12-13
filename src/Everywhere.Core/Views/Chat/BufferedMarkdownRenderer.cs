@@ -7,13 +7,13 @@ namespace Everywhere.Views;
 /// Bridges an explicitly expanded standalone display block to parsed Markdown. It also works in
 /// consent/review views without a ChatTurn. Detaching releases observation and its document cache.
 /// </summary>
-public sealed class ChatMarkdownRenderer : ChatLinkRenderer
+public class BufferedMarkdownRenderer : BetterMarkdownRenderer
 {
     /// <summary>
     /// Defines the single model text source.
     /// </summary>
     public static readonly StyledProperty<ChatTextBuffer?> SourceProperty =
-        AvaloniaProperty.Register<ChatMarkdownRenderer, ChatTextBuffer?>(nameof(Source));
+        AvaloniaProperty.Register<BufferedMarkdownRenderer, ChatTextBuffer?>(nameof(Source));
 
     /// <summary>
     /// Gets or sets the source to render while attached.

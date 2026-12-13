@@ -283,8 +283,8 @@ public sealed class ChatMarkdownPresentationTests
     [AvaloniaTest]
     public async Task ChatLinkRenderer_DefaultStreamingReveal_EnablesCharacterModeAndActivatesOnIncrementalAppend()
     {
-        var linkRenderer = new ChatLinkRenderer();
-        var markdownRenderer = new ChatMarkdownRenderer();
+        var linkRenderer = new BetterMarkdownRenderer();
+        var markdownRenderer = new BufferedMarkdownRenderer();
         var plainRenderer = new MarkdownRenderer();
         var source = new ChatTextBuffer().Append("initial");
         using var presentation = new ChatMarkdownPresentation(source);
@@ -308,9 +308,7 @@ public sealed class ChatMarkdownPresentationTests
         try
         {
             window.Show();
-            Assert.That(linkRenderer.Classes.Contains("ChatLink"), Is.True);
             Assert.That(linkRenderer.StreamingRevealMode, Is.EqualTo(MarkdownStreamingRevealMode.Character));
-            Assert.That(markdownRenderer.Classes.Contains("ChatLink"), Is.True);
             Assert.That(markdownRenderer.StreamingRevealMode, Is.EqualTo(MarkdownStreamingRevealMode.Character));
             Assert.That(plainRenderer.StreamingRevealMode, Is.EqualTo(MarkdownStreamingRevealMode.None));
 

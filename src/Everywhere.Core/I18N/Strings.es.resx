@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>Detener</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>Herramientas de la aplicación</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>Herramientas</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>Servidor MCP</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>Herramientas de la aplicación</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Configuración</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>Intro</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>Espacio</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Menos</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>Más</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>Menos</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>Espacio</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>La conexión con el servicio se interrumpió o no pudo establecerse.</value>
@@ -3111,6 +3111,9 @@ Si continúa, la otra copia desactivará el modo de servicio.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Buscar...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>La extensión del proveedor requerida no está cargada o no está disponible actualmente.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>Se ha superado el límite de cuota de 5 horas para solicitudes de modelo. Inténtalo de nuevo más tarde o cambia a un modelo sin límite de cuota.</value>
     </data>
@@ -3146,9 +3149,6 @@ Si continúa, la otra copia desactivará el modo de servicio.</value>
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>El contenido de la solicitud excede el límite del servicio oficial. Reduce el contenido o los archivos adjuntos y vuelve a intentarlo.</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>La extensión del proveedor requerida no está cargada o no está disponible actualmente.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Esquema de API del proveedor de modelos no compatible.</value>
@@ -3304,6 +3304,102 @@ Esta acción no se puede deshacer.</value>
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>Clave</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Precaución</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Importante</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Nota</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>Consejo</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Advertencia</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>Copiar código</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>Copiar dirección de la imagen</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>Copiar imagen</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>No se pudo cargar la imagen</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>Recargar imagen</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>Copiar fórmula</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>Copiar código fuente</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>No se pudo renderizar el diagrama. Se conservó el código fuente.</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Generando diagrama…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Mostrar/ocultar código fuente</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>Ver diagrama</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>Ver código fuente</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Tamaño real (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>Ajustar a la ventana</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Ver imagen</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Fórmula</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Diagrama</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Tabla</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Acercar</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Alejar</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Copiar Markdown</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Abrir en ventana</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Vista de tabla</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Vista por filas</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>Pega tu configuración MCP en formato JSON a continuación, o impórtala desde un archivo local.</value>
     </data>
@@ -3373,74 +3469,8 @@ Esta acción no se puede deshacer.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Intensidad de Razonamiento</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>Deshabilitar</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>Habilitar</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>Más acciones</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>Intenta ajustar tu búsqueda o borrar los filtros activos.</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>No se encontraron mods coincidentes</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>Ningún mod en esta categoría coincide con los filtros actuales.</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>Ningún mod instalado coincide con los filtros actuales.</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>Otros</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>Actualizar todo</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>{0} actualización(es) de mod disponibles</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>Audio</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>Imagen</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>Texto</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>Vídeo</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Detalles del mod</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>Cancelar desinstalación</value>
@@ -3626,6 +3656,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>Los cambios en tiempo de ejecución se aplicaron, pero no se pudo guardar el archivo de estado. Reinicia Everywhere para sincronizarlo.</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Deshabilitar</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>Suelta {0} mods aquí para instalarlos</value>
     </data>
@@ -3650,6 +3683,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>Aún no hay mods instalados</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Habilitar</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>Activar o desactivar este mod</value>
     </data>
@@ -3662,12 +3698,6 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>No se encontraron las siguientes dependencias obligatorias en ninguna fuente habilitada:</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>Todas las categorías</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>Todos los orígenes</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>Filtrar y ordenar</value>
     </data>
@@ -3677,20 +3707,29 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>Ordenar por</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>Todas las categorías</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>Todos los orígenes</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>Importar mod local</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>Importar carpeta local...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>Seleccionar carpeta del mod</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>Importar paquete (.zip)...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>Importar carpeta local...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Seleccionar paquete del mod (.zip)</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>Importar paquete (.zip)...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>Incompatible</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>No hay versiones empaquetadas disponibles para este mod.</value>
@@ -3700,9 +3739,6 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>Requiere una versión compatible de Everywhere (actual: {0}, Mod API {1}).</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>Incompatible</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>Instalar</value>
@@ -3799,6 +3835,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Ver licencia</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Más acciones</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Detalles técnicos</value>
@@ -3910,6 +3949,21 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Buscar mods...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Intenta ajustar tu búsqueda o borrar los filtros activos.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>No se encontraron mods coincidentes</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Ningún mod en esta categoría coincide con los filtros actuales.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Ningún mod instalado coincide con los filtros actuales.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Otros</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>Este mod no incluye una compilación para tu plataforma actual.</value>
@@ -4064,11 +4118,32 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>Desinstalar</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Actualizar todo</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>Actualización</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>Actualizar a {0}</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} actualización(es) de mod disponibles</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>Firmado ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>Archivo local</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>Directorio local</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>Verificado oficial</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>Sin firmar ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Integrado</value>
@@ -4087,21 +4162,6 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>Procedente de la fuente sin firmar &quot;{0}&quot; (solo suma SHA-256)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>Firmado ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>Archivo local</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>Directorio local</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>Verificado oficial</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>Sin firmar ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Ver detalles</value>
@@ -4122,6 +4182,45 @@ Puedes desactivar o inspeccionar este mod desde la página de Mods.</value>
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Error del mod ({0})</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>Audio</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>Imagen</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>Texto</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>Vídeo</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Sin Límite de Cuota</value>
@@ -6408,83 +6507,5 @@ Mi inteligencia está impulsada por un modelo de lenguaje grande, y necesito que
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Si no se une, solo se enviarán los datos necesarios. Puede estar tranquilo, esta elección no afectará las funciones principales.</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>Detalles del mod</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>Vista por filas</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>Vista de tabla</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>Abrir en ventana</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>Copiar Markdown</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>Mostrar/ocultar código fuente</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>Abrir en ventana</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>Generando diagrama…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>No se pudo renderizar el diagrama. Se conservó el código fuente.</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>Abrir en ventana</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>No se pudo cargar la imagen</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>Abrir en ventana</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>Copiar LaTeX</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>Acercar</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>Alejar</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>Ajustar a la ventana</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>Tamaño real (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>Ver imagen</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>Diagrama</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>Tabla</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>Fórmula</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>Nota</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>Consejo</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>Importante</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>Advertencia</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>Precaución</value>
     </data>
 </root>

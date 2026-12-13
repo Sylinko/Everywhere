@@ -2,7 +2,7 @@
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:in="clr-namespace:Everywhere.Interactions" xmlns:math="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Math"
   xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:mermaid="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Mermaid"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:views="clr-namespace:Everywhere.Views">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -66,9 +66,9 @@
                           Height="28"
                           shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
                           shadui:ButtonAssist.IconSize="15"
-                          AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+                          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownCodeBlock_CopyCode_Tip}}"
                           CornerRadius="6" Focusable="True"
-                          ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownCodeBlock_CopyCode_Tip}}">
                           <Interaction.Behaviors>
                             <in:CopiedButtonBehavior InvokeCommand="False"/>
                           </Interaction.Behaviors>
@@ -130,9 +130,9 @@
                       HorizontalAlignment="Right" VerticalAlignment="Top"
                       shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
                       shadui:ButtonAssist.IconSize="15"
-                      AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+                      AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownCodeBlock_CopyCode_Tip}}"
                       CornerRadius="6" Focusable="True"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+                      ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownCodeBlock_CopyCode_Tip}}">
                       <Interaction.Behaviors>
                         <in:CopiedButtonBehavior InvokeCommand="False"/>
                       </Interaction.Behaviors>
@@ -546,9 +546,9 @@
                           Width="28" Height="28"
                           shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
                           shadui:ButtonAssist.IconSize="15"
-                          AutomationProperties.Name="{I18N {x:Static LocaleKey.Common_Copy}}"
+                          AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownMermaid_CopySource_Tip}}"
                           CornerRadius="6" Focusable="True"
-                          ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownMermaid_CopySource_Tip}}">
                           <Interaction.Behaviors>
                             <in:CopiedButtonBehavior InvokeCommand="False"/>
                           </Interaction.Behaviors>
@@ -815,23 +815,9 @@
   </Style>
 
   <!--  Markdown Renderer Base & Chat Link Presentation  -->
-  <Style Selector="md|MarkdownRenderer.ChatLink">
-    <Setter Property="StreamingRevealMode" Value="Character"/>
-  </Style>
-
-  <Style Selector="md|MarkdownRenderer.ChatLink md|Link:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource MarkdownLinkHoverColor}"/>
-    <Setter Property="TextDecorations">
-      <TextDecorationCollection>
-        <TextDecoration
-          Location="Underline" StrokeThickness="1"
-          StrokeThicknessUnit="Pixel"/>
-      </TextDecorationCollection>
-    </Setter>
-  </Style>
-
   <Style Selector=":is(md|MarkdownRenderer)">
     <Setter Property="CodeBlockColorTheme" Value="{DynamicResource ColorTheme}"/>
+    <Setter Property="StreamingRevealMode" Value="Character"/>
 
     <Setter Property="ContextFlyout">
       <MenuFlyout Placement="Pointer">
@@ -1029,6 +1015,7 @@
 
     <!--  Math  -->
     <Style Selector="^ math|MathPresenter.Math">
+      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Padding" Value="2,2"/>
       <Setter Property="ClipToBounds" Value="False"/>
     </Style>

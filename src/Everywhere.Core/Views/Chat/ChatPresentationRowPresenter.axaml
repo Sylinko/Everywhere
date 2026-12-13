@@ -211,8 +211,7 @@
                   <DataTemplate x:DataType="v:ActivityGroupPresentationRow">
                     <ScrollViewer
                       MaxHeight="320" Margin="-4,6,-4,-2"
-                      Padding="4,2"
-                      BringIntoViewOnFocusChange="False"
+                      Padding="4,2" BringIntoViewOnFocusChange="False"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
                       <Interaction.Behaviors>
                         <in:AutoScrollBehavior/>
@@ -499,7 +498,7 @@
         </DataTemplate>
 
         <DataTemplate x:DataType="v:AssistantTextOutputPresentationRow">
-          <v:ChatLinkRenderer
+          <v:BetterMarkdownRenderer
             Margin="4,8"
             DocumentUpdate="{Binding Markdown.DocumentUpdate}">
             <Interaction.Behaviors>
@@ -508,7 +507,7 @@
                 Host="{Binding $parent[v:ChatMessageItemsControl]}"
                 Row="{Binding $parent[v:ChatPresentationRowPresenter].Content}"/>
             </Interaction.Behaviors>
-          </v:ChatLinkRenderer>
+          </v:BetterMarkdownRenderer>
         </DataTemplate>
 
         <DataTemplate x:DataType="v:AssistantImageOutputPresentationRow">

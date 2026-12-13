@@ -59,6 +59,12 @@ public partial class ViewerWindow : ShadWindow
         AvaloniaProperty.RegisterDirect<ViewerWindow, bool>(nameof(HasLocalFile), o => o.HasLocalFile);
 
     /// <summary>
+    /// Defines the <see cref="CanCopyImage"/> property.
+    /// </summary>
+    public static readonly DirectProperty<ViewerWindow, bool> CanCopyImageProperty =
+        AvaloniaProperty.RegisterDirect<ViewerWindow, bool>(nameof(CanCopyImage), o => o.CanCopyImage);
+
+    /// <summary>
     /// Defines the <see cref="CanSaveImage"/> property.
     /// </summary>
     public static readonly DirectProperty<ViewerWindow, bool> CanSaveImageProperty =
@@ -122,6 +128,15 @@ public partial class ViewerWindow : ShadWindow
     {
         get;
         private set => SetAndRaise(HasLocalFileProperty, ref field, value);
+    }
+
+    /// <summary>
+    /// Gets whether the currently displayed image can be copied as a bitmap.
+    /// </summary>
+    public bool CanCopyImage
+    {
+        get;
+        private set => SetAndRaise(CanCopyImageProperty, ref field, value);
     }
 
     /// <summary>
@@ -251,7 +266,7 @@ public partial class ViewerWindow : ShadWindow
             IsZoomable = false,
             DocumentScrollViewer =
             {
-                Content = new ChatLinkRenderer
+                Content = new BetterMarkdownRenderer
                 {
                     Classes = { "ReaderSurface" },
                     DocumentUpdate = new MarkdownDocumentUpdate.Full(
@@ -377,42 +392,72 @@ public partial class ViewerWindow : ShadWindow
     {
         var hasLocalFile = !string.IsNullOrWhiteSpace(_localFilePath) && File.Exists(_localFilePath);
         HasLocalFile = hasLocalFile;
-        CanSaveImage = hasLocalFile || _imageControl?.Source is Bitmap;
-        HasContextActions = IsSourceToggleVisible || !string.IsNullOrEmpty(SourceText) || HasLocalFile || CanSaveImage;
+        CanCopyImage = _imageControl?.Source is Bitmap;
+        CanSaveImage = hasLocalFile || CanCopyImage;
+        HasContextActions = IsSourceToggleVisible || !string.IsNullOrEmpty(SourceText) || HasLocalFile || CanCopyImage || CanSaveImage;
     }
 
     [RelayCommand]
     private void RevealFile()
     {
-        if (_localFilePath is not { Length: > 0 } path || !File.Exists(path))
+        if (!RevealFile(this, _localFilePath))
         {
-            ShowErrorToast(LocaleKey.ChatLink_MissingTarget.I18N());
             UpdateContextActionStates();
-            return;
+        }
+    }
+
+    [RelayCommand]
+    private Task CopyImageAsync() => CopyImageAsync(this, _imageControl?.Source as Bitmap);
+
+    [RelayCommand]
+    private async Task SaveImageAsAsync()
+    {
+        await SaveImageAsAsync(
+            this,
+            _localFilePath,
+            _imageControl?.Source as Bitmap,
+            string.IsNullOrWhiteSpace(Subtitle) ? Title : Subtitle);
+        if (_localFilePath is { Length: > 0 } && !File.Exists(_localFilePath))
+        {
+            UpdateContextActionStates();
+        }
+    }
+
+    internal static bool RevealFile(TopLevel? owner, string? localFilePath)
+    {
+        if (localFilePath is not { Length: > 0 } path || !File.Exists(path))
+        {
+            ShowErrorToast(owner, LocaleKey.ChatLink_MissingTarget.I18N());
+            return false;
         }
 
         try
         {
             ServiceLocator.Resolve<INativeHelper>().OpenFileLocation(path);
+            return true;
         }
         catch (Exception ex)
         {
             Log.ForContext<ViewerWindow>().Warning(ex, "Failed to reveal file in system explorer: {FilePath}", path);
-            ShowErrorToast(LocaleKey.ChatLink_RevealFailed.I18N());
+            ShowErrorToast(owner, LocaleKey.ChatLink_RevealFailed.I18N());
+            return false;
         }
     }
 
-    [RelayCommand]
-    private async Task SaveImageAsAsync()
+    internal static async Task SaveImageAsAsync(
+        TopLevel? owner,
+        string? localFilePath,
+        Bitmap? bitmap,
+        string? suggestedTitle)
     {
-        if (!StorageProvider.CanSave)
+        if (owner?.StorageProvider is not { CanSave: true } storageProvider)
         {
             return;
         }
 
         try
         {
-            if (_localFilePath is { Length: > 0 } localPath && File.Exists(localPath))
+            if (localFilePath is { Length: > 0 } localPath && File.Exists(localPath))
             {
                 var extension = Path.GetExtension(localPath).TrimStart('.');
                 var options = new FilePickerSaveOptions
@@ -422,7 +467,7 @@ public partial class ViewerWindow : ShadWindow
                     DefaultExtension = string.IsNullOrEmpty(extension) ? null : extension,
                     ShowOverwritePrompt = true
                 };
-                using var destination = await StorageProvider.SaveFilePickerAsync(options);
+                using var destination = await storageProvider.SaveFilePickerAsync(options);
                 if (destination is null) return;
 
                 if (destination.TryGetLocalPath() is { } destinationPath)
@@ -430,7 +475,7 @@ public partial class ViewerWindow : ShadWindow
                     var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
                     if (string.Equals(localPath, Path.GetFullPath(destinationPath), comparison))
                     {
-                        ShowErrorToast(LocaleKey.ChatLink_SameFile.I18N());
+                        ShowErrorToast(owner, LocaleKey.ChatLink_SameFile.I18N());
                         return;
                     }
                 }
@@ -441,13 +486,12 @@ public partial class ViewerWindow : ShadWindow
                 return;
             }
 
-            if (_imageControl?.Source is not Bitmap bitmap)
+            if (bitmap is null)
             {
-                UpdateContextActionStates();
                 return;
             }
 
-            var baseName = SanitizeFileName(string.IsNullOrWhiteSpace(Subtitle) ? Title : Subtitle);
+            var baseName = SanitizeFileName(suggestedTitle);
             var suggestedName = string.IsNullOrEmpty(baseName)
                 ? "image.png"
                 : baseName.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
@@ -461,7 +505,7 @@ public partial class ViewerWindow : ShadWindow
                 FileTypeChoices = [FilePickerFileTypes.ImagePng],
                 ShowOverwritePrompt = true
             };
-            using var bitmapDestination = await StorageProvider.SaveFilePickerAsync(bitmapOptions);
+            using var bitmapDestination = await storageProvider.SaveFilePickerAsync(bitmapOptions);
             if (bitmapDestination is null) return;
 
             await using var bitmapStream = await bitmapDestination.OpenWriteAsync();
@@ -470,20 +514,61 @@ public partial class ViewerWindow : ShadWindow
         catch (Exception ex)
         {
             Log.ForContext<ViewerWindow>().Warning(ex, "Failed to save viewer image.");
-            ShowErrorToast(LocaleKey.ChatLink_SaveFailed.I18N());
+            ShowErrorToast(owner, LocaleKey.ChatLink_SaveFailed.I18N());
         }
     }
 
-    private void ShowErrorToast(string message)
+    internal static async Task CopyImageAsync(TopLevel? owner, Bitmap? bitmap)
     {
-        var host = ToastManager.ResolveHost(this);
-        if (host is not null && ReferenceEquals(GetTopLevel(host), this))
+        if (bitmap is null || owner?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        try
+        {
+            await clipboard.SetBitmapAsync(bitmap);
+        }
+        catch (Exception ex)
+        {
+            Log.ForContext<ViewerWindow>().Warning(ex, "Failed to copy image to clipboard.");
+            ShowErrorToast(owner, LocaleKey.Common_CopyFailed.I18N());
+        }
+    }
+
+    internal static async Task CopyTextAsync(TopLevel? owner, string? text)
+    {
+        if (string.IsNullOrEmpty(text) || owner?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        try
+        {
+            await clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            Log.ForContext<ViewerWindow>().Warning(ex, "Failed to copy text to clipboard.");
+            ShowErrorToast(owner, LocaleKey.Common_CopyFailed.I18N());
+        }
+    }
+
+    private static void ShowErrorToast(TopLevel? owner, string message)
+    {
+        if (owner is null)
+        {
+            return;
+        }
+
+        var host = ToastManager.ResolveHost(owner);
+        if (host is not null && ReferenceEquals(GetTopLevel(host), owner))
         {
             host.CreateToast(message).DismissOnClick().ShowError();
         }
     }
 
-    private static string? ResolveLocalFilePath(string? source)
+    internal static string? ResolveLocalFilePath(string? source)
     {
         if (string.IsNullOrWhiteSpace(source)) return null;
         if (Path.IsPathRooted(source) && File.Exists(source)) return Path.GetFullPath(source);
@@ -492,7 +577,7 @@ public partial class ViewerWindow : ShadWindow
             : null;
     }
 
-    private static string? ResolveImageDisplayName(string? source, string? localFilePath, string? altText)
+    internal static string? ResolveImageDisplayName(string? source, string? localFilePath, string? altText)
     {
         if (!string.IsNullOrWhiteSpace(localFilePath))
         {
@@ -555,10 +640,7 @@ public partial class ViewerWindow : ShadWindow
     }
 
     [RelayCommand]
-    private Task CopySourceAsync() =>
-        !string.IsNullOrEmpty(SourceText) && Clipboard is { } clipboard
-            ? clipboard.SetTextAsync(SourceText)
-            : Task.CompletedTask;
+    private Task CopySourceAsync() => CopyTextAsync(this, SourceText);
 
     private void HandleZoomOutClick(object? sender, RoutedEventArgs e) => ZoomHost.ZoomOut();
 

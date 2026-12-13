@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>停止</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>应用工具</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>工具</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>MCP 服务器</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>应用工具</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>设置</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>回车</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>空格</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>减号</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>加号</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>减号</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>空格</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>连接服务时发生中断或未能建立连接。</value>
@@ -3111,6 +3111,9 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜索...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>所需的提供商扩展尚未加载或当前不可用。</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>已超出 5 小时模型请求配额，请稍后重试或切换至不受配额限制的模型。</value>
     </data>
@@ -3146,9 +3149,6 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>请求内容超出官方服务限制。请减少输入内容或附件后重试。</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>所需的提供商扩展尚未加载或当前不可用。</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>不支持的模型提供商 API 协议。</value>
@@ -3304,6 +3304,102 @@
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>密钥</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>注意</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>重要</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>说明</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>提示</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>警告</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>复制代码</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>复制图片地址</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>复制图片</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>无法加载图片</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>独立窗口查看</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>重新加载</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>复制公式</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>独立窗口查看</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>复制源码</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>无法渲染此图表，已保留源码。</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>独立窗口查看</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>正在生成图表…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>查看源码</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>查看图表</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>查看源码</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>实际大小 (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>适应窗口</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>查看图片</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>公式查看</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>图表查看</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>表格查看</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>放大</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>缩小</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>复制 Markdown</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>独立窗口查看</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>表格对照</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>逐行阅读</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>请将 MCP 配置的 JSON 内容粘贴至下方，或直接从本地文件导入。</value>
     </data>
@@ -3373,74 +3469,8 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考强度</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>禁用</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>启用</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>更多操作</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>尝试调整搜索关键词或清除当前筛选条件。</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>未找到匹配的模组</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>此分类下没有符合当前筛选条件的模组。</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>没有符合当前筛选条件的已安装模组。</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>其他</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>全部更新</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>有 {0} 个模组可更新</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>音频</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>图像</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>文本</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>视频</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>模组详情</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>取消卸载</value>
@@ -3626,6 +3656,9 @@
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>运行时模组变更已应用，但状态文件未能写入。请重启 Everywhere 以重新对齐状态。</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>禁用</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>松开以批量安装 {0} 个模组</value>
     </data>
@@ -3650,6 +3683,9 @@
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>尚未安装任何模组</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>启用</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>启用或停用此模组</value>
     </data>
@@ -3662,12 +3698,6 @@
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>未能在已启用的模组源中找到以下必需依赖项：</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>全部分类</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>全部源</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>筛选与排序</value>
     </data>
@@ -3677,20 +3707,29 @@
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>排序方式</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>全部分类</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>全部源</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>导入本地模组</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>导入本地目录...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>选择模组目录</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>导入模组包 (.zip)...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>导入本地目录...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>选择模组包 (.zip)</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>导入模组包 (.zip)...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>不兼容</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>此模组暂无可用版本包。</value>
@@ -3700,9 +3739,6 @@
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>与当前 Everywhere 版本不兼容（当前版本 {0}，Mod API {1}）。</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>不兼容</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>安装</value>
@@ -3799,6 +3835,9 @@
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>查看许可证</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>更多操作</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技术详情</value>
@@ -3910,6 +3949,21 @@
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜索模组...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>尝试调整搜索关键词或清除当前筛选条件。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>未找到匹配的模组</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>此分类下没有符合当前筛选条件的模组。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>没有符合当前筛选条件的已安装模组。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>其他</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>此模组未提供适用于当前系统平台的版本。</value>
@@ -4064,11 +4118,32 @@
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>卸载</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>全部更新</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>有更新</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>更新到 {0}</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>有 {0} 个模组可更新</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>已签名 ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>本地压缩包</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>本地开发目录</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>官方认证</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>未签名 ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>官方内置</value>
@@ -4087,21 +4162,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>来自未签名的模组源“{0}”（仅校验 SHA-256 摘要）</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>已签名 ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>本地压缩包</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>本地开发目录</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>官方认证</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>未签名 ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>查看详情</value>
@@ -4122,6 +4182,45 @@
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>模组错误（{0}）</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>音频</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>图像</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>文本</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>视频</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>不受配额限制</value>
@@ -4776,7 +4875,7 @@
     <data name="PromptPage_CopyRenderedButton_ToolTip" xml:space="preserve">
         <value>复制预览内容</value>
     </data>
-    <data name="PromptPage_CountText" xml:space="preserve">
+      <data name="PromptPage_CountText" xml:space="preserve">
         <value>{0} 个提示词</value>
     </data>
     <data name="PromptPage_DefaultPrompt_DisplayName" xml:space="preserve">
@@ -4882,7 +4981,7 @@
     <data name="PromptRecipe_Organization_NaturalConversation" xml:space="preserve">
         <value>自然对话</value>
     </data>
-      <data name="PromptRecipe_Organization_StepByStep" xml:space="preserve">
+    <data name="PromptRecipe_Organization_StepByStep" xml:space="preserve">
         <value>步骤说明</value>
     </data>
     <data name="PromptRecipe_Persona_General" xml:space="preserve">
@@ -5121,10 +5220,10 @@
     <data name="SettingsCategory_Settings_SystemAssistant_Header" xml:space="preserve">
         <value>系统助手</value>
     </data>
-    <data name="SettingsCategory_Settings_TextSelection_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_TextSelection_Description" xml:space="preserve">
         <value>划词工具栏、自动添加聊天与应用规则</value>
     </data>
-    <data name="SettingsCategory_Settings_TextSelection_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_TextSelection_Header" xml:space="preserve">
         <value>划词</value>
     </data>
     <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
@@ -5133,91 +5232,91 @@
     <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
         <value>设置字典“{0}”不可变，无法替换。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
         <value>设置列表“{0}”需要 JSON 数组。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForDictionary" xml:space="preserve">
         <value>设置字典“{0}”需要 JSON 对象。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ExpectedJsonObjectForObject" xml:space="preserve">
         <value>设置对象“{0}”需要 JSON 对象。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ListNotMutable" xml:space="preserve">
         <value>设置列表“{0}”不可变，无法替换。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_NullForNonNullable" xml:space="preserve">
         <value>无法把 null 分配给不可为空的设置值“{0}”。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ObjectCannotBeCreated" xml:space="preserve">
         <value>设置对象“{0}”为空，且无法创建。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ParseFailure" xml:space="preserve">
         <value>解析设置文档“{0}”失败，已创建新的内存文档。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_PropertyCannotBeSetToNull" xml:space="preserve">
         <value>设置值“{0}”允许为 null，但其属性不可写，无法清空。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_ReadValueFailed" xml:space="preserve">
         <value>无法将设置值“{0}”读取为“{1}”。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_SerializedSubtreeNotWritable" xml:space="preserve">
         <value>序列化子树“{0}”无法替换，因为该属性不可写。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_UnknownMember" xml:space="preserve">
         <value>未知设置成员“{0}”。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_UnsupportedPropertyKind" xml:space="preserve">
         <value>设置属性“{1}”的类型“{0}”暂不支持。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_WriteFileFailed" xml:space="preserve">
         <value>写入设置 JSON 到“{0}”失败（第 {1} 次尝试，内容长度 {2} 字节）。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_WriteObservedPathFailed" xml:space="preserve">
         <value>写入设置路径“{0}”失败。</value>
     </data>
-    <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
+  <data name="SettingsItemControl_OpenDocumentHyperlinkButton_Content" xml:space="preserve">
         <value>查看文档</value>
     </data>
-    <data name="SettingsItem_DocumentHyperlinkButton_ToolTip" xml:space="preserve">
+  <data name="SettingsItem_DocumentHyperlinkButton_ToolTip" xml:space="preserve">
         <value>打开文档</value>
     </data>
-    <data name="SettingsPage_Saved_Toast_Title" xml:space="preserve">
+  <data name="SettingsPage_Saved_Toast_Title" xml:space="preserve">
         <value>设置已保存</value>
     </data>
-    <data name="SettingsPage_Title" xml:space="preserve">
+  <data name="SettingsPage_Title" xml:space="preserve">
         <value>设置</value>
     </data>
-    <data name="ShortcutSettings_ChatWindow_Desription" xml:space="preserve">
+  <data name="ShortcutSettings_ChatWindow_Desription" xml:space="preserve">
         <value>在任何时候按下即可唤出聊天窗口。</value>
     </data>
-    <data name="ShortcutSettings_ChatWindow_Header" xml:space="preserve">
+  <data name="ShortcutSettings_ChatWindow_Header" xml:space="preserve">
         <value>聊天窗口</value>
     </data>
-    <data name="ShortcutSettings_PickVisualElement_Desription" xml:space="preserve">
+  <data name="ShortcutSettings_PickVisualElement_Desription" xml:space="preserve">
         <value>在任何时候按下即可选择视觉元素，之后会唤起聊天窗口。</value>
     </data>
-    <data name="ShortcutSettings_PickVisualElement_Header" xml:space="preserve">
+  <data name="ShortcutSettings_PickVisualElement_Header" xml:space="preserve">
         <value>选择视觉元素</value>
     </data>
-    <data name="ShortcutSettings_TakeScreenshot_Desription" xml:space="preserve">
+  <data name="ShortcutSettings_TakeScreenshot_Desription" xml:space="preserve">
         <value>在任何时候按下即可捕获屏幕截图，之后会唤起聊天窗口。</value>
     </data>
-    <data name="ShortcutSettings_TakeScreenshot_Header" xml:space="preserve">
+  <data name="ShortcutSettings_TakeScreenshot_Header" xml:space="preserve">
         <value>捕获屏幕截图</value>
     </data>
-    <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
+  <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
         <value>基本信息</value>
     </data>
-    <data name="SkillPage_ClearSearchButton_ToolTip" xml:space="preserve">
+  <data name="SkillPage_ClearSearchButton_ToolTip" xml:space="preserve">
         <value>清空搜索</value>
     </data>
-    <data name="SkillPage_CountText" xml:space="preserve">
+  <data name="SkillPage_CountText" xml:space="preserve">
         <value>共 {0} 个技能</value>
     </data>
-    <data name="SkillPage_Description" xml:space="preserve">
+  <data name="SkillPage_Description" xml:space="preserve">
         <value>管理和配置 Everywhere 可以使用的技能。</value>
     </data>
-    <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
+  <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
         <value>技能描述</value>
     </data>
   <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
@@ -5226,10 +5325,10 @@
   <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>选择一个技能以查看详情。</value>
     </data>
-    <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
+  <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>启用或禁用此技能。此设置仅对 Everywhere 生效。</value>
     </data>
-    <data name="SkillPage_Field_Author" xml:space="preserve">
+  <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>作者</value>
     </data>
   <data name="SkillPage_Field_Compatibility" xml:space="preserve">
@@ -5271,103 +5370,103 @@
   <data name="SkillPage_OpenFileLocationButton_ToolTip" xml:space="preserve">
         <value>打开文件位置</value>
     </data>
-  <data name="SkillPage_OpenFileLocationFailedToast_Title" xml:space="preserve">
+    <data name="SkillPage_OpenFileLocationFailedToast_Title" xml:space="preserve">
         <value>无法打开文件位置。</value>
     </data>
-  <data name="SkillPage_OpenSourceFolderButton_ToolTip" xml:space="preserve">
+    <data name="SkillPage_OpenSourceFolderButton_ToolTip" xml:space="preserve">
         <value>打开来源文件夹</value>
     </data>
-  <data name="SkillPage_RescanButton_ToolTip" xml:space="preserve">
+    <data name="SkillPage_RescanButton_ToolTip" xml:space="preserve">
         <value>重新扫描技能</value>
     </data>
-  <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
+    <data name="SkillPage_RescanFailedToast_Title" xml:space="preserve">
         <value>无法重新扫描技能。</value>
     </data>
-  <data name="SkillPage_SearchBox_PlaceholderText" xml:space="preserve">
+    <data name="SkillPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜索技能...</value>
     </data>
-  <data name="SkillPage_SourceFilter_All" xml:space="preserve">
+    <data name="SkillPage_SourceFilter_All" xml:space="preserve">
         <value>全部来源</value>
     </data>
-  <data name="SkillPage_SourceGroupNoSkills" xml:space="preserve">
+    <data name="SkillPage_SourceGroupNoSkills" xml:space="preserve">
         <value>此来源中没有技能。打开文件夹即可添加。</value>
     </data>
-  <data name="SkillPage_Status_Disabled" xml:space="preserve">
+    <data name="SkillPage_Status_Disabled" xml:space="preserve">
         <value>已禁用</value>
     </data>
-  <data name="SkillPage_Status_Enabled" xml:space="preserve">
+    <data name="SkillPage_Status_Enabled" xml:space="preserve">
         <value>已启用</value>
     </data>
-  <data name="SkillPage_Status_Error" xml:space="preserve">
+    <data name="SkillPage_Status_Error" xml:space="preserve">
         <value>加载失败</value>
     </data>
-  <data name="SkillPage_Tab_Metadata" xml:space="preserve">
+    <data name="SkillPage_Tab_Metadata" xml:space="preserve">
         <value>元数据</value>
     </data>
-  <data name="SkillPage_Tab_Overview" xml:space="preserve">
+    <data name="SkillPage_Tab_Overview" xml:space="preserve">
         <value>概览</value>
     </data>
-  <data name="SkillPage_Tab_SkillMarkdownPreview" xml:space="preserve">
+    <data name="SkillPage_Tab_SkillMarkdownPreview" xml:space="preserve">
         <value>SKILL.md 预览</value>
     </data>
-  <data name="SkillPage_Title" xml:space="preserve">
+    <data name="SkillPage_Title" xml:space="preserve">
         <value>技能</value>
     </data>
-  <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
+    <data name="SkillPage_UpdateStatusFailedToast_Title" xml:space="preserve">
         <value>无法更新技能状态。</value>
     </data>
-  <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
+    <data name="SoftwareSettings_DebugFeatures_Description" xml:space="preserve">
         <value>访问和管理应用程序设置文件和日志。</value>
     </data>
-  <data name="SoftwareSettings_DebugFeatures_Header" xml:space="preserve">
+    <data name="SoftwareSettings_DebugFeatures_Header" xml:space="preserve">
         <value>调试功能</value>
     </data>
-  <data name="SoftwareSettings_DiagnosticData_Description" xml:space="preserve">
+    <data name="SoftwareSettings_DiagnosticData_Description" xml:space="preserve">
         <value>为了帮助我们改进，我们诚邀您加入用户体验计划。我们会收集您的使用数据，这些数据仅用于分析，不包含也无法从中推断出任何和您个人有关的数据。如果不加入，将只会发送必要数据。此选择不会影响核心功能。</value>
     </data>
-  <data name="SoftwareSettings_DiagnosticData_Header" xml:space="preserve">
+    <data name="SoftwareSettings_DiagnosticData_Header" xml:space="preserve">
         <value>加入用户体验计划</value>
     </data>
-  <data name="SoftwareSettings_HostsStatusItem_Description" xml:space="preserve">
+    <data name="SoftwareSettings_HostsStatusItem_Description" xml:space="preserve">
         <value>Everywhere 使用独立进程承载下列功能，以提供更强的安全性和灵活性。</value>
     </data>
-  <data name="SoftwareSettings_HostsStatusItem_Header" xml:space="preserve">
+    <data name="SoftwareSettings_HostsStatusItem_Header" xml:space="preserve">
         <value>功能状态</value>
     </data>
-  <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
+    <data name="SoftwareSettings_HostsStatus_Header" xml:space="preserve">
         <value>系统交互</value>
     </data>
-  <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Description" xml:space="preserve">
         <value>分享基础的匿名活跃信息，帮助我们了解活跃使用情况与版本分布，不会识别您的身份，也不包含任何个人或对话数据。</value>
     </data>
-  <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
+    <data name="SoftwareSettings_IsActivityTelemetryEnabled_Header" xml:space="preserve">
         <value>分享匿名活跃信息</value>
     </data>
-  <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
+    <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Description" xml:space="preserve">
         <value>开启后，Everywhere 会定期检查更新。</value>
     </data>
-  <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Header" xml:space="preserve">
+    <data name="SoftwareSettings_IsAutomaticUpdateCheckEnabled_Header" xml:space="preserve">
         <value>自动更新</value>
     </data>
-  <data name="SoftwareSettings_IsStartupEnabled_Description" xml:space="preserve">
+    <data name="SoftwareSettings_IsStartupEnabled_Description" xml:space="preserve">
         <value>登录系统后自动运行 Everywhere。</value>
     </data>
-  <data name="SoftwareSettings_IsStartupEnabled_Header" xml:space="preserve">
+    <data name="SoftwareSettings_IsStartupEnabled_Header" xml:space="preserve">
         <value>开机时启动</value>
     </data>
-  <data name="SoftwareSettings_IsStatisticsEnabled_Description" xml:space="preserve">
+    <data name="SoftwareSettings_IsStatisticsEnabled_Description" xml:space="preserve">
         <value>为主页仪表盘收集本地使用统计。关闭后将停止记录新的统计数据，但仍可显示已有历史。你的数据只会在本地处理。</value>
     </data>
-  <data name="SoftwareSettings_IsStatisticsEnabled_Header" xml:space="preserve">
+    <data name="SoftwareSettings_IsStatisticsEnabled_Header" xml:space="preserve">
         <value>使用统计</value>
     </data>
-  <data name="SoftwareSettings_SoftwareUpdate_Description" xml:space="preserve">
+    <data name="SoftwareSettings_SoftwareUpdate_Description" xml:space="preserve">
         <value>经常更新能带来更好的使用体验。</value>
     </data>
-  <data name="SoftwareSettings_SoftwareUpdate_Header" xml:space="preserve">
+    <data name="SoftwareSettings_SoftwareUpdate_Header" xml:space="preserve">
         <value>软件更新</value>
     </data>
-  <data name="SoftwareSettings_UpdateChannel_Description" xml:space="preserve">
+    <data name="SoftwareSettings_UpdateChannel_Description" xml:space="preserve">
         <value>非稳定版通道包含第一时间推出的新功能和错误修复，但可能不够稳定。</value>
     </data>
     <data name="SoftwareSettings_UpdateChannel_Header" xml:space="preserve">
@@ -5791,19 +5890,19 @@
     <data name="TextSelectionApplications_ProcessNameHint" xml:space="preserve">
         <value>包含 .exe 后缀，匹配所有安装位置的同名进程，不区分大小写，不支持通配符。</value>
     </data>
-    <data name="TextSelectionApplications_RemoveApplication" xml:space="preserve">
+  <data name="TextSelectionApplications_RemoveApplication" xml:space="preserve">
         <value>移除应用</value>
     </data>
-    <data name="TextSelectionApplications_RemoveApplicationConfirmation" xml:space="preserve">
+  <data name="TextSelectionApplications_RemoveApplicationConfirmation" xml:space="preserve">
         <value>从排除列表中移除此应用？</value>
     </data>
-    <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
+  <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>无法识别该程序。请尝试选择程序文件，或手动添加匹配标识。</value>
     </data>
-    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+  <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
         <value>选择触发划词工具栏快捷动作时使用的助手；使用“独立配置”时，自由问答仍默认使用当前聊天助手。</value>
     </data>
-    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+  <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>划词助手</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">
@@ -5890,19 +5989,19 @@
     <data name="TextSelectionToolbarActions_IsEnabled" xml:space="preserve">
         <value>符合划词场景时显示此工具</value>
     </data>
-  <data name="TextSelectionToolbarActions_IsLabelVisible" xml:space="preserve">
+    <data name="TextSelectionToolbarActions_IsLabelVisible" xml:space="preserve">
         <value>在工具栏中显示名称</value>
     </data>
-  <data name="TextSelectionToolbarActions_Name" xml:space="preserve">
+    <data name="TextSelectionToolbarActions_Name" xml:space="preserve">
         <value>名称</value>
     </data>
-  <data name="TextSelectionToolbarActions_Prompt" xml:space="preserve">
+    <data name="TextSelectionToolbarActions_Prompt" xml:space="preserve">
         <value>提示词</value>
     </data>
-  <data name="TextSelectionToolbarActions_PromptHint" xml:space="preserve">
+    <data name="TextSelectionToolbarActions_PromptHint" xml:space="preserve">
         <value>选中的文本会自动作为附件传入。只需描述处理要求，例如“将选中的文本翻译成中文”。点击工具后会打开聊天并发送这段提示词。</value>
     </data>
-  <data name="TextSelectionToolbarActions_Reset" xml:space="preserve">
+    <data name="TextSelectionToolbarActions_Reset" xml:space="preserve">
         <value>恢复默认名称、图标、提示词和名称显示方式</value>
     </data>
     <data name="TextSelectionToolbarActions_Unnamed" xml:space="preserve">
@@ -6406,83 +6505,5 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>如果不加入，将只会发送必要数据。请放心，此选择不会影响核心功能。</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>模组详情</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>逐行阅读</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>表格对照</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>独立窗口查看</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>复制 Markdown</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>查看源码</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>独立窗口查看</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>正在生成图表…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>无法渲染此图表，已保留源码。</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>独立窗口查看</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>无法加载图片</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>独立窗口查看</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>复制 LaTeX</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>放大</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>缩小</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>适应窗口</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>实际大小 (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>查看图片</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>图表查看</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>表格查看</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>公式查看</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>说明</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>提示</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>重要</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>警告</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>注意</value>
     </data>
 </root>

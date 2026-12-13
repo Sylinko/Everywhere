@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>停止</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>應用工具</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>工具</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>MCP 伺服器</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>應用工具</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>設定</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>回車</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>空格</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>減號</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>加號</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>減號</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>空格</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>連接服務時發生中斷或未能建立連線。</value>
@@ -3111,6 +3111,9 @@
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜索...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>所需的供應商擴充功能尚未載入或目前無法使用。</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>已超出 5 小時模型請求配額，請稍後重試或切換至不受配額限制的模型。</value>
     </data>
@@ -3146,9 +3149,6 @@
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>請求內容超出官方服務限制。請減少輸入內容或附件後重試。</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>所需的供應商擴充功能尚未載入或目前無法使用。</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>不支援的模型提供者 API 架構。</value>
@@ -3304,6 +3304,102 @@
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>密鑰</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>注意</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>重要</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>說明</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>提示</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>警告</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>複製程式碼</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>複製圖片網址</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>複製圖片</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>無法載入圖片</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>重新載入</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>複製公式</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>複製原始碼</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>無法渲染此圖表，已保留源碼。</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>正在生成圖表…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>查看源碼</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>檢視圖表</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>檢視原始碼</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>實際大小 (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>適應視窗</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>查看圖片</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>公式查看</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>圖表查看</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>表格查看</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>放大</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>縮小</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>複製 Markdown</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>在獨立視窗中開啟</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>表格檢視</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>逐行檢視</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>在下面粘貼您的 MCP 配置 JSON，或從本地文件導入。</value>
     </data>
@@ -3373,74 +3469,8 @@
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>思考強度</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>停用</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>啟用</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>更多操作</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>請嘗試調整搜尋關鍵字或清除目前篩選條件。</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>找不到符合條件的模組</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>此分類中沒有符合目前篩選條件的模組。</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>沒有符合目前篩選條件的已安裝模組。</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>其他</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>全部更新</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>有 {0} 個模組可更新</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>音頻</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>圖像</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>文本</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>視頻</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>模組詳情</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>取消解除安裝</value>
@@ -3626,6 +3656,9 @@
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>執行階段的模組變更已套用，但未能寫入狀態檔案。請重新啟動 Everywhere 以重新同步狀態。</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>停用</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>放開以批量安裝 {0} 個模組</value>
     </data>
@@ -3650,6 +3683,9 @@
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>尚未安裝任何模組</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>啟用</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>啟用或停用此模組</value>
     </data>
@@ -3662,12 +3698,6 @@
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>未能在已啟用的模組來源中找到以下必需依賴項：</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>全部分類</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>全部來源</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>篩選與排序</value>
     </data>
@@ -3677,20 +3707,29 @@
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>排序方式</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>全部分類</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>全部來源</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>匯入本地模組</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>匯入本地資料夾...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>選擇模組資料夾</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>匯入模組套件 (.zip)...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>匯入本地資料夾...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>選擇模組套件 (.zip)</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>匯入模組套件 (.zip)...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>不相容</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>此模組暫時未有可用的封裝版本。</value>
@@ -3700,9 +3739,6 @@
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>與目前的 Everywhere 版本不相容（目前版本 {0}，Mod API {1}）。</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>不相容</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>安裝</value>
@@ -3799,6 +3835,9 @@
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>查看授權條款</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>更多操作</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技術詳細資料</value>
@@ -3910,6 +3949,21 @@
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>搜尋模組...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>請嘗試調整搜尋關鍵字或清除目前篩選條件。</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>找不到符合條件的模組</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>此分類中沒有符合目前篩選條件的模組。</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>沒有符合目前篩選條件的已安裝模組。</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>其他</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>此模組未提供適用於目前作業系統平台的版本。</value>
@@ -4064,11 +4118,32 @@
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>解除安裝</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>全部更新</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>有更新</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>更新至 {0}</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>有 {0} 個模組可更新</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>已簽署 ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>本機壓縮套件</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>本機開發目錄</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>官方認證</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>未簽署 ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>官方內置</value>
@@ -4087,21 +4162,6 @@
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>來自未簽署的模組來源「{0}」（僅校驗 SHA-256 摘要）</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>已簽署 ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>本機壓縮套件</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>本機開發目錄</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>官方認證</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>未簽署 ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>檢視詳細資料</value>
@@ -4122,6 +4182,45 @@
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>模組錯誤（{0}）</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>音頻</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>圖像</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>文本</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>視頻</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>無配額限制</value>
@@ -6408,83 +6507,5 @@
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>如果不加入，將只會發送必要數據。請放心，此選擇不會影響核心功能。</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>模組詳情</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>逐行檢視</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>表格檢視</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>在獨立視窗中開啟</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>複製 Markdown</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>查看源碼</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>在獨立視窗中開啟</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>正在生成圖表…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>無法渲染此圖表，已保留源碼。</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>在獨立視窗中開啟</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>無法載入圖片</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>在獨立視窗中開啟</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>複製 LaTeX</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>放大</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>縮小</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>適應視窗</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>實際大小 (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>查看圖片</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>圖表查看</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>表格查看</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>公式查看</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>說明</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>提示</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>重要</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>警告</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>注意</value>
     </data>
 </root>

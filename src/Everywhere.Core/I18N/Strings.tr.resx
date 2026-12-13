@@ -1357,9 +1357,6 @@
     <data name="ChatPluginPage_StopMcpPluginButton_Content" xml:space="preserve">
         <value>Durdur</value>
     </data>
-    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
-        <value>Uygulama araçları</value>
-    </data>
     <data name="ChatPluginPage_TabItem_Functions_Header" xml:space="preserve">
         <value>Araçlar</value>
     </data>
@@ -1368,6 +1365,9 @@
     </data>
     <data name="ChatPluginPage_TabItem_MCP_Header" xml:space="preserve">
         <value>MCP Sunucusu</value>
+    </data>
+    <data name="ChatPluginPage_TabItem_Native_Header" xml:space="preserve">
+        <value>Uygulama araçları</value>
     </data>
     <data name="ChatPluginPage_TabItem_Settings_Header" xml:space="preserve">
         <value>Ayarlar</value>
@@ -2104,14 +2104,14 @@
     <data name="Common_KeyboardKey_Enter" xml:space="preserve">
         <value>Enter</value>
     </data>
-    <data name="Common_KeyboardKey_Space" xml:space="preserve">
-        <value>Boşluk</value>
+    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
+        <value>Eksi</value>
     </data>
     <data name="Common_KeyboardKey_Plus" xml:space="preserve">
         <value>Artı</value>
     </data>
-    <data name="Common_KeyboardKey_Minus" xml:space="preserve">
-        <value>Eksi</value>
+    <data name="Common_KeyboardKey_Space" xml:space="preserve">
+        <value>Boşluk</value>
     </data>
     <data name="Common_NetworkError" xml:space="preserve">
         <value>Hizmet bağlantısı kesildi veya kurulamadı.</value>
@@ -3111,6 +3111,9 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     <data name="IconEditor_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Ara...</value>
     </data>
+    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
+        <value>Gerekli sağlayıcı uzantısı yüklü değil veya şu anda kullanılamıyor.</value>
+    </data>
     <data name="KernelMixinFactory_OfficialError_5HourQuotaLimitExceeded" xml:space="preserve">
         <value>5 saatlik model isteği kotasını aştınız, lütfen daha sonra tekrar deneyin veya kotaları olmayan bir modele geçin.</value>
     </data>
@@ -3146,9 +3149,6 @@ Devam ederseniz, diğer kopya hizmet modunu kapatır.</value>
     </data>
     <data name="KernelMixinFactory_OfficialError_RequestTooLarge" xml:space="preserve">
         <value>İstek içeriği resmi hizmet sınırlarını aşıyor. Lütfen girişi veya ekleri azaltın ve tekrar deneyin.</value>
-    </data>
-    <data name="KernelMixinFactory_ExtensionProviderUnavailable" xml:space="preserve">
-        <value>Gerekli sağlayıcı uzantısı yüklü değil veya şu anda kullanılamıyor.</value>
     </data>
     <data name="KernelMixinFactory_UnsupportedModelProviderSchema" xml:space="preserve">
         <value>Desteklenmeyen model sağlayıcı API şeması.</value>
@@ -3304,6 +3304,102 @@ Bu işlem geri alınamaz.</value>
     <data name="ManageApiKeyForm_SecretKeyDataGridTemplateColumn_Header" xml:space="preserve">
         <value>Anahtar</value>
     </data>
+    <data name="MarkdownAlert_Caution" xml:space="preserve">
+        <value>Dikkat</value>
+    </data>
+    <data name="MarkdownAlert_Important" xml:space="preserve">
+        <value>Önemli</value>
+    </data>
+    <data name="MarkdownAlert_Note" xml:space="preserve">
+        <value>Not</value>
+    </data>
+    <data name="MarkdownAlert_Tip" xml:space="preserve">
+        <value>İpucu</value>
+    </data>
+    <data name="MarkdownAlert_Warning" xml:space="preserve">
+        <value>Uyarı</value>
+    </data>
+    <data name="MarkdownCodeBlock_CopyCode_Tip" xml:space="preserve">
+        <value>Kodu kopyala</value>
+    </data>
+    <data name="MarkdownImage_CopyAddress" xml:space="preserve">
+        <value>Resim adresini kopyala</value>
+    </data>
+    <data name="MarkdownImage_CopyImage" xml:space="preserve">
+        <value>Resmi kopyala</value>
+    </data>
+    <data name="MarkdownImage_Error_Message" xml:space="preserve">
+        <value>Görsel yüklenemedi</value>
+    </data>
+    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownImage_Reload" xml:space="preserve">
+        <value>Resmi yeniden yükle</value>
+    </data>
+    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
+        <value>Formülü kopyala</value>
+    </data>
+    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownMermaid_CopySource_Tip" xml:space="preserve">
+        <value>Kaynağı kopyala</value>
+    </data>
+    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
+        <value>Diyagram oluşturulamadı. Kaynak korundu.</value>
+    </data>
+    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
+        <value>Diyagram oluşturuluyor…</value>
+    </data>
+    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
+        <value>Kaynağı aç/kapat</value>
+    </data>
+    <data name="MarkdownMermaid_ViewDiagram" xml:space="preserve">
+        <value>Diyagramı görüntüle</value>
+    </data>
+    <data name="MarkdownMermaid_ViewSource" xml:space="preserve">
+        <value>Kaynağı görüntüle</value>
+    </data>
+    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
+        <value>Gerçek boyut (1:1)</value>
+    </data>
+    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
+        <value>Pencereye sığdır</value>
+    </data>
+    <data name="MarkdownReader_Image_Title" xml:space="preserve">
+        <value>Görseli görüntüle</value>
+    </data>
+    <data name="MarkdownReader_Math_Title" xml:space="preserve">
+        <value>Formül</value>
+    </data>
+    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
+        <value>Diyagram</value>
+    </data>
+    <data name="MarkdownReader_Table_Title" xml:space="preserve">
+        <value>Tablo</value>
+    </data>
+    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
+        <value>Yakınlaştır</value>
+    </data>
+    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
+        <value>Uzaklaştır</value>
+    </data>
+    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
+        <value>Markdown'ı kopyala</value>
+    </data>
+    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
+        <value>Pencerede aç</value>
+    </data>
+    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
+        <value>Tablo görünümü</value>
+    </data>
+    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
+        <value>Satır görünümü</value>
+    </data>
     <data name="McpImportForm_Description" xml:space="preserve">
         <value>Aşağıya MCP yapılandırma JSON'unuzu yapıştırın veya yerel bir dosyadan içe aktarın.</value>
     </data>
@@ -3373,74 +3469,8 @@ Bu işlem geri alınamaz.</value>
     <data name="MistralOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Düşünme Yoğunluğu</value>
     </data>
-    <data name="ModPage_DisableAction" xml:space="preserve">
-        <value>Devre dışı bırak</value>
-    </data>
-    <data name="ModPage_EnableAction" xml:space="preserve">
-        <value>Etkinleştir</value>
-    </data>
-    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
-        <value>Diğer işlemler</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
-        <value>Arama terimini değiştirmeyi veya etkin filtreleri temizlemeyi deneyin.</value>
-    </data>
-    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
-        <value>Eşleşen mod bulunamadı</value>
-    </data>
-    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
-        <value>Bu kategoride geçerli filtrelere uyan mod yok.</value>
-    </data>
-    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
-        <value>Geçerli filtrelere uyan yüklü mod yok.</value>
-    </data>
-    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
-        <value>Diğer</value>
-    </data>
-    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
-        <value>Tümünü güncelle</value>
-    </data>
-    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
-        <value>{0} mod güncellemesi mevcut</value>
-    </data>
-    <data name="Modalities_Audio" xml:space="preserve">
-        <value>Ses</value>
-    </data>
-    <data name="Modalities_Image" xml:space="preserve">
-        <value>Görüntü</value>
-    </data>
-    <data name="Modalities_Pdf" xml:space="preserve">
-        <value>PDF</value>
-    </data>
-    <data name="Modalities_Text" xml:space="preserve">
-        <value>Metin</value>
-    </data>
-    <data name="Modalities_Video" xml:space="preserve">
-        <value>Video</value>
-    </data>
-    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
-        <value>Anthropic</value>
-    </data>
-    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
-        <value>DeepSeek</value>
-    </data>
-    <data name="ModelProviderSchema_Google" xml:space="preserve">
-        <value>Google (Generate Content)</value>
-    </data>
-    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
-        <value>Google (Interactions API)</value>
-    </data>
-    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
-        <value>Mistral</value>
-    </data>
-    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
-        <value>Ollama</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
-        <value>OpenAI (Chat Completions)</value>
-    </data>
-    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
-        <value>OpenAI (Responses API)</value>
+    <data name="ModDetailPage_Title" xml:space="preserve">
+        <value>Mod Ayrıntıları</value>
     </data>
     <data name="ModPage_CancelUninstallButton_Content" xml:space="preserve">
         <value>Kaldırmayı iptal et</value>
@@ -3626,6 +3656,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Diagnostic_StatePersistenceFailed_Summary" xml:space="preserve">
         <value>Çalışma zamanı mod değişiklikleri uygulandı ancak durum dosyası kaydedilemedi. Durumu eşitlemek için Everywhere'i yeniden başlatın.</value>
     </data>
+    <data name="ModPage_DisableAction" xml:space="preserve">
+        <value>Devre dışı bırak</value>
+    </data>
     <data name="ModPage_DragDrop_Overlay_Multiple" xml:space="preserve">
         <value>{0} modu yüklemek için buraya bırakın</value>
     </data>
@@ -3650,6 +3683,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_EmptyInstalled_Title" xml:space="preserve">
         <value>Henüz yüklü mod yok</value>
     </data>
+    <data name="ModPage_EnableAction" xml:space="preserve">
+        <value>Etkinleştir</value>
+    </data>
     <data name="ModPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>Bu modu etkinleştir veya devre dışı bırak</value>
     </data>
@@ -3662,12 +3698,6 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Error_MissingDependencies_Header" xml:space="preserve">
         <value>Aşağıdaki gerekli bağımlılıklar etkinleştirilmiş hiçbir kaynakta bulunamadı:</value>
     </data>
-    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
-        <value>Tüm kategoriler</value>
-    </data>
-    <data name="ModPage_Filter_AllSources" xml:space="preserve">
-        <value>Tüm kaynaklar</value>
-    </data>
     <data name="ModPage_FilterButton_ToolTip" xml:space="preserve">
         <value>Filtrele ve sırala</value>
     </data>
@@ -3677,20 +3707,29 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_FilterMenu_SortHeader" xml:space="preserve">
         <value>Sıralama ölçütü</value>
     </data>
+    <data name="ModPage_Filter_AllCategories" xml:space="preserve">
+        <value>Tüm kategoriler</value>
+    </data>
+    <data name="ModPage_Filter_AllSources" xml:space="preserve">
+        <value>Tüm kaynaklar</value>
+    </data>
     <data name="ModPage_ImportButton_ToolTip" xml:space="preserve">
         <value>Yerel mod içe aktar</value>
-    </data>
-    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
-        <value>Yerel klasör içe aktar...</value>
     </data>
     <data name="ModPage_ImportDirectoryPicker_Title" xml:space="preserve">
         <value>Mod klasörü seçin</value>
     </data>
-    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
-        <value>Paket içe aktar (.zip)...</value>
+    <data name="ModPage_ImportDirectory_MenuItem" xml:space="preserve">
+        <value>Yerel klasör içe aktar...</value>
     </data>
     <data name="ModPage_ImportZipPicker_Title" xml:space="preserve">
         <value>Mod paketi (.zip) seçin</value>
+    </data>
+    <data name="ModPage_ImportZip_MenuItem" xml:space="preserve">
+        <value>Paket içe aktar (.zip)...</value>
+    </data>
+    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
+        <value>Uyumsuz</value>
     </data>
     <data name="ModPage_Incompatible_NoPackagedVersions" xml:space="preserve">
         <value>Bu mod için kullanılabilir paketlenmiş sürüm yok.</value>
@@ -3700,9 +3739,6 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Incompatible_Version" xml:space="preserve">
         <value>Uyumlu bir Everywhere sürümü gerektirir (mevcut: {0}, Mod API {1}).</value>
-    </data>
-    <data name="ModPage_IncompatibleBadge" xml:space="preserve">
-        <value>Uyumsuz</value>
     </data>
     <data name="ModPage_InstallButton_Content" xml:space="preserve">
         <value>Yükle</value>
@@ -3799,6 +3835,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Lisansı görüntüle</value>
+    </data>
+    <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
+        <value>Diğer işlemler</value>
     </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Teknik ayrıntılar</value>
@@ -3910,6 +3949,21 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_SearchBox_PlaceholderText" xml:space="preserve">
         <value>Mod ara...</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Description" xml:space="preserve">
+        <value>Arama terimini değiştirmeyi veya etkin filtreleri temizlemeyi deneyin.</value>
+    </data>
+    <data name="ModPage_Search_NoResults_Title" xml:space="preserve">
+        <value>Eşleşen mod bulunamadı</value>
+    </data>
+    <data name="ModPage_Section_EmptyCategory" xml:space="preserve">
+        <value>Bu kategoride geçerli filtrelere uyan mod yok.</value>
+    </data>
+    <data name="ModPage_Section_EmptyInstalledFiltered" xml:space="preserve">
+        <value>Geçerli filtrelere uyan yüklü mod yok.</value>
+    </data>
+    <data name="ModPage_Section_Uncategorized_Header" xml:space="preserve">
+        <value>Diğer</value>
     </data>
     <data name="ModPage_SkipReason_UnsupportedPlatform_Detail" xml:space="preserve">
         <value>Bu mod mevcut platformunuz için bir derleme içermiyor.</value>
@@ -4064,11 +4118,32 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_UninstallButton_Content" xml:space="preserve">
         <value>Kaldır</value>
     </data>
+    <data name="ModPage_UpdateAllButton_Content" xml:space="preserve">
+        <value>Tümünü güncelle</value>
+    </data>
     <data name="ModPage_UpdateAvailableBadge" xml:space="preserve">
         <value>Güncelleme</value>
     </data>
     <data name="ModPage_UpdateButton_Content" xml:space="preserve">
         <value>{0} sürümüne güncelle</value>
+    </data>
+    <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
+        <value>{0} mod güncellemesi mevcut</value>
+    </data>
+    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
+        <value>İmzalı ({0})</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
+        <value>Yerel Arşiv</value>
+    </data>
+    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
+        <value>Yerel Dizin</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
+        <value>Resmi Onaylı</value>
+    </data>
+    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
+        <value>İmzasız ({0})</value>
     </data>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Yerleşik</value>
@@ -4087,21 +4162,6 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Verification_UnsignedSource" xml:space="preserve">
         <value>İmzasız &quot;{0}&quot; kaynağından (yalnızca SHA-256 özeti)</value>
-    </data>
-    <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
-        <value>İmzalı ({0})</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalArchive" xml:space="preserve">
-        <value>Yerel Arşiv</value>
-    </data>
-    <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
-        <value>Yerel Dizin</value>
-    </data>
-    <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
-        <value>Resmi Onaylı</value>
-    </data>
-    <data name="ModPage_VerificationBadge_UnsignedSource" xml:space="preserve">
-        <value>İmzasız ({0})</value>
     </data>
     <data name="ModPage_ViewDetailsButton_Content" xml:space="preserve">
         <value>Ayrıntıları Görüntüle</value>
@@ -4122,6 +4182,45 @@ Bu modu Modlar sayfasından devre dışı bırakabilir veya inceleyebilirsiniz.<
     </data>
     <data name="ModSafety_UIException_Title" xml:space="preserve">
         <value>Mod Hatası ({0})</value>
+    </data>
+    <data name="Modalities_Audio" xml:space="preserve">
+        <value>Ses</value>
+    </data>
+    <data name="Modalities_Image" xml:space="preserve">
+        <value>Görüntü</value>
+    </data>
+    <data name="Modalities_Pdf" xml:space="preserve">
+        <value>PDF</value>
+    </data>
+    <data name="Modalities_Text" xml:space="preserve">
+        <value>Metin</value>
+    </data>
+    <data name="Modalities_Video" xml:space="preserve">
+        <value>Video</value>
+    </data>
+    <data name="ModelProviderSchema_Anthropic" xml:space="preserve">
+        <value>Anthropic</value>
+    </data>
+    <data name="ModelProviderSchema_DeepSeek" xml:space="preserve">
+        <value>DeepSeek</value>
+    </data>
+    <data name="ModelProviderSchema_Google" xml:space="preserve">
+        <value>Google (Generate Content)</value>
+    </data>
+    <data name="ModelProviderSchema_GoogleInteractions" xml:space="preserve">
+        <value>Google (Interactions API)</value>
+    </data>
+    <data name="ModelProviderSchema_Mistral" xml:space="preserve">
+        <value>Mistral</value>
+    </data>
+    <data name="ModelProviderSchema_Ollama" xml:space="preserve">
+        <value>Ollama</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAI" xml:space="preserve">
+        <value>OpenAI (Chat Completions)</value>
+    </data>
+    <data name="ModelProviderSchema_OpenAIResponses" xml:space="preserve">
+        <value>OpenAI (Responses API)</value>
     </data>
     <data name="OfficialAssistant_IsQuotaLimitFree_Header" xml:space="preserve">
         <value>Kota Sınırlaması Yok</value>
@@ -6408,83 +6507,5 @@ Zekam büyük dil modeli tarafından sağlanıyor, senin yardımınla yapıland�
     </data>
     <data name="WelcomeView_TelemetryStep_Message2" xml:space="preserve">
         <value>Katılmazsanız yalnızca gerekli veriler gönderilecektir. Lütfen bu seçimin temel işlevleri etkilemeyeceğinden emin olun.</value>
-    </data>
-    <data name="ModDetailPage_Title" xml:space="preserve">
-        <value>Mod Ayrıntıları</value>
-    </data>
-    <data name="MarkdownTable_ViewAsRows_Tip" xml:space="preserve">
-        <value>Satır görünümü</value>
-    </data>
-    <data name="MarkdownTable_ViewAsMatrix_Tip" xml:space="preserve">
-        <value>Tablo görünümü</value>
-    </data>
-    <data name="MarkdownTable_Expand_Tip" xml:space="preserve">
-        <value>Pencerede aç</value>
-    </data>
-    <data name="MarkdownTable_CopyMarkdown_Tip" xml:space="preserve">
-        <value>Markdown'ı kopyala</value>
-    </data>
-    <data name="MarkdownMermaid_ToggleSource_Tip" xml:space="preserve">
-        <value>Kaynağı aç/kapat</value>
-    </data>
-    <data name="MarkdownMermaid_Expand_Tip" xml:space="preserve">
-        <value>Pencerede aç</value>
-    </data>
-    <data name="MarkdownMermaid_Streaming_Status" xml:space="preserve">
-        <value>Diyagram oluşturuluyor…</value>
-    </data>
-    <data name="MarkdownMermaid_Error_Message" xml:space="preserve">
-        <value>Diyagram oluşturulamadı. Kaynak korundu.</value>
-    </data>
-    <data name="MarkdownImage_Expand_Tip" xml:space="preserve">
-        <value>Pencerede aç</value>
-    </data>
-    <data name="MarkdownImage_Error_Message" xml:space="preserve">
-        <value>Görsel yüklenemedi</value>
-    </data>
-    <data name="MarkdownMath_Expand_Tip" xml:space="preserve">
-        <value>Pencerede aç</value>
-    </data>
-    <data name="MarkdownMath_CopySource_Tip" xml:space="preserve">
-        <value>LaTeX'i kopyala</value>
-    </data>
-    <data name="MarkdownReader_ZoomIn_Tip" xml:space="preserve">
-        <value>Yakınlaştır</value>
-    </data>
-    <data name="MarkdownReader_ZoomOut_Tip" xml:space="preserve">
-        <value>Uzaklaştır</value>
-    </data>
-    <data name="MarkdownReader_FitToWindow_Tip" xml:space="preserve">
-        <value>Pencereye sığdır</value>
-    </data>
-    <data name="MarkdownReader_ActualSize_Tip" xml:space="preserve">
-        <value>Gerçek boyut (1:1)</value>
-    </data>
-    <data name="MarkdownReader_Image_Title" xml:space="preserve">
-        <value>Görseli görüntüle</value>
-    </data>
-    <data name="MarkdownReader_Mermaid_Title" xml:space="preserve">
-        <value>Diyagram</value>
-    </data>
-    <data name="MarkdownReader_Table_Title" xml:space="preserve">
-        <value>Tablo</value>
-    </data>
-    <data name="MarkdownReader_Math_Title" xml:space="preserve">
-        <value>Formül</value>
-    </data>
-    <data name="MarkdownAlert_Note" xml:space="preserve">
-        <value>Not</value>
-    </data>
-    <data name="MarkdownAlert_Tip" xml:space="preserve">
-        <value>İpucu</value>
-    </data>
-    <data name="MarkdownAlert_Important" xml:space="preserve">
-        <value>Önemli</value>
-    </data>
-    <data name="MarkdownAlert_Warning" xml:space="preserve">
-        <value>Uyarı</value>
-    </data>
-    <data name="MarkdownAlert_Caution" xml:space="preserve">
-        <value>Dikkat</value>
     </data>
 </root>
