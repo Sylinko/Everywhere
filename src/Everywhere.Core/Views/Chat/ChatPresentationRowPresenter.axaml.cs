@@ -34,6 +34,12 @@ public sealed class ChatPresentationRowPresenter : ContentControl
         ResetPresenter();
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ClearStreamingScroll();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);

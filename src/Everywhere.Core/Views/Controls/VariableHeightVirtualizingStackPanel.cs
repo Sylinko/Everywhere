@@ -24,6 +24,24 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
             1.0,
             validate: value => value >= 0 && !double.IsNaN(value) && !double.IsInfinity(value));
 
+    /// <summary>
+    /// Defines the <see cref="RecycleHysteresisLength"/> property.
+    /// </summary>
+    public static readonly StyledProperty<double> RecycleHysteresisLengthProperty =
+        AvaloniaProperty.Register<VariableHeightVirtualizingStackPanel, double>(
+            nameof(RecycleHysteresisLength),
+            0.5,
+            validate: value => value >= 0 && !double.IsNaN(value) && !double.IsInfinity(value));
+
+    /// <summary>
+    /// Defines the <see cref="DetachedCacheCapacity"/> property.
+    /// </summary>
+    public static readonly StyledProperty<int> DetachedCacheCapacityProperty =
+        AvaloniaProperty.Register<VariableHeightVirtualizingStackPanel, int>(
+            nameof(DetachedCacheCapacity),
+            4,
+            validate: value => value >= 0);
+
     public static readonly StyledProperty<double> SpacingProperty =
         AvaloniaProperty.Register<VariableHeightVirtualizingStackPanel, double>(
             nameof(Spacing),
@@ -44,6 +62,26 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         set => SetValue(CacheLengthProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets the extra viewport-height multiplier added beyond <see cref="CacheLength"/>
+    /// before already-realized containers are recycled.
+    /// </summary>
+    public double RecycleHysteresisLength
+    {
+        get => GetValue(RecycleHysteresisLengthProperty);
+        set => SetValue(RecycleHysteresisLengthProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum number of recently detached item-bound containers retained
+    /// in the LRU detached cache without calling <c>ClearItemContainer</c>.
+    /// </summary>
+    public int DetachedCacheCapacity
+    {
+        get => GetValue(DetachedCacheCapacityProperty);
+        set => SetValue(DetachedCacheCapacityProperty, value);
+    }
+
     public double Spacing
     {
         get => GetValue(SpacingProperty);
@@ -61,6 +99,8 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         set => SetValue(PreserveViewportOnPrependProperty, value);
     }
 
+    private const double MinRecycleHysteresisPixels = 400;
+
     private static readonly AttachedProperty<object?> RecycleKeyProperty =
         AvaloniaProperty.RegisterAttached<VariableHeightVirtualizingStackPanel, Control, object?>("RecycleKey");
 
@@ -69,12 +109,14 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
     private readonly List<Slot> _slots = [];
     private readonly Dictionary<Control, int> _containerToIndex = [];
     private readonly Dictionary<object, Stack<Control>> _recyclePool = [];
+    private readonly List<DetachedCacheEntry> _detachedCache = [];
     private readonly List<double> _prefixOffsets = [0];
 
     private Rect _viewport;
     private Rect _extendedViewport;
     private bool _hasViewport;
     private bool _isInLayout;
+    private bool _deferRecycleUntilArrange;
     private bool _isWaitingForViewportUpdate;
     private double _runningEstimatedItemHeight;
     private double _panelTopWithinScrollContent = double.NaN;
@@ -102,6 +144,12 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
             panel.RecalculateExtendedViewport();
             panel.InvalidateMeasure();
         });
+
+        RecycleHysteresisLengthProperty.Changed.AddClassHandler<VariableHeightVirtualizingStackPanel>((panel, _) =>
+            panel.InvalidateMeasure());
+
+        DetachedCacheCapacityProperty.Changed.AddClassHandler<VariableHeightVirtualizingStackPanel>((panel, _) =>
+            panel.TrimDetachedCache());
 
         SpacingProperty.Changed.AddClassHandler<VariableHeightVirtualizingStackPanel>((panel, _) =>
         {
@@ -180,6 +228,7 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
 
         if (itemCount == 0)
         {
+            _deferRecycleUntilArrange = false;
             RecycleAll();
             return default;
         }
@@ -187,6 +236,7 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         _isInLayout = true;
         try
         {
+            var previousTotalHeight = GetTotalHeight(itemCount);
             var viewport = GetMeasureViewport(availableSize);
             var (anchorIndex, _) = FindIndexAtOffset(viewport.Top, itemCount);
             var (startIndex, endIndex) = GetRealizationRange(_extendedViewport, itemCount, anchorIndex);
@@ -204,9 +254,43 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
                 endIndex = Math.Max(endIndex, registeredAnchorIndex);
             }
 
+            if (HasRealizedRange)
+            {
+                var realizedStart = Math.Max(0, _realizedStartIndex);
+                var realizedEnd = Math.Min(itemCount - 1, _realizedEndIndex);
+                if (realizedStart <= realizedEnd)
+                {
+                    if (_deferRecycleUntilArrange)
+                    {
+                        // Keep currently realized items intact until ArrangeOverride reconciles
+                        // ScrollViewer.Offset with the updated prefix offsets.
+                        startIndex = Math.Min(startIndex, realizedStart);
+                        endIndex = Math.Max(endIndex, realizedEnd);
+                    }
+                    else if (RecycleHysteresisLength > 0)
+                    {
+                        var keepViewport = GetKeepViewport(itemCount);
+                        var (keepStart, keepEnd) = GetRealizationRange(keepViewport, itemCount, anchorIndex);
+                        var retainedStart = Math.Max(realizedStart, keepStart);
+                        var retainedEnd = Math.Min(realizedEnd, keepEnd);
+                        if (retainedStart <= retainedEnd)
+                        {
+                            startIndex = Math.Min(startIndex, retainedStart);
+                            endIndex = Math.Max(endIndex, retainedEnd);
+                        }
+                    }
+                }
+            }
+
             RealizeRange(items, startIndex, endIndex, availableSize);
 
-            var desired = new Size(GetDesiredWidth(availableSize), GetTotalHeight(itemCount));
+            var totalHeight = GetTotalHeight(itemCount);
+            if (!totalHeight.IsCloseTo(previousTotalHeight))
+            {
+                _deferRecycleUntilArrange = true;
+            }
+
+            var desired = new Size(GetDesiredWidth(availableSize), totalHeight);
             return desired;
         }
         finally
@@ -229,6 +313,8 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         UpdateScrollAnchorCandidate(null);
         _scrollAnchorProvider = null;
         _panelTopWithinScrollContent = double.NaN;
+        _deferRecycleUntilArrange = false;
+        ClearDetachedCache();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -258,6 +344,7 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         }
         finally
         {
+            _deferRecycleUntilArrange = false;
             _isInLayout = false;
         }
     }
@@ -286,11 +373,12 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         catch (InvalidOperationException exception)
         {
             // The container may have been reparented during virtualization.
-            Logger.TryGet(LogEventLevel.Verbose, LogArea.Layout)?.Log(
-                this,
-                "RegisterAnchorCandidate ignored for {Element}: {Message}",
-                candidate,
-                exception.Message);
+            Logger.TryGet(LogEventLevel.Verbose, LogArea.Layout)
+                ?.Log(
+                    this,
+                    "RegisterAnchorCandidate ignored for {Element}: {Message}",
+                    candidate,
+                    exception.Message);
         }
     }
 
@@ -315,16 +403,28 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         switch (e.Action)
         {
             case NotifyCollectionChangedAction.Add:
+            {
+                var addCount = e.NewItems?.Count ?? 0;
                 PrimeScrollAnchoringForPrepend(e);
-                InsertSlots(e.NewStartingIndex, e.NewItems?.Count ?? 0);
+                AdjustDetachedIndicesOnAdd(e.NewStartingIndex, addCount);
+                InsertSlots(e.NewStartingIndex, addCount);
                 break;
+            }
             case NotifyCollectionChangedAction.Remove:
-                RecycleSlotRange(e.OldStartingIndex, e.OldItems?.Count ?? 0);
-                RemoveSlots(e.OldStartingIndex, e.OldItems?.Count ?? 0);
+            {
+                var removeCount = e.OldItems?.Count ?? 0;
+                HandleDetachedItemsOnRemove(e.OldStartingIndex, removeCount, e.OldItems);
+                RecycleSlotRange(e.OldStartingIndex, removeCount, allowDetachedCache: false);
+                RemoveSlots(e.OldStartingIndex, removeCount);
                 break;
+            }
             case NotifyCollectionChangedAction.Replace:
+            {
+                var replaceCount = e.OldItems?.Count ?? e.NewItems?.Count ?? 0;
+                EvictDetachedItemsOnReplace(e.NewStartingIndex, replaceCount, e.OldItems);
                 ResetSlotRange(e.NewStartingIndex, e.NewItems?.Count ?? 0);
                 break;
+            }
             default:
                 RecycleAll();
                 _slots.Clear();
@@ -563,6 +663,27 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
             return;
         }
 
+        // Reclaim matching containers from the detached cache before leaving slots push into it,
+        // so re-entering items are never evicted and newly freed pool containers stay reusable.
+        if (_detachedCache.Count > 0 && ItemContainerGenerator is { } generator)
+        {
+            for (var index = startIndex; index <= endIndex; index++)
+            {
+                var slot = _slots[index];
+                if (slot.Container is not null)
+                    continue;
+
+                var item = items[index];
+                if (generator.NeedsContainer(item, index, out var recycleKey) &&
+                    TryTakeDetachedElement(item, index, recycleKey) is { } detached)
+                {
+                    slot.Container = detached;
+                    slot.RecycleKey = recycleKey;
+                    _containerToIndex[detached] = index;
+                }
+            }
+        }
+
         if (HasRealizedRange)
         {
             var oldStart = _realizedStartIndex;
@@ -571,14 +692,16 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
             if (oldStart < startIndex)
             {
                 var recycleEnd = Math.Min(oldEnd, startIndex - 1);
-                RecycleSlotRange(oldStart, recycleEnd - oldStart + 1);
+                RecycleSlotRange(oldStart, recycleEnd - oldStart + 1, allowDetachedCache: true);
             }
 
             if (oldEnd > endIndex)
             {
                 var recycleStart = Math.Max(oldStart, endIndex + 1);
-                RecycleSlotRange(recycleStart, oldEnd - recycleStart + 1);
+                RecycleSlotRange(recycleStart, oldEnd - recycleStart + 1, allowDetachedCache: true);
             }
+
+            TrimDetachedCache();
         }
 
         var measureSize = new Size(availableSize.Width, double.PositiveInfinity);
@@ -606,7 +729,9 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
 
         if (generator.NeedsContainer(item, index, out var recycleKey))
         {
-            element = GetRecycledElement(item, index, recycleKey) ?? CreateElement(item, index, recycleKey);
+            element = TryTakeDetachedElement(item, index, recycleKey) ??
+                GetRecycledElement(item, index, recycleKey) ??
+                CreateElement(item, index, recycleKey);
         }
         else
         {
@@ -665,7 +790,7 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         SetHeight(index, after);
     }
 
-    private void RecycleSlot(int index)
+    private void RecycleSlot(int index, bool allowDetachedCache = false)
     {
         if (index < 0 || index >= _slots.Count)
             return;
@@ -698,8 +823,25 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
             return;
         }
 
-        ItemContainerGenerator!.ClearItemContainer(element);
-        RemoveInternalChild(element);
+        if (allowDetachedCache &&
+            DetachedCacheCapacity > 0 &&
+            recycleKey is not null &&
+            index < Items.Count &&
+            Items[index] is { } item)
+        {
+            RemoveInternalChild(element);
+            _detachedCache.Add(new DetachedCacheEntry(item, element, recycleKey, index));
+            return;
+        }
+
+        ClearAndPoolContainer(element, recycleKey, isAttachedChild: true);
+    }
+
+    private void ClearAndPoolContainer(Control element, object? recycleKey, bool isAttachedChild)
+    {
+        ItemContainerGenerator?.ClearItemContainer(element);
+        if (isAttachedChild)
+            RemoveInternalChild(element);
 
         if (recycleKey is null)
             return;
@@ -713,14 +855,120 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         pool.Push(element);
     }
 
-    private void RecycleSlotRange(int startIndex, int count)
+    private Control? TryTakeDetachedElement(object? item, int index, object? recycleKey)
+    {
+        if (item is null || recycleKey is null || _detachedCache.Count == 0)
+            return null;
+
+        for (var i = _detachedCache.Count - 1; i >= 0; i--)
+        {
+            var entry = _detachedCache[i];
+            if (!Equals(entry.Item, item) || !Equals(entry.RecycleKey, recycleKey))
+                continue;
+
+            _detachedCache.RemoveAt(i);
+            AddInternalChild(entry.Container);
+            if (entry.LastIndex != index)
+                ItemContainerGenerator?.ItemContainerIndexChanged(entry.Container, entry.LastIndex, index);
+
+            return entry.Container;
+        }
+
+        return null;
+    }
+
+    private void TrimDetachedCache()
+    {
+        var capacity = Math.Max(0, DetachedCacheCapacity);
+        while (_detachedCache.Count > capacity)
+        {
+            var evicted = _detachedCache[0];
+            _detachedCache.RemoveAt(0);
+            ClearAndPoolContainer(evicted.Container, evicted.RecycleKey, isAttachedChild: false);
+        }
+    }
+
+    private void ClearDetachedCache()
+    {
+        if (_detachedCache.Count == 0)
+            return;
+
+        foreach (var entry in _detachedCache)
+        {
+            ClearAndPoolContainer(entry.Container, entry.RecycleKey, isAttachedChild: false);
+        }
+
+        _detachedCache.Clear();
+    }
+
+    private void AdjustDetachedIndicesOnAdd(int startingIndex, int count)
+    {
+        if (count <= 0 || _detachedCache.Count == 0)
+            return;
+
+        for (var i = 0; i < _detachedCache.Count; i++)
+        {
+            var entry = _detachedCache[i];
+            if (entry.LastIndex >= startingIndex)
+                _detachedCache[i] = entry with { LastIndex = entry.LastIndex + count };
+        }
+    }
+
+    private void HandleDetachedItemsOnRemove(int startingIndex, int count, IList? oldItems)
+    {
+        if (_detachedCache.Count == 0)
+            return;
+
+        var removeEnd = count > 0 ? startingIndex + count : startingIndex;
+        for (var i = _detachedCache.Count - 1; i >= 0; i--)
+        {
+            var entry = _detachedCache[i];
+            var isRemovedByIndex = count > 0 && entry.LastIndex >= startingIndex && entry.LastIndex < removeEnd;
+            var isRemovedByItem = ContainsItem(oldItems, entry.Item);
+            if (isRemovedByIndex || isRemovedByItem)
+            {
+                _detachedCache.RemoveAt(i);
+                ClearAndPoolContainer(entry.Container, entry.RecycleKey, isAttachedChild: false);
+                continue;
+            }
+
+            if (count > 0 && entry.LastIndex >= removeEnd)
+                _detachedCache[i] = entry with { LastIndex = entry.LastIndex - count };
+        }
+    }
+
+    private void EvictDetachedItemsOnReplace(int startingIndex, int count, IList? oldItems)
+    {
+        if (_detachedCache.Count == 0)
+            return;
+
+        var replaceEnd = count > 0 ? startingIndex + count : startingIndex;
+        for (var i = _detachedCache.Count - 1; i >= 0; i--)
+        {
+            var entry = _detachedCache[i];
+            var isReplacedByIndex = count > 0 && entry.LastIndex >= startingIndex && entry.LastIndex < replaceEnd;
+            var isReplacedByItem = ContainsItem(oldItems, entry.Item);
+            if (isReplacedByIndex || isReplacedByItem)
+            {
+                _detachedCache.RemoveAt(i);
+                ClearAndPoolContainer(entry.Container, entry.RecycleKey, isAttachedChild: false);
+            }
+        }
+    }
+
+    private static bool ContainsItem(IList? items, object target)
+    {
+        return items?.AsValueEnumerable().Cast<object?>().Contains(target) is true;
+    }
+
+    private void RecycleSlotRange(int startIndex, int count, bool allowDetachedCache = false)
     {
         if (count <= 0)
             return;
 
         for (var index = startIndex; index < startIndex + count && index < _slots.Count; index++)
         {
-            RecycleSlot(index);
+            RecycleSlot(index, allowDetachedCache);
         }
     }
 
@@ -729,7 +977,8 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         if (!HasRealizedRange)
             return;
 
-        RecycleSlotRange(_realizedStartIndex, _realizedEndIndex - _realizedStartIndex + 1);
+        RecycleSlotRange(_realizedStartIndex, _realizedEndIndex - _realizedStartIndex + 1, allowDetachedCache: true);
+        TrimDetachedCache();
         ResetRealizedRange();
     }
 
@@ -737,9 +986,11 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
     {
         for (var index = 0; index < _slots.Count; index++)
         {
-            RecycleSlot(index);
+            RecycleSlot(index, allowDetachedCache: false);
         }
 
+        ClearDetachedCache();
+        _deferRecycleUntilArrange = false;
         _containerToIndex.Clear();
         ResetRealizedRange();
     }
@@ -754,11 +1005,16 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
 
         if (_slots.Count > count)
         {
-            RecycleSlotRange(count, _slots.Count - count);
-            _slots.RemoveRange(count, _slots.Count - count);
+            var removeCount = _slots.Count - count;
+            HandleDetachedItemsOnRemove(count, removeCount, oldItems: null);
+            RecycleSlotRange(count, removeCount, allowDetachedCache: false);
+            _slots.RemoveRange(count, removeCount);
             MarkPrefixDirty(count);
             ClampRealizedRange();
         }
+
+        if (count == 0)
+            ClearDetachedCache();
     }
 
     private void InsertSlots(int index, int count)
@@ -1027,6 +1283,15 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         _extendedViewport = new Rect(_viewport.X, top, _viewport.Width, Math.Max(0, bottom - top));
     }
 
+    private Rect GetKeepViewport(int itemCount)
+    {
+        var hysteresis = Math.Max(_viewport.Height * RecycleHysteresisLength, MinRecycleHysteresisPixels);
+        var totalHeight = Math.Max(GetTotalHeight(itemCount), _viewport.Bottom);
+        var top = Math.Max(0, _extendedViewport.Top - hysteresis);
+        var bottom = Math.Min(totalHeight, _extendedViewport.Bottom + hysteresis);
+        return new Rect(_extendedViewport.X, top, _extendedViewport.Width, Math.Max(0, bottom - top));
+    }
+
     private sealed class Slot
     {
         public double MeasuredHeight { get; set; } = double.NaN;
@@ -1035,9 +1300,12 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
         public bool HasMeasuredHeight => !double.IsNaN(MeasuredHeight);
     }
 
+    private readonly record struct DetachedCacheEntry(object Item, Control Container, object RecycleKey, int LastIndex);
+
     public readonly record struct ViewportSnapshot(
         int FirstIndex,
         int LastIndex,
         int AnchorIndex,
-        double OffsetWithinAnchor);
+        double OffsetWithinAnchor
+    );
 }

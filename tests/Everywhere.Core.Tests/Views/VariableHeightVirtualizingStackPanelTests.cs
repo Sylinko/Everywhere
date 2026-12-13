@@ -6,6 +6,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.Xaml.Interactivity;
 using Everywhere.Interactions;
@@ -293,6 +294,186 @@ public sealed class VariableHeightVirtualizingStackPanelTests
         Assert.That(context.Panel.DesiredSize.Height, Is.EqualTo(20).Within(0.001));
     }
 
+    [AvaloniaTest]
+    public void BoundaryItem_WhenNewlyRealizedHeightShrinksAfterMount_SettlesWithoutOscillating()
+    {
+        // Reproduces the exact boundary oscillation condition where a newly realized row temporarily
+        // measures taller (e.g., LoadingState placeholders) and then settles shorter after load.
+        var rows = new[]
+        {
+            new DynamicRowItem(60.8, 60.8),
+            new DynamicRowItem(36.0, 36.0),
+            new DynamicRowItem(2183.2, 2183.2),
+            new DynamicRowItem(39.2, 39.2),
+            new DynamicRowItem(60.8, 60.8),
+            new DynamicRowItem(36.0, 36.0),
+            new DynamicRowItem(1623.2, 1442.4),
+            new DynamicRowItem(39.2, 39.2),
+            new DynamicRowItem(60.8, 60.8),
+            new DynamicRowItem(36.0, 36.0),
+            new DynamicRowItem(1177.6, 1177.6),
+            new DynamicRowItem(39.2, 39.2)
+        };
+        using var context = CreateDataTarget(
+            rows,
+            estimatedItemHeight: 140,
+            windowHeight: 689.6,
+            cacheLength: 1.0,
+            recycleHysteresisLength: 0.5,
+            detachedCacheCapacity: 0,
+            spacing: 6);
+
+        context.ScrollViewer.Offset = new Vector(0, double.PositiveInfinity);
+        SettleLayout(context);
+
+        var initialClearCount = context.ItemsControl.ClearCount;
+        var initialPrepareCount = context.ItemsControl.PrepareCount;
+
+        // Scroll slightly so slot 6 sits just outside or at the edge, then return to bottom while
+        // triggering a re-realize + async shrink sequence on slot 6.
+        rows[6].ResetToInitialHeightOnPrepare = true;
+        context.ScrollViewer.Offset = new Vector(0, double.PositiveInfinity);
+        SettleLayout(context);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.ItemsControl.ClearCount - initialClearCount, Is.LessThanOrEqualTo(2));
+            Assert.That(context.ItemsControl.PrepareCount - initialPrepareCount, Is.LessThanOrEqualTo(2));
+        });
+    }
+
+    [AvaloniaTest]
+    public void HeightCollapseBeforeArrange_WhenShrinkExceedsHysteresis_DoesNotPrematurelyRecycle()
+    {
+        // Even with RecycleHysteresisLength = 0 and DetachedCacheCapacity = 0, a boundary item that
+        // shrinks during layout before ArrangeOverride clamps ScrollViewer.Offset must not be recycled
+        // on stale pre-arrange offset geometry.
+        var rows = new[]
+        {
+            new DynamicRowItem(2200, 2200),
+            new DynamicRowItem(700, 700),
+            new DynamicRowItem(500, 500),
+            new DynamicRowItem(600, 600)
+        };
+        using var context = CreateDataTarget(
+            rows,
+            estimatedItemHeight: 140,
+            windowHeight: 600,
+            cacheLength: 1.0,
+            recycleHysteresisLength: 0,
+            detachedCacheCapacity: 0,
+            spacing: 0);
+
+        // Keep slot 1 inside the bottom extended viewport ([extent - 1200, extent]).
+        context.ScrollViewer.Offset = new Vector(0, double.PositiveInfinity);
+        SettleLayout(context);
+
+        var boundaryContainerBefore = context.ItemsControl.ContainerFromIndex(1);
+        Assert.That(boundaryContainerBefore, Is.Not.Null);
+
+        // Grow slot 1 so the maximum offset pushes extendedTop right next to slot 1's bottom edge,
+        // then collapse slot 1 below its prior bottom so a pre-arrange re-measure sees stale offset.
+        rows[1].SetHeight(1100);
+        SettleLayout(context);
+        var clearsBeforeCollapse = context.ItemsControl.ClearCount;
+
+        rows[1].SetHeight(700);
+        SettleLayout(context);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.ItemsControl.ClearCount, Is.EqualTo(clearsBeforeCollapse));
+            Assert.That(context.ItemsControl.ContainerFromIndex(1), Is.SameAs(boundaryContainerBefore));
+        });
+    }
+
+    [AvaloniaTest]
+    public void DetachedHotCache_WhenItemLeavesAndReentersKeepRange_ReusesPreparedContainerWithoutClearing()
+    {
+        var rows = Enumerable.Range(0, 30).Select(_ => new DynamicRowItem(120, 120)).ToArray();
+        using var context = CreateDataTarget(
+            rows,
+            estimatedItemHeight: 120,
+            windowHeight: 300,
+            cacheLength: 0.5,
+            recycleHysteresisLength: 0.25,
+            detachedCacheCapacity: 4,
+            spacing: 0);
+
+        context.ScrollViewer.Offset = new Vector(0, 0);
+        SettleLayout(context);
+
+        var row0Container = context.ItemsControl.ContainerFromIndex(0);
+        Assert.That(row0Container, Is.Not.Null);
+        var clearsBefore = context.ItemsControl.ClearCount;
+
+        // Scroll far enough down that row 0 exits the keep range and enters the detached cache,
+        // without exceeding DetachedCacheCapacity (4).
+        context.ScrollViewer.Offset = new Vector(0, 820);
+        SettleLayout(context);
+
+        var preparesAtDetachedOffset = context.ItemsControl.PrepareCount;
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.ItemsControl.ContainerFromIndex(0), Is.Null);
+            Assert.That(context.ItemsControl.ClearCount, Is.EqualTo(clearsBefore));
+        });
+
+        // Scroll back to top: row 0 must reclaim the exact hot-cached container without Prepare/Clear.
+        context.ScrollViewer.Offset = new Vector(0, 0);
+        SettleLayout(context);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.ItemsControl.ContainerFromIndex(0), Is.SameAs(row0Container));
+            Assert.That(context.ItemsControl.PrepareCount, Is.EqualTo(preparesAtDetachedOffset));
+            Assert.That(context.ItemsControl.ClearCount, Is.EqualTo(clearsBefore));
+        });
+    }
+
+    [AvaloniaTest]
+    public void DetachedHotCache_WhenCapacityExceededOrItemsMutated_ClearsEvictedContainers()
+    {
+        var rows = Enumerable.Range(0, 30).Select(_ => new DynamicRowItem(120, 120)).ToArray();
+        using var context = CreateDataTarget(
+            rows,
+            estimatedItemHeight: 120,
+            windowHeight: 300,
+            cacheLength: 0.5,
+            recycleHysteresisLength: 0,
+            detachedCacheCapacity: 2,
+            spacing: 0);
+
+        context.ScrollViewer.Offset = new Vector(0, 0);
+        SettleLayout(context);
+
+        // Scroll past 5 items so LRU eviction clears containers beyond capacity = 2.
+        context.ScrollViewer.Offset = new Vector(0, 1200);
+        SettleLayout(context);
+        Assert.That(context.ItemsControl.ClearCount, Is.GreaterThanOrEqualTo(3));
+
+        // Scroll back so rows 0..1 are detached (or scroll down slightly from 0), then test Remove/Replace/Clear.
+        context.ScrollViewer.Offset = new Vector(0, 0);
+        SettleLayout(context);
+        context.ScrollViewer.Offset = new Vector(0, 650);
+        SettleLayout(context);
+
+        var clearsBeforeMutation = context.ItemsControl.ClearCount;
+        context.Items.RemoveAt(0);
+        SettleLayout(context);
+        Assert.That(context.ItemsControl.ClearCount, Is.GreaterThan(clearsBeforeMutation));
+
+        clearsBeforeMutation = context.ItemsControl.ClearCount;
+        context.Items[0] = new DynamicRowItem(120, 120);
+        SettleLayout(context);
+        Assert.That(context.ItemsControl.ClearCount, Is.GreaterThanOrEqualTo(clearsBeforeMutation));
+
+        clearsBeforeMutation = context.ItemsControl.ClearCount;
+        context.Items.Clear();
+        SettleLayout(context);
+        Assert.That(context.ItemsControl.ClearCount, Is.GreaterThan(clearsBeforeMutation));
+    }
+
     private static TestContext CreateTarget(params double[] itemHeights) =>
         CreateTarget(itemHeights, estimatedItemHeight: 20, windowHeight: 100);
 
@@ -369,6 +550,181 @@ public sealed class VariableHeightVirtualizingStackPanelTests
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
         }
+    }
+
+    private static DataTestContext CreateDataTarget(
+        DynamicRowItem[] rows,
+        double estimatedItemHeight,
+        double windowHeight,
+        double cacheLength,
+        double recycleHysteresisLength,
+        int detachedCacheCapacity,
+        double spacing)
+    {
+        var panel = new VariableHeightVirtualizingStackPanel
+        {
+            CacheLength = cacheLength,
+            RecycleHysteresisLength = recycleHysteresisLength,
+            DetachedCacheCapacity = detachedCacheCapacity,
+            EstimatedItemHeight = estimatedItemHeight,
+            Spacing = spacing
+        };
+        var items = new ObservableCollection<DynamicRowItem>(rows);
+        var presenter = new ItemsPresenter
+        {
+            [~ItemsPresenter.ItemsPanelProperty] = new TemplateBinding(ItemsPresenter.ItemsPanelProperty)
+        };
+        var scrollViewer = new ScrollViewer
+        {
+            Name = "PART_ScrollViewer",
+            Content = presenter,
+            Template = new FuncControlTemplate<ScrollViewer>((_, nameScope) =>
+                new ScrollContentPresenter
+                {
+                    Name = "PART_ScrollContentPresenter"
+                }.RegisterInNameScope(nameScope))
+        };
+        var itemsControl = new TrackingItemsControl
+        {
+            ItemsSource = items,
+            ItemsPanel = new FuncTemplate<Panel?>(() => panel),
+            ItemTemplate = new FuncDataTemplate(
+                typeof(DynamicRowItem),
+                (data, _) => data is DynamicRowItem row ? new DynamicHeightControl(row) : null),
+            Template = new FuncControlTemplate<ItemsControl>((_, nameScope) =>
+                scrollViewer.RegisterInNameScope(nameScope))
+        };
+        var window = new Window
+        {
+            Width = 748,
+            Height = windowHeight,
+            Content = itemsControl,
+            WindowDecorations = WindowDecorations.None
+        };
+
+        window.Show();
+        window.UpdateLayout();
+        return new DataTestContext(window, panel, scrollViewer, itemsControl, items);
+    }
+
+    private static void SettleLayout(DataTestContext context)
+    {
+        for (var pass = 0; pass < 6; pass++)
+        {
+            context.Window.UpdateLayout();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    private sealed class DynamicRowItem(double initialHeight, double settledHeight)
+    {
+        private readonly List<DynamicHeightControl> _listeners = [];
+
+        public double InitialHeight { get; } = initialHeight;
+
+        public double SettledHeight { get; private set; } = settledHeight;
+
+        public bool ResetToInitialHeightOnPrepare { get; set; }
+
+        public event System.Action? HeightChanged;
+
+        public void Register(DynamicHeightControl control) => _listeners.Add(control);
+
+        public void SetHeight(double height)
+        {
+            SettledHeight = height;
+            HeightChanged?.Invoke();
+        }
+    }
+
+    private sealed class DynamicHeightControl : Border
+    {
+        private readonly DynamicRowItem _row;
+        private double _currentHeight;
+
+        public DynamicHeightControl(DynamicRowItem row)
+        {
+            _row = row;
+            _row.Register(this);
+            _currentHeight = row.InitialHeight;
+            Width = 724;
+            _row.HeightChanged += HandleRowHeightChanged;
+
+            if (Math.Abs(row.InitialHeight - row.SettledHeight) > 0.001)
+            {
+                Dispatcher.UIThread.Post(
+                    () =>
+                    {
+                        _currentHeight = _row.SettledHeight;
+                        InvalidateMeasure();
+                    },
+                    DispatcherPriority.Background);
+            }
+        }
+
+        private void HandleRowHeightChanged()
+        {
+            _currentHeight = _row.SettledHeight;
+            InvalidateMeasure();
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var width = double.IsFinite(availableSize.Width) ? availableSize.Width : Width;
+            return new Size(width, _currentHeight);
+        }
+    }
+
+    private sealed class TrackingItemsControl : ItemsControl
+    {
+        public int PrepareCount { get; private set; }
+        public int ClearCount { get; private set; }
+
+        protected override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
+        {
+            recycleKey = typeof(ContentPresenter);
+            return true;
+        }
+
+        protected override Control CreateContainerForItemOverride(object? item, int index, object? recycleKey) =>
+            new ContentPresenter();
+
+        protected override void PrepareContainerForItemOverride(Control container, object? item, int index)
+        {
+            base.PrepareContainerForItemOverride(container, item, index);
+            PrepareCount++;
+
+            if (item is DynamicRowItem { ResetToInitialHeightOnPrepare: true } row)
+            {
+                row.ResetToInitialHeightOnPrepare = false;
+                Dispatcher.UIThread.Post(
+                    () => row.SetHeight(row.SettledHeight),
+                    DispatcherPriority.Background);
+            }
+        }
+
+        protected override void ClearContainerForItemOverride(Control container)
+        {
+            ClearCount++;
+            base.ClearContainerForItemOverride(container);
+        }
+    }
+
+    private sealed class DataTestContext(
+        Window window,
+        VariableHeightVirtualizingStackPanel panel,
+        ScrollViewer scrollViewer,
+        TrackingItemsControl itemsControl,
+        ObservableCollection<DynamicRowItem> items) : IDisposable
+    {
+        public Window Window { get; } = window;
+        public VariableHeightVirtualizingStackPanel Panel { get; } = panel;
+        public ScrollViewer ScrollViewer { get; } = scrollViewer;
+        public TrackingItemsControl ItemsControl { get; } = itemsControl;
+        public ObservableCollection<DynamicRowItem> Items { get; } = items;
+
+        public void Dispose() => Window.Close();
     }
 
     private static Border CreateItem(double height) => new()

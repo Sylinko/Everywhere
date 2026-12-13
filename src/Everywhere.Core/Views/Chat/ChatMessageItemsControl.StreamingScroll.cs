@@ -63,6 +63,7 @@ public sealed partial class ChatMessageItemsControl
         // No Markdown version or row type participates: messages, skeletons, tools and footers
         // obey the same geometry rule. A footer fixed by the bottom anchor has zero displacement.
         var layouts = new List<StreamingRowLayout>();
+        var activeRows = _streamingRowLayouts.Count > 0 ? new HashSet<ChatPresentationRow>(ReferenceEqualityComparer.Instance) : null;
         var hasLayoutChange = false;
         var softLimit = Math.Clamp(scrollViewer.Viewport.Height * 0.40, 160, 360);
         var hardLimit = Math.Clamp(scrollViewer.Viewport.Height * 0.85, 240, 640);
@@ -74,6 +75,7 @@ public sealed partial class ChatMessageItemsControl
                 continue;
             }
 
+            activeRows?.Add(row);
             var screenTop = container.Bounds.Top - scrollViewer.Offset.Y;
             if (!_streamingRowLayouts.TryGetValue(row, out var layout))
             {
@@ -97,6 +99,31 @@ public sealed partial class ChatMessageItemsControl
                 layout.Height = container.Bounds.Height;
             }
             layouts.Add(layout);
+        }
+
+        if (activeRows is not null && activeRows.Count < _streamingRowLayouts.Count)
+        {
+            List<ChatPresentationRow>? staleRows = null;
+            foreach (var (row, layout) in _streamingRowLayouts)
+            {
+                if (activeRows.Contains(row))
+                {
+                    continue;
+                }
+
+                layout.Translation.Y = 0;
+                layout.Container.ClearStreamingScroll();
+                staleRows ??= [];
+                staleRows.Add(row);
+            }
+
+            if (staleRows is not null)
+            {
+                foreach (var staleRow in staleRows)
+                {
+                    _streamingRowLayouts.Remove(staleRow);
+                }
+            }
         }
 
         if (!hasLayoutChange)
