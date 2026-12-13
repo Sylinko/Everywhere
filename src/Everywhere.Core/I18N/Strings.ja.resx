@@ -200,7 +200,7 @@
         <value>最大コンテキスト長</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>http:// または https:// で始まる必要があります。バージョン番号の自動追加を避けるには、末尾に # を追加してください。</value>
+        <value>http(s):// で始めます。末尾に # を付けると、バージョンパスの自動追加を無効にできます。</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>
@@ -4858,7 +4858,7 @@ Mods ページからこの Mod を無効化または確認できます。</value
         <value>無題のプロンプト</value>
     </data>
     <data name="PromptRecipe_Detail_Balanced" xml:space="preserve">
-        <value>バランスの取れた</value>
+        <value>バランス</value>
     </data>
     <data name="PromptRecipe_Detail_Concise" xml:space="preserve">
         <value>簡潔</value>

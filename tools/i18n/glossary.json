@@ -1,0 +1,140 @@
+{
+  "software_context": [
+    "Everywhere is a cross-platform (Windows, macOS, Linux) desktop AI assistant built with .NET and Avalonia.",
+    "It provides instant, screen-aware AI assistance anywhere on the desktop via global shortcuts, visual/accessibility element detection, screenshot capture, and multi-turn chat.",
+    "Core concepts in the UI include Assistants & Custom Assistants, Built-in Chat Plugins (file system, terminal/shell, web search, visual context), Skills, Strategies, Prompt Recipes, Mods (extensible plugin packages managed in ModPage and tested in an isolated Mod Dev Host), Tool Approval (Auto, Safe, Full Access), Cloud Sync, OAuth authentication, and MCP servers."
+  ],
+  "do_not_translate": [
+    "Everywhere",
+    "Avalonia",
+    "GitHub",
+    "MCP",
+    "OAuth",
+    "OOBE",
+    "API",
+    "URL",
+    "JSON",
+    "HTTP",
+    "HTTPS",
+    "Markdown",
+    "SQLite",
+    "Everything",
+    "OpenAI",
+    "Anthropic",
+    "Gemini",
+    "DeepSeek",
+    "Ollama",
+    "Windows",
+    "macOS",
+    "Linux",
+    "Mod API",
+    "Dev Host",
+    "Mod Dev Host"
+  ],
+  "ui_key_conventions": {
+    "_Title / _Header / _Content": "Short UI labels, headings, and buttons. Keep concise and natural; match sibling entries in the same prefix group.",
+    "_ToolTip / _Tip": "Compact hover hint explaining an action or control; avoid unnecessary trailing periods in short labels.",
+    "_PlaceholderText": "Concise input field hint; usually an imperative or short noun phrase.",
+    "_Description": "Full explanatory sentence(s) shown under a setting or plugin card; use clear, idiomatic sentences.",
+    "_ErrorMessage / _Summary": "Clear, actionable diagnostic or status text; preserve exact technical tokens, quotes, and placeholders.",
+    "_Dialog_Message": "User confirmation or alert prompt; preserve exact paragraph breaks (\\n / \\n\\n) and emotional register.",
+    "_Detail_* / enum items": "Peer options in the same menu or segmented control must use parallel part-of-speech and comparable brevity."
+  },
+  "terminology": {
+    "助手": {
+      "en": "Assistant",
+      "ja": "アシスタント",
+      "ko": "도우미",
+      "zh-hant": "助手",
+      "zh-hant-hk": "助手",
+      "notes": "UI consistently refers to 'Assistant' rather than 'Model' when talking about configured AI agents."
+    },
+    "自定义助手": {
+      "en": "Custom Assistant",
+      "zh-hant": "自訂助手",
+      "zh-hant-hk": "自訂助手"
+    },
+    "提示词": {
+      "en": "Prompt",
+      "ja": "プロンプト",
+      "ko": "프롬프트",
+      "de": "Prompt",
+      "fr": "Prompt",
+      "es": "Prompt",
+      "ru": "Промпт",
+      "tr": "İstem",
+      "zh-hant": "提示詞",
+      "zh-hant-hk": "提示詞"
+    },
+    "提示词配方": {
+      "en": "Prompt Recipe",
+      "zh-hant": "提示詞配方",
+      "zh-hant-hk": "提示詞配方"
+    },
+    "聊天插件": {
+      "en": "Chat Plugin",
+      "zh-hant": "聊天外掛",
+      "zh-hant-hk": "聊天插件"
+    },
+    "技能": {
+      "en": "Skill",
+      "zh-hant": "技能",
+      "zh-hant-hk": "技能"
+    },
+    "策略": {
+      "en": "Strategy",
+      "zh-hant": "策略",
+      "zh-hant-hk": "策略"
+    },
+    "模组": {
+      "en": "Mod",
+      "zh-hant": "模組",
+      "zh-hant-hk": "模組"
+    },
+    "开发宿主": {
+      "en": "Dev Host",
+      "zh-hant": "開發宿主",
+      "zh-hant-hk": "開發宿主",
+      "notes": "Refers to the isolated Everywhere Mod Dev Host process."
+    },
+    "工具审批": {
+      "en": "Tool Approval",
+      "zh-hant": "工具核准",
+      "zh-hant-hk": "工具審批"
+    },
+    "视觉元素": {
+      "en": "Visual Element",
+      "zh-hant": "視覺元素",
+      "zh-hant-hk": "視覺元素"
+    },
+    "上下文压缩": {
+      "en": "Context Compression",
+      "zh-hant": "上下文壓縮",
+      "zh-hant-hk": "上下文壓縮"
+    },
+    "端点": {
+      "en": "Endpoint",
+      "zh-hant": "端點",
+      "zh-hant-hk": "端點"
+    },
+    "工作区": {
+      "en": "Workspace",
+      "zh-hant": "工作區",
+      "zh-hant-hk": "工作區"
+    }
+  },
+  "locale_guidelines": {
+    "Strings.resx": "Natural American English software UI. Use Title Case for _Header/_Title/button _Content labels, and Sentence case for _Description, _ToolTip, _PlaceholderText, and _Dialog_Message. Keep UI labels crisp and idiomatic without Chinglish.",
+    "Strings.zh-hant.resx": "Taiwan Traditional Chinese (繁體中文 - 台灣). Use authentic Taiwan IT terminology rather than Mainland literal conversion: 預設(not 默認), 搜尋(not 搜索), 目前(not 當前), 軟體(not 軟件), 硬體(not 硬件), 檔案(not 文件), 資訊(not 信息), 視窗(not 窗口), 螢幕(not 屏幕), 滑鼠(not 鼠標), 游標(not 光標), 網路(not 網絡), 伺服器(not 服務器), 程式(not 程序), 記憶體(not 內存), 快取(not 緩存), 設定(not 配置), 紀錄/日誌, 連結(not 鏈接), 重新整理(not 刷新), 停用(not 禁用), 貼上(not 粘貼), 建立(not 創建), 宣告(not 聲明), 執行個體(not 實例), 處理程序(not 進程), 執行緒(not 線程), 使用者(not 用戶), 登入/登出(not 登錄/註銷), 帳戶/帳號, 資料(not 數據), 影像/影片/音訊(not 圖片/視頻/音頻), 解析度(not 分辨率), 字型(not 字體), 本機(not 本地), 遠端(not 遠程), 線上/離線, 連接埠(not 端口), 雜湊(not 哈希). Use full-width punctuation (，、。：；) and Taiwan quotes 「」『』.",
+    "Strings.zh-hant-hk.resx": "Hong Kong Traditional Chinese (繁體中文 - 香港). Use natural Hong Kong software terminology: 預設(not 默認), 搜尋(not 搜索), 目前(not 當前), 軟件(not 軟體/软件), 硬件(not 硬體), 檔案(not 文件), 資訊(not 信息), 視窗(not 窗口), 螢幕/畫面(not 屏幕), 滑鼠(not 鼠標), 游標(not 光標), 網絡(not 網路), 伺服器(not 服務器), 程式(not 程序), 記憶體(not 內存), 快取(not 緩存), 設定(not 配置), 連結(not 鏈接), 重新整理(not 刷新), 停用(not 禁用), 貼上(not 粘貼), 建立(not 創建), 宣告(not 聲明), 用戶(not 使用者過度台灣化), 登入/登出(not 登錄/註銷), 帳戶, 數據/資料, 影片/音訊, 解像度(not 分辨率), 字體, 本地, 遠端, 連接埠. Use full-width punctuation and 「」『』 quotes.",
+    "Strings.ja.resx": "Natural Japanese software UI. Use concise noun forms (体言止め) for _Title/_Header/buttons/options (e.g. バランス, 簡潔, 詳細) without trailing periods. Use polite です・ます form for full-sentence _Description and _Dialog_Message entries. Use katakana conventions cleanly and Japanese quotes 「」.",
+    "Strings.ko.resx": "Natural Korean software UI. Use concise noun/short verb-stem forms for _Title/_Header/buttons. Use polite 해요체 (-해요/-세요/-습니다 consistently within matching dialogs/descriptions) and proper particle disambiguation such as 을(를), 이(가), 은(는) immediately after placeholders like {0}.",
+    "Strings.de.resx": "Standard German software UI. Consistently use formal address 'Sie' (never mix 'du' and 'Sie' in UI copy). Use German typographic quotes „…“ and natural compound nouns.",
+    "Strings.fr.resx": "Standard French software UI. Consistently use formal address 'vous' (never mix 'tu' and 'vous'). Follow French spacing rules before double punctuation (? ! : ;) and use « … » or consistent quotes matching nearby strings.",
+    "Strings.es.resx": "Neutral Spanish software UI. Use consistent register (informal 'tú' imperative/present matching existing UI copy), proper opening/closing punctuation (¿...? ¡...!), and «…» or quotes consistent with nearby strings.",
+    "Strings.it.resx": "Standard Italian software UI. Use consistent register (informal 'tu' or infinitive for concise commands matching existing UI), natural IT terminology, and clear punctuation.",
+    "Strings.pt-br.resx": "Brazilian Portuguese software UI. Use natural pt-BR idioms and vocabulary (arquivo, pasta, janela, servidor, configuração, redefinir, excluir) rather than European Portuguese.",
+    "Strings.ru.resx": "Standard Russian software UI. Use consistent formal 'вы' address or concise infinitive commands, proper Russian typographic quotes «…», and grammatically natural case endings around placeholders.",
+    "Strings.tr.resx": "Standard Turkish software UI. Use natural Turkish agglutination and word order, consistent polite/imperative UI style, and proper Turkish dotted/dotless i casing."
+  }
+}

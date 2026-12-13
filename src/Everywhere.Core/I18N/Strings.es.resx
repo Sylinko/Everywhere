@@ -200,7 +200,7 @@
         <value>Máximo Contexto</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>Debe comenzar con http:// o https://. Agregue # al final para evitar que se añada automáticamente el sufijo de versión.</value>
+        <value>Comienza con http(s)://. Añade # al final para desactivar la adición automática de la ruta de versión.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>
@@ -4788,17 +4788,20 @@ Opción B: ofrece límites más sólidos y facilita el mantenimiento a largo pla
         <value>Eliminar prompt</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Un asistente usa este prompt. Si lo eliminas, usará el prompt predeterminado hasta que se elija otro.
+        <value>Este prompt está siendo utilizado actualmente por 1 asistente.
+Si lo eliminas, ese asistente usará el prompt predeterminado hasta que se seleccione otro.
 
 ¿Eliminar «{0}» permanentemente?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>Hay {0} asistentes que usan este prompt. Si lo eliminas, usarán el prompt predeterminado hasta que se elija otro.
+        <value>Este prompt está siendo utilizado actualmente por {0} asistentes.
+Si lo eliminas, esos asistentes usarán el prompt predeterminado hasta que se seleccione otro.
 
 ¿Eliminar «{1}» permanentemente?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>¿Eliminar permanentemente el prompt «{0}»?</value>
+        <value>¿Eliminar este prompt permanentemente?
+Se eliminará «{0}».</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Editar</value>

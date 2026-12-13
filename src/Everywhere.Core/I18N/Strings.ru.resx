@@ -200,7 +200,7 @@
         <value>Максимальный Контекст</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>Должен начинаться с http:// или https://. Добавьте # в конце, чтобы избежать автоматического добавления суффикса версии.</value>
+        <value>Начинается с http(s)://. Добавьте # в конце, чтобы отключить автоматическое добавление пути версии.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>
@@ -4788,17 +4788,20 @@
         <value>Удалить промпт</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Этот промпт использует один ассистент. После удаления он будет использовать промпт по умолчанию, пока не будет выбран другой.
+        <value>Этот промпт сейчас использует 1 ассистент.
+После удаления он переключится на промпт по умолчанию, пока не будет выбран другой.
 
-Всё равно удалить «{0}» без возможности восстановления?</value>
+Удалить «{0}» без возможности восстановления?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>Число ассистентов с этим промптом: {0}. После удаления они будут использовать промпт по умолчанию, пока не будет выбран другой.
+        <value>Этот промпт сейчас используют ассистенты ({0}).
+После удаления они переключатся на промпт по умолчанию, пока не будет выбран другой.
 
-Всё равно удалить «{1}» без возможности восстановления?</value>
+Удалить «{1}» без возможности восстановления?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>Удалить промпт «{0}» без возможности восстановления?</value>
+        <value>Удалить этот промпт без возможности восстановления?
+«{0}» будет удалён.</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Редактировать</value>

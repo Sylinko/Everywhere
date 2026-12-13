@@ -200,7 +200,7 @@
         <value>Contexte Maximal</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>Doit commencer par http:// ou https://. Ajoutez # à la fin pour éviter l'ajout automatique du suffixe de version.</value>
+        <value>Commence par http(s)://. Ajoutez # à la fin pour désactiver l'ajout automatique du chemin de version.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>

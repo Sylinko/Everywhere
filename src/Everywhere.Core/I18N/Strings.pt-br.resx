@@ -200,7 +200,7 @@
         <value>Limite de Contexto</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>Deve começar com http:// ou https://. Adicione # ao final para impedir a adição automática do sufixo de versão.</value>
+        <value>Começa com http(s)://. Adicione # ao final para desativar o acréscimo automático do caminho de versão.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>

@@ -200,7 +200,7 @@
         <value>Maksimum Bağlam</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>http:// veya https:// ile başlamalı. Versiyon numarası eklenmesini önlemek için sonuna # ekleyin.</value>
+        <value>http(s):// ile başlar. Sürüm yolunun otomatik olarak eklenmesini devre dışı bırakmak için sonuna # ekleyin.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>
@@ -4788,17 +4788,20 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
         <value>İstemi sil</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Bu istemi bir asistan kullanıyor. Silerseniz başka bir istem seçilene kadar varsayılan istemi kullanacak.
+        <value>Bu istem şu anda 1 asistan tarafından kullanılıyor.
+Silerseniz, başka bir istem seçilene kadar bu asistan varsayılan istemi kullanır.
 
-“{0}” yine de kalıcı olarak silinsin mi?</value>
+“{0}” kalıcı olarak silinsin mi?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>Bu istemi {0} asistan kullanıyor. Silerseniz başka bir istem seçilene kadar varsayılan istemi kullanacaklar.
+        <value>Bu istem şu anda {0} asistan tarafından kullanılıyor.
+Silerseniz, başka bir istem seçilene kadar bu asistanlar varsayılan istemi kullanır.
 
-“{1}” yine de kalıcı olarak silinsin mi?</value>
+“{1}” kalıcı olarak silinsin mi?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>“{0}” istemi kalıcı olarak silinsin mi?</value>
+        <value>Bu istem kalıcı olarak silinsin mi?
+“{0}” kaldırılacak.</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Düzenle</value>

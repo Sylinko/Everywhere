@@ -200,7 +200,7 @@
         <value>Maximale Kontextlänge</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>Beginnt mit http:// oder https://. Fügen Sie am Ende ein # hinzu, um das automatische Hinzufügen der Versionsnummer zu vermeiden.</value>
+        <value>Beginnt mit http(s)://. Fügen Sie am Ende # hinzu, um das automatische Anhängen des Versionspfads zu deaktivieren.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>
@@ -4788,17 +4788,20 @@ Option B: Robustere Abgrenzung, besser langfristig wartbar</value>
         <value>Prompt löschen</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistant_Dialog_Message" xml:space="preserve">
-        <value>Ein Assistent verwendet diesen Prompt. Nach dem Löschen verwendet er den Standard-Prompt, bis ein anderer ausgewählt wird.
+        <value>Dieser Prompt wird derzeit von 1 Assistenten verwendet.
+Nach dem Löschen verwendet dieser Assistent den Standard-Prompt, bis ein anderer Prompt ausgewählt wird.
 
-„{0}“ trotzdem dauerhaft löschen?</value>
+„{0}“ dauerhaft löschen?</value>
     </data>
     <data name="PromptPage_DeletePromptUsedByAssistants_Dialog_Message" xml:space="preserve">
-        <value>{0} Assistenten verwenden diesen Prompt. Nach dem Löschen verwenden sie den Standard-Prompt, bis ein anderer ausgewählt wird.
+        <value>Dieser Prompt wird derzeit von {0} Assistenten verwendet.
+Nach dem Löschen verwenden diese Assistenten den Standard-Prompt, bis ein anderer Prompt ausgewählt wird.
 
-„{1}“ trotzdem dauerhaft löschen?</value>
+„{1}“ dauerhaft löschen?</value>
     </data>
     <data name="PromptPage_DeletePrompt_Dialog_Message" xml:space="preserve">
-        <value>Prompt „{0}“ dauerhaft löschen?</value>
+        <value>Diesen Prompt dauerhaft löschen?
+„{0}“ wird entfernt.</value>
     </data>
     <data name="PromptPage_EditPromptButton_Content" xml:space="preserve">
         <value>Bearbeiten</value>

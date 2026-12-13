@@ -200,7 +200,7 @@
         <value>최대 컨텍스트</value>
     </data>
     <data name="Assistant_Endpoint_Description" xml:space="preserve">
-        <value>http:// 또는 https:// 로 시작해야 하며, 버전 번호가 자동으로 추가되는 것을 방지하려면 끝에 #를 추가하세요.</value>
+        <value>http(s)://로 시작합니다. 끝에 #을 추가하면 버전 경로 자동 추가를 비활성화합니다.</value>
     </data>
     <data name="Assistant_Endpoint_Header" xml:space="preserve">
         <value>URL</value>

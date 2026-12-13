@@ -1,18 +1,23 @@
 import sys
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
-from catalog import ROOT, SOURCE_NAME, expected_locales, locale_files, project_directories
+from catalog import PLACEHOLDER, ROOT, SOURCE_NAME, expected_locales, locale_files, project_directories
 
 
-def read_keys(path: Path) -> list[str]:
+def read_entries(path: Path) -> dict[str, str]:
     tree = ET.parse(path)
-    return [
-        node.attrib["name"]
-        for node in tree.getroot().findall("./data")
-        if "name" in node.attrib
-    ]
+    entries: dict[str, str] = {}
+    for node in tree.getroot().findall("./data"):
+        key = node.attrib.get("name")
+        value = node.find("value")
+        if not key or value is None:
+            raise ValueError(f"{path.relative_to(ROOT)} has a <data> entry missing name or <value>")
+        if key in entries:
+            raise ValueError(f"{path.relative_to(ROOT)} has duplicate key: {key}")
+        entries[key] = value.text or ""
+    return entries
 
 
 def main() -> int:
@@ -29,23 +34,55 @@ def main() -> int:
         source = i18n_dir / SOURCE_NAME
         if not source.is_file():
             continue
-        source_keys = read_keys(source)
-        source_key_set = set(source_keys)
+        try:
+            source_entries = read_entries(source)
+        except (ET.ParseError, ValueError) as error:
+            errors.append(str(error))
+            continue
 
-        for key in source_keys:
+        source_key_set = set(source_entries)
+
+        for key in source_entries:
             if key in owners:
                 duplicates[key].extend([owners[key], source])
             else:
                 owners[key] = source
 
         for resx in sorted(i18n_dir.glob("Strings*.resx")):
-            keys = set(read_keys(resx))
+            rel = resx.relative_to(ROOT)
+            try:
+                entries = read_entries(resx)
+            except (ET.ParseError, ValueError) as error:
+                errors.append(str(error))
+                continue
+
+            keys = set(entries)
             missing = source_key_set - keys
             extra = keys - source_key_set
             if missing:
-                errors.append(f"{resx.relative_to(ROOT)} is missing {len(missing)} key(s): {', '.join(sorted(missing)[:5])}")
+                errors.append(f"{rel} is missing {len(missing)} key(s): {', '.join(sorted(missing)[:5])}")
             if extra:
-                errors.append(f"{resx.relative_to(ROOT)} has {len(extra)} extra key(s): {', '.join(sorted(extra)[:5])}")
+                errors.append(f"{rel} has {len(extra)} extra key(s): {', '.join(sorted(extra)[:5])}")
+
+            if resx.name == SOURCE_NAME:
+                continue
+
+            empty_keys = [
+                key for key in source_entries
+                if key in entries and source_entries[key].strip() and not entries[key].strip()
+            ]
+            if empty_keys:
+                errors.append(f"{rel} has {len(empty_keys)} empty translation(s): {', '.join(empty_keys[:5])}")
+
+            placeholder_mismatches = [
+                key for key in source_entries
+                if key in entries and Counter(PLACEHOLDER.findall(source_entries[key])) != Counter(PLACEHOLDER.findall(entries[key]))
+            ]
+            if placeholder_mismatches:
+                errors.append(
+                    f"{rel} has {len(placeholder_mismatches)} placeholder mismatch(es): "
+                    f"{', '.join(placeholder_mismatches[:5])}"
+                )
 
     for key, paths in sorted(duplicates.items()):
         locations = ", ".join(sorted({str(path.relative_to(ROOT)) for path in paths}))
