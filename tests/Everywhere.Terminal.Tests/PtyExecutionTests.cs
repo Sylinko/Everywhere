@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Porta.Pty;
 using Serilog;
@@ -23,8 +24,8 @@ public class PtyExecutionTests
         EscapedLogicalSingleLine,
     }
 
-    private ILogger _logger = null!;
-    private Logger _serilogLogger = null!;
+    private ILogger _logger = NullLogger.Instance;
+    private Logger? _serilogLogger;
 
     [OneTimeSetUp]
     public void SetupLogger()
@@ -47,7 +48,7 @@ public class PtyExecutionTests
     [OneTimeTearDown]
     public void TearDownLogger()
     {
-        _serilogLogger.Dispose();
+        _serilogLogger?.Dispose();
     }
 
     #region Shell Detection Helpers

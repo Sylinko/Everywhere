@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using System.Diagnostics.CodeAnalysis;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -758,7 +759,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         GoForwardCommand.NotifyCanExecuteChanged();
     }
 
-    private static bool TryResolveBuiltInRoute(string segment, out string canonicalKey, out Type pageType)
+    private static bool TryResolveBuiltInRoute(string segment, out string canonicalKey, [NotNullWhen(true)] out Type? pageType)
     {
         foreach (var (key, type) in BuiltInRouteTypes)
         {
@@ -771,7 +772,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         }
 
         canonicalKey = string.Empty;
-        pageType = null!;
+        pageType = null;
         return false;
     }
 

@@ -20,7 +20,7 @@ namespace Everywhere.Core.Tests.Harness;
 [TestFixture]
 public sealed class ToolOutputWriterTests
 {
-    private string _workspaceRoot = null!;
+    private string _workspaceRoot = string.Empty;
 
     [SetUp]
     public void SetUp()
