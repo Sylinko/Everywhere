@@ -19,11 +19,15 @@ public sealed class SoftwareUpdater(
     IPlatformUpdateHandler? platformHandler,
     IFileDownloadService fileDownloadService,
     INativeHelper nativeHelper,
-    ILogger<SoftwareUpdater> logger
+    ILogger<SoftwareUpdater> logger,
+    ExternalUpdateGuidance? externalUpdateGuidance = null
 ) : ObservableObject, ISoftwareUpdater, IDisposable
 {
     /// <inheritdoc />
     public bool CanInstallInApp => platformHandler is not null;
+
+    /// <inheritdoc />
+    public ExternalUpdateGuidance? ExternalUpdateGuidance { get; } = externalUpdateGuidance;
 
     private const string PackageManifestFileName = "update-package.json";
     private const long AutoDownloadBytesPerSecond = 1024 * 1024;

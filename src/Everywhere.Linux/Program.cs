@@ -215,7 +215,8 @@ public static class Program
             null,
             sp.GetRequiredService<IFileDownloadService>(),
             sp.GetRequiredService<INativeHelper>(),
-            sp.GetRequiredService<ILogger<SoftwareUpdater>>()))
+            sp.GetRequiredService<ILogger<SoftwareUpdater>>(),
+            new ExternalUpdateGuidance("ew update", "sh")))
         .AddSettings()
         .ConfigureNetwork()
         .AddViewsAndViewModels()

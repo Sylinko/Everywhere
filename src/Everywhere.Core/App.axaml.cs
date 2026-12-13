@@ -397,8 +397,11 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                     if (_lifetime.IsCancellationRequested) return;
 
                     ShowMainWindow();
-                    var mainView = serviceProvider.GetRequiredService<MainView>();
-                    TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(mainView)).Detach();
+                    if (serviceProvider.GetRequiredService<ISoftwareUpdater>().ExternalUpdateGuidance is { } guidance)
+                    {
+                        var mainView = serviceProvider.GetRequiredService<MainView>();
+                        TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(mainView), guidance).Detach();
+                    }
                 });
                 return;
             }

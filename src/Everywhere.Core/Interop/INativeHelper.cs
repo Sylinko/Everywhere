@@ -11,9 +11,9 @@ public interface INativeHelper
     bool IsInstalled { get; }
 
     /// <summary>
-    /// Gets the normalized installation distribution channel (for example <c>direct</c>, <c>msstore</c>, or <c>portable</c>).
+    /// Gets the normalized installation distribution channel (for example <c>direct</c>, <c>msstore</c>, <c>scoop</c>, or <c>portable</c>).
     /// </summary>
-    string DistributionChannel => IsInstalled ? "direct" : "portable";
+    string DistributionChannel => IsInstalled ? DistributionChannels.Direct : DistributionChannels.Portable;
 
     /// <summary>
     /// Check if the application is set to start with the system as User.

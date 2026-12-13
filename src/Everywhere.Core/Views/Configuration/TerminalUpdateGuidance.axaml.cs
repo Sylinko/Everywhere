@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Everywhere.Common;
 using LiveMarkdown.Avalonia;
 using ShadUI;
 
@@ -13,11 +14,6 @@ namespace Everywhere.Views;
 /// </summary>
 public sealed partial class TerminalUpdateGuidance : UserControl
 {
-    /// <summary>
-    /// Gets the exact command offered by the code block's copy button.
-    /// </summary>
-    public const string UpdateCommand = "ew update";
-
     /// <summary>
     /// Gets the stable Markdown source populated by short incremental updates.
     /// </summary>
@@ -36,10 +32,7 @@ public sealed partial class TerminalUpdateGuidance : UserControl
 
     private const int StreamChunkCount = 8;
 
-    private readonly IDynamicLocaleKey _messageKey = new FormattedDynamicLocaleKey(
-        "{0}\n\n```sh\n{1}\n```",
-        new DynamicLocaleKey(LocaleKey.TerminalUpdate_Introduction),
-        new DirectLocaleKey(UpdateCommand));
+    private readonly IDynamicLocaleKey _messageKey;
     private readonly DispatcherTimer _streamTimer;
     private IDisposable? _messageSubscription;
     private DialogLayer? _dialogLayer;
@@ -52,8 +45,13 @@ public sealed partial class TerminalUpdateGuidance : UserControl
     /// <summary>
     /// Creates the chat-style update message.
     /// </summary>
-    public TerminalUpdateGuidance()
+    public TerminalUpdateGuidance(ExternalUpdateGuidance guidance)
     {
+        _messageKey = new FormattedDynamicLocaleKey(
+            "{0}\n\n```{1}\n{2}\n```",
+            new DynamicLocaleKey(LocaleKey.TerminalUpdate_Introduction),
+            new DirectLocaleKey(guidance.CodeFenceLanguage),
+            new DirectLocaleKey(guidance.Command));
         _streamTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) };
         _streamTimer.Tick += HandleStreamTick;
         InitializeComponent();
@@ -62,7 +60,10 @@ public sealed partial class TerminalUpdateGuidance : UserControl
     /// <summary>
     /// Shows update guidance on the requesting window, with copying owned by the chat code block.
     /// </summary>
-    public static Task<DialogResult> ShowAsync(TopLevel? topLevel, CancellationToken cancellationToken = default)
+    public static Task<DialogResult> ShowAsync(
+        TopLevel? topLevel,
+        ExternalUpdateGuidance guidance,
+        CancellationToken cancellationToken = default)
     {
         var host = DialogManager.ResolveHost(topLevel);
         if (host is null)
@@ -70,7 +71,7 @@ public sealed partial class TerminalUpdateGuidance : UserControl
             return Task.FromResult(DialogResult.HostNotFound);
         }
 
-        return host.CreateCustomDialog(new TerminalUpdateGuidance()).ShowAsync(cancellationToken);
+        return host.CreateCustomDialog(new TerminalUpdateGuidance(guidance)).ShowAsync(cancellationToken);
     }
 
     /// <inheritdoc />

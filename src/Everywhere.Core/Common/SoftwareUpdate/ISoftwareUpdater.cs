@@ -18,6 +18,11 @@ public interface ISoftwareUpdater : INotifyPropertyChanged
     bool CanInstallInApp { get; }
 
     /// <summary>
+    /// Gets external terminal update guidance when updates are managed outside the application.
+    /// </summary>
+    ExternalUpdateGuidance? ExternalUpdateGuidance => null;
+
+    /// <summary>
     /// Gets the completion time of the last successful latest-release check.
     /// </summary>
     DateTimeOffset? LastCheckTime { get; }

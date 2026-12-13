@@ -24,11 +24,14 @@ public class NativeHelper : INativeHelper
     private const string AppName = nameof(Everywhere);
     private const string RegistryRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
+    private static readonly Lazy<WindowsInstallationInfo> CachedInstallationInfo =
+        new(() => InstallationIdentity.Resolve(ProcessFullPath));
+
     private static string ProcessFullPath => Path.GetFullPath(Environment.ProcessPath.NotNull());
 
-    public bool IsInstalled => InstallationIdentity.IsCurrentRegisteredInstallation(ProcessFullPath);
+    public bool IsInstalled => CachedInstallationInfo.Value.IsInstalled;
 
-    public string DistributionChannel => InstallationIdentity.GetDistributionChannel(ProcessFullPath);
+    public string DistributionChannel => CachedInstallationInfo.Value.DistributionChannel;
 
     public bool IsStartupEnabled
     {

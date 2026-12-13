@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Everywhere.Common;
+using Everywhere.Windows.Interop;
 using Serilog;
 
 namespace Everywhere.Windows.Common;
@@ -83,8 +84,22 @@ public sealed partial class WindowsUpdateHandler : IPlatformUpdateHandler
         CancellationToken cancellationToken
     )
     {
+        if (InstallationIdentity.IsScoopInstallation(executablePath))
+        {
+            throw new InvalidOperationException("Everywhere installed via Scoop must be updated using Scoop.");
+        }
+
         var applicationDirectory = Path.GetDirectoryName(executablePath) ??
             throw new InvalidOperationException("The application directory is unavailable.");
+        var resolvedDirectory = Directory.Exists(applicationDirectory)
+            ? Directory.ResolveLinkTarget(applicationDirectory, returnFinalTarget: true)?.FullName
+            : null;
+        if (!string.IsNullOrWhiteSpace(resolvedDirectory))
+        {
+            applicationDirectory = Path.GetFullPath(resolvedDirectory);
+            executablePath = Path.Combine(applicationDirectory, Path.GetFileName(executablePath));
+        }
+
         var parentDirectory = Directory.GetParent(applicationDirectory) ??
             throw new InvalidOperationException("Updating an application in a drive root is unsupported.");
         // Keep staging and backup on the same volume as the application so replacement is a rename.

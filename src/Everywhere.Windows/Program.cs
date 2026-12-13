@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Everywhere.Cloud;
 using Everywhere.CommandLine;
 using Everywhere.Common;
+using Everywhere.Configuration;
 using Everywhere.Extensions;
 using Everywhere.Initialization;
 using Everywhere.Interop;
@@ -26,6 +27,7 @@ using Everywhere.Windows.Interop;
 using Everywhere.Windows.ProcessIsolation;
 using Everywhere.Windows.ProcessIsolation.Input;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using Serilog;
 
@@ -167,9 +169,7 @@ public static class Program
                 .AddSingleton<ILinkFileOperations, LinkFileOperations>()
                 .AddSingleton<IWindowHelper, WindowHelper>()
                 .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
-                .AddSingleton<IUpdateReleaseSource, WindowsUpdateReleaseSource>()
-                .AddSingleton<IPlatformUpdateHandler, WindowsUpdateHandler>()
-                .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
+                .AddWindowsSoftwareUpdater()
                 .AddSettings()
                 .AddWatchdogManager()
                 .ConfigureNetwork()
@@ -238,9 +238,7 @@ public static class Program
                 .AddSingleton<ILinkFileOperations, LinkFileOperations>()
                 .AddSingleton<IWindowHelper, WindowHelper>()
                 .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()
-                .AddSingleton<IUpdateReleaseSource, WindowsUpdateReleaseSource>()
-                .AddSingleton<IPlatformUpdateHandler, WindowsUpdateHandler>()
-                .AddSingleton<ISoftwareUpdater, SoftwareUpdater>()
+                .AddWindowsSoftwareUpdater()
                 .AddSettings()
                 .ConfigureNetwork()
                 .AddViewsAndViewModels()
@@ -271,6 +269,28 @@ public static class Program
 
         return builder.RunClassicDesktopAsync(args);
     }
+
+    private static IServiceCollection AddWindowsSoftwareUpdater(this IServiceCollection services) =>
+        services
+            .AddSingleton<IUpdateReleaseSource, WindowsUpdateReleaseSource>()
+            .AddSingleton<ISoftwareUpdater>(sp =>
+            {
+                var nativeHelper = sp.GetRequiredService<INativeHelper>();
+                var isScoop = string.Equals(
+                    nativeHelper.DistributionChannel,
+                    DistributionChannels.Scoop,
+                    StringComparison.OrdinalIgnoreCase);
+
+                // Scoop-managed copies omit IPlatformUpdateHandler and advertise Scoop's update command instead.
+                return new SoftwareUpdater(
+                    sp.GetRequiredService<Settings>(),
+                    sp.GetRequiredService<IUpdateReleaseSource>(),
+                    isScoop ? null : new WindowsUpdateHandler(),
+                    sp.GetRequiredService<IFileDownloadService>(),
+                    nativeHelper,
+                    sp.GetRequiredService<ILogger<SoftwareUpdater>>(),
+                    isScoop ? new ExternalUpdateGuidance("scoop update everywhere", "powershell") : null);
+            });
 
     /// <summary>
     /// Register the "sylinko-everywhere" protocol handler in Registry

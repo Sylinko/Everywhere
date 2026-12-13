@@ -15,8 +15,10 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Everywhere.Common;
+using Everywhere.Configuration;
 using Everywhere.Core.I18N;
 using Everywhere.I18N;
+using Everywhere.Interop;
 using Everywhere.ViewModels;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -408,6 +410,61 @@ public sealed class UpdatePresentationTests
             Assert.That(ring.Value, Is.EqualTo(0.7d));
             Assert.That(ring.IsVisible, Is.True);
             updater.DidNotReceive().CancelCurrentOperation();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("scoop update everywhere", "powershell")]
+    [TestCase("ew update", "sh")]
+    public async Task TerminalUpdateGuidance_WhenExternalGuidanceProvided_StreamsExpectedCodeBlock(
+        string expectedCommand,
+        string expectedLanguage)
+    {
+        var application = Application.Current ?? throw new InvalidOperationException("No Avalonia application.");
+        if (!application.Styles.OfType<ShadTheme>().Any())
+        {
+            application.Styles.Add(new ShadTheme());
+        }
+
+        var guidance = new ExternalUpdateGuidance(expectedCommand, expectedLanguage);
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        using var updater = new SoftwareUpdater(
+            new Settings(services),
+            Substitute.For<IUpdateReleaseSource>(),
+            null,
+            Substitute.For<IFileDownloadService>(),
+            Substitute.For<INativeHelper>(),
+            NullLogger<SoftwareUpdater>.Instance,
+            guidance);
+
+        Assert.That(updater.ExternalUpdateGuidance, Is.EqualTo(guidance));
+
+        var view = new TerminalUpdateGuidance(guidance);
+        var window = new Window { Content = view };
+        window.Styles.Add(new StyleInclude(new Uri("avares://Everywhere.Core/"))
+        {
+            Source = new Uri("avares://LiveMarkdown.Avalonia/Styles.axaml")
+        });
+
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            for (var attempt = 0; attempt < 40 && view.IsStreaming; attempt++)
+            {
+                await Task.Delay(50);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(view.IsStreaming, Is.False);
+                Assert.That(view.MarkdownBuilder.ToString(), Does.Contain($"```{expectedLanguage}\n{expectedCommand}\n```"));
+            }
         }
         finally
         {

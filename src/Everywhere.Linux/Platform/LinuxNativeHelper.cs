@@ -19,7 +19,7 @@ public sealed class LinuxNativeHelper : INativeHelper
     public bool IsInstalled => File.Exists("/usr/bin/Everywhere");
 
     /// <inheritdoc />
-    public string DistributionChannel => IsInstalled ? "direct" : "portable";
+    public string DistributionChannel => IsInstalled ? DistributionChannels.Direct : DistributionChannels.Portable;
 
     /// <inheritdoc />
     public bool IsLowDataModeActive => false;

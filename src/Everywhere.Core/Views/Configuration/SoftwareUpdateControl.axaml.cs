@@ -40,7 +40,11 @@ public partial class SoftwareUpdateControl(
         {
             if (!SoftwareUpdater.CanInstallInApp)
             {
-                await TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(this), cancellationToken);
+                if (SoftwareUpdater.ExternalUpdateGuidance is { } guidance)
+                {
+                    await TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(this), guidance, cancellationToken);
+                }
+
                 return;
             }
 
