@@ -39,7 +39,7 @@ A Host accepts one Main connection. That connection owns the role session lifeti
 
 Peer verification precedes the application handshake:
 
-- Windows obtains the peer PID from the pipe with CsWin32 `GetNamedPipeClientProcessId` or `GetNamedPipeServerProcessId`, opens it with limited query access, reads its image path, and compares the normalized full path with the current executable, case-insensitively.
+- Windows obtains the peer PID from the pipe with CsWin32 `GetNamedPipeClientProcessId` or `GetNamedPipeServerProcessId`, opens it with limited query access, queries the native kernel image path (`QueryFullProcessImageName` with `PROCESS_NAME_NATIVE`) for both the peer and the current process, and compares them case-insensitively so canonical images match even when launched through directory junctions or symlinks (such as Scoop's `current` junction).
 - macOS obtains the peer effective user and PID from the Unix-domain socket, resolves the process image with `proc_pidpath`, canonicalizes both paths with `realpath`, and requires an exact match.
 
 The handshake then checks role, build identity, and desktop-session identity. Claimed PID or path values are not treated as peer authentication.

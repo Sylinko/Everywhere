@@ -82,6 +82,7 @@ GetSystemMetrics
 DwmGetWindowAttribute
 DwmSetWindowAttribute
 
+GetCurrentProcess
 GetCurrentProcessId
 GetModuleHandle
 EnumWindows
