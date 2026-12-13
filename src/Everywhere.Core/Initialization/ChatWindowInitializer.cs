@@ -29,6 +29,8 @@ public sealed class ChatWindowInitializer : IAsyncInitializer, IDisposable
     private readonly Lock _syncLock = new();
     private readonly CompositeDisposable _disposables = new();
 
+    private int _isResolvingChatWindowShortcut;
+
     /// <summary>
     /// Initializes the chat window hotkey listener and preloads the chat window.
     /// </summary>
@@ -175,78 +177,90 @@ public sealed class ChatWindowInitializer : IAsyncInitializer, IDisposable
     {
         RegisterShortcutListener(
             shortcut,
-            () => ResolveChatWindowTargetAsync(chatWindow, chatWindowHandle).Detach(_logger.ToExceptionHandler()),
+            () =>
+            {
+                if (Interlocked.CompareExchange(ref _isResolvingChatWindowShortcut, 1, 0) != 0) return;
+
+                ResolveChatWindowTargetAsync(chatWindow, chatWindowHandle).Detach(_logger.ToExceptionHandler());
+            },
             ref subscription);
     }
 
     private async Task ResolveChatWindowTargetAsync(ChatWindow chatWindow, nint chatWindowHandle)
     {
-#if LINUX
-        // Avalonia exposes an X11 XID while Automation uses an opaque Hyprland
-        // address. Use the owned UI's focus state instead of comparing those IDs.
-        var isChatWindowFocused = await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            if (!chatWindow.IsVisible || !chatWindow.IsActive)
-            {
-                return false;
-            }
-            WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
-            return true;
-        });
-        if (isChatWindowFocused)
-        {
-            return;
-        }
-#endif
-        VisualElementLocator? targetLocator;
-        nint? nativeWindowHandle;
         try
         {
-            var query = new VisualElementQueryRequest(VisualElementFields.NativeWindowHandle | VisualElementFields.ProcessId, 0);
-            var snapshot = await _chatVisualService.ObserveElementAsync(VisualElementLocator.Focused, query: query);
-            if (snapshot is { } focusedSnapshot)
+#if LINUX
+            // Avalonia exposes an X11 XID while Automation uses an opaque Hyprland
+            // address. Use the owned UI's focus state instead of comparing those IDs.
+            var isChatWindowFocused = await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                targetLocator = VisualElementLocator.Focused;
-                nativeWindowHandle = focusedSnapshot.NativeWindowHandle;
-                if (focusedSnapshot.ProcessId == Environment.ProcessId)
+                if (!chatWindow.IsVisible || !chatWindow.IsActive)
                 {
-                    targetLocator = null;
+                    return false;
                 }
-            }
-            else
-            {
-                var pointerSnapshot = await _chatVisualService.ObserveElementAsync(
-                    VisualElementLocator.Pointer,
-                    VisualElementResolution.TopLevel,
-                    query);
-                nativeWindowHandle = pointerSnapshot?.NativeWindowHandle;
-                targetLocator = nativeWindowHandle is > 0 and var handle ? VisualElementLocator.FromNativeWindow(handle) : null;
-                if (pointerSnapshot?.ProcessId == Environment.ProcessId)
-                {
-                    targetLocator = null;
-                }
-            }
-
-            if (chatWindowHandle == nativeWindowHandle) targetLocator = null;
-        }
-        catch (Exception exception)
-        {
-            _logger.LogWarning(exception, "Failed to resolve the visual target for the chat-window shortcut.");
-            targetLocator = null;
-            nativeWindowHandle = null;
-        }
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (chatWindow.IsVisible && chatWindowHandle == nativeWindowHandle)
-            {
                 WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
-            }
-            else
+                return true;
+            });
+            if (isChatWindowFocused)
             {
-                WeakReferenceMessenger.Default.Send(new ActivateChatSessionMessage(targetLocator));
+                return;
             }
-        });
+#endif
+            VisualElementLocator? targetLocator;
+            nint? nativeWindowHandle;
+            try
+            {
+                var query = new VisualElementQueryRequest(VisualElementFields.NativeWindowHandle | VisualElementFields.ProcessId, 0);
+                var snapshot = await _chatVisualService.ObserveElementAsync(VisualElementLocator.Focused, query: query);
+                if (snapshot is { } focusedSnapshot)
+                {
+                    targetLocator = VisualElementLocator.Focused;
+                    nativeWindowHandle = focusedSnapshot.NativeWindowHandle;
+                    if (focusedSnapshot.ProcessId == Environment.ProcessId)
+                    {
+                        targetLocator = null;
+                    }
+                }
+                else
+                {
+                    var pointerSnapshot = await _chatVisualService.ObserveElementAsync(
+                        VisualElementLocator.Pointer,
+                        VisualElementResolution.TopLevel,
+                        query);
+                    nativeWindowHandle = pointerSnapshot?.NativeWindowHandle;
+                    targetLocator = nativeWindowHandle is > 0 and var handle ? VisualElementLocator.FromNativeWindow(handle) : null;
+                    if (pointerSnapshot?.ProcessId == Environment.ProcessId)
+                    {
+                        targetLocator = null;
+                    }
+                }
+
+                if (chatWindowHandle == nativeWindowHandle) targetLocator = null;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "Failed to resolve the visual target for the chat-window shortcut.");
+                targetLocator = null;
+                nativeWindowHandle = null;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (chatWindow.IsVisible && chatWindowHandle == nativeWindowHandle)
+                {
+                    WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
+                }
+                else
+                {
+                    WeakReferenceMessenger.Default.Send(new ActivateChatSessionMessage(targetLocator));
+                }
+            });
+        }
+        finally
+        {
+            Volatile.Write(ref _isResolvingChatWindowShortcut, 0);
+        }
     }
 
     private void RegisterPickElementShortcut(ChatWindowViewModel chatWindowViewModel, KeyboardShortcut shortcut, ref IDisposable? subscription)

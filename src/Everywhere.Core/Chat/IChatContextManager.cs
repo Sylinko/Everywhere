@@ -4,6 +4,19 @@ using Everywhere.Collections;
 namespace Everywhere.Chat;
 
 /// <summary>
+/// Captures conversation identity and selection state before an asynchronous operation
+/// so deferred new-chat activation can verify that no navigation occurred or was pending.
+/// </summary>
+/// <param name="Context">The current root conversation when the operation started.</param>
+/// <param name="Version">The selection version observed when the operation started.</param>
+/// <param name="WasSwitching">Whether an asynchronous history switch was already in progress.</param>
+public readonly record struct ChatNavigationSnapshot(
+    RootChatContext Context,
+    long Version,
+    bool WasSwitching
+);
+
+/// <summary>
 /// Owns the current root conversation and the incrementally materialized chat-history presentation.
 /// </summary>
 public interface IChatContextManager : IIncrementalLoader
@@ -19,10 +32,19 @@ public interface IChatContextManager : IIncrementalLoader
     ChatMetadata? CurrentMetadata { get; set; }
 
     /// <summary>
-    /// Gets the latest history selection version, or <see langword="null"/> while a selection is loading.
-    /// This value changes when a selection is requested, before the current context is published.
+    /// Captures the current conversation and navigation state on the UI thread.
     /// </summary>
-    long? SettledSelectionVersion { get; }
+    ChatNavigationSnapshot CaptureNavigationSnapshot();
+
+    /// <summary>
+    /// Returns whether a new chat can be started without superseding any navigation since <paramref name="snapshot"/>.
+    /// </summary>
+    bool CanCreateNewIfUnchanged(ChatNavigationSnapshot snapshot);
+
+    /// <summary>
+    /// Starts a new chat when no navigation was pending or occurred since <paramref name="snapshot"/>.
+    /// </summary>
+    bool TryCreateNewIfUnchanged(ChatNavigationSnapshot snapshot);
 
     /// <summary>
     /// Re-evaluates relative date sections for currently materialized history without clearing loaded rows.

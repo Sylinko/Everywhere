@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>Ekran Görüntüsü Al</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>Taslak ek sınırına ulaştı. Başka bir ek eklemeden önce bir eki kaldırın.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>Geri</value>
     </data>

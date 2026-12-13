@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>Cattura Screenshot</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>La bozza ha raggiunto il limite di allegati. Rimuovi un allegato prima di aggiungerne un altro.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>Indietro</value>
     </data>

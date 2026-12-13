@@ -76,7 +76,33 @@ public sealed partial class ChatContextManager :
     }
 
     /// <inheritdoc />
-    public long? SettledSelectionVersion => _currentSwitchCancellation is null ? _selectionVersion : null;
+    public ChatNavigationSnapshot CaptureNavigationSnapshot()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        // Resolve Current before reading _selectionVersion because lazy initialization calls CreateNew().
+        var current = Current;
+        return new ChatNavigationSnapshot(current, _selectionVersion, _currentSwitchCancellation is not null);
+    }
+
+    /// <inheritdoc />
+    public bool CanCreateNewIfUnchanged(ChatNavigationSnapshot snapshot)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        return !snapshot.WasSwitching &&
+            _currentSwitchCancellation is null &&
+            _selectionVersion == snapshot.Version &&
+            ReferenceEquals(_current, snapshot.Context) &&
+            CreateNewCommand.CanExecute(null);
+    }
+
+    /// <inheritdoc />
+    public bool TryCreateNewIfUnchanged(ChatNavigationSnapshot snapshot)
+    {
+        if (!CanCreateNewIfUnchanged(snapshot)) return false;
+
+        CreateNew();
+        return true;
+    }
 
     /// <inheritdoc />
     public IReadOnlyBindableList<ChatHistorySection> AllHistory { get; }
@@ -859,6 +885,7 @@ public sealed partial class ChatContextManager :
         Dispatcher.UIThread.VerifyAccess();
         var previous = _current;
         _current = next;
+        _selectionVersion++;
         NotifyCurrentChanged();
         if (previous is null || ReferenceEquals(previous, next))
         {

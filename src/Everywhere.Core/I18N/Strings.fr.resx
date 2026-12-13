@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>Capturer une capture d'écran</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>Le brouillon a atteint sa limite de pièces jointes. Supprimez une pièce jointe avant d'en ajouter une autre.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>Retour</value>
     </data>

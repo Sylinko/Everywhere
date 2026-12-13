@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>Capturar Pantalla</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>El borrador ha alcanzado el límite de archivos adjuntos. Elimina un archivo adjunto antes de añadir otro.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>Atrás</value>
     </data>

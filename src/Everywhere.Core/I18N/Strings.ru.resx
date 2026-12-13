@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>Сделать скриншот</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>В черновике достигнут лимит вложений. Удалите одно из вложений, прежде чем добавлять новое.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>Назад</value>
     </data>

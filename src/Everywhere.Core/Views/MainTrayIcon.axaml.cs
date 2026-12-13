@@ -25,10 +25,10 @@ public sealed partial class MainTrayIcon : TrayIcon
 
         _trayIconClickedDebounce = new DebounceExecutor<MainTrayIcon, DispatcherTimerImpl>(
             () => this,
-            sender =>
+            static sender =>
             {
                 if (sender._trayIconClickCount >= 2) sender.ShowMainWindow();
-                else ShowChatWindow();
+                else RevealChatWindow();
 
                 sender._trayIconClickCount = 0;
             },
@@ -46,7 +46,7 @@ public sealed partial class MainTrayIcon : TrayIcon
             new NativeMenuItem
             {
                 [!NativeMenuItem.HeaderProperty] = new DynamicLocaleKey(LocaleKey.Common_StartChat).ToBinding(),
-                Command = ShowChatWindowCommand
+                Command = StartChatCommand
             },
 
             new NativeMenuItem
@@ -115,8 +115,12 @@ public sealed partial class MainTrayIcon : TrayIcon
         }
     }
 
+    // Match macOS Dock click and single-instance reactivation: resume the current chat without starting a new one.
+    private static void RevealChatWindow() =>
+        WeakReferenceMessenger.Default.Send<ApplicationMessage>(new ShowWindowMessage(ShowWindowMessage.ChatWindow));
+
     [RelayCommand]
-    private static void ShowChatWindow() =>
+    private static void StartChat() =>
         WeakReferenceMessenger.Default.Send(new ActivateChatSessionMessage());
 
     [RelayCommand]

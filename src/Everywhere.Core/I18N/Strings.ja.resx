@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>スクリーンショットを撮る</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>下書きの添付ファイル数が上限に達しています。別の添付ファイルを追加する前に、既存の添付ファイルを削除してください。</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>戻る</value>
     </data>

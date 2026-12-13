@@ -124,7 +124,7 @@ public sealed partial class ChatWindow :
         AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel, true);
         ViewModel.TextSearch.FocusRequested += HandleTextSearchFocusRequested;
 
-        ViewModel.VisualElementCaptureRequested = CaptureAsync;
+        ViewModel.CaptureHost = this;
 
         ChatInputArea.AddDisposableHandler(TextBox.TextChangedEvent, HandleChatInputAreaTextChanged);
         ChatInputArea.AddDisposableHandler(TextBox.PastingFromClipboardEvent, HandleChatInputAreaPastingFromClipboard);

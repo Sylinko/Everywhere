@@ -1876,6 +1876,9 @@
     <data name="ChatWindow_AddAttachmentMenuItems_TakeScreenshot" xml:space="preserve">
         <value>스크린샷 찍기</value>
     </data>
+    <data name="ChatWindow_AttachmentLimitReached" xml:space="preserve">
+        <value>초안의 첨부 파일 수가 한도에 도달했습니다. 다른 첨부 파일을 추가하기 전에 기존 첨부 파일을 제거하세요.</value>
+    </data>
     <data name="ChatWindow_BackAllHistoryButton_Content" xml:space="preserve">
         <value>뒤로</value>
     </data>

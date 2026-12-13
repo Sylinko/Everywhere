@@ -37,6 +37,82 @@ public readonly record struct VisualElementCaptureRequest(
     public static VisualElementCaptureRequest Interactive => new(null);
 }
 
+/// <summary>
+/// Captures the pre-capture conversation state for deferred new-chat activation after async capture work.
+/// </summary>
+internal readonly record struct DeferredCaptureActivation(
+    bool WasWindowVisible,
+    RootChatContext Destination,
+    ChatInputDraft Draft,
+    ChatNavigationSnapshot Navigation
+);
+
+/// <summary>
+/// Coordinates temporary window hiding and reveal across one exclusive capture operation.
+/// </summary>
+internal sealed class ChatCaptureWindowSession(
+    bool wasVisible,
+    Action cloakTemporarily,
+    Action restoreOrReveal)
+{
+    public bool WasVisible { get; } = wasVisible;
+
+    public bool IsCloakedBySession { get; private set; }
+
+    public bool IsRevealRequested { get; private set; }
+
+    public bool IsRestored { get; private set; }
+
+    public void CloakTemporarilyIfVisible()
+    {
+        if (!WasVisible || IsCloakedBySession) return;
+
+        IsCloakedBySession = true;
+        cloakTemporarily();
+    }
+
+    public void RequestReveal() => IsRevealRequested = true;
+
+    public void RestoreEarlyIfVisible()
+    {
+        if (!WasVisible || IsRestored) return;
+
+        IsRestored = true;
+        restoreOrReveal();
+    }
+
+    public void RevealNow()
+    {
+        if (IsRestored) return;
+
+        IsRestored = true;
+        restoreOrReveal();
+    }
+
+    public void RestoreAfterSessionIfNeeded()
+    {
+        if ((IsCloakedBySession || IsRevealRequested) && !IsRestored)
+        {
+            RevealNow();
+        }
+    }
+}
+
+/// <summary>
+/// Window-level capture host owned by <see cref="Views.ChatWindow"/> for single-flight locking
+/// and temporary window cloaking without disturbing explicit user visibility changes.
+/// </summary>
+internal interface IChatWindowCaptureHost
+{
+    bool IsEffectiveVisible { get; }
+
+    Task CaptureVisualElementAsync(VisualElementCaptureRequest request, CancellationToken cancellationToken);
+
+    Task RunExclusiveCaptureAsync(
+        Func<ChatCaptureWindowSession, CancellationToken, Task> operation,
+        CancellationToken cancellationToken);
+}
+
 public enum ChatComposerPrimaryMode
 {
     Send,
@@ -97,7 +173,7 @@ public sealed partial class ChatWindowViewModel :
 
     internal bool CanAddAttachment => ChatAttachmentsSource.Count < PersistentState.MaxChatAttachmentCount;
 
-    internal Func<VisualElementCaptureRequest, CancellationToken, Task>? VisualElementCaptureRequested { get; set; }
+    internal IChatWindowCaptureHost? CaptureHost { get; set; }
 
     /// <summary>
     /// Gets the edit target in the currently displayed conversation, never in a hidden chat.
@@ -169,8 +245,6 @@ public sealed partial class ChatWindowViewModel :
     private ChatInputState Input => ChatContextManager.Current.Input;
     private bool CanChangeDraft => !_submittingDrafts.Contains(Input.ActiveDraft);
     private SourceList<ChatAttachment> ChatAttachmentsSource => Input.ActiveDraft.AttachmentsSource;
-    private bool CanStartNewChatOnActivation =>
-        !IsOpened && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null);
 
     private static readonly DynamicLocaleKey NewChatTitleKey = new(LocaleKey.ChatContext_Metadata_Topic_New);
     private static readonly DynamicLocaleKey NewTemporaryChatTitleKey = new(LocaleKey.ChatContext_Temporary_New);
@@ -301,20 +375,31 @@ public sealed partial class ChatWindowViewModel :
         HandleActivateChatSessionMessageCommand.Execute(message);
     }
 
-    public bool CanAddVisualElement(RemoteVisualAnchor anchor) =>
-        ChatAttachmentsSource.Count < PersistentState.MaxChatAttachmentCount &&
-        !ChatAttachmentsSource.Items
+    public bool CanAddVisualElement(RemoteVisualAnchor anchor) => CanAddVisualElement(Input.ActiveDraft, anchor);
+
+    internal bool CanAddVisualElement(ChatInputDraft draft, RemoteVisualAnchor anchor) =>
+        draft.AttachmentsSource.Count < PersistentState.MaxChatAttachmentCount &&
+        !draft.AttachmentsSource.Items
             .AsValueEnumerable()
             .OfType<VisualElementAttachment>()
             .Any(attachment => attachment is { IsElementValid: true, Anchor: { } existingAnchor } &&
                 ReferenceEquals(existingAnchor.Context, anchor.Context) &&
                 string.Equals(attachment.InitialSnapshot?.Id, anchor.Snapshot.Id, StringComparison.Ordinal));
 
-    public bool TryAddVisualElementAttachment(VisualElementAttachment attachment)
-    {
-        if (attachment.Anchor is not { } anchor || !CanAddVisualElement(anchor)) return false;
+    public bool TryAddVisualElementAttachment(VisualElementAttachment attachment) =>
+        TryAddVisualElementAttachment(ChatContextManager.Current, Input.ActiveDraft, attachment);
 
-        ChatAttachmentsSource.Add(attachment);
+    internal bool TryAddVisualElementAttachment(ChatContext destination, ChatInputDraft draft, VisualElementAttachment attachment)
+    {
+        if (destination.Data.IsDisposed ||
+            (!ReferenceEquals(destination.Input.Draft, draft) && !ReferenceEquals(destination.Input.Edit?.Draft, draft)) ||
+            attachment.Anchor is not { } anchor ||
+            !CanAddVisualElement(draft, anchor))
+        {
+            return false;
+        }
+
+        draft.AttachmentsSource.Add(attachment);
         return true;
     }
 
@@ -323,8 +408,54 @@ public sealed partial class ChatWindowViewModel :
 
     public void PrepareChatWindowActivation()
     {
-        if (CanStartNewChatOnActivation)
+        PrepareChatWindowActivation(CaptureHost?.IsEffectiveVisible ?? IsOpened);
+    }
+
+    internal void PrepareChatWindowActivation(bool isWindowVisible)
+    {
+        if (!isWindowVisible && Settings.ChatWindow.AlwaysStartNewChat && ChatContextManager.CreateNewCommand.CanExecute(null))
+        {
             ChatContextManager.CreateNewCommand.Execute(null);
+        }
+    }
+
+    internal DeferredCaptureActivation BeginDeferredCapture(bool isWindowVisible)
+    {
+        var navigation = ChatContextManager.CaptureNavigationSnapshot();
+        return new DeferredCaptureActivation(isWindowVisible, navigation.Context, navigation.Context.Input.ActiveDraft, navigation);
+    }
+
+    internal bool IsCaptureBlockedByAttachmentLimit(in DeferredCaptureActivation activation)
+    {
+        var canStartNewChat = !activation.WasWindowVisible &&
+            Settings.ChatWindow.AlwaysStartNewChat &&
+            ChatContextManager.CanCreateNewIfUnchanged(activation.Navigation);
+        return !canStartNewChat && activation.Draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount;
+    }
+
+    internal (RootChatContext Destination, ChatInputDraft Draft) ResolveDeferredCaptureDestination(
+        in DeferredCaptureActivation activation)
+    {
+        var isWindowVisibleNow = CaptureHost?.IsEffectiveVisible ?? IsOpened;
+        if (activation.WasWindowVisible ||
+            isWindowVisibleNow ||
+            !Settings.ChatWindow.AlwaysStartNewChat ||
+            !ChatContextManager.TryCreateNewIfUnchanged(activation.Navigation))
+        {
+            return (activation.Destination, activation.Draft);
+        }
+
+        var next = ChatContextManager.Current;
+        return (next, next.Input.ActiveDraft);
+    }
+
+    internal void NotifyAttachmentLimitReached()
+    {
+        ToastHost
+            .CreateToast(LocaleKey.ChatWindow_AttachmentLimitReached.I18N())
+            .DismissOnClick()
+            .OnBottomRight()
+            .ShowWarning();
     }
 
     public void ActivateChatWindow()
@@ -338,21 +469,15 @@ public sealed partial class ChatWindowViewModel :
     {
         try
         {
-            if (message.TargetLocator is not { } targetLocator)
+            if (message.TargetLocator is not { } targetLocator || !Settings.ChatWindow.AutomaticallyAddElement)
             {
                 ActivateChatWindow();
                 return;
             }
 
-            if (!Settings.ChatWindow.AutomaticallyAddElement)
+            if (CaptureHost is { } captureHost)
             {
-                ActivateChatWindow();
-                return;
-            }
-
-            if (VisualElementCaptureRequested is { } captureRequested)
-            {
-                await captureRequested(
+                await captureHost.CaptureVisualElementAsync(
                     new VisualElementCaptureRequest(targetLocator, message.TargetResolution),
                     CancellationToken.None);
                 return;
@@ -372,8 +497,10 @@ public sealed partial class ChatWindowViewModel :
     {
         try
         {
-            if (VisualElementCaptureRequested is { } captureRequested)
-                await captureRequested(VisualElementCaptureRequest.Interactive, cancellationToken);
+            if (CaptureHost is { } captureHost)
+            {
+                await captureHost.CaptureVisualElementAsync(VisualElementCaptureRequest.Interactive, cancellationToken);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -386,58 +513,56 @@ public sealed partial class ChatWindowViewModel :
     [RelayCommand]
     private async Task TakeScreenshotAsync(CancellationToken cancellationToken)
     {
-        var isOpened = IsOpened;
-        var destination = ChatContextManager.Current;
-        var draft = destination.Input.ActiveDraft;
-        var selectionVersion = ChatContextManager.SettledSelectionVersion;
         try
         {
-            if ((selectionVersion is null || !CanStartNewChatOnActivation) &&
-                draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
-
-            // Hide the chat window to avoid picking itself
-            if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true));
-            var bitmap = default(Bitmap?);
-            try
-            {
-                bitmap = await _screenSelectionService.TakeScreenshotAsync(_visualService.AcquisitionContext, null, cancellationToken);
-            }
-            finally
-            {
-                if (isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
-            }
-
-            using var screenshot = bitmap;
-            if (screenshot is null) return;
-
             var hasReachedAttachmentLimit = false;
-            try
-            {
-                var attachment = await Task.Run(() => CreateFromBitmapAsync(screenshot, cancellationToken), cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-
-                // Keep the original draft if a history selection is pending or changed during capture.
-                if (!isOpened && selectionVersion is not null && selectionVersion == ChatContextManager.SettledSelectionVersion &&
-                    ReferenceEquals(destination, ChatContextManager.Current) && CanStartNewChatOnActivation)
+            await RunCaptureSessionAsync(
+                async (session, operationCancellation) =>
                 {
-                    ChatContextManager.CreateNewCommand.Execute(null);
-                    destination = ChatContextManager.Current;
-                    draft = destination.Input.ActiveDraft;
-                }
+                    var activation = BeginDeferredCapture(session.WasVisible);
+                    if (IsCaptureBlockedByAttachmentLimit(activation)) return;
 
-                hasReachedAttachmentLimit = !AddImportedAttachment(destination, draft, attachment) &&
-                    draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount;
-            }
-            finally
-            {
-                if (!isOpened) WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false));
-            }
+                    // Hide the chat window to avoid picking itself.
+                    session.CloakTemporarilyIfVisible();
+                    Bitmap? bitmap;
+                    try
+                    {
+                        bitmap = await _screenSelectionService.TakeScreenshotAsync(
+                            _visualService.AcquisitionContext,
+                            null,
+                            operationCancellation);
+                    }
+                    finally
+                    {
+                        session.RestoreEarlyIfVisible();
+                    }
+
+                    using var screenshot = bitmap;
+                    if (screenshot is null) return;
+
+                    // Once an image is captured, ensure a hidden window still opens even if import fails.
+                    session.RequestReveal();
+                    try
+                    {
+                        var attachment = await Task.Run(
+                            () => CreateFromBitmapAsync(screenshot, operationCancellation),
+                            operationCancellation);
+                        operationCancellation.ThrowIfCancellationRequested();
+
+                        var (destination, draft) = ResolveDeferredCaptureDestination(activation);
+                        hasReachedAttachmentLimit = !AddImportedAttachment(destination, draft, attachment) &&
+                            draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount;
+                    }
+                    finally
+                    {
+                        session.RevealNow();
+                    }
+                },
+                cancellationToken);
 
             if (hasReachedAttachmentLimit)
             {
-                ToastHost.CreateToast(LocaleKey.ChatWindow_ScreenshotAttachmentLimitReached.I18N())
-                    .DismissOnClick()
-                    .ShowWarning();
+                NotifyAttachmentLimitReached();
             }
         }
         catch (OperationCanceledException) { }
@@ -445,6 +570,31 @@ public sealed partial class ChatWindowViewModel :
         {
             _logger.LogError(ex, "Failed to take screenshot");
             ToastExceptionHandler.HandleException(HandledSystemException.Handle(ex));
+        }
+    }
+
+    private async Task RunCaptureSessionAsync(
+        Func<ChatCaptureWindowSession, CancellationToken, Task> operation,
+        CancellationToken cancellationToken)
+    {
+        if (CaptureHost is { } host)
+        {
+            await host.RunExclusiveCaptureAsync(operation, cancellationToken);
+            return;
+        }
+
+        var session = new ChatCaptureWindowSession(
+            IsOpened,
+            static () => WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(true)),
+            static () => WeakReferenceMessenger.Default.Send(new CloakChatWindowMessage(false)));
+
+        try
+        {
+            await operation(session, cancellationToken);
+        }
+        finally
+        {
+            session.RestoreAfterSessionIfNeeded();
         }
     }
 

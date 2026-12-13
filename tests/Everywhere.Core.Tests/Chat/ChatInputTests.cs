@@ -587,7 +587,7 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
                 Assert.That(retainedDraft.Input.Draft.Attachments, Is.EqualTo(new[] { earlierFile }));
                 Assert.That(previous.Input.Draft.Attachments, Is.Empty);
                 var toasts = window.GetVisualDescendants().OfType<ItemsControl>().SelectMany(corner => corner.Items.OfType<Toast>());
-                Assert.That(toasts.Select(toast => toast.Title), Is.EqualTo(new[] { LocaleKey.ChatWindow_ScreenshotAttachmentLimitReached.I18N() }));
+                Assert.That(toasts.Select(toast => toast.Title), Is.EqualTo(new[] { LocaleKey.ChatWindow_AttachmentLimitReached.I18N() }));
             });
         }
         finally
@@ -613,6 +613,148 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         await composer.TakeScreenshotCommand.ExecuteAsync(null);
 
         Assert.That(manager.Current, Is.SameAs(previous));
+    }
+
+    // Protects the unified capture host contract: screenshots run through IChatWindowCaptureHost
+    // so temporary cloaking never goes through CloakChatWindowMessage or mutates explicit visibility versions.
+    [AvaloniaTheory]
+    public async Task TakeScreenshot_WithCaptureHost_UsesHostTemporaryCloakWithoutSendingCloakMessages(bool isWindowVisible)
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var composer = CreateScreenshotComposer(manager, lifetime);
+        composer.Settings.ChatWindow.AlwaysStartNewChat = true;
+        var host = new FakeCaptureHost { IsEffectiveVisible = isWindowVisible };
+        composer.CaptureHost = host;
+        var previous = manager.Current;
+        previous.Data.StartTurn(new UserChatMessage("Previous conversation", []));
+
+        var cloakMessages = new List<bool>();
+        WeakReferenceMessenger.Default.Register<CloakChatWindowMessage>(
+            cloakMessages, static (recipient, message) => ((List<bool>)recipient).Add(message.IsCloaked));
+        try
+        {
+            await composer.TakeScreenshotCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.Unregister<CloakChatWindowMessage>(cloakMessages);
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cloakMessages, Is.Empty);
+            Assert.That(host.ExclusiveRuns, Is.EqualTo(1));
+            Assert.That(host.TemporaryCloakCount, Is.EqualTo(isWindowVisible ? 1 : 0));
+            Assert.That(host.RevealOrRestoreCount, Is.EqualTo(1));
+            Assert.That(host.IsEffectiveVisible, Is.True);
+            Assert.That(ReferenceEquals(manager.Current, previous), Is.EqualTo(isWindowVisible));
+            Assert.That(manager.Current.Input.Draft.Attachments.OfType<FileAttachment>().Single().FilePath, Is.EqualTo("screenshot.png"));
+        }
+    }
+
+    // Protects the shared deferred-capture rules (used by both PickVisualElement and TakeScreenshot):
+    // a full hidden chat must not block starting a new chat, whereas a pending history switch blocks CreateNew.
+    [AvaloniaTest]
+    public async Task DeferredCapture_WhenStartsFromHiddenFullChat_StartsNewChatAndRespectsNavigationGuard()
+    {
+        var target = Metadata("History", 1);
+        var storage = new TestChatContextStorage([target]);
+        var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        storage.ContextLoader = async (_, token) =>
+        {
+            loadStarted.SetResult();
+            await finishLoad.Task.WaitAsync(token);
+            return Data(target, new UserChatMessage("Selected conversation", []));
+        };
+        await using var manager = CreateManager(storage);
+        using var history = manager.BeginLoadSession();
+        await history.LoadMoreAsync(10);
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var composer = CreateComposer(manager, Substitute.For<IChatService>(), lifetime, Substitute.For<IStrategyEngine>());
+        composer.Settings.ChatWindow.AlwaysStartNewChat = true;
+        composer.PersistentState.MaxChatAttachmentCount = 1;
+
+        var previous = manager.Current;
+        previous.Data.StartTurn(new UserChatMessage("Previous conversation", []));
+        previous.Input.Draft.AttachmentsSource.Add(
+            new FileAttachment(new DirectLocaleKey("Earlier"), "earlier.txt", "earlier", "text/plain"));
+
+        var activation = composer.BeginDeferredCapture(isWindowVisible: false);
+        Assert.That(composer.IsCaptureBlockedByAttachmentLimit(activation), Is.False);
+
+        var (destination, draft) = composer.ResolveDeferredCaptureDestination(activation);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(destination, Is.Not.SameAs(previous));
+            Assert.That(manager.Current, Is.SameAs(destination));
+            Assert.That(draft.Attachments, Is.Empty);
+        }
+
+        // While a history switch is pending, deferred capture must keep the original draft instead of canceling the switch.
+        var switchOrigin = manager.Current;
+        var guarded = composer.BeginDeferredCapture(isWindowVisible: false);
+        manager.CurrentMetadata = target;
+        try
+        {
+            await loadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var (preservedDestination, preservedDraft) = composer.ResolveDeferredCaptureDestination(guarded);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(preservedDestination, Is.SameAs(switchOrigin));
+                Assert.That(preservedDraft, Is.SameAs(switchOrigin.Input.ActiveDraft));
+            }
+        }
+        finally
+        {
+            finishLoad.TrySetResult();
+        }
+    }
+
+    // Protects the IChatContextManager navigation guard against direct state changes and ABA draft reuse.
+    [AvaloniaTest]
+    public async Task ChatNavigationSnapshot_WhenCurrentChangesOrSwitchPending_RejectsTryCreateNew()
+    {
+        var target = Metadata("History", 1);
+        var storage = new TestChatContextStorage([target]);
+        var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        storage.ContextLoader = async (_, token) =>
+        {
+            loadStarted.SetResult();
+            await finishLoad.Task.WaitAsync(token);
+            return Data(target, new UserChatMessage("Selected conversation", []));
+        };
+        await using var manager = CreateManager(storage);
+        using var history = manager.BeginLoadSession();
+        await history.LoadMoreAsync(10);
+
+        var first = manager.Current;
+        first.Data.StartTurn(new UserChatMessage("Turn 1", []));
+
+        var snapshotBeforeChat = manager.CaptureNavigationSnapshot();
+        var second = manager.CreateChat(isTemporary: false);
+        second.Data.StartTurn(new UserChatMessage("Turn 2", []));
+        Assert.That(manager.TryCreateNewIfUnchanged(snapshotBeforeChat), Is.False);
+
+        var snapshotBeforeSwitch = manager.CaptureNavigationSnapshot();
+        manager.CurrentMetadata = target;
+        try
+        {
+            await loadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var snapshotWhileSwitching = manager.CaptureNavigationSnapshot();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(snapshotWhileSwitching.WasSwitching, Is.True);
+                Assert.That(manager.TryCreateNewIfUnchanged(snapshotBeforeSwitch), Is.False);
+                Assert.That(manager.TryCreateNewIfUnchanged(snapshotWhileSwitching), Is.False);
+            }
+        }
+        finally
+        {
+            finishLoad.TrySetResult();
+        }
     }
 
     private static ChatWindowViewModel CreateScreenshotComposer(
@@ -673,6 +815,50 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             strategies, visual, toolbar, NullLogger<ChatWindowViewModel>.Instance);
         lifetime.Add(composer);
         return composer;
+    }
+
+    private sealed class FakeCaptureHost : IChatWindowCaptureHost
+    {
+        public bool IsEffectiveVisible { get; set; }
+
+        public int ExclusiveRuns { get; private set; }
+
+        public int TemporaryCloakCount { get; private set; }
+
+        public int RevealOrRestoreCount { get; private set; }
+
+        public Task CaptureVisualElementAsync(VisualElementCaptureRequest request, CancellationToken cancellationToken)
+        {
+            throw new AssertionException("Screenshot test should invoke RunExclusiveCaptureAsync rather than visual element capture.");
+        }
+
+        public async Task RunExclusiveCaptureAsync(
+            Func<ChatCaptureWindowSession, CancellationToken, Task> operation,
+            CancellationToken cancellationToken)
+        {
+            ExclusiveRuns++;
+            var session = new ChatCaptureWindowSession(
+                IsEffectiveVisible,
+                () =>
+                {
+                    TemporaryCloakCount++;
+                    IsEffectiveVisible = false;
+                },
+                () =>
+                {
+                    RevealOrRestoreCount++;
+                    IsEffectiveVisible = true;
+                });
+
+            try
+            {
+                await operation(session, cancellationToken);
+            }
+            finally
+            {
+                session.RestoreAfterSessionIfNeeded();
+            }
+        }
     }
 
     private sealed class UnusedHostConnectionSource : IHostConnectionSource

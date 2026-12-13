@@ -12,8 +12,10 @@ namespace Everywhere.Views;
 /// <summary>
 /// Coordinates the ChatWindow-specific capture lifecycle while the shared effect host owns rendering resources.
 /// </summary>
-partial class ChatWindow : IDisposable
+partial class ChatWindow : IChatWindowCaptureHost, IDisposable
 {
+    bool IChatWindowCaptureHost.IsEffectiveVisible => IsEffectiveVisible;
+
     private bool IsEffectiveVisible => _windowHelper.GetEffectiveVisible(this);
 
     private readonly IScreenSelectionService _screenSelectionService;
@@ -31,7 +33,7 @@ partial class ChatWindow : IDisposable
         if (_isDisposed) return;
 
         _isDisposed = true;
-        ViewModel.VisualElementCaptureRequested = null;
+        ViewModel.CaptureHost = null;
 
         _lifetimeCancellation.Cancel();
         foreach (var operation in _operations.ToArray()) operation.Cancel();
@@ -47,6 +49,42 @@ partial class ChatWindow : IDisposable
         return true;
     }
 
+    Task IChatWindowCaptureHost.CaptureVisualElementAsync(VisualElementCaptureRequest request, CancellationToken cancellationToken)
+    {
+        return CaptureAsync(request, cancellationToken);
+    }
+
+    async Task IChatWindowCaptureHost.RunExclusiveCaptureAsync(
+        Func<ChatCaptureWindowSession, CancellationToken, Task> operation,
+        CancellationToken cancellationToken)
+    {
+        if (_isDisposed || _isPreparing) return;
+
+        _isPreparing = true;
+        var initialCloakInteractionVersion = _cloakInteractionVersion;
+        var session = new ChatCaptureWindowSession(
+            IsEffectiveVisible,
+            () =>
+            {
+                if (!_isDisposed) ApplyCloakedCore(true);
+            },
+            () =>
+            {
+                if (!_isDisposed) TryRestoreCaptureWindow(initialCloakInteractionVersion);
+            });
+
+        try
+        {
+            using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetimeCancellation.Token);
+            await operation(session, linkedCancellation.Token);
+        }
+        finally
+        {
+            _isPreparing = false;
+            session.RestoreAfterSessionIfNeeded();
+        }
+    }
+
     private async Task CaptureAsync(VisualElementCaptureRequest request, CancellationToken cancellationToken)
     {
         if (_isDisposed || _isPreparing) return;
@@ -56,6 +94,7 @@ partial class ChatWindow : IDisposable
         _isPreparing = true;
         var restoreWindow = request.Locator is not null;
         var initialCloakInteractionVersion = _cloakInteractionVersion;
+        var hasReachedAttachmentLimit = false;
         CapturedVisualElement? unacceptedCapture = null;
         RemoteVisualAnchor? unacceptedAnchor = null;
         VisualElementAttachment? unacceptedAttachment = null;
@@ -66,10 +105,11 @@ partial class ChatWindow : IDisposable
             using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetimeCancellation.Token);
             var operationCancellation = linkedCancellation.Token;
 
+            DeferredCaptureActivation? deferredActivation = null;
             RemoteVisualAnchor? anchor;
             if (request.Locator is { } locator)
             {
-                ViewModel.PrepareChatWindowActivation();
+                ViewModel.PrepareChatWindowActivation(IsEffectiveVisible);
                 if (!ViewModel.CanAddAttachment) return;
                 anchor = await _visualService.AcquireAnchorAsync(
                     locator,
@@ -78,9 +118,12 @@ partial class ChatWindow : IDisposable
             }
             else
             {
-                if (!ViewModel.CanAddAttachment) return;
+                var wasVisible = IsEffectiveVisible;
+                var activation = ViewModel.BeginDeferredCapture(wasVisible);
+                if (ViewModel.IsCaptureBlockedByAttachmentLimit(activation)) return;
 
-                restoreWindow = IsEffectiveVisible;
+                deferredActivation = activation;
+                restoreWindow = wasVisible;
                 if (restoreWindow) ApplyCloakedCore(true);
                 anchor = await _screenSelectionService.PickVisualElementAsync(
                     _visualService.AcquisitionContext,
@@ -93,29 +136,45 @@ partial class ChatWindow : IDisposable
 
             unacceptedAnchor = anchor;
             restoreWindow = true;
-            if (!ViewModel.CanAddVisualElement(anchor)) return;
+            if (deferredActivation is null && !ViewModel.CanAddVisualElement(anchor)) return;
+
+            var previewAttachment = VisualElementAttachment.FromRemoteAnchor(anchor);
+            CapturedVisualElement? capture = null;
+            if (ViewModel.Settings.ChatWindow.EnableVisualElementPickAnimation)
+            {
+                _visualElementEffect.ArrangeEffectWindows();
+                capture = await CaptureElementAsync(previewAttachment, operationCancellation);
+                unacceptedCapture = capture;
+            }
+
+            operationCancellation.ThrowIfCancellationRequested();
+
+            var (destination, draft) = deferredActivation is { } pendingActivation
+                ? ViewModel.ResolveDeferredCaptureDestination(pendingActivation)
+                : (ViewModel.ChatContextManager.Current, ViewModel.ChatContextManager.Current.Input.ActiveDraft);
+
+            if (!ViewModel.CanAddVisualElement(draft, anchor))
+            {
+                hasReachedAttachmentLimit = draft.AttachmentsSource.Count >= ViewModel.PersistentState.MaxChatAttachmentCount;
+                return;
+            }
 
             var attachment = VisualElementAttachment.FromRemoteAnchor(anchor);
             unacceptedAttachment = attachment;
             unacceptedAnchor = null;
 
-            CapturedVisualElement? capture = null;
-            if (ViewModel.Settings.ChatWindow.EnableVisualElementPickAnimation)
-            {
-                _visualElementEffect.ArrangeEffectWindows();
-                capture = await CaptureElementAsync(attachment, operationCancellation);
-                unacceptedCapture = capture;
-            }
-
-            operationCancellation.ThrowIfCancellationRequested();
-            if (capture is not null)
+            if (capture is not null && ReferenceEquals(destination, ViewModel.ChatContextManager.Current))
             {
                 attachment.PreviewImage = capture.Bitmap;
                 if (ChatInputArea.RegisterPendingAttachment(attachment))
                     pendingPresentationAttachment = attachment;
             }
 
-            if (!ViewModel.TryAddVisualElementAttachment(attachment)) return;
+            if (!ViewModel.TryAddVisualElementAttachment(destination, draft, attachment))
+            {
+                hasReachedAttachmentLimit = draft.AttachmentsSource.Count >= ViewModel.PersistentState.MaxChatAttachmentCount;
+                return;
+            }
 
             // From this point the accepted attachment owns its preview image.
             unacceptedCapture = null;
@@ -169,6 +228,11 @@ partial class ChatWindow : IDisposable
             _isPreparing = false;
             if (restoreWindow && !_isDisposed)
                 TryRestoreCaptureWindow(initialCloakInteractionVersion);
+        }
+
+        if (hasReachedAttachmentLimit && !_isDisposed)
+        {
+            ViewModel.NotifyAttachmentLimitReached();
         }
     }
 
