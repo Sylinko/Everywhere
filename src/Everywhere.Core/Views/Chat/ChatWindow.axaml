@@ -392,8 +392,7 @@
               </ToggleButton>
               <ComboBox
                 Padding="4" HorizontalAlignment="Left"
-                shadui:ControlAssist.MinHeight="0"
-                Background="Transparent"
+                shadui:ControlAssist.MinHeight="0" Background="Transparent"
                 BorderThickness="0"
                 SelectedIndex="{Binding ChatContextManager.HistoryView, Converter={x:Static vc:Int32Converters.FromEnum}, Mode=TwoWay}">
                 <ComboBoxItem>
@@ -517,8 +516,8 @@
           <ScrollViewer
             x:Name="ChatMessageScrollViewer" Grid.Row="0"
             DockPanel.Dock="Top" HorizontalContentAlignment="Stretch"
-            BringIntoViewOnFocusChange="False"
-            HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
             <StackPanel>
               <ItemsControl
                 Margin="8,16" HorizontalAlignment="Center"
@@ -587,7 +586,6 @@
 
               <v:ChatMessageItemsControl
                 x:Name="ChatMessages" MaxWidth="800"
-                IsStreamingScrollAnimationEnabled="True"
                 Margin="12,8,12,0"
                 md:MarkdownTextBlock.HighlightStyles="{x:Static in:ChatTextSearchHighlightStyles.Instance}"
                 ChatContext="{Binding ChatContextManager.Current}"
@@ -597,6 +595,7 @@
                 EditMessageNodeCommand="{Binding EditMessageNodeCommand}"
                 EditingMessageNode="{Binding EditingMessageNode, Mode=TwoWay}"
                 IsReadonly="{Binding ChatContextManager.Current.Data.Metadata.IsArchived}"
+                IsStreamingScrollAnimationEnabled="True"
                 IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
                 RetryMessageNodeCommand="{Binding RetryMessageNodeCommand}"
                 ShowStatistics="{Binding Settings.ChatWindow.ShowChatStatistics}"

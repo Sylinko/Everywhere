@@ -400,7 +400,6 @@
                   FontSize="{DynamicResource FontSizeS}"
                   Foreground="{DynamicResource MutedColor}"
                   IsHitTestVisible="False" IsVisible="False"
-                  LineHeight="{DynamicResource LineHeightS}"
                   Text="{TemplateBinding HeaderText}"
                   TextWrapping="Wrap"/>
                 <ContentPresenter
@@ -457,7 +456,6 @@
               <Setter Property="Margin" Value="0,0,0,2"/>
               <Setter Property="FontSize" Value="{DynamicResource FontSizeXs}"/>
               <Setter Property="FontWeight" Value="Normal"/>
-              <Setter Property="LineHeight" Value="{DynamicResource LineHeightXs}"/>
             </Style>
 
             <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
@@ -749,20 +747,6 @@
                     VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
                     Content="{TemplateBinding Content}"
                     ContentTemplate="{TemplateBinding ContentTemplate}"/>
-
-                  <Button
-                    x:Name="PART_ExpandButton" Classes="Ghost Minimal MarkdownIconAction"
-                    Width="28" Height="28"
-                    Margin="8" HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    shadui:ButtonAssist.Icon="{TablerIconContent ArrowsMaximize}"
-                    shadui:ButtonAssist.IconSize="14"
-                    AutomationProperties.Name="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"
-                    Background="{DynamicResource PopupBackgroundColor}"
-                    BorderBrush="{DynamicResource BorderColor}"
-                    BorderThickness="1" CornerRadius="6"
-                    Focusable="True" IsVisible="False"
-                    ToolTip.Tip="{I18N {x:Static LocaleKey.MarkdownImage_Expand_Tip}}"/>
                 </Panel>
               </Border>
               <Border
@@ -899,17 +883,6 @@
       <Setter Property="SelectionForegroundBrush" Value="{DynamicResource PrimaryForegroundColor}"/>
     </Style>
 
-    <Style Selector="^ md|MarkdownTextBlock.ParagraphBlock">
-      <Setter Property="LineHeight" Value="{DynamicResource LineHeightM}"/>
-    </Style>
-
-    <!--  Headings: asymmetric spacing with FirstBlock/LastBlock guard  -->
-    <Style Selector="^ md|MarkdownHeading">
-      <Style Selector="^ md|MarkdownTextBlock">
-        <Setter Property="LineHeight" Value="NaN"/>
-      </Style>
-    </Style>
-
     <Style Selector="^ md|MarkdownHeading[Level=1]">
       <Setter Property="Margin" Value="0,12,0,2"/>
       <Setter Property="FontSize" Value="{DynamicResource FontSizeXl}"/>
@@ -979,10 +952,6 @@
       <Setter Property="Margin" Value="2,0,0,0"/>
       <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
       <Setter Property="FontFamily" Value="{DynamicResource CommonFontFamily}"/>
-
-      <Style Selector="^ /template/ TextBlock#PART_Marker">
-        <Setter Property="LineHeight" Value="{DynamicResource LineHeightM}"/>
-      </Style>
     </Style>
 
     <Style Selector="^ CheckBox.TaskList">

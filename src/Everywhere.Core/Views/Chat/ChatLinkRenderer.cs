@@ -468,7 +468,7 @@ public class ChatLinkRenderer : MarkdownRenderer
 
         private readonly TablerIcon _placeholder = new()
         {
-            [!TablerIcon.SizeProperty] = new DynamicResourceExtension("FontSizeL")
+            [!TablerIconBase.SizeProperty] = new DynamicResourceExtension("FontSizeL")
         };
 
         private Image? _image;
@@ -498,7 +498,7 @@ public class ChatLinkRenderer : MarkdownRenderer
 
             var page = target.Kind == ChatLinkKind.Web ? new Uri(target.Address) : null;
             _sitePage = page is not null && ChatLinkInteraction.IsPreviewable(page) ? page : null;
-            _placeholder.Kind = target.Kind == ChatLinkKind.Web ? TablerIconKind.World : ChatFileIcons.FromPath(target.Address);
+            _placeholder.Kind = target.Kind == ChatLinkKind.Web ? TablerIconKind.ExternalLink : ChatFileIcons.FromPath(target.Address);
             if (_sitePage is not null || target.Kind == ChatLinkKind.Local && _placeholder.Kind != TablerIconKind.Folder)
             {
                 EffectiveViewportChanged += HandleIconViewportChanged;
