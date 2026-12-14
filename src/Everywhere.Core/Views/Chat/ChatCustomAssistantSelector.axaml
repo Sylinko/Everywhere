@@ -21,7 +21,8 @@
           </Button.Padding>
 
           <DockPanel
-            HorizontalSpacing="6" IsHitTestVisible="False">
+            HorizontalSpacing="6" IsHitTestVisible="False"
+            UseLayoutRounding="False">
             <TextBlock
               x:Name="ReasoningEffort" Classes="Muted Caption"
               DockPanel.Dock="Right" Margin="-2,0,0,0"
@@ -54,7 +55,7 @@
               Text="{Binding SelectedItem?.Name, RelativeSource={RelativeSource TemplatedParent}}"
               TextTrimming="CharacterEllipsis">
               <TextBlock.MaxWidth>
-                <exp:ExpressionBinding Expression="3 * A">
+                <exp:ExpressionBinding Expression="5 * A">
                   <DynamicResource ResourceKey="FontSize3Xl"/>
                 </exp:ExpressionBinding>
               </TextBlock.MaxWidth>

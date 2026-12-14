@@ -1293,7 +1293,6 @@
                               <Button
                                 Classes="Secondary Compact" HorizontalAlignment="Stretch"
                                 shadui:ButtonAssist.IconSize="{DynamicResource FontSizeM}"
-                                shadui:ButtonAssist.ShowProgress="{Binding ChatContextManager.Current.ContextCompaction.IsRunning}"
                                 Command="{Binding CompactContextCommand}"
                                 Content="{I18N {x:Static LocaleKey.ChatInputArea_ContextUsage_CompactButton}}"
                                 CornerRadius="{DynamicResource FullCornerRadius}"/>
