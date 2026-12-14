@@ -96,6 +96,9 @@
       </ControlTemplate>
     </Setter>
 
+    <Style Selector="^:default">
+      <Setter Property="Opacity" Value="0.6"/>
+    </Style>
     <Style Selector="^:disabled">
       <Setter Property="Opacity" Value="0.5"/>
     </Style>

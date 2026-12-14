@@ -320,7 +320,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         }
     }
 
-    public bool SupportsReasoning => Assistant.Configuration.DefaultReasoningEffortValues is { Count: > 0 };
+    public bool SupportsReasoning => Assistant.Configuration.DefaultReasoningCapabilities.HasReasoning;
 
     public TextSelectionToolbarActionsManager? TextSelectionActionsManager { get; }
 

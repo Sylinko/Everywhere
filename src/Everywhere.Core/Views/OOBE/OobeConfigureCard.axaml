@@ -319,54 +319,13 @@
               </StackPanel>
 
               <!--  Preset Route Inline Provider Selector Pill  -->
-              <ComboBox
-                x:Name="PresetProviderComboBox" VerticalAlignment="Center"
+              <v:PresetModelProviderSelector
+                x:Name="PresetProviderSelector" Classes="OobePill"
+                VerticalAlignment="Center"
                 IsEnabled="{Binding IsNotBusy}"
                 IsVisible="{Binding IsPresetMode}"
-                ItemsSource="{x:Static vm:WelcomeFlow.PresetProviders}"
                 PlaceholderText="{I18N {x:Static LocaleKey.CustomAssistant_ModelProviderTemplate_Header}}"
-                SelectedItem="{Binding SelectedPresetProvider, Mode=TwoWay}"
-                Theme="{StaticResource OobePillComboBoxTheme}">
-                <ComboBox.Styles>
-                  <Style Selector="ComboBox /template/ TablerIcon#PlaceholderIcon">
-                    <Setter Property="IsVisible" Value="True"/>
-                    <Setter Property="Kind" Value="Packages"/>
-                  </Style>
-                </ComboBox.Styles>
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="aai:ModelProviderTemplate">
-                    <StackPanel
-                      Orientation="Horizontal" Spacing="8">
-                      <shadui:ThemeToggleBlock
-                        Width="18" Height="18"
-                        VerticalAlignment="Center">
-                        <shadui:ThemeToggleBlock.DarkContent>
-                          <ControlTemplate>
-                            <Image
-                              Width="18" Height="18"
-                              md:AsyncImageLoader.SizeToContent="Manual"
-                              md:AsyncImageLoader.Source="{Binding DarkIconUrl}"
-                              mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
-                          </ControlTemplate>
-                        </shadui:ThemeToggleBlock.DarkContent>
-                        <shadui:ThemeToggleBlock.LightContent>
-                          <ControlTemplate>
-                            <Image
-                              Width="18" Height="18"
-                              md:AsyncImageLoader.SizeToContent="Manual"
-                              md:AsyncImageLoader.Source="{Binding LightIconUrl}"
-                              mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
-                          </ControlTemplate>
-                        </shadui:ThemeToggleBlock.LightContent>
-                      </shadui:ThemeToggleBlock>
-                      <TextBlock
-                        VerticalAlignment="Center"
-                        Text="{Binding DisplayNameKey^}"
-                        TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+                SelectedProvider="{Binding SelectedPresetProvider, Mode=TwoWay}"/>
 
               <!--  Advanced Route Ghost API Schema Selector  -->
               <ComboBox

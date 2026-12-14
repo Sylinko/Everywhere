@@ -258,6 +258,100 @@ public class ModelsDevPresetModelProviderTests
         finally { File.Delete(path); }
     }
 
+    [AvaloniaTest]
+    public async Task Refresh_XaiAndXiaomiPresets_MapsCapabilitiesAndFiltersNonTextModels()
+    {
+        const string catalog = """
+        {
+          "xai": {
+            "models": {
+              "grok-4.7": {
+                "id": "grok-4.7",
+                "name": "Grok 4.7",
+                "tool_call": true,
+                "release_date": "2026-09-21",
+                "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+                "limit": { "context": 500000, "output": 500000 },
+                "reasoning_options": [{ "type": "effort", "values": ["low", "medium", "high", "xhigh"] }]
+              },
+              "grok-imagine-image": {
+                "id": "grok-imagine-image",
+                "name": "Grok Imagine Image",
+                "modalities": { "input": ["text", "image"], "output": ["image"] },
+                "limit": { "context": 16000, "output": 0 }
+              }
+            }
+          },
+          "xiaomi": {
+            "models": {
+              "mimo-v2.6-pro": {
+                "id": "mimo-v2.6-pro",
+                "name": "MiMo-V2.6-Pro",
+                "tool_call": true,
+                "release_date": "2026-09-22",
+                "modalities": { "input": ["text", "image", "audio", "video"], "output": ["text"] },
+                "limit": { "context": 1048576, "output": 131072 },
+                "reasoning_options": [{ "type": "toggle" }]
+              },
+              "mimo-v2.6-flash": {
+                "id": "mimo-v2.6-flash",
+                "name": "MiMo-V2.6-Flash",
+                "tool_call": true,
+                "release_date": "2026-09-22",
+                "modalities": { "input": ["text", "image", "audio", "video"], "output": ["text"] },
+                "limit": { "context": 1048576, "output": 131072 },
+                "reasoning_options": [{ "type": "toggle" }]
+              }
+            }
+          },
+          "xiaomi-token-plan-cn": {
+            "models": {
+              "mimo-v2.6-pro": {
+                "id": "mimo-v2.6-pro",
+                "name": "MiMo-V2.6-Pro",
+                "tool_call": true,
+                "release_date": "2026-09-22",
+                "modalities": { "input": ["text", "image", "audio", "video"], "output": ["text"] },
+                "limit": { "context": 1048576, "output": 131072 },
+                "reasoning_options": [{ "type": "toggle" }]
+              }
+            }
+          }
+        }
+        """;
+
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        using var handler = new DelegateHandler((_, _) => Task.FromResult(Response(catalog)));
+        using var provider = Create(handler, path);
+        try
+        {
+            await provider.RefreshAsync();
+
+            var xaiModels = provider.Catalog.GetModels("xai");
+            var xiaomiModels = provider.Catalog.GetModels("xiaomi");
+            var tokenPlanModels = provider.Catalog.GetModels("xiaomi-token-plan-cn");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(xaiModels.Select(static m => m.ModelId), Is.EqualTo(new[] { "grok-4.7" }));
+                Assert.That(xaiModels[0].IsDefault, Is.True);
+                Assert.That(xaiModels[0].ReasoningCapabilities.EffortValues.ToArray(), Is.EqualTo(new[] { "low", "medium", "high", "xhigh" }));
+
+                Assert.That(xiaomiModels.Select(static m => m.ModelId), Is.EquivalentTo(new[] { "mimo-v2.6-pro", "mimo-v2.6-flash" }));
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").IsDefault, Is.True);
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").SupportsReasoningToggle, Is.True);
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-flash").Specializations, Is.EqualTo(ModelSpecializations.TitleGeneration));
+
+                Assert.That(tokenPlanModels.Single().ModelId, Is.EqualTo("mimo-v2.6-pro"));
+                Assert.That(tokenPlanModels.Single().SupportsReasoningToggle, Is.True);
+                Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://api.x.ai/v1"), Is.EqualTo("https://api.x.ai/v1/responses"));
+                Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://api.xiaomimimo.com/v1"), Is.EqualTo("https://api.xiaomimimo.com/v1/responses"));
+                Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://token-plan-cn.xiaomimimo.com/v1"), Is.EqualTo("https://token-plan-cn.xiaomimimo.com/v1/responses"));
+            }
+        }
+        finally { File.Delete(path); }
+    }
+
     private static ModelsDevPresetModelProvider Create(HttpMessageHandler handler, string path)
     {
         var provider = new ModelsDevPresetModelProvider(new ClientFactory(handler), NullLogger<ModelsDevPresetModelProvider>.Instance);

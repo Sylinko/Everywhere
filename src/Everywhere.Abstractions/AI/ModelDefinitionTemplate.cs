@@ -62,10 +62,22 @@ public sealed partial record ModelDefinitionTemplate : IModelDefinition
 
     /// <summary>
     /// User-facing reasoning effort values in increasing order, when the model catalog declares them.
-    /// Other reasoning controls such as toggles and token budgets remain protocol-specific.
+    /// Other reasoning controls such as token budgets remain protocol-specific.
     /// </summary>
     [Key(17)]
     public ValueArray<string> ReasoningEffortValues { get; init; }
+
+    /// <summary>
+    /// Whether the model catalog declares an independent reasoning on/off toggle.
+    /// </summary>
+    [Key(18)]
+    public bool SupportsReasoningToggle { get; init; }
+
+    /// <summary>
+    /// Gets the normalized reasoning capabilities derived from <see cref="SupportsReasoningToggle"/> and <see cref="ReasoningEffortValues"/>.
+    /// </summary>
+    [IgnoreMember]
+    public ReasoningCapabilities ReasoningCapabilities => new(SupportsReasoningToggle, ReasoningEffortValues);
 
     /// <summary>
     /// Gets or sets the default model in a model provider.

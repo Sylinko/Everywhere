@@ -65,6 +65,7 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/AssistantConfiguratorSelector.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/OpenWebBrowserControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/PresetModelDefinitionSelector.axaml"/>
+        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/PresetModelProviderSelector.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/PreviewEndpointTextBox.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HostsStatusControl.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Configuration/HostsServiceModeControl.axaml"/>

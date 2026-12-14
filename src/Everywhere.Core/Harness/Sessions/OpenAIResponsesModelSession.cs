@@ -124,27 +124,40 @@ public sealed class OpenAIResponsesModelSession : ModelSession
         private CreateResponseOptions RawRepresentationFactory(IChatClient _)
         {
             var options = owner._options;
-            var reasoningEffortLevel = options.ResolveReasoningEffort(owner.Configuration) switch
+            var resolution = options.ResolveReasoning(owner.Configuration);
+            ResponseReasoningOptions? reasoningOptions = null;
+
+            switch (resolution.Mode)
             {
-                { Length: > 0 } reasoningEffort => new ResponseReasoningEffortLevel(reasoningEffort),
-                _ => (ResponseReasoningEffortLevel?)null
-            };
-            var reasoningSummaryVerbosity = options.ReasoningSummary switch
-            {
-                { Length: > 0 } => new ResponseReasoningSummaryVerbosity(options.ReasoningSummary),
-                _ => (ResponseReasoningSummaryVerbosity?)null
-            };
+                case ReasoningMode.Disabled:
+                    reasoningOptions = new ResponseReasoningOptions
+                    {
+                        ReasoningEffortLevel = new ResponseReasoningEffortLevel("none")
+                    };
+                    break;
+                case ReasoningMode.Enabled:
+                    var effort = resolution.EffectiveEffort ?? "medium";
+                    var summaryVerbosity = options.ReasoningSummary is { Length: > 0 } summary
+                        ? new ResponseReasoningSummaryVerbosity(summary)
+                        : (ResponseReasoningSummaryVerbosity?)null;
+                    reasoningOptions = new ResponseReasoningOptions
+                    {
+                        ReasoningEffortLevel = new ResponseReasoningEffortLevel(effort),
+                        ReasoningSummaryVerbosity = summaryVerbosity
+                    };
+                    break;
+            }
+
             var createOptions = new CreateResponseOptions
             {
                 Temperature = float.TryParse(options.Temperature, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature) ? temperature : null,
                 TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null,
-                ReasoningOptions = new ResponseReasoningOptions
-                {
-                    ReasoningEffortLevel = reasoningEffortLevel,
-                    ReasoningSummaryVerbosity = reasoningSummaryVerbosity
-                }
+                ReasoningOptions = reasoningOptions
             };
-            createOptions.IncludedProperties.Add(IncludedResponseProperty.ReasoningEncryptedContent);
+            if (resolution.Mode != ReasoningMode.Disabled)
+            {
+                createOptions.IncludedProperties.Add(IncludedResponseProperty.ReasoningEncryptedContent);
+            }
             return createOptions;
         }
     }

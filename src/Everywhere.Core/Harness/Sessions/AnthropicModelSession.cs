@@ -148,33 +148,38 @@ public sealed partial class AnthropicModelSession : ModelSession
         private MessageCreateParams RawRepresentationFactory(IChatClient _)
         {
             var options = _owner._options;
+            var resolution = options.ResolveReasoning(_owner.Configuration);
 
-            ThinkingConfigParam thinkingConfigParam;
-            if (options.ThinkingConfig == AnthropicRequestThinkingConfig.Disabled)
+            ThinkingConfigParam? thinkingConfigParam = null;
+            OutputConfig? outputConfig = null;
+
+            if (resolution.Mode == ReasoningMode.Disabled)
             {
                 thinkingConfigParam = new ThinkingConfigParam(new ThinkingConfigDisabled());
             }
-            else if (options.ThinkingConfig == AnthropicRequestThinkingConfig.Adaptive || _isAdaptiveReasoningSupported)
+            else if (resolution.Mode != ReasoningMode.Default || !resolution.CanToggle)
             {
-                thinkingConfigParam = new ThinkingConfigParam(new ThinkingConfigAdaptive());
-            }
-            else
-            {
-                thinkingConfigParam = new ThinkingConfigParam(
-                    new ThinkingConfigEnabled
-                    {
-                        BudgetTokens = Math.Max(options.BudgetTokens, 2048)
-                    });
-            }
-
-            OutputConfig? outputConfig = null;
-            var reasoningEffort = options.ResolveReasoningEffort(_owner.Configuration);
-            if (!reasoningEffort.IsNullOrWhiteSpace())
-            {
-                outputConfig = new OutputConfig
+                if (options.ThinkingConfig == AnthropicRequestThinkingConfig.Adaptive ||
+                    (options.ThinkingConfig != AnthropicRequestThinkingConfig.Enabled && _isAdaptiveReasoningSupported))
                 {
-                    Effort = reasoningEffort
-                };
+                    thinkingConfigParam = new ThinkingConfigParam(new ThinkingConfigAdaptive());
+                }
+                else
+                {
+                    thinkingConfigParam = new ThinkingConfigParam(
+                        new ThinkingConfigEnabled
+                        {
+                            BudgetTokens = Math.Max(options.BudgetTokens, 2048)
+                        });
+                }
+
+                if (resolution.EffectiveEffort is { Length: > 0 } reasoningEffort)
+                {
+                    outputConfig = new OutputConfig
+                    {
+                        Effort = reasoningEffort
+                    };
+                }
             }
 
             return new MessageCreateParams

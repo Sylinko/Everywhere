@@ -65,7 +65,7 @@
         <value>提示詞緩存</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
-        <value>選擇禁用思考、強制自適應思考，或使用 Everywhere 的模型感知默認模式。</value>
+        <value>選擇使用 Everywhere 的模型感知預設模式、強制自適應思考 (adaptive)，或固定預算思考 (enabled)。如需關閉思考，請使用「思考開關」。</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Header" xml:space="preserve">
         <value>思考模式</value>
@@ -88,8 +88,8 @@
     <data name="AnthropicRequestThinkingConfig_Default" xml:space="preserve">
         <value>默認</value>
     </data>
-    <data name="AnthropicRequestThinkingConfig_Disabled" xml:space="preserve">
-        <value>禁用思考</value>
+    <data name="AnthropicRequestThinkingConfig_Enabled" xml:space="preserve">
+        <value>固定預算 (Enabled)</value>
     </data>
     <data name="ApiKeyComboBox_AddApiKey" xml:space="preserve">
         <value>添加 API 密鑰</value>
@@ -4748,11 +4748,35 @@
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>推理強度 (reasoning_effort)</value>
     </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Description" xml:space="preserve">
+        <value>在 OpenAI 兼容介面切換思考時使用的請求欄位格式；「自動」將隨預設提供商匹配對應方言。</value>
+    </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Header" xml:space="preserve">
+        <value>思考協定格式</value>
+    </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>可選的 OpenAI 兼容非標準開關，例如 enabled 或 disabled。默認請留空。</value>
+        <value>可選的 OpenAI 兼容非標準開關，例如 enabled 或 disabled。在思考協定格式設為「自訂」時生效；預設請留空。</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>思考類型 (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Auto" xml:space="preserve">
+        <value>自動</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Custom" xml:space="preserve">
+        <value>自訂 (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_EnableThinking" xml:space="preserve">
+        <value>enable_thinking (硅基流動 / Qwen)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
+        <value>reasoning.enabled (OpenRouter)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
+        <value>reasoning_effort = none</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
+        <value>thinking.type (DeepSeek / 智譜 / Moonshot)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>指導 Responses 推理模型投入多少思考。支持值取決於模型，默認請留空。 用 | 分隔多個值，例如 low|medium|high。聊天時可按填寫順序切換。</value>
@@ -4778,6 +4802,12 @@
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>只對部分模型有效，如有錯誤請還原至默認值。</value>
     </data>
+    <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
+        <value>找不到符合的提供商</value>
+    </data>
+    <data name="PresetModelProviderSelector_SearchPlaceholder" xml:space="preserve">
+        <value>搜尋模型提供商...</value>
+    </data>
     <data name="PresetModelProvider_Anthropic" xml:space="preserve">
         <value>Anthropic</value>
     </data>
@@ -4787,6 +4817,9 @@
     <data name="PresetModelProvider_Google" xml:space="preserve">
         <value>Google</value>
     </data>
+    <data name="PresetModelProvider_MiniMax" xml:space="preserve">
+        <value>MiniMax</value>
+    </data>
     <data name="PresetModelProvider_MiniMaxChina" xml:space="preserve">
         <value>MiniMax (中國)</value>
     </data>
@@ -4795,6 +4828,9 @@
     </data>
     <data name="PresetModelProvider_Mistral" xml:space="preserve">
         <value>Mistral AI</value>
+    </data>
+    <data name="PresetModelProvider_Moonshot" xml:space="preserve">
+        <value>Moonshot AI</value>
     </data>
     <data name="PresetModelProvider_MoonshotChina" xml:space="preserve">
         <value>Moonshot AI (中國)</value>
@@ -4811,11 +4847,38 @@
     <data name="PresetModelProvider_OpenRouter" xml:space="preserve">
         <value>OpenRouter</value>
     </data>
+    <data name="PresetModelProvider_SiliconFlow" xml:space="preserve">
+        <value>硅基流動</value>
+    </data>
     <data name="PresetModelProvider_SiliconFlowChina" xml:space="preserve">
         <value>SiliconFlow (中國)</value>
     </data>
     <data name="PresetModelProvider_SiliconFlowInternational" xml:space="preserve">
         <value>SiliconFlow</value>
+    </data>
+    <data name="PresetModelProvider_Variant_China" xml:space="preserve">
+        <value>中國</value>
+    </data>
+    <data name="PresetModelProvider_Variant_International" xml:space="preserve">
+        <value>國際</value>
+    </data>
+    <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
+        <value>標準 API</value>
+    </data>
+    <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
+        <value>Token Plan (中國)</value>
+    </data>
+    <data name="PresetModelProvider_XAI" xml:space="preserve">
+        <value>xAI</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMo" xml:space="preserve">
+        <value>小米 MiMo</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMoTokenPlanChina" xml:space="preserve">
+        <value>小米 MiMo Token Plan (中國)</value>
+    </data>
+    <data name="PresetModelProvider_Zhipu" xml:space="preserve">
+        <value>智譜 / Z.AI</value>
     </data>
     <data name="PresetModelProvider_ZhipuChina" xml:space="preserve">
         <value>Zhipu AI (中國)</value>
@@ -5245,7 +5308,22 @@
         <value>最小</value>
     </data>
     <data name="ReasoningEffortSlider_Header" xml:space="preserve">
-        <value>思考深度</value>
+        <value>思考</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Description" xml:space="preserve">
+        <value>控制思考為關閉、沿用模型預設或顯式開啟；在同時支援檔位的模型上拖動檔位會自動切換為開啟。</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Header" xml:space="preserve">
+        <value>思考開關</value>
+    </data>
+    <data name="ReasoningToggleState_Default" xml:space="preserve">
+        <value>預設</value>
+    </data>
+    <data name="ReasoningToggleState_Off" xml:space="preserve">
+        <value>關</value>
+    </data>
+    <data name="ReasoningToggleState_On" xml:space="preserve">
+        <value>開</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>無法安裝 {0}。</value>

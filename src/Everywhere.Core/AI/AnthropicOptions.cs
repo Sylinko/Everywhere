@@ -8,10 +8,10 @@ public enum AnthropicRequestThinkingConfig
 {
     [DynamicLocaleKey(LocaleKey.AnthropicRequestThinkingConfig_Default)]
     Default = 0,
-    [DynamicLocaleKey(LocaleKey.AnthropicRequestThinkingConfig_Disabled)]
-    Disabled = 1,
     [DynamicLocaleKey(LocaleKey.AnthropicRequestThinkingConfig_Adaptive)]
-    Adaptive = 2
+    Adaptive = 2,
+    [DynamicLocaleKey(LocaleKey.AnthropicRequestThinkingConfig_Enabled)]
+    Enabled = 3
 }
 
 public enum AnthropicRequestCacheControl

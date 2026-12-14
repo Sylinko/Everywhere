@@ -65,7 +65,7 @@
         <value>İstem önbelleği</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
-        <value>Düşünmeyi devre dışı bırakmayı, adaptif düşünmeyi zorlamayı veya Everywhere'ın model algılama varsayılan modunu kullanmayı seçin.</value>
+        <value>Everywhere'ın modele duyarlı varsayılan modu, adaptif düşünme (adaptive) veya sabit bütçeli düşünme (enabled) arasında seçim yapın. Düşünmeyi kapatmak için "Akıl Yürütme Anahtarı"nı kullanın.</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Header" xml:space="preserve">
         <value>Düşünme Modu</value>
@@ -88,8 +88,8 @@
     <data name="AnthropicRequestThinkingConfig_Default" xml:space="preserve">
         <value>Varsayılan</value>
     </data>
-    <data name="AnthropicRequestThinkingConfig_Disabled" xml:space="preserve">
-        <value>Düşünmeyi Devre Dışı Bırak (Disabled)</value>
+    <data name="AnthropicRequestThinkingConfig_Enabled" xml:space="preserve">
+        <value>Bütçe (Etkin)</value>
     </data>
     <data name="ApiKeyComboBox_AddApiKey" xml:space="preserve">
         <value>API anahtarı ekle</value>
@@ -4748,11 +4748,35 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Çıkarım Gücü (reasoning_effort)</value>
     </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Description" xml:space="preserve">
+        <value>OpenAI uyumlu uç noktalarda akıl yürütmeyi açıp kapatırken kullanılan istek alanı biçimi. Auto seçili ön ayar sağlayıcısını izler.</value>
+    </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Header" xml:space="preserve">
+        <value>Akıl Yürütme Anahtarı Biçimi</value>
+    </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>OpenAI uyumlu isteğe bağlı standart dışı anahtarlar, örneğin enabled veya disabled. Varsayılan olarak boş bırakın.</value>
+        <value>OpenAI uyumlu isteğe bağlı standart dışı anahtar (ör. enabled veya disabled). "Akıl Yürütme Anahtarı Biçimi" "Özel" olarak ayarlandığında kullanılır; varsayılan olarak boş bırakın.</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>Düşünme Türü (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Auto" xml:space="preserve">
+        <value>Otomatik</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Custom" xml:space="preserve">
+        <value>Özel (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_EnableThinking" xml:space="preserve">
+        <value>enable_thinking (SiliconFlow / Qwen)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
+        <value>reasoning.enabled (OpenRouter)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
+        <value>reasoning_effort = none</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
+        <value>thinking.type (DeepSeek / Zhipu / Moonshot)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Yanıt çıkarım modelinin ne kadar düşünce harcaması gerektiğini yönlendirin. Desteklenen değerler modele bağlıdır, varsayılan olarak boş bırakın. Birden fazla değeri | ile ayırın, örneğin low|medium|high. Sohbette girilen sırayla aralarında geçiş yapabilirsiniz.</value>
@@ -4778,6 +4802,12 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>Sadece bazı modeller için geçerlidir, hata alırsanız varsayılan değere geri dönün.</value>
     </data>
+    <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
+        <value>Eşleşen sağlayıcı yok</value>
+    </data>
+    <data name="PresetModelProviderSelector_SearchPlaceholder" xml:space="preserve">
+        <value>Model sağlayıcılarını ara...</value>
+    </data>
     <data name="PresetModelProvider_Anthropic" xml:space="preserve">
         <value>Anthropic</value>
     </data>
@@ -4787,6 +4817,9 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="PresetModelProvider_Google" xml:space="preserve">
         <value>Google</value>
     </data>
+    <data name="PresetModelProvider_MiniMax" xml:space="preserve">
+        <value>MiniMax</value>
+    </data>
     <data name="PresetModelProvider_MiniMaxChina" xml:space="preserve">
         <value>MiniMax (Çin)</value>
     </data>
@@ -4795,6 +4828,9 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     </data>
     <data name="PresetModelProvider_Mistral" xml:space="preserve">
         <value>Mistral AI</value>
+    </data>
+    <data name="PresetModelProvider_Moonshot" xml:space="preserve">
+        <value>Moonshot AI</value>
     </data>
     <data name="PresetModelProvider_MoonshotChina" xml:space="preserve">
         <value>Moonshot AI (China)</value>
@@ -4811,11 +4847,38 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="PresetModelProvider_OpenRouter" xml:space="preserve">
         <value>OpenRouter</value>
     </data>
+    <data name="PresetModelProvider_SiliconFlow" xml:space="preserve">
+        <value>SiliconFlow</value>
+    </data>
     <data name="PresetModelProvider_SiliconFlowChina" xml:space="preserve">
         <value>SiliconFlow (Çin)</value>
     </data>
     <data name="PresetModelProvider_SiliconFlowInternational" xml:space="preserve">
         <value>SiliconFlow</value>
+    </data>
+    <data name="PresetModelProvider_Variant_China" xml:space="preserve">
+        <value>Çin</value>
+    </data>
+    <data name="PresetModelProvider_Variant_International" xml:space="preserve">
+        <value>Küresel</value>
+    </data>
+    <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
+        <value>Standart</value>
+    </data>
+    <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
+        <value>Token Plan (Çin)</value>
+    </data>
+    <data name="PresetModelProvider_XAI" xml:space="preserve">
+        <value>xAI</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMo" xml:space="preserve">
+        <value>Xiaomi MiMo</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMoTokenPlanChina" xml:space="preserve">
+        <value>Xiaomi MiMo Token Plan (Çin)</value>
+    </data>
+    <data name="PresetModelProvider_Zhipu" xml:space="preserve">
+        <value>Zhipu / Z.AI</value>
     </data>
     <data name="PresetModelProvider_ZhipuChina" xml:space="preserve">
         <value>Zhipu AI (Çin)</value>
@@ -5245,7 +5308,22 @@ Silerseniz, başka bir istem seçilene kadar bu asistanlar varsayılan istemi ku
         <value>Minimum</value>
     </data>
     <data name="ReasoningEffortSlider_Header" xml:space="preserve">
-        <value>Akıl yürütme düzeyi</value>
+        <value>Akıl yürütme</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Description" xml:space="preserve">
+        <value>Akıl yürütmenin kapalı, sağlayıcı varsayılanında veya açıkça etkin olup olmadığını kontrol eder.</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Header" xml:space="preserve">
+        <value>Akıl Yürütme Anahtarı</value>
+    </data>
+    <data name="ReasoningToggleState_Default" xml:space="preserve">
+        <value>Varsayılan</value>
+    </data>
+    <data name="ReasoningToggleState_Off" xml:space="preserve">
+        <value>Kapalı</value>
+    </data>
+    <data name="ReasoningToggleState_On" xml:space="preserve">
+        <value>Açık</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>{0} yüklenemedi.</value>

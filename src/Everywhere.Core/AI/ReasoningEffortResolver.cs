@@ -1,36 +1,99 @@
 namespace Everywhere.AI;
 
 /// <summary>
-/// Represents the result of resolving reasoning effort values, including the list of available values and the effective value.
+/// Represents the resolved reasoning behavior to apply for a model request.
 /// </summary>
-/// <param name="Values"></param>
-/// <param name="EffectiveValue"></param>
-public readonly record struct ReasoningEffortResolution(
-    IReadOnlyList<string> Values,
-    string? EffectiveValue
+public enum ReasoningMode
+{
+    /// <summary>
+    /// No explicit reasoning toggle or effort override is active; rely on the provider's default behavior.
+    /// </summary>
+    Default = 0,
+
+    /// <summary>
+    /// Reasoning is explicitly disabled.
+    /// </summary>
+    Disabled = 1,
+
+    /// <summary>
+    /// Reasoning is explicitly enabled, optionally with an <see cref="ReasoningResolution.EffectiveEffort"/> level.
+    /// </summary>
+    Enabled = 2
+}
+
+/// <summary>
+/// Represents the result of resolving reasoning toggle state and effort values.
+/// </summary>
+public readonly record struct ReasoningResolution(
+    bool CanToggle,
+    IReadOnlyList<string> EffortValues,
+    ReasoningMode Mode,
+    string? EffectiveEffort
 );
 
 /// <summary>
-/// Provides methods to resolve reasoning effort values based on user input, selected value, and default values.
+/// Resolves reasoning mode and effort levels from user overrides, toggle state, and model catalog capabilities.
 /// </summary>
 public static class ReasoningEffortResolver
 {
     /// <summary>
-    /// Resolves the effective reasoning effort value based on user input, selected value, and default values.
+    /// Resolves reasoning mode and effective effort from user overrides, toggle state, and catalog capabilities.
     /// </summary>
-    /// <param name="userValues"></param>
-    /// <param name="selectedValue"></param>
-    /// <param name="defaultValues"></param>
-    /// <returns></returns>
-    public static ReasoningEffortResolution Resolve(string? userValues, string? selectedValue, IReadOnlyList<string>? defaultValues)
+    public static ReasoningResolution Resolve(
+        string? userValues,
+        string? selectedValue,
+        ReasoningToggleState toggleState,
+        ReasoningCapabilities capabilities)
     {
         var parsedUserValues = userValues?.Split(['|', '｜'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var values = parsedUserValues is { Length: > 0 } ? parsedUserValues : defaultValues ?? [];
-        var effectiveValue = selectedValue is not null && values.Contains(selectedValue, StringComparer.Ordinal) ?
-            selectedValue :
-            values.Count == 0 ?
-                null :
-                values[values.Count / 2];
-        return new ReasoningEffortResolution(values, effectiveValue);
+        var effortValues = parsedUserValues is { Length: > 0 }
+            ? (IReadOnlyList<string>)parsedUserValues
+            : capabilities.EffortValues;
+        var canToggle = capabilities.SupportsToggle &&
+            !effortValues.Contains("none", StringComparer.OrdinalIgnoreCase);
+
+        if (canToggle)
+        {
+            return toggleState switch
+            {
+                ReasoningToggleState.Off => new ReasoningResolution(true, effortValues, ReasoningMode.Disabled, null),
+                ReasoningToggleState.On => new ReasoningResolution(
+                    true,
+                    effortValues,
+                    ReasoningMode.Enabled,
+                    SelectEffortValue(effortValues, selectedValue)),
+                _ => new ReasoningResolution(true, effortValues, ReasoningMode.Default, null)
+            };
+        }
+
+        if (effortValues.Count == 0)
+        {
+            var mode = toggleState switch
+            {
+                ReasoningToggleState.Off => ReasoningMode.Disabled,
+                ReasoningToggleState.On => ReasoningMode.Enabled,
+                _ => ReasoningMode.Default
+            };
+            return new ReasoningResolution(false, effortValues, mode, null);
+        }
+
+        if (toggleState == ReasoningToggleState.Off)
+        {
+            return new ReasoningResolution(false, effortValues, ReasoningMode.Disabled, null);
+        }
+
+        return new ReasoningResolution(
+            false,
+            effortValues,
+            ReasoningMode.Enabled,
+            SelectEffortValue(effortValues, selectedValue));
+    }
+
+    private static string? SelectEffortValue(IReadOnlyList<string> effortValues, string? selectedValue)
+    {
+        if (effortValues.Count == 0) return null;
+        return selectedValue is not null && effortValues.Contains(selectedValue, StringComparer.Ordinal)
+            ? selectedValue
+            : effortValues[effortValues.Count / 2];
     }
 }

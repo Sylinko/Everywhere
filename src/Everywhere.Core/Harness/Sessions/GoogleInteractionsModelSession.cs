@@ -34,6 +34,7 @@ public sealed class GoogleInteractionsModelSession : ModelSession
             throw new ArgumentException("Missing Gemini model.", nameof(configuration));
         }
 
+        var resolution = options.ResolveReasoning(configuration);
         var endpoint = ModelProviderSchemaExtensions.GetGeminiInteractionsUri(new Uri(connection.Endpoint, UriKind.Absolute));
         ChatClient = new GeminiInteractionsClient(
             connection.HttpClient,
@@ -41,8 +42,8 @@ public sealed class GoogleInteractionsModelSession : ModelSession
             model,
             connection.ApiKey)
         {
-            ThinkingLevel = options.ResolveReasoningEffort(configuration),
-            IncludeThoughts = options.IncludeThoughts,
+            ThinkingLevel = resolution.Mode == ReasoningMode.Disabled ? "none" : resolution.EffectiveEffort,
+            IncludeThoughts = resolution.Mode != ReasoningMode.Disabled && options.IncludeThoughts,
             Temperature = float.TryParse(options.Temperature, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature) ? temperature : null,
             TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null
         };
