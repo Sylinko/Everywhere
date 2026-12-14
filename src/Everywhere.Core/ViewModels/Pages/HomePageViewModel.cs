@@ -22,8 +22,6 @@ public sealed partial class HomePageViewModel : ReactiveViewModelBase
 {
     private const int HeatmapMonths = 12;
 
-    [ObservableProperty] public partial string? TodayText { get; set; }
-
     [ObservableProperty] public partial StatisticsOverview? Overview { get; private set; }
 
     [ObservableProperty] public partial StatisticsOverview? MonthlyOverview { get; private set; }
@@ -91,12 +89,11 @@ public sealed partial class HomePageViewModel : ReactiveViewModelBase
 
     private async Task InitializeAsync(CancellationToken cancellationToken)
     {
-        var now = DateTimeOffset.Now;
-        TodayText = now.ToString("D", CultureInfo.CurrentCulture);
         HeatmapRangeKey = new FormattedDynamicLocaleKey(
             LocaleKey.HomePage_LastMonths,
             new DirectLocaleKey(HeatmapMonths.ToString(CultureInfo.CurrentCulture)));
 
+        var now = DateTimeOffset.Now;
         var monthStart = new DateTimeOffset(new DateTime(now.Year, now.Month, 1), now.Offset);
         var nextMonthStart = monthStart.AddMonths(1);
         MonthlyOverview = await _statisticsService.GetOverviewAsync(
