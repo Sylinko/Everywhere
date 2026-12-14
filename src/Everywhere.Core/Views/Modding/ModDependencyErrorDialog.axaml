@@ -1,12 +1,11 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModDependencyErrorDialog" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:modding="clr-namespace:Everywhere.Views.Modding"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:DataType="modding:ModDependencyErrorDialog">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self">
   <StackPanel
     MaxWidth="520" Spacing="10">
     <TextBlock
-      Text="{Binding Preview.HeaderKey^}"
+      Text="{Binding #Self.Preview.HeaderKey^}"
       TextWrapping="Wrap"/>
 
     <ScrollViewer
@@ -15,7 +14,7 @@
         Padding="10,8"
         Background="{DynamicResource LightCardBackgroundColor}"
         CornerRadius="{DynamicResource XlCornerRadius}">
-        <ItemsControl ItemsSource="{Binding Preview.Entries}">
+        <ItemsControl ItemsSource="{Binding #Self.Preview.Entries}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="8"/>
@@ -26,8 +25,8 @@
             <DataTemplate x:DataType="vm:ModPageViewModel+ModDependencyIssueEntry">
               <DockPanel HorizontalSpacing="8">
                 <TablerIcon
-                  DockPanel.Dock="Left" VerticalAlignment="Top"
-                  Margin="0,2,0,0"
+                  DockPanel.Dock="Left" Margin="0,2,0,0"
+                  VerticalAlignment="Top"
                   Foreground="{DynamicResource WarningColor}"
                   Kind="{Binding Icon}"
                   Size="15"/>

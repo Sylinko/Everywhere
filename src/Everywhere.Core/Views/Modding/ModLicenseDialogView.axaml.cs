@@ -23,7 +23,6 @@ public sealed partial class ModLicenseDialogView : UserControl
     public ModLicenseDialogView(string? licenseText)
     {
         LicenseText = licenseText;
-        DataContext = this;
         InitializeComponent();
     }
 }

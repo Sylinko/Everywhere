@@ -1,7 +1,7 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModdingIntroduction" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:modding="using:Everywhere.Views.Modding"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" x:DataType="modding:ModdingIntroduction">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" x:Name="Self">
   <ScrollViewer
     MaxHeight="520" HorizontalScrollBarVisibility="Disabled">
     <StackPanel
@@ -14,7 +14,7 @@
         Padding="12"
         Background="{DynamicResource LightCardBackgroundColor}"
         CornerRadius="{DynamicResource 2XlCornerRadius}">
-        <ItemsControl ItemsSource="{Binding Cards}">
+        <ItemsControl ItemsSource="{Binding #Self.Cards}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="12"/>

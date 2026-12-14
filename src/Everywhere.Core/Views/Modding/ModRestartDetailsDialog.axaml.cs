@@ -18,7 +18,6 @@ public sealed partial class ModRestartDetailsDialog : UserControl
     public ModRestartDetailsDialog(ModPageViewModel.ModRestartDetailsSnapshot snapshot)
     {
         Snapshot = snapshot;
-        DataContext = this;
         InitializeComponent();
     }
 }

@@ -33,7 +33,6 @@ public sealed partial class ModdingIntroduction : UserControl
     public ModdingIntroduction()
     {
         InitializeComponent();
-        DataContext = this;
     }
 
     private static ModdingIntroductionCard Card(TablerIconKind icon, string titleKey, string bodyKey) =>

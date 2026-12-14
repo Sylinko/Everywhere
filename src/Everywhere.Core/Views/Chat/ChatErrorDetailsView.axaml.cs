@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Common;
-using Everywhere.AI;
 using Everywhere.Harness;
 
 namespace Everywhere.Views;
@@ -75,7 +74,6 @@ public sealed partial class ChatErrorDetailsView : UserControl
         // The UI presents only the final failure. Retry history remains in copied diagnostics.
         TechnicalFields = [.. CreateTechnicalFields(chat), .. CreateExceptionFields(final)];
         InitializeComponent();
-        DataContext = this;
     }
 
     [RelayCommand]

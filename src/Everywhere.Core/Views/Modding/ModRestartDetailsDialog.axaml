@@ -1,12 +1,11 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModRestartDetailsDialog" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:modding="clr-namespace:Everywhere.Views.Modding"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:DataType="modding:ModRestartDetailsDialog">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self">
   <StackPanel
     MaxWidth="540" Spacing="12">
     <TextBlock
-      Text="{Binding Snapshot.ExplanationKey^, FallbackValue={x:Null}}"
+      Text="{Binding #Self.Snapshot.ExplanationKey^, FallbackValue={x:Null}}"
       TextWrapping="Wrap"/>
 
     <shadui:Toast
@@ -17,7 +16,7 @@
       Notification="Warning"/>
 
     <StackPanel
-      IsVisible="{Binding Snapshot.HasPendingEntries}"
+      IsVisible="{Binding #Self.Snapshot.HasPendingEntries}"
       Spacing="6">
       <TextBlock
         Classes="Strong"
@@ -29,7 +28,7 @@
           Padding="10,8"
           Background="{DynamicResource LightCardBackgroundColor}"
           CornerRadius="{DynamicResource XlCornerRadius}">
-          <ItemsControl ItemsSource="{Binding Snapshot.PendingEntries}">
+          <ItemsControl ItemsSource="{Binding #Self.Snapshot.PendingEntries}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="8"/>
@@ -63,7 +62,7 @@
     <Expander
       Header="{I18N {x:Static LocaleKey.ModPage_RestartDialog_DiagnosticsHeader}}"
       IsExpanded="False"
-      IsVisible="{Binding Snapshot.HasDiagnostics}">
+      IsVisible="{Binding #Self.Snapshot.HasDiagnostics}">
       <Border
         MaxHeight="160" Padding="10"
         BorderBrush="{DynamicResource BorderColor}"
@@ -73,7 +72,7 @@
           <SelectableTextBlock
             FontFamily="{StaticResource MonospaceFontFamily}"
             FontSize="{DynamicResource FontSizeS}"
-            Text="{Binding Snapshot.DiagnosticText}"
+            Text="{Binding #Self.Snapshot.DiagnosticText}"
             TextWrapping="Wrap"/>
         </ScrollViewer>
       </Border>

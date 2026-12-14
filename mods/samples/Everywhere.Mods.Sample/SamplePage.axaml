@@ -1,17 +1,16 @@
 <UserControl
   x:Class="Everywhere.Mods.Sample.SamplePage" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Everywhere.Mods.Sample"
-  x:DataType="local:SamplePage">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="Self">
   <ScrollViewer>
     <StackPanel
       MaxWidth="720" Margin="32"
       HorizontalAlignment="Left" Spacing="16">
       <TextBlock
         FontSize="28" FontWeight="SemiBold"
-        Text="{Binding TitleKey^}"/>
+        Text="{Binding #Self.TitleKey^}"/>
       <TextBlock
         FontSize="16"
-        Text="{Binding DescriptionKey^}"
+        Text="{Binding #Self.DescriptionKey^}"
         TextWrapping="Wrap"/>
       <Border
         Padding="20"
@@ -19,14 +18,14 @@
         BorderThickness="1" CornerRadius="8">
         <StackPanel Spacing="12">
           <TextBlock
-            Text="{Binding InstructionsKey^}"
+            Text="{Binding #Self.InstructionsKey^}"
             TextWrapping="Wrap"/>
           <Button
             HorizontalAlignment="Left" Click="HandleButtonClick"
-            Content="{Binding ButtonKey^}"/>
+            Content="{Binding #Self.ButtonKey^}"/>
           <TextBlock
             x:Name="ResultText" IsVisible="False"
-            Text="{Binding ResultKey^}"/>
+            Text="{Binding #Self.ResultKey^}"/>
         </StackPanel>
       </Border>
     </StackPanel>

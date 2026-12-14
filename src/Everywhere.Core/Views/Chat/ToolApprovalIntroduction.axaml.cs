@@ -53,7 +53,6 @@ public sealed partial class ToolApprovalIntroduction : UserControl
                     LocaleKey.ToolApproval_AutoDialog_DecisionBody)
             ];
         InitializeComponent();
-        DataContext = this;
     }
 
     /// <summary>

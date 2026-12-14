@@ -1,19 +1,19 @@
 <UserControl
   x:Class="Everywhere.Views.ToolApprovalIntroduction" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="using:Everywhere.Views" x:DataType="v:ToolApprovalIntroduction">
+  xmlns:v="using:Everywhere.Views" x:Name="Self">
   <ScrollViewer
     MaxHeight="520" HorizontalScrollBarVisibility="Disabled">
     <StackPanel
       MaxWidth="520" Spacing="14">
       <TextBlock
-        Text="{Binding IntroductionKey^}"
+        Text="{Binding #Self.IntroductionKey^}"
         TextWrapping="Wrap"/>
       <shadui:SmoothBorder
         Padding="12"
         Background="{DynamicResource LightCardBackgroundColor}"
         CornerRadius="{DynamicResource 2XlCornerRadius}">
-        <ItemsControl ItemsSource="{Binding Cards}">
+        <ItemsControl ItemsSource="{Binding #Self.Cards}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="12"/>
@@ -44,7 +44,7 @@
       </shadui:SmoothBorder>
       <TextBlock
         Classes="Caption Muted"
-        Text="{Binding NoteKey^}"
+        Text="{Binding #Self.NoteKey^}"
         TextWrapping="Wrap"/>
     </StackPanel>
   </ScrollViewer>

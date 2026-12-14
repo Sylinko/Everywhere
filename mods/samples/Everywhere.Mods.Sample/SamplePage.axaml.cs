@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Everywhere.I18N;
-using Everywhere.Mods.Sample.I18N;
 using Everywhere.Views;
 using Tabler.Avalonia;
 
@@ -47,7 +46,6 @@ public partial class SamplePage : UserControl, IMainViewNavigationTopLevelItem
     public SamplePage()
     {
         InitializeComponent();
-        DataContext = this;
     }
 
     private void HandleButtonClick(object? sender, RoutedEventArgs e)

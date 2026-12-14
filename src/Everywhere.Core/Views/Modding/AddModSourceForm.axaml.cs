@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Modding;
-using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Packaging;
 
 namespace Everywhere.Views.Modding;
@@ -66,7 +65,6 @@ public sealed partial class AddModSourceForm : UserControl
     /// </summary>
     public AddModSourceForm()
     {
-        DataContext = this;
         InitializeComponent();
     }
 

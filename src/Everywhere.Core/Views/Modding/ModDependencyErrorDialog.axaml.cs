@@ -18,7 +18,6 @@ public sealed partial class ModDependencyErrorDialog : UserControl
     public ModDependencyErrorDialog(ModPageViewModel.ModDependencyFailurePreview preview)
     {
         Preview = preview;
-        DataContext = this;
         InitializeComponent();
     }
 }

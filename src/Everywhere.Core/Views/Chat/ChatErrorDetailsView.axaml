@@ -2,8 +2,8 @@
   x:Class="Everywhere.Views.ChatErrorDetailsView" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:in="clr-namespace:Everywhere.Interactions"
   xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
-  MinWidth="400" MaxWidth="760"
-  x:DataType="v:ChatErrorDetailsView">
+  x:Name="Self" MinWidth="400"
+  MaxWidth="760">
   <UserControl.Styles>
     <Style Selector="SelectableTextBlock.Code">
       <Setter Property="FontFamily" Value="{StaticResource MonospaceFontFamily}"/>
@@ -58,7 +58,7 @@
       HorizontalAlignment="Right"
       shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
       shadui:ButtonAssist.IconSize="{DynamicResource FontSizeM}"
-      Command="{Binding CopyDetailsCommand}"
+      Command="{Binding #Self.CopyDetailsCommand}"
       Content="{I18N {x:Static LocaleKey.ChatRequest_CopyDetails}}">
       <Interaction.Behaviors>
         <in:CopiedButtonBehavior/>
@@ -72,30 +72,30 @@
         Margin="0,0,12,0" Spacing="16">
         <SelectableTextBlock
           FontWeight="SemiBold"
-          Text="{Binding SummaryKey^}"
+          Text="{Binding #Self.SummaryKey^}"
           TextWrapping="Wrap"/>
-        <WrapPanel IsVisible="{Binding HasSummaryBadges}">
+        <WrapPanel IsVisible="{Binding #Self.HasSummaryBadges}">
           <shadui:SmoothBorder
             Margin="0,0,8,0" Padding="8,4"
             Background="{DynamicResource LightCardBackgroundColor}"
             CornerRadius="{DynamicResource FullCornerRadius}"
-            IsVisible="{Binding Category, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            IsVisible="{Binding #Self.Category, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <TextBlock
               Classes="Caption"
-              Text="{Binding Category}"/>
+              Text="{Binding #Self.Category}"/>
           </shadui:SmoothBorder>
           <shadui:SmoothBorder
             Padding="8,4"
             Background="{DynamicResource LightCardBackgroundColor}"
             CornerRadius="{DynamicResource FullCornerRadius}"
-            IsVisible="{Binding HttpStatusKey, Converter={x:Static ObjectConverters.IsNotNull}}">
+            IsVisible="{Binding #Self.HttpStatusKey, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock
               Classes="Caption"
-              Text="{Binding HttpStatusKey^}"/>
+              Text="{Binding #Self.HttpStatusKey^, FallbackValue={x:Null}}"/>
           </shadui:SmoothBorder>
         </WrapPanel>
         <StackPanel
-          IsVisible="{Binding !!DiagnosticFields.Count}"
+          IsVisible="{Binding !!#Self.DiagnosticFields.Count}"
           Spacing="8">
           <TextBlock
             Classes="h4"
@@ -104,11 +104,11 @@
             <ItemsControl
               ItemTemplate="{StaticResource DiagnosticFieldTemplate}"
               ItemsPanel="{StaticResource FieldPanel}"
-              ItemsSource="{Binding DiagnosticFields}"/>
+              ItemsSource="{Binding #Self.DiagnosticFields}"/>
           </shadui:SmoothBorder>
         </StackPanel>
         <StackPanel
-          IsVisible="{Binding ServiceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+          IsVisible="{Binding #Self.ServiceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
           Spacing="8">
           <TextBlock
             Classes="h4"
@@ -116,11 +116,11 @@
           <shadui:SmoothBorder Classes="DetailCard">
             <SelectableTextBlock
               Classes="Code"
-              Text="{Binding ServiceMessage}"/>
+              Text="{Binding #Self.ServiceMessage}"/>
           </shadui:SmoothBorder>
         </StackPanel>
         <StackPanel
-          IsVisible="{Binding !!TechnicalFields.Count}"
+          IsVisible="{Binding !!#Self.TechnicalFields.Count}"
           Spacing="8">
           <TextBlock
             Classes="h4"
@@ -129,7 +129,7 @@
             <ItemsControl
               ItemTemplate="{StaticResource TechnicalFieldTemplate}"
               ItemsPanel="{StaticResource FieldPanel}"
-              ItemsSource="{Binding TechnicalFields}"/>
+              ItemsSource="{Binding #Self.TechnicalFields}"/>
           </shadui:SmoothBorder>
         </StackPanel>
       </StackPanel>
