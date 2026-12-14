@@ -58,7 +58,7 @@ internal static class ModIndexBuilder
         {
             throw new ModValidationException(
                 "UnsupportedIndexFormat",
-                "Format 1 index generation is no longer supported in this SDK. Update 'format' to 2, or pin Everywhere.Modding.Sdk 1.0.0-beta.2 for legacy format-1 indexes.");
+                "Format 1 index generation is no longer supported in this SDK. Update 'format' to 2.");
         }
 
         if (spec.Format != 2)
