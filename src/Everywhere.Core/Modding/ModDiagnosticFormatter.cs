@@ -105,6 +105,11 @@ public static class ModDiagnosticFormatter
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_IncompatibleHost_Summary),
                 technicalDetail,
                 IsError: true),
+            "ModRevoked" => new ModDiagnosticPresentation(
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModRevoked),
+                new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModRevoked_Summary),
+                technicalDetail,
+                IsError: true),
             "InstallationMissing" or "PendingUpdateMissing" => new ModDiagnosticPresentation(
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_InstallationMissing),
                 new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_InstallationMissing_Summary),

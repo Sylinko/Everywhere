@@ -15,6 +15,7 @@ using Everywhere.Modding.DevHost;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
+using Everywhere.ViewModels;
 using Everywhere.Views;
 using Everywhere.Views.Pages;
 using LiveMarkdown.Avalonia;
@@ -414,6 +415,22 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                     ShowMainWindow(showWindowMessage.Route);
                 });
                 break;
+            }
+            case UrlProtocolCallbackMessage callback:
+            {
+                if (!ModSourceDeepLink.TryParse(callback.Url, out var request))
+                {
+                    return;
+                }
+
+                Dispatcher.UIThread.PostOnDemand(() =>
+                {
+                    if (_lifetime.IsCancellationRequested || _oobeCoordinator?.IsActive == true) return;
+
+                    serviceProvider.GetRequiredService<ModPageViewModel>().RequestAddSourceFromDeepLink(request);
+                    ShowMainWindow(MainViewNavigateMessage.ModPageRoute);
+                });
+                return;
             }
         }
     }

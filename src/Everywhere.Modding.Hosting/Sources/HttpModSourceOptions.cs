@@ -54,4 +54,14 @@ public sealed record HttpModSourceOptions
     /// Gets the maximum allowed byte length of a remote documentation or license text response.
     /// </summary>
     public long MaxTextDocumentBytes { get; init; } = ModArtifactVerifier.MaxDefaultTextDocumentBytes;
+
+    /// <summary>
+    /// Gets the maximum allowed byte length of a per-mod cold version catalog shard.
+    /// </summary>
+    public long MaxVersionsCatalogBytes { get; init; } = 8 * 1024 * 1024;
+
+    /// <summary>
+    /// Gets the maximum allowed byte length of a companion revocation list document.
+    /// </summary>
+    public long MaxRevocationsBytes { get; init; } = 4 * 1024 * 1024;
 }

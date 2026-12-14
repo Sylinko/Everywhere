@@ -226,6 +226,18 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public partial IDynamicLocaleKey? QuarantinedModsDescriptionKey { get; private set; }
 
     /// <summary>
+    /// Gets the localized summary listing mods disabled due to active official security revocations.
+    /// </summary>
+    [ObservableProperty]
+    public partial IDynamicLocaleKey? RevokedModsDescriptionKey { get; private set; }
+
+    /// <summary>
+    /// Gets the pending deep-link source subscription request waiting to be presented by <see cref="Views.Pages.ModPage"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial ModSourceDeepLinkRequest? PendingAddSourceDeepLink { get; private set; }
+
+    /// <summary>
     /// Gets whether mod mutations (install, update, enable/disable, import, uninstall, rollback) are currently permitted.
     /// </summary>
     public bool CanMutateMods => IsNotBusy && !IsPersistenceReconciliationRequired;
@@ -538,6 +550,36 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// Queues a deep-link source subscription request to be presented when <see cref="Views.Pages.ModPage"/> is active.
+    /// </summary>
+    public void RequestAddSourceFromDeepLink(ModSourceDeepLinkRequest request)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (_isDisposed) return;
+
+        PendingAddSourceDeepLink = request;
+    }
+
+    /// <summary>
+    /// Consumes and clears the currently pending deep-link source subscription request, if any.
+    /// </summary>
+    public ModSourceDeepLinkRequest? ConsumePendingAddSourceDeepLink()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        var pending = PendingAddSourceDeepLink;
+        if (pending is null) return null;
+
+        PendingAddSourceDeepLink = null;
+        return pending;
+    }
+
+    /// <summary>
+    /// Forces a catalog refresh after a repository source configuration change.
+    /// </summary>
+    public Task RefreshAfterSourceMutationAsync(CancellationToken cancellationToken = default) =>
+        FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
 
     [RelayCommand]
     private async Task ShowRestartDetailsAsync(CancellationToken cancellationToken)
@@ -1141,11 +1183,41 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     {
         var packagesToApply = plan.SolveResult?.Packages.AsValueEnumerable().Where(static pkg => !pkg.IsAlreadyInstalledVersion).ToArray() ?? [];
         var packageEntries = new List<ModInstallPackageEntry>(packagesToApply.Length);
+        var sourcesById = ModManager.Sources.ToDictionary(static s => s.Id, StringComparer.Ordinal);
+        var hasCommunityOrThirdParty = false;
+        var hasUnsigned = false;
+
         foreach (var pkg in packagesToApply)
         {
             var displayName = FindItem(pkg.Id)?.DisplayName ?? pkg.Id;
             var sourceNameKey = CreateSourceNameKey(pkg.SourceId);
-            packageEntries.Add(new ModInstallPackageEntry(displayName, pkg.Version, sourceNameKey));
+            var catalogSnapshot = _catalogs.FirstOrDefault(c => string.Equals(c.Source.Id, pkg.SourceId, StringComparison.Ordinal));
+            var configuredSource = sourcesById.GetValueOrDefault(pkg.SourceId);
+            var isSigned = configuredSource?.IsSignatureRequired == true ||
+                !string.IsNullOrWhiteSpace(configuredSource?.PublicKey) ||
+                !string.IsNullOrWhiteSpace(catalogSnapshot?.Index?.PublicKey);
+
+            IDynamicLocaleKey publisherBadgeKey;
+            if (Modding.ModManager.IsOfficialFirstPartyMod(pkg.Id, pkg.SourceId, isSigned))
+            {
+                publisherBadgeKey = new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Official);
+            }
+            else if (string.Equals(pkg.SourceId, Modding.ModManager.OfficialSourceId, StringComparison.Ordinal))
+            {
+                publisherBadgeKey = new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community);
+                hasCommunityOrThirdParty = true;
+            }
+            else
+            {
+                publisherBadgeKey = new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty);
+                hasCommunityOrThirdParty = true;
+                if (!isSigned && !string.Equals(pkg.SourceId, Modding.ModManager.BuiltInSourceId, StringComparison.Ordinal))
+                {
+                    hasUnsigned = true;
+                }
+            }
+
+            packageEntries.Add(new ModInstallPackageEntry(displayName, pkg.Version, sourceNameKey, publisherBadgeKey));
         }
 
         var disabledDependencies = plan.AffectedDependencies.Count > 0
@@ -1182,7 +1254,12 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             })
             .ToArray();
 
-        return new ModInstallPlanPreview(packageEntries, dependenciesToEnable, licenseEntries);
+        return new ModInstallPlanPreview(
+            packageEntries,
+            dependenciesToEnable,
+            licenseEntries,
+            hasCommunityOrThirdParty,
+            hasUnsigned);
     }
 
     /// <summary>
@@ -1529,6 +1606,10 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         QuarantinedModsDescriptionKey = quarantined.Count > 0
             ? new FormattedDynamicLocaleKey(LocaleKey.ModPage_Quarantined_Description, new DirectLocaleKey(string.Join(", ", quarantined)))
             : null;
+        var revoked = ModManager.RevokedModIds;
+        RevokedModsDescriptionKey = revoked.Count > 0
+            ? new FormattedDynamicLocaleKey(LocaleKey.ModPage_Revoked_Description, new DirectLocaleKey(string.Join(", ", revoked)))
+            : null;
 
         var host = ModManager.HostEnvironment;
         var installedById = ModManager.InstalledMods.ToDictionary(item => item.Id, StringComparer.Ordinal);
@@ -1634,7 +1715,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     incompatibilityReason,
                     categoryTitle,
                     sourceOrder,
-                    modOrder);
+                    modOrder,
+                    catalog.ActiveIndexUri);
             }
         }
 
@@ -1710,8 +1792,34 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
         if (candidate is null) return null;
 
+        if (string.Equals(installed.SourceId, Modding.ModManager.OfficialSourceId, StringComparison.Ordinal) &&
+            ModManager is Modding.ModManager { OfficialRevocations: { } officialRevocations } &&
+            officialRevocations.FindMatching(installed.Id, candidate.Version, candidate.Artifact.Sha256, "disable") is not null)
+        {
+            return null;
+        }
+
         var candidateVersion = ParseVersionSafe(candidate.Version);
         return candidateVersion > installedVersion ? candidate.Version : null;
+    }
+
+    private void RequestEmbeddedIconAsync(ModItemPresentation presentation, string sourceId, string iconReference) =>
+        ResolveAndAssignIconAsync(presentation, sourceId, iconReference).Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+
+    private async Task ResolveAndAssignIconAsync(ModItemPresentation presentation, string sourceId, string iconReference)
+    {
+        var dataUri = await ModManager.ResolveIconDataUriAsync(sourceId, iconReference).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(dataUri)) return;
+
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (_isDisposed) return;
+            if (string.Equals(presentation.CatalogEntry?.Icon, iconReference, StringComparison.Ordinal) &&
+                string.IsNullOrWhiteSpace(presentation.IconSource))
+            {
+                presentation.SetResolvedIconSource(dataUri);
+            }
+        });
     }
 
     private void RebuildSourceFilters()
@@ -2406,7 +2514,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public sealed record ModInstallPackageEntry(
         string DisplayName,
         string Version,
-        IDynamicLocaleKey SourceNameKey
+        IDynamicLocaleKey SourceNameKey,
+        IDynamicLocaleKey? PublisherBadgeKey = null
     )
     {
         /// <summary>
@@ -2438,7 +2547,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public sealed record ModInstallPlanPreview(
         IReadOnlyList<ModInstallPackageEntry> Packages,
         IReadOnlyList<string> DependenciesToEnable,
-        IReadOnlyList<ModInstallLicenseEntry> PendingLicenses
+        IReadOnlyList<ModInstallLicenseEntry> PendingLicenses,
+        bool HasCommunityOrThirdPartyPackages = false,
+        bool HasUnsignedPackages = false
     )
     {
         /// <summary>
@@ -2626,7 +2737,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         IDynamicLocaleKey BadgeKey,
         IDynamicLocaleKey TextKey,
         bool IsTrusted = false,
-        bool IsWarning = false
+        bool IsWarning = false,
+        bool IsFirstPartyVerified = false
     );
 
     /// <summary>
@@ -2828,7 +2940,76 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             !string.IsNullOrWhiteSpace(Homepage) ||
             !string.IsNullOrWhiteSpace(RepositoryUrl) ||
             HasLicense ||
+            HasProvenance ||
+            HasRevocationAdvisoryUrl ||
+            HasAbuseReportUrl ||
             IsLocalDirectory;
+
+        /// <summary>
+        /// Gets whether this installed mod version is disabled by an active security revocation.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(
+            nameof(CanShowEnableSwitch),
+            nameof(CanToggleEnabled),
+            nameof(CanInstall),
+            nameof(CanUpdate),
+            nameof(CanRollback))]
+        public partial bool IsRevoked { get; private set; }
+
+        /// <summary>
+        /// Gets the optional HTTPS security advisory URL for a revoked mod.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasRevocationAdvisoryUrl), nameof(HasResources))]
+        public partial string? RevocationAdvisoryUrl { get; private set; }
+
+        /// <summary>
+        /// Gets whether <see cref="RevocationAdvisoryUrl"/> is available.
+        /// </summary>
+        public bool HasRevocationAdvisoryUrl => !string.IsNullOrWhiteSpace(RevocationAdvisoryUrl);
+
+        /// <summary>
+        /// Gets the optional SLSA provenance metadata for the catalog version.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(
+            nameof(HasProvenance),
+            nameof(ProvenanceCommitUrl),
+            nameof(ProvenanceLinkLabelKey),
+            nameof(HasResources))]
+        public partial ModArtifactProvenance? Provenance { get; private set; }
+
+        /// <summary>
+        /// Gets whether verified SLSA build provenance is available.
+        /// </summary>
+        public bool HasProvenance => Provenance is not null;
+
+        /// <summary>
+        /// Gets the HTTPS commit URL associated with <see cref="Provenance"/>, if available.
+        /// </summary>
+        public string? ProvenanceCommitUrl => Provenance is { Repository: { Length: > 0 } repo, Commit: { Length: > 0 } commit }
+            ? $"https://github.com/{repo}/commit/{commit}"
+            : null;
+
+        /// <summary>
+        /// Gets the localized label key for the verified-build resource link.
+        /// </summary>
+        public IDynamicLocaleKey? ProvenanceLinkLabelKey => Provenance is { Commit: { Length: >= 7 } commit }
+            ? new FormattedDynamicLocaleKey(LocaleKey.ModPage_Metadata_VerifiedBuild, new DirectLocaleKey(commit[..7]))
+            : null;
+
+        /// <summary>
+        /// Gets the optional HTTPS abuse-report URL prefilled for this mod.
+        /// </summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasAbuseReportUrl), nameof(HasResources))]
+        public partial string? AbuseReportUrl { get; private set; }
+
+        /// <summary>
+        /// Gets whether <see cref="AbuseReportUrl"/> is available.
+        /// </summary>
+        public bool HasAbuseReportUrl => !string.IsNullOrWhiteSpace(AbuseReportUrl);
 
         /// <summary>
         /// Gets whether the mod is uninstalled and incompatible with the current host environment.
@@ -2904,7 +3085,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// <summary>
         /// Gets whether the enable/disable switch should be shown for this mod.
         /// </summary>
-        public bool CanShowEnableSwitch => IsInstalled && !IsPendingUninstall;
+        public bool CanShowEnableSwitch => IsInstalled && !IsPendingUninstall && !IsRevoked;
 
         /// <summary>
         /// Gets whether the uninstall button should be shown for this mod.
@@ -2924,12 +3105,12 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// <summary>
         /// Gets whether the Install button is available.
         /// </summary>
-        public bool CanInstall => !IsInstalled && HasCatalogEntry && IsCompatible && !_isHostMutationBlocked;
+        public bool CanInstall => !IsInstalled && HasCatalogEntry && IsCompatible && !_isHostMutationBlocked && !IsRevoked;
 
         /// <summary>
         /// Gets whether the Update button is available.
         /// </summary>
-        public bool CanUpdate => IsInstalled && HasUpdate && !_isHostMutationBlocked && !HasCancellablePendingOperation;
+        public bool CanUpdate => IsInstalled && HasUpdate && !_isHostMutationBlocked && !HasCancellablePendingOperation && !IsRevoked;
 
         /// <summary>
         /// Gets whether the Rollback button is available.
@@ -2939,7 +3120,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// <summary>
         /// Gets whether the enablement switch may change this mod's state.
         /// </summary>
-        public bool CanToggleEnabled => IsInstalled && !_isHostMutationBlocked && !IsPendingUninstall;
+        public bool CanToggleEnabled => IsInstalled && !_isHostMutationBlocked && !IsPendingUninstall && !IsRevoked;
 
         /// <summary>
         /// Gets whether this mod has a catalog entry.
@@ -3067,6 +3248,11 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         internal void NotifyCanToggleChanged() => SetEnabledCommand.NotifyCanExecuteChanged();
 
         /// <summary>
+        /// Updates the resolved icon URI asynchronously after loading an embedded or relative asset.
+        /// </summary>
+        internal void SetResolvedIconSource(string iconSource) => IconSource = iconSource;
+
+        /// <summary>
         /// Updates all state and catalog fields in place without replacing this object reference.
         /// </summary>
         internal void Update(
@@ -3105,10 +3291,26 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             SourceDisplayNameKey = string.IsNullOrEmpty(SourceId)
                 ? new DirectLocaleKey(string.Empty)
                 : ModLocalizedText.CreateSourceDisplayNameKey(SourceId);
-            IconSource = ModLocalizedText.ResolveIconSource(installed, catalog?.Entry, catalog?.Source);
+            var resolvedIcon = ModLocalizedText.ResolveIconSource(
+                installed,
+                catalog?.Entry,
+                catalog?.Source,
+                catalog?.ActiveIndexUri);
+            IconSource = resolvedIcon;
+            if (resolvedIcon is null &&
+                catalog?.Entry.Icon is { Length: > 0 } relativeIcon &&
+                !relativeIcon.StartsWith("data:", StringComparison.OrdinalIgnoreCase) &&
+                !relativeIcon.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !relativeIcon.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                _owner.RequestEmbeddedIconAsync(this, catalog.Source.Id, relativeIcon);
+            }
+
             IsLocalDirectory = installed?.SourceId == ModStateRecord.LocalDirectorySourceId;
             LocalDirectoryPath = installed?.LocalDirectoryPath;
             PreviousVersion = installed is { HasRollback: true } ? installed.PreviousVersion : null;
+            IsRevoked = installed?.IsRevoked ?? false;
+            RevocationAdvisoryUrl = installed?.ActiveRevocation?.AdvisoryUrl;
 
             var isCompatible = installed is not null || catalog is null || catalog.CompatibleVersion is not null;
             IsCompatible = isCompatible;
@@ -3117,6 +3319,14 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             Homepage = installed?.Homepage ?? catalog?.Entry.Homepage;
             RepositoryUrl = installed?.Repository?.Url ?? catalog?.Entry.Repository?.Url;
             LicenseSpdx = installed?.License?.Spdx ?? catalog?.Entry.License?.Spdx;
+            Provenance = catalog?.DisplayVersion?.Provenance;
+            AbuseReportUrl = SourceId is BuiltInSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId
+                ? null
+                : ComputeAbuseReportUrl(
+                    catalog?.Index,
+                    Id,
+                    Version,
+                    RepositoryUrl ?? Homepage ?? catalog?.DisplayVersion?.Artifact.Url);
             OnPropertyChanged(nameof(HasLicense));
             OnPropertyChanged(nameof(HasResources));
 
@@ -3255,6 +3465,18 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     Verification.IsTrusted,
                     Verification.IsWarning));
 
+            if (Provenance is { Repository: { Length: > 0 } repo, Commit: { Length: >= 7 } commit })
+            {
+                items.Add(
+                    new ModHeaderMetaItem(
+                        TablerIconKind.ShieldCheck,
+                        new DynamicLocaleKey(LocaleKey.ModPage_Provenance_Badge),
+                        new FormattedDynamicLocaleKey(
+                            LocaleKey.ModPage_Provenance_ToolTip,
+                            new DirectLocaleKey(repo),
+                            new DirectLocaleKey(commit[..7]))));
+            }
+
             if (CatalogEntry?.Metadata.SortValues is { Count: > 0 } sortValues)
             {
                 foreach (var (metricKey, metricValue) in sortValues)
@@ -3322,13 +3544,26 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             {
                 case BuiltInSourceId:
                     var builtInKey = new DynamicLocaleKey(LocaleKey.ModPage_Verification_BuiltIn);
-                    return new ModVerificationInfo(TablerIconKind.RosetteDiscountCheck, builtInKey, builtInKey, IsTrusted: true);
-                case Modding.ModManager.OfficialSourceId when isSigned:
                     return new ModVerificationInfo(
                         TablerIconKind.RosetteDiscountCheck,
-                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_OfficialSigned),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_OfficialSigned),
-                        IsTrusted: true);
+                        builtInKey,
+                        builtInKey,
+                        IsTrusted: true,
+                        IsFirstPartyVerified: true);
+                case Modding.ModManager.OfficialSourceId when isSigned && Modding.ModManager.IsReservedSourceId(Id):
+                    return new ModVerificationInfo(
+                        TablerIconKind.RosetteDiscountCheck,
+                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_OfficialFirstParty),
+                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_OfficialFirstParty),
+                        IsTrusted: true,
+                        IsFirstPartyVerified: true);
+                case Modding.ModManager.OfficialSourceId when isSigned:
+                    return new ModVerificationInfo(
+                        TablerIconKind.Users,
+                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed),
+                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
+                        IsTrusted: false,
+                        IsFirstPartyVerified: false);
                 case ModStateRecord.LocalZipSourceId:
                     return new ModVerificationInfo(
                         TablerIconKind.Package,
@@ -3345,13 +3580,35 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                             TablerIconKind.ShieldCheck,
                             new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CustomSigned, SourceDisplayNameKey),
                             new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_CustomSigned, SourceDisplayNameKey),
-                            IsTrusted: true)
+                            IsTrusted: false,
+                            IsFirstPartyVerified: false)
                         : new ModVerificationInfo(
                             TablerIconKind.ShieldExclamation,
                             new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_UnsignedSource, SourceDisplayNameKey),
                             new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_UnsignedSource, SourceDisplayNameKey),
                             IsWarning: true);
             }
+        }
+
+        private static string? ComputeAbuseReportUrl(
+            ModIndex? catalogIndex,
+            string modId,
+            string version,
+            string? sourceUrl)
+        {
+            var template = catalogIndex?.AbuseReportUrl;
+            if (string.IsNullOrWhiteSpace(template)) return null;
+
+            var resolved = template
+                .Replace("{modId}", Uri.EscapeDataString(modId), StringComparison.Ordinal)
+                .Replace("{version}", Uri.EscapeDataString(version), StringComparison.Ordinal)
+                .Replace("{sourceUrl}", Uri.EscapeDataString(sourceUrl ?? string.Empty), StringComparison.Ordinal);
+
+            return Uri.TryCreate(resolved, UriKind.Absolute, out var uri) &&
+                string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) &&
+                string.IsNullOrEmpty(uri.UserInfo)
+                    ? uri.AbsoluteUri
+                    : null;
         }
 
         private void RefreshToolTip()
@@ -3486,6 +3743,13 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     : null;
             }
 
+            if (installed.IsRevoked)
+            {
+                return new ModStatusBadge(
+                    ModStatusBadgeKind.Error,
+                    new DynamicLocaleKey(LocaleKey.ModPage_Status_Revoked));
+            }
+
             if (installed.IsPendingRestart)
             {
                 return new ModStatusBadge(ModStatusBadgeKind.PendingRestart, CreatePendingRestartLabelKey(installed));
@@ -3521,7 +3785,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             {
                 return new ModCornerBadge(
                     ModCornerBadgeKind.Error,
-                    TablerIconKind.AlertCircle,
+                    IsRevoked ? TablerIconKind.ShieldOff : TablerIconKind.AlertCircle,
                     _notices.Count > 0 ? _notices[0].TitleKey : StatusBadge.TextKey);
             }
 
@@ -3563,6 +3827,17 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         {
             var next = new List<ModNoticeItem>();
 
+            if (installed?.ActiveRevocation is { } activeRevocation)
+            {
+                var localizedReason = ModLocalizedText.Resolve(activeRevocation.Reason, activeRevocation.Id);
+                next.Add(
+                    new ModNoticeItem(
+                        new DynamicLocaleKey(LocaleKey.ModPage_Diagnostic_ModRevoked),
+                        new DirectLocaleKey(localizedReason),
+                        TechnicalDetail: $"{activeRevocation.Id} ({activeRevocation.Severity})",
+                        IsError: true));
+            }
+
             if (installed?.SkipReason is { } skipReason)
             {
                 var (skipTitle, skipSummary) = skipReason == ModSkipReason.UnsupportedPlatform
@@ -3596,6 +3871,12 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
                 foreach (var diagnostic in installed.Diagnostics)
                 {
+                    if (installed.ActiveRevocation is not null &&
+                        string.Equals(diagnostic.Code, "ModRevoked", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
                     if (shouldConsolidateCleanup && ReferenceEquals(diagnostic, initCleanupDiagnostic))
                     {
                         continue;
@@ -3656,6 +3937,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         IDynamicLocaleKey? IncompatibilityReason,
         IReadOnlyDictionary<string, string>? CategoryTitle,
         int SourceOrder,
-        int ModOrder
+        int ModOrder,
+        Uri? ActiveIndexUri = null
     );
 }

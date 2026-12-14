@@ -2904,9 +2904,6 @@ Beim Löschen wird „{0}“ dauerhaft entfernt und diese Systemassistenten werd
     <data name="HomePage_Title" xml:space="preserve">
         <value>Startseite</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>Heute</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>Tokens</value>
     </data>
@@ -3499,6 +3496,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>Akzeptieren &amp; installieren</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>Enthält Community- oder Drittanbieter-Mods. Sie werden unabhängig gepflegt und laufen im Prozess von Everywhere – installieren Sie nur Mods von vertrauenswürdigen Autoren.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Mod-Installation bestätigen</value>
     </data>
@@ -3513,6 +3513,18 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Die folgenden Pakete werden installiert oder aktualisiert:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>Community</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>Offiziell</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>Drittanbieter</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>Enthält Mods aus unsignierten oder nicht verifizierten Quellen. Integrität und Herausgeberidentität wurden nicht durch eine Repository-Signatur geprüft.</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Mod zurücksetzen</value>
@@ -3634,6 +3646,12 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>Der Mod hat beim Entladen einen Fehler ausgelöst oder das Zeitlimit überschritten.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>Durch Sicherheitswiderruf deaktiviert</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>Diese Version stimmt mit einem aktiven Sicherheitswiderruf überein und wurde automatisch deaktiviert.</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Wartet auf Neustart zur Ressourcenfreigabe</value>
@@ -3818,6 +3836,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>Veröffentlicht</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>Missbrauch melden</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>Repository</value>
     </data>
@@ -3830,8 +3851,14 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>Kategorien &amp; Tags</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>Verifizierter Build ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>Version</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>Sicherheitshinweis anzeigen</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Lizenz anzeigen</value>
@@ -3865,6 +3892,12 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} wird aktualisiert...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>Build verifiziert</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>SLSA-Build-Herkunft verifiziert: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>Nach einem Absturz in der vorherigen Sitzung deaktiviert: {0}. Prüfen Sie die Protokolle oder führen Sie ein Rollback/eine Deinstallation durch.</value>
@@ -3925,6 +3958,18 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Neustart erforderlich</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>Mod '{0}' ist aufgrund des Sicherheitswiderrufs '{1}' deaktiviert und kann nicht wieder aktiviert werden.</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>Mod '{0}' v{1} wurde widerrufen ({2}) und kann nicht installiert werden.</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>Widerrufene Mod(s) automatisch deaktiviert: {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>Sicherheitswiderruf</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Zurücksetzen ({0})</value>
@@ -4079,6 +4124,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>Neustart ausstehend</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>Widerrufen</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>Übersprungen</value>
     </data>
@@ -4130,6 +4178,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>{0} Mod-Update(s) verfügbar</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>Community</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Signiert ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>Lokales Verzeichnis</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>Offiziell</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>Offiziell verifiziert</value>
@@ -4148,6 +4202,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Integriert</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>Von unabhängigen Autoren entwickelter Community-Mod, verteilt über die offizielle Everywhere-Signatur</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Durch Signatur der Quelle &quot;{0}&quot; verifiziert</value>
     </data>
@@ -4156,6 +4213,9 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>Aus lokalem Entwicklungsverzeichnis importiert (nicht verifiziert)</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Von Sylinko entwickelt und durch offizielle Repository-Signatur verifiziert</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Durch offizielle Everywhere-Repository-Signatur verifiziert</value>

@@ -589,7 +589,7 @@ public sealed class ModSdkTests
         var specJson = $$"""
                          {
                            // Index build specification supports comments and trailing commas.
-                           "format": 1,
+                           "format": 2,
                            "id": "fixture.repo",
                            "title": { "en": "Fixture Repo" },
                            "mirrors": ["https://gitee.com/example/fixture-mods/releases/download/index/index.json"],
@@ -628,10 +628,11 @@ public sealed class ModSdkTests
             Assert.That(entry.Id, Is.EqualTo("fixture.meta"));
             Assert.That(entry.Author, Is.EqualTo("O'Connor; Sons"));
             Assert.That(entry.License?.IsAcceptanceRequired, Is.True);
-            Assert.That(entry.Icon, Does.StartWith("data:image/svg+xml;base64,"));
             Assert.That(entry.Channels["stable"], Is.EqualTo("1.0.0"));
             if (layout == "directory")
             {
+                Assert.That(entry.Icon, Is.EqualTo("icons/fixture.meta.svg"));
+                Assert.That(File.Exists(Path.Combine(siteDir, "icons", "fixture.meta.svg")), Is.True);
                 Assert.That(version.Artifact.Url, Is.EqualTo("packages/fixture.meta/1.0.0/fixture.meta-1.0.0.zip"));
                 Assert.That(File.Exists(Path.Combine(siteDir, "packages", "fixture.meta", "1.0.0", "fixture.meta-1.0.0.zip")), Is.True);
                 Assert.That(version.LicenseUrl, Is.EqualTo("details/fixture.meta/1.0.0/LICENSE"));
@@ -640,6 +641,8 @@ public sealed class ModSdkTests
             }
             else
             {
+                Assert.That(entry.Icon, Is.EqualTo("../fixture.meta-1.0.0/icon.svg"));
+                Assert.That(File.Exists(Path.Combine(siteDir, "release-assets", "fixture.meta-1.0.0", "icon.svg")), Is.True);
                 Assert.That(version.Artifact.Url, Is.EqualTo("../fixture.meta-1.0.0/fixture.meta-1.0.0.zip"));
                 Assert.That(version.Readme["en"], Is.EqualTo("../fixture.meta-1.0.0/readme.en.md"));
                 Assert.That(
@@ -1154,7 +1157,7 @@ public sealed class ModSdkTests
         var specPath = Path.Combine(_root, "spec.json");
         var specJson = $$"""
                          {
-                           "format": 1,
+                           "format": 2,
                            "id": "everywhere.official",
                            "title": { "en": "Official Registry", "zh-Hans": "官方源" },
                            "mirrors": ["https://cnb.cool/sylinko/everywhere-mod-registry/-/releases/download/index/index.json"],
@@ -1312,7 +1315,7 @@ public sealed class ModSdkTests
         {
             var payload = new
             {
-                format = 1,
+                format = 2,
                 id = "fixture.repo",
                 title = new Dictionary<string, string> { ["en"] = "Fixture" },
                 layout = "release",
@@ -1320,6 +1323,219 @@ public sealed class ModSdkTests
             };
             return File.WriteAllTextAsync(specPath, JsonSerializer.Serialize(payload));
         }
+    }
+
+    /// <summary>
+    /// Format-2 index builds emit external icons, default <c>inlineVersionLimit</c> to 1,
+    /// shard older versions into hash-anchored catalogs, and carry provenance, revocations, and abuse reporting metadata.
+    /// </summary>
+    [TestCase("release")]
+    [TestCase("directory")]
+    public async Task BuildIndex_Format2ColdShardsAndExternalIcons_EmitsValidIndexAndShards(string layout)
+    {
+        var tools = Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "bin", _configuration, "net11.0", "Everywhere.Modding.Sdk.dll");
+        var keyDir = Path.Combine(_root, "keys");
+        var privateKeyPath = Path.Combine(keyDir, "signing.key.pem");
+        var publicKeyPath = Path.Combine(keyDir, "signing.pub");
+        var keygenResult = await RunAsync(_root, tools, "keygen", privateKeyPath, publicKeyPath);
+        Assert.That(keygenResult.ExitCode, Is.Zero, keygenResult.Output);
+        var publicKey = (await File.ReadAllTextAsync(publicKeyPath)).Trim();
+
+        var zip100 = Path.Combine(_root, "acme.shard-1.0.0.zip");
+        var zip110 = Path.Combine(_root, "acme.shard-1.1.0.zip");
+        var zip200 = Path.Combine(_root, "acme.shard-2.0.0.zip");
+        await CreateShardedModZipAsync(zip100, "1.0.0");
+        await CreateShardedModZipAsync(zip110, "1.1.0");
+        await CreateShardedModZipAsync(zip200, "2.0.0");
+
+        var siteDir = Path.Combine(_root, $"site-{layout}");
+        var indexPath = Path.Combine(siteDir, ModIndexFile.FileName);
+        var specPath = Path.Combine(_root, $"spec-{layout}.json");
+        var specPayload = new
+        {
+            format = 2,
+            id = "everywhere.official",
+            title = new Dictionary<string, string> { ["en"] = "Official Feed", ["zh-hans"] = "官方扩展源" },
+            layout,
+            revocations = new { url = "revocations.json", minGeneratedAt = 1795300000L },
+            abuseReportUrl = "https://github.com/Sylinko/everywhere-mod-registry/issues/new?mod={modId}&version={version}",
+            packages = new object[]
+            {
+                new { path = zip100, publishedAt = 1795300100L },
+                new { path = zip110, publishedAt = 1795300200L },
+                new
+                {
+                    path = zip200,
+                    publishedAt = 1795300300L,
+                    channels = new[] { "stable" },
+                    provenance = new
+                    {
+                        type = "github-attestation-slsa-v1",
+                        repository = "acme/everywhere-shard",
+                        commit = "0123456789abcdef0123456789abcdef01234567",
+                        workflow = ".github/workflows/release.yml",
+                        verifiedAt = 1795300305L
+                    }
+                }
+            }
+        };
+        await File.WriteAllTextAsync(specPath, JsonSerializer.Serialize(specPayload));
+
+        var buildResult = await RunAsync(_root, tools, "build-index", specPath, indexPath, privateKeyPath);
+        Assert.That(buildResult.ExitCode, Is.Zero, buildResult.Output);
+
+        var indexUri = layout == "release"
+            ? new Uri("https://github.com/Sylinko/everywhere-mod-registry/releases/download/index/index.json")
+            : new Uri("https://example.com/mods/index.json");
+        var index = ModIndexFile.Read(indexPath, indexUri);
+        var entry = index.Mods.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(index.Format, Is.EqualTo(2));
+            Assert.That(index.Revocations?.Url, Is.EqualTo("revocations.json"));
+            Assert.That(index.Revocations?.MinGeneratedAt, Is.EqualTo(1795300000L));
+            Assert.That(index.AbuseReportUrl, Does.Contain("{modId}"));
+            Assert.That(entry.Icon, Does.Not.StartWith("data:"));
+            Assert.That(entry.TotalVersionCount, Is.EqualTo(3));
+            Assert.That(entry.Versions.Select(v => v.Version), Is.EqualTo(new[] { "2.0.0" }));
+            Assert.That(entry.Versions[0].Provenance?.Repository, Is.EqualTo("acme/everywhere-shard"));
+            Assert.That(entry.VersionsUrl, Is.Not.Null);
+            Assert.That(entry.VersionsSha256, Has.Length.EqualTo(64));
+        });
+
+        string expectedShardFile;
+        string expectedIconFile;
+        if (layout == "release")
+        {
+            var sha8 = entry.VersionsSha256![..8];
+            Assert.That(entry.VersionsUrl, Is.EqualTo($"../acme.shard/versions.{sha8}.json"));
+            Assert.That(entry.Icon, Is.EqualTo("../acme.shard-2.0.0/icon.svg"));
+            expectedShardFile = Path.Combine(siteDir, "release-assets", "acme.shard", $"versions.{sha8}.json");
+            expectedIconFile = Path.Combine(siteDir, "release-assets", "acme.shard-2.0.0", "icon.svg");
+        }
+        else
+        {
+            Assert.That(entry.VersionsUrl, Is.EqualTo("versions/acme.shard.json"));
+            Assert.That(entry.Icon, Is.EqualTo("icons/acme.shard.svg"));
+            expectedShardFile = Path.Combine(siteDir, "versions", "acme.shard.json");
+            expectedIconFile = Path.Combine(siteDir, "icons", "acme.shard.svg");
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(expectedIconFile), Is.True);
+            Assert.That(File.Exists(expectedShardFile), Is.True);
+        });
+
+        var shardBytes = await File.ReadAllBytesAsync(expectedShardFile);
+        var shard = ModVersionCatalogFile.Read(
+            shardBytes,
+            expectedModId: "acme.shard",
+            expectedSha256: entry.VersionsSha256!,
+            effectivePublicKey: publicKey,
+            isSignatureRequired: true,
+            catalogUri: ModIndexFile.ResolveAssetUri(indexUri, entry.VersionsUrl!));
+        Assert.That(shard.Versions.Select(v => v.Version), Is.EqualTo(new[] { "2.0.0", "1.1.0", "1.0.0" }));
+
+        static async Task CreateShardedModZipAsync(string path, string version)
+        {
+            var manifest = new ModManifest
+            {
+                SchemaVersion = 1,
+                Id = "acme.shard",
+                Version = version,
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Sharded Mod" },
+                Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Shard test" },
+                Icon = "Assets/icon.svg",
+                Entry = new UniversalModEntry
+                {
+                    Assembly = "Shard.dll",
+                    Type = "Shard.Entry",
+                    Assemblies = ["Shard.dll"],
+                    Framework = "net11.0",
+                    ModApiVersion = "[1.0.0,2.0.0)"
+                }
+            };
+
+            using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+            await WriteZipEntryAsync(zip, ModManifestFile.FileName, JsonSerializer.Serialize(manifest));
+            await WriteZipEntryAsync(zip, "Shard.dll", $"binary-{version}");
+            await WriteZipEntryAsync(zip, "Assets/icon.svg", $"<svg id=\"v{version}\"/>");
+        }
+
+        static async Task WriteZipEntryAsync(ZipArchive archive, string entryName, string content)
+        {
+            var entry = archive.CreateEntry(entryName);
+            await using var writer = new StreamWriter(entry.Open());
+            await writer.WriteAsync(content);
+        }
+    }
+
+    /// <summary>
+    /// Verifies that <c>build-index</c> rejects legacy format-1 specs now that format 2 is mandatory for generation.
+    /// </summary>
+    [Test]
+    public async Task BuildIndex_Format1Spec_FailsWithUnsupportedFormatError()
+    {
+        var tools = Path.Combine(_repository, "src", "Everywhere.Modding.Sdk", "bin", _configuration, "net11.0", "Everywhere.Modding.Sdk.dll");
+        var packagePath = Path.Combine(_root, "acme.legacy-1.0.0.zip");
+        var legacyManifest = new ModManifest
+        {
+            SchemaVersion = 1,
+            Id = "acme.legacy",
+            Version = "1.0.0",
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Legacy Mod" },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Legacy test" },
+            Entry = new UniversalModEntry
+            {
+                Assembly = "Legacy.dll",
+                Type = "Legacy.Entry",
+                Assemblies = ["Legacy.dll"],
+                Framework = "net11.0",
+                ModApiVersion = "[1.0.0,2.0.0)"
+            }
+        };
+
+        using (var zip = ZipFile.Open(packagePath, ZipArchiveMode.Create))
+        {
+            var manifestEntry = zip.CreateEntry(ModManifestFile.FileName);
+            await using (var writer = new StreamWriter(manifestEntry.Open()))
+            {
+                await writer.WriteAsync(JsonSerializer.Serialize(legacyManifest));
+            }
+
+            var dllEntry = zip.CreateEntry("Legacy.dll");
+            await using (var writer = new StreamWriter(dllEntry.Open()))
+            {
+                await writer.WriteAsync("binary");
+            }
+        }
+
+        var specPath = Path.Combine(_root, "legacy-spec.json");
+        var specPayload = new
+        {
+            format = 1,
+            id = "fixture.legacy",
+            title = new Dictionary<string, string> { ["en"] = "Legacy" },
+            layout = "directory",
+            packages = new[] { new { path = packagePath } }
+        };
+        await File.WriteAllTextAsync(specPath, JsonSerializer.Serialize(specPayload));
+
+        var indexPath = Path.Combine(_root, "site", ModIndexFile.FileName);
+        var result = await RunAsync(_root, tools, "build-index", specPath, indexPath);
+
+        using var payloadDoc = JsonDocument.Parse(result.Output);
+        var errorCode = payloadDoc.RootElement.GetProperty("code").GetString();
+        var errorMessage = payloadDoc.RootElement.GetProperty("message").GetString();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ExitCode, Is.Not.Zero);
+            Assert.That(errorCode, Is.EqualTo("UnsupportedIndexFormat"));
+            Assert.That(errorMessage, Does.Contain("Update 'format' to 2"));
+        });
     }
 
     /// <summary>

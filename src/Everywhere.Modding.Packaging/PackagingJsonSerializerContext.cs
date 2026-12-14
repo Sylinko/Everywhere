@@ -15,6 +15,11 @@ namespace Everywhere.Modding.Packaging;
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(ModManifest))]
 [JsonSerializable(typeof(ModIndex))]
+[JsonSerializable(typeof(ModIndexRevocationsReference))]
+[JsonSerializable(typeof(ModArtifactProvenance))]
+[JsonSerializable(typeof(ModVersionCatalog))]
+[JsonSerializable(typeof(ModRevocationList))]
+[JsonSerializable(typeof(ModRevocationEntry))]
 [JsonSerializable(typeof(ModHostDescriptor))]
 [JsonSerializable(typeof(HostDependencyManifest))]
 internal partial class PackagingJsonSerializerContext : JsonSerializerContext;

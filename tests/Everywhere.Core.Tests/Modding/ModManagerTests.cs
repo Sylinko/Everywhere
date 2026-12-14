@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
+using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -1386,6 +1388,373 @@ public sealed class ModManagerTests
         }
     }
 
+    [Test]
+    public async Task OfficialRevocations_OnRefreshAndStartup_AutoDisablesModAndBlocksEnableInstallAndRollback()
+    {
+        await using var harness = new Harness();
+        var (privateKey, publicKey) = ModSignature.GenerateKeyPair();
+        var bad100Bytes = CreateFixtureZipBytes("community.bad", "1.0.0");
+        var bad101Bytes = CreateFixtureZipBytes("community.bad", "1.0.1");
+        var bad100Path = Path.Combine(harness.Root, "community.bad-1.0.0.zip");
+        await File.WriteAllBytesAsync(bad100Path, bad100Bytes);
+
+        var indexBytes = CreateSignedFormat2IndexBytes(
+            ModManager.OfficialSourceId,
+            [
+                (
+                    "community.bad",
+                    [
+                        ("1.0.1", "https://official.example/pkgs/community.bad-1.0.1.zip", bad101Bytes, null),
+                        ("1.0.0", "https://official.example/pkgs/community.bad-1.0.0.zip", bad100Bytes, null)
+                    ],
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "1.0.1" },
+                    null,
+                    null,
+                    null)
+            ],
+            revocations: new ModIndexRevocationsReference { Url = "revocations.json", MinGeneratedAt = 100 },
+            generatedAt: 100,
+            privateKey,
+            publicKey);
+
+        var revocationsEmpty = CreateSignedRevocationsBytes(ModManager.OfficialSourceId, generatedAt: 100, [], privateKey);
+        var revocationsBlock100 = CreateSignedRevocationsBytes(
+            ModManager.OfficialSourceId,
+            generatedAt: 200,
+            [
+                new ModRevocationEntry
+                {
+                    Id = "REV-2026-BAD",
+                    ModId = "community.bad",
+                    Versions = ["1.0.0"],
+                    Severity = "critical",
+                    Action = "disable",
+                    RevokedAt = 200,
+                    Reason = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Revoked malicious build" },
+                    AdvisoryUrl = "https://github.com/Sylinko/everywhere-mod-registry/security/advisories/GHSA-9999"
+                }
+            ],
+            privateKey);
+
+        var isRevokedActive = false;
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            if (url == "https://official.example/index/index.json")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(indexBytes) });
+            }
+
+            if (url == "https://official.example/index/revocations.json")
+            {
+                var payload = isRevokedActive ? revocationsBlock100 : revocationsEmpty;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) });
+            }
+
+            if (url == "https://official.example/pkgs/community.bad-1.0.0.zip")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bad100Bytes) });
+            }
+
+            if (url == "https://official.example/pkgs/community.bad-1.0.1.zip")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bad101Bytes) });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using (var httpClient = new HttpClient(handler))
+        await using (var manager = harness.CreateManager(
+                         officialUrl: "https://official.example/index/index.json",
+                         officialPublicKey: publicKey,
+                         httpClient: httpClient))
+        {
+            await manager.InitializeAsync(CancellationToken.None);
+            var install100 = await manager.InstallAsync(
+                "community.bad",
+                versionRange: "[1.0.0,1.0.1)",
+                preferredSourceId: ModManager.OfficialSourceId);
+            Assert.That(install100.Status, Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(manager.InstalledMods.Single(m => m.Id == "community.bad").State, Is.EqualTo(ModState.Active));
+
+            // Publish revocation for 1.0.0 and refresh official catalog.
+            isRevokedActive = true;
+            await manager.FetchCatalogsAsync(shouldForceRefresh: true);
+
+            var revokedSummary = manager.InstalledMods.Single(m => m.Id == "community.bad");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(revokedSummary.IsEnabled, Is.False);
+                Assert.That(revokedSummary.State, Is.EqualTo(ModState.Inactive));
+                Assert.That(revokedSummary.ActiveRevocation?.Id, Is.EqualTo("REV-2026-BAD"));
+                Assert.That(revokedSummary.Diagnostics.Any(d => d.Code == "ModRevoked"), Is.True);
+                Assert.That(manager.RevokedModIds, Does.Contain("community.bad"));
+            }
+
+            var reenableResult = await manager.SetEnabledAsync("community.bad", isEnabled: true);
+            Assert.That(reenableResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+
+            var importRevokedResult = await manager.ImportZipAsync(bad100Path);
+            Assert.That(importRevokedResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+
+            // Upgrade to clean 1.0.1 succeeds, while rolling back to revoked 1.0.0 is blocked.
+            var upgradeResult = await manager.InstallAsync(
+                "community.bad",
+                versionRange: "[1.0.1]",
+                preferredSourceId: ModManager.OfficialSourceId);
+            Assert.That(upgradeResult.Status, Is.EqualTo(ModOperationStatus.Applied));
+            Assert.That(manager.InstalledMods.Single(m => m.Id == "community.bad").Version, Is.EqualTo("1.0.1"));
+
+            var rollbackResult = await manager.RollbackAsync("community.bad");
+            Assert.That(rollbackResult.Status, Is.EqualTo(ModOperationStatus.Failed));
+        }
+
+        // Restart offline and verify persisted OfficialRevocations continues blocking revoked 1.0.0 locally.
+        var offlineHandler = new FakeHttpHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)));
+        using (var offlineClient = new HttpClient(offlineHandler))
+        await using (var offlineManager = harness.CreateManager(
+                         officialUrl: "https://official.example/index/index.json",
+                         officialPublicKey: publicKey,
+                         httpClient: offlineClient))
+        {
+            await offlineManager.InitializeAsync(CancellationToken.None);
+            Assert.That(offlineManager.OfficialRevocations?.Revocations.Any(r => r.Id == "REV-2026-BAD"), Is.True);
+
+            var offlineImportRevoked = await offlineManager.ImportZipAsync(bad100Path);
+            Assert.That(offlineImportRevoked.Status, Is.EqualTo(ModOperationStatus.Failed));
+        }
+    }
+
+    [Test]
+    public async Task InstallAsync_WhenDependencyTargetsColdShardedVersion_HydratesShardLazily()
+    {
+        await using var harness = new Harness();
+        var (privateKey, publicKey) = ModSignature.GenerateKeyPair();
+        var lib100Bytes = CreateFixtureZipBytes("acme.lib", "1.0.0");
+        var lib200Bytes = CreateFixtureZipBytes("acme.lib", "2.0.0");
+        var app100Bytes = CreateFixtureZipBytes(
+            "acme.app",
+            "1.0.0",
+            dependencies: [new ModDependency { Id = "acme.lib", Version = "[1.0.0,2.0.0)", Assemblies = [] }]);
+
+        var shardBytes = CreateSignedCatalogShardBytes(
+            "acme.lib",
+            [
+                ("2.0.0", "https://official.example/pkgs/acme.lib-2.0.0.zip", lib200Bytes, null),
+                ("1.0.0", "https://official.example/pkgs/acme.lib-1.0.0.zip", lib100Bytes, null)
+            ],
+            privateKey);
+        var shardSha = Convert.ToHexStringLower(SHA256.HashData(shardBytes));
+        var shardRelativeUrl = $"../acme.lib/versions.{shardSha[..8]}.json";
+
+        var indexBytes = CreateSignedFormat2IndexBytes(
+            ModManager.OfficialSourceId,
+            [
+                (
+                    "acme.lib",
+                    [("2.0.0", "https://official.example/pkgs/acme.lib-2.0.0.zip", lib200Bytes, null)],
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "2.0.0" },
+                    shardRelativeUrl,
+                    shardSha,
+                    2),
+                (
+                    "acme.app",
+                    [
+                        (
+                            "1.0.0",
+                            "https://official.example/pkgs/acme.app-1.0.0.zip",
+                            app100Bytes,
+                            [new ModDependency { Id = "acme.lib", Version = "[1.0.0,2.0.0)", Assemblies = [] }])
+                    ],
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "1.0.0" },
+                    null,
+                    null,
+                    1)
+            ],
+            revocations: null,
+            generatedAt: 300,
+            privateKey,
+            publicKey);
+
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            if (url == "https://official.example/releases/download/index/index.json")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(indexBytes) });
+            }
+
+            if (url == $"https://official.example/releases/download/acme.lib/versions.{shardSha[..8]}.json")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(shardBytes) });
+            }
+
+            if (url == "https://official.example/pkgs/acme.lib-1.0.0.zip")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(lib100Bytes) });
+            }
+
+            if (url == "https://official.example/pkgs/acme.app-1.0.0.zip")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(app100Bytes) });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using var httpClient = new HttpClient(handler);
+        await using var manager = harness.CreateManager(
+            officialUrl: "https://official.example/releases/download/index/index.json",
+            officialPublicKey: publicKey,
+            httpClient: httpClient);
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var catalogs = await manager.FetchCatalogsAsync();
+        Assert.That(catalogs.Single().Index?.Mods.Single(m => m.Id == "acme.lib").Versions.Select(v => v.Version), Is.EqualTo(new[] { "2.0.0" }));
+        Assert.That(handler.RequestedUrls.Any(u => u.Contains("versions.", StringComparison.Ordinal)), Is.False);
+
+        // Installing acme.app requires acme.lib [1.0.0,2.0.0) which triggers lazy hydration of acme.lib's cold shard.
+        var installApp = await manager.InstallAsync("acme.app", preferredSourceId: ModManager.OfficialSourceId);
+        Assert.That(installApp.Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(handler.RequestedUrls.Any(u => u.Contains($"versions.{shardSha[..8]}.json", StringComparison.Ordinal)), Is.True);
+            Assert.That(manager.InstalledMods.Single(m => m.Id == "acme.lib").Version, Is.EqualTo("1.0.0"));
+            Assert.That(manager.InstalledMods.Single(m => m.Id == "acme.lib").State, Is.EqualTo(ModState.Active));
+            Assert.That(manager.InstalledMods.Single(m => m.Id == "acme.app").State, Is.EqualTo(ModState.Active));
+        }
+    }
+
+    private static byte[] CreateSignedFormat2IndexBytes(
+        string sourceId,
+        (
+            string Id,
+            (string Version, string ArtifactUrl, byte[] ZipBytes, ModDependency[]? Dependencies)[] Versions,
+            Dictionary<string, string> Channels,
+            string? VersionsUrl,
+            string? VersionsSha256,
+            int? TotalVersionCount
+        )[] entries,
+        ModIndexRevocationsReference? revocations,
+        long generatedAt,
+        string privateKey,
+        string publicKey)
+    {
+        var modEntries = entries.Select(entry => new ModIndexEntry
+        {
+            Id = entry.Id,
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = entry.Id },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Signed fixture" },
+            Channels = entry.Channels,
+            VersionsUrl = entry.VersionsUrl,
+            VersionsSha256 = entry.VersionsSha256,
+            TotalVersionCount = entry.TotalVersionCount ?? entry.Versions.Length,
+            Versions = entry.Versions.Select(ver => CreateSignedIndexVersion(entry.Id, ver.Version, ver.ArtifactUrl, ver.ZipBytes, ver.Dependencies, privateKey)).ToArray()
+        }).ToArray();
+
+        var unsigned = new ModIndex
+        {
+            Format = 2,
+            Id = sourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = sourceId },
+            GeneratedAt = generatedAt,
+            PublicKey = publicKey,
+            Revocations = revocations,
+            Mods = modEntries
+        };
+
+        var signed = unsigned with { Signature = ModSignature.SignIndex(unsigned, privateKey) };
+        using var ms = new MemoryStream();
+        ModIndexFile.Write(ms, signed);
+        return ms.ToArray();
+    }
+
+    private static byte[] CreateSignedCatalogShardBytes(
+        string modId,
+        (string Version, string ArtifactUrl, byte[] ZipBytes, ModDependency[]? Dependencies)[] versions,
+        string privateKey)
+    {
+        return ModVersionCatalogFile.SerializeToUtf8Bytes(
+            new ModVersionCatalog
+            {
+                Format = 2,
+                ModId = modId,
+                Versions = versions.Select(ver => CreateSignedIndexVersion(modId, ver.Version, ver.ArtifactUrl, ver.ZipBytes, ver.Dependencies, privateKey)).ToArray()
+            });
+    }
+
+    private static ModIndexVersion CreateSignedIndexVersion(
+        string modId,
+        string version,
+        string artifactUrl,
+        byte[] zipBytes,
+        ModDependency[]? dependencies,
+        string privateKey)
+    {
+        var sha = Convert.ToHexStringLower(SHA256.HashData(zipBytes));
+        return new ModIndexVersion
+        {
+            Version = version,
+            PublishedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            Entry = new UniversalModEntry
+            {
+                Assembly = Path.GetFileName(typeof(ModManagerTests).Assembly.Location),
+                Type = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod",
+                Assemblies = [Path.GetFileName(typeof(ModManagerTests).Assembly.Location)],
+                Framework = "net11.0",
+                ModApiVersion = "[1.0.0,2.0.0)",
+                Dependencies = dependencies ?? []
+            },
+            Artifact = new ModArtifact
+            {
+                Url = artifactUrl,
+                Size = zipBytes.LongLength,
+                Sha256 = sha,
+                Signature = ModSignature.SignArtifact(modId, version, sha, zipBytes.LongLength, privateKey)
+            }
+        };
+    }
+
+    private static byte[] CreateSignedRevocationsBytes(
+        string sourceId,
+        long generatedAt,
+        ModRevocationEntry[] entries,
+        string privateKey)
+    {
+        var signed = ModRevocationListFile.Sign(
+            new ModRevocationList
+            {
+                Id = sourceId,
+                GeneratedAt = generatedAt,
+                Revocations = entries
+            },
+            privateKey);
+        var tempPath = Path.Combine(Path.GetTempPath(), $"mod-mgr-rev-{Guid.NewGuid():N}.json");
+        try
+        {
+            ModRevocationListFile.Write(tempPath, signed);
+            return File.ReadAllBytes(tempPath);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    private sealed class FakeHttpHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder)
+        : HttpMessageHandler
+    {
+        internal ConcurrentQueue<string> RequestedUrls { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestedUrls.Enqueue(request.RequestUri?.AbsoluteUri ?? string.Empty);
+            return responder(request, cancellationToken);
+        }
+    }
+
     private static EmbeddedModSource CreateEmbeddedSource(string id, Dictionary<string, byte[]> resources) =>
         new(
             id,
@@ -1676,9 +2045,10 @@ public sealed class ModManagerTests
             IEnumerable<IModRepositorySource>? builtInSources = null,
             string officialUrl = "",
             string officialPublicKey = "",
-            ModHostEnvironment? hostEnvironment = null
+            ModHostEnvironment? hostEnvironment = null,
+            HttpClient? httpClient = null
         ) =>
-            new(_services, CreateOptions(officialUrl, officialPublicKey, hostEnvironment), builtInSources);
+            new(_services, CreateOptions(officialUrl, officialPublicKey, hostEnvironment), builtInSources, httpClient);
 
         public async ValueTask DisposeAsync()
         {

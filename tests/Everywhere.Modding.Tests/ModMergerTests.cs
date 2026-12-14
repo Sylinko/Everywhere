@@ -119,7 +119,7 @@ public sealed class ModMergerTests
             indexSpecPath,
             $$"""
               {
-                "format": 1,
+                "format": 2,
                 "id": "merge-test",
                 "title": { "en": "Merge Test" },
                 "layout": "directory",

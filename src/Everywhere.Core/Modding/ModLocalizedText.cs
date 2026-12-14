@@ -47,7 +47,11 @@ public static class ModLocalizedText
     /// <summary>
     /// Resolves a renderable icon URI for either an installed package directory or a remote/local repository entry.
     /// </summary>
-    public static string? ResolveIconSource(ModSummary? installed, ModIndexEntry? catalogEntry, ModSourceInfo? source)
+    public static string? ResolveIconSource(
+        ModSummary? installed,
+        ModIndexEntry? catalogEntry,
+        ModSourceInfo? source,
+        Uri? activeIndexUri = null)
     {
         if (installed?.IconPath is { Length: > 0 } localIcon && File.Exists(localIcon))
         {
@@ -65,6 +69,14 @@ public static class ModLocalizedText
         }
 
         if (source is null) return null;
+
+        if (activeIndexUri is { Scheme: "http" or "https" })
+        {
+            return Uri.TryCreate(activeIndexUri, catalogIcon, out var activeResolved) &&
+                activeResolved.Scheme is "http" or "https"
+                    ? activeResolved.AbsoluteUri
+                    : null;
+        }
 
         if (!Uri.TryCreate(source.Url, UriKind.Absolute, out var sourceUri))
         {

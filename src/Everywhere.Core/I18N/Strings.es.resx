@@ -2904,9 +2904,6 @@ Al eliminarlo, «{0}» desaparecerá permanentemente y esos asistentes volverán
     <data name="HomePage_Title" xml:space="preserve">
         <value>Inicio</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>Hoy</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>Tokens</value>
     </data>
@@ -3499,6 +3496,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>Aceptar e instalar</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>Incluye mods de la comunidad o de terceros. Se mantienen de forma independiente y se ejecutan dentro del proceso de Everywhere; instala solo mods de autores de confianza.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirmar instalación del mod</value>
     </data>
@@ -3513,6 +3513,18 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Se instalarán o actualizarán los siguientes paquetes:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>Comunidad</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>Oficial</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>Terceros</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>Incluye mods de fuentes sin firmar o no verificadas. Su integridad e identidad del editor no han sido verificadas por una firma de repositorio.</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Revertir mod</value>
@@ -3634,6 +3646,12 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>El mod lanzó un error o agotó el tiempo de espera al descargarse.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>Deshabilitado por revocación de seguridad</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>Esta versión coincide con una revocación de seguridad activa y fue deshabilitada automáticamente.</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Esperando reinicio para liberar recursos</value>
@@ -3818,6 +3836,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>Publicado</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>Reportar abuso</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>Repositorio</value>
     </data>
@@ -3830,8 +3851,14 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>Categorías y etiquetas</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>Compilación verificada ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>Versión</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>Ver aviso de seguridad</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Ver licencia</value>
@@ -3865,6 +3892,12 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Actualizando {0}...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>Compilación verificada</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>Procedencia de compilación SLSA verificada: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>Desactivado tras provocar un cierre inesperado en la sesión anterior: {0}. Revisa los registros, revierte o desinstala antes de volver a activarlo.</value>
@@ -3925,6 +3958,18 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Reinicio necesario para aplicar cambios</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>El mod '{0}' está deshabilitado por la revocación de seguridad '{1}' y no se puede volver a habilitar.</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>El mod '{0}' v{1} ha sido revocado ({2}) y no se puede instalar.</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>Mod(s) revocado(s) deshabilitado(s) automáticamente: {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>Revocación de seguridad</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Revertir ({0})</value>
@@ -4079,6 +4124,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>Reinicio pendiente</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>Revocado</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>Omitido</value>
     </data>
@@ -4130,6 +4178,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>{0} actualización(es) de mod disponibles</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>Comunidad</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Firmado ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>Directorio local</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>Oficial</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>Verificado oficial</value>
@@ -4148,6 +4202,9 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Integrado</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>Mod de la comunidad distribuido mediante la firma del repositorio oficial de Everywhere</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Verificado por firma de clave pública de la fuente &quot;{0}&quot;</value>
     </data>
@@ -4156,6 +4213,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>Importado desde directorio de desarrollo local (sin verificar)</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Desarrollado por Sylinko y verificado por la firma del repositorio oficial</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Verificado por la firma oficial del repositorio de Everywhere</value>

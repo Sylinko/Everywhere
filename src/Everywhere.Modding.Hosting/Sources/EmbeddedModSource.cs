@@ -184,6 +184,92 @@ public sealed class EmbeddedModSource : IModRepositorySource
         }
     }
 
+    /// <inheritdoc />
+    public async Task<byte[]?> ReadAssetBytesAsync(
+        string assetReference,
+        long maxBytes,
+        CancellationToken cancellationToken = default)
+    {
+        PackagePath.ValidateRelative(assetReference);
+        var stream = _openResource(assetReference);
+        if (stream is null) return null;
+
+        await using (stream)
+        {
+            return await ModArtifactVerifier.ReadBoundedBytesAsync(
+                    stream,
+                    maxBytes,
+                    assetReference,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ModVersionCatalog?> FetchVersionsAsync(
+        ModIndexEntry entry,
+        CancellationToken cancellationToken = default)
+    {
+        if (entry is not { VersionsUrl: { Length: > 0 } versionsUrl, VersionsSha256: { Length: > 0 } versionsSha256 })
+        {
+            return null;
+        }
+
+        PackagePath.ValidateRelative(versionsUrl);
+        var effectiveKey = await EnsureEffectivePublicKeyAsync(cancellationToken).ConfigureAwait(false);
+        var stream = _openResource(versionsUrl) ??
+            throw new ModValidationException("MissingVersionCatalog", $"Embedded versions catalog '{versionsUrl}' was not found.");
+
+        await using (stream)
+        {
+            var rawBytes = await ModArtifactVerifier.ReadBoundedBytesAsync(
+                    stream,
+                    8 * 1024 * 1024,
+                    versionsUrl,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return ModVersionCatalogFile.Read(rawBytes, entry.Id, versionsSha256, effectiveKey, IsSignatureRequired);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ModRevocationList?> FetchRevocationsAsync(
+        ModIndex index,
+        bool shouldForceRefresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (index.Revocations is not { Url: { Length: > 0 } revocationsRef } revocations)
+        {
+            return null;
+        }
+
+        PackagePath.ValidateRelative(revocationsRef);
+        var effectiveKey = TrustedPublicKey ?? index.PublicKey ?? await EnsureEffectivePublicKeyAsync(cancellationToken).ConfigureAwait(false);
+        var stream = _openResource(revocationsRef) ??
+            throw new ModValidationException("MissingRevocations", $"Embedded revocations '{revocationsRef}' was not found.");
+
+        await using (stream)
+        {
+            var rawBytes = await ModArtifactVerifier.ReadBoundedBytesAsync(
+                    stream,
+                    4 * 1024 * 1024,
+                    revocationsRef,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            var list = ModRevocationListFile.Read(
+                rawBytes,
+                expectedId: index.Id,
+                trustedPublicKey: effectiveKey,
+                isSignatureRequired: IsSignatureRequired);
+            if (list.GeneratedAt < revocations.MinGeneratedAt)
+            {
+                throw new ModValidationException("StaleRevocations", $"Embedded revocation list '{Id}' is older than minGeneratedAt.");
+            }
+
+            return list;
+        }
+    }
+
     private async Task<string?> EnsureEffectivePublicKeyAsync(CancellationToken cancellationToken)
     {
         lock (_gate)

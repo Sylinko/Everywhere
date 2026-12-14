@@ -285,6 +285,16 @@ public sealed record ModSummary
     /// Gets host-owned runtime diagnostics associated with this mod.
     /// </summary>
     public IReadOnlyList<ModDiagnostic> Diagnostics { get; init; } = [];
+
+    /// <summary>
+    /// Gets the active security revocation matching this installed version, if any.
+    /// </summary>
+    public ModRevocationEntry? ActiveRevocation { get; init; }
+
+    /// <summary>
+    /// Gets whether this installed mod version is disabled due to an active security revocation.
+    /// </summary>
+    public bool IsRevoked => ActiveRevocation is not null;
 }
 
 /// <summary>
@@ -388,7 +398,12 @@ public sealed record ModLocalImportItem(string Path, ModLocalImportKind Kind);
 /// <summary>
 /// Captures the fetched catalog index (or load error) for a repository source.
 /// </summary>
-public sealed record ModSourceCatalogSnapshot(ModSourceInfo Source, ModIndex? Index, string? Error);
+public sealed record ModSourceCatalogSnapshot(
+    ModSourceInfo Source,
+    ModIndex? Index,
+    string? Error,
+    Uri? ActiveIndexUri = null,
+    ModRevocationList? Revocations = null);
 
 /// <summary>
 /// Classifies the outcome of a high-level <see cref="IModManager"/> operation.

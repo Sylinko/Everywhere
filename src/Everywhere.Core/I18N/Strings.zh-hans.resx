@@ -2904,9 +2904,6 @@
     <data name="HomePage_Title" xml:space="preserve">
         <value>主页</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>今天</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>token 用量</value>
     </data>
@@ -3499,6 +3496,9 @@
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>同意并安装</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>包含社区或第三方模组。这些模组由独立开发者维护并在 Everywhere 进程内运行，请仅安装来自可信作者的内容。</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>确认安装模组</value>
     </data>
@@ -3513,6 +3513,18 @@
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>将安装或更新以下模组包：</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>社区</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>官方</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>第三方</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>包含来自未签名或未验证来源的模组，其完整性与发布者身份未经过仓库签名验证。</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>回滚模组</value>
@@ -3634,6 +3646,12 @@
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>模组在卸载停用期间抛出异常或超时。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>因安全吊销已禁用</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>当前版本命中官方安全吊销清单，已被自动禁用。</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>等待重启释放资源</value>
@@ -3818,6 +3836,9 @@
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>发布时间</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>报告滥用行为</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>源码仓库</value>
     </data>
@@ -3830,8 +3851,14 @@
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>分类与标签</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>构建溯源 ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>版本</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>查看安全通告</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>查看许可证</value>
@@ -3865,6 +3892,12 @@
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>正在更新 {0}...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>源码构建已验证</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>已通过 SLSA 源码构建溯源验证：{0}（{1}）</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>以下模组因在上次会话中引发未处理崩溃已被自动停用：{0}。重新启用前请先查看日志、回滚或卸载。</value>
@@ -3925,6 +3958,18 @@
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>需要重启以完成变更</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>模组“{0}”因触发安全吊销（{1}）已被禁用，无法重新启用。</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>模组“{0}” v{1} 已被吊销（{2}），无法安装。</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>已根据安全通告自动禁用被吊销模组：{0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>安全吊销</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>回滚 ({0})</value>
@@ -4079,6 +4124,9 @@
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>待重启生效</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>已吊销</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>已跳过</value>
     </data>
@@ -4130,6 +4178,9 @@
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>有 {0} 个模组可更新</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>社区</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>已签名 ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>本地开发目录</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>官方</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>官方认证</value>
@@ -4148,6 +4202,9 @@
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>官方内置</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>由独立作者开发，经 Everywhere 官方源签名分发</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>已通过模组源“{0}”公钥签名验证</value>
     </data>
@@ -4156,6 +4213,9 @@
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>由本地开发目录导入（未经仓库签名验证）</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>由 Sylinko 官方开发并经官方源签名验证</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>已通过 Everywhere 官方仓库签名验证</value>
@@ -4812,7 +4872,7 @@
     <data name="PromptEditor_CopyToClipboardButton_ToolTip" xml:space="preserve">
         <value>复制占位符</value>
     </data>
-    <data name="PromptEditor_CreateTitle" xml:space="preserve">
+      <data name="PromptEditor_CreateTitle" xml:space="preserve">
         <value>创建提示词</value>
     </data>
     <data name="PromptEditor_EditTitle" xml:space="preserve">
@@ -4875,7 +4935,7 @@
     <data name="PromptPage_CopyRenderedButton_ToolTip" xml:space="preserve">
         <value>复制预览内容</value>
     </data>
-      <data name="PromptPage_CountText" xml:space="preserve">
+    <data name="PromptPage_CountText" xml:space="preserve">
         <value>{0} 个提示词</value>
     </data>
     <data name="PromptPage_DefaultPrompt_DisplayName" xml:space="preserve">
@@ -5155,10 +5215,10 @@
     <data name="ScreenSelectionMode_Screen" xml:space="preserve">
         <value>屏幕</value>
     </data>
-    <data name="ScreenSelectionMode_Window" xml:space="preserve">
+  <data name="ScreenSelectionMode_Window" xml:space="preserve">
         <value>窗口</value>
     </data>
-    <data name="ScreenSelectionToolTip_ElementDescription" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_ElementDescription" xml:space="preserve">
         <value>{0} - {1}</value>
     </data>
     <data name="ScreenSelectionToolTip_GetElementDescription_NoElement" xml:space="preserve">
@@ -5167,57 +5227,57 @@
     <data name="ScreenSelectionToolTip_QueryFailure_ElementUnavailable" xml:space="preserve">
         <value>此元素已不可用</value>
     </data>
-    <data name="ScreenSelectionToolTip_QueryFailure_PermissionDenied" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_QueryFailure_PermissionDenied" xml:space="preserve">
         <value>无法访问此元素</value>
     </data>
-    <data name="ScreenSelectionToolTip_QueryFailure_ProviderFailure" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_QueryFailure_ProviderFailure" xml:space="preserve">
         <value>无法检查此元素</value>
     </data>
-    <data name="ScreenSelectionToolTip_QueryFailure_Timeout" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_QueryFailure_Timeout" xml:space="preserve">
         <value>此元素暂未响应</value>
     </data>
-    <data name="ScreenSelectionToolTip_QueryFailure_Unsupported" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_QueryFailure_Unsupported" xml:space="preserve">
         <value>无法选择此元素</value>
     </data>
-    <data name="ScreenSelectionToolTip_TipText_ApplicationWindow" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_TipText_ApplicationWindow" xml:space="preserve">
         <value>点击左键选择应用，右键或 Esc 退出</value>
     </data>
-    <data name="ScreenSelectionToolTip_TipText_Free" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_TipText_Free" xml:space="preserve">
         <value>按住左键框选，右键或 Esc 退出
 滚轮或数字键切换选择模式</value>
     </data>
-    <data name="ScreenSelectionToolTip_TipText_Normal" xml:space="preserve">
+  <data name="ScreenSelectionToolTip_TipText_Normal" xml:space="preserve">
         <value>点击左键选择，右键或 Esc 退出
 滚轮或数字键切换选择模式</value>
     </data>
-    <data name="SettingsCategory_Settings_ChatWindow_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_ChatWindow_Description" xml:space="preserve">
         <value>配置聊天窗口的行为。</value>
     </data>
-    <data name="SettingsCategory_Settings_ChatWindow_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_ChatWindow_Header" xml:space="preserve">
         <value>聊天窗口</value>
     </data>
-    <data name="SettingsCategory_Settings_Common_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Common_Description" xml:space="preserve">
         <value>配置和 Everywhere 运行相关的设置。</value>
     </data>
-    <data name="SettingsCategory_Settings_Common_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Common_Header" xml:space="preserve">
         <value>通用</value>
     </data>
-    <data name="SettingsCategory_Settings_Display_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Display_Description" xml:space="preserve">
         <value>配置 Everywhere 如何显示界面内容，如语言、主题、字体大小等。</value>
     </data>
-    <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Display_Header" xml:space="preserve">
         <value>显示</value>
     </data>
-    <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Shortcut_Description" xml:space="preserve">
         <value>配置 Everywhere 所使用的全局快捷键，自定义符合个人习惯的体验。</value>
     </data>
-    <data name="SettingsCategory_Settings_Shortcut_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_Shortcut_Header" xml:space="preserve">
         <value>快捷键</value>
     </data>
-    <data name="SettingsCategory_Settings_SystemAssistant_Description" xml:space="preserve">
+  <data name="SettingsCategory_Settings_SystemAssistant_Description" xml:space="preserve">
         <value>配置 Everywhere 所需的关键助手，用于标题总结、工具审批等。</value>
     </data>
-    <data name="SettingsCategory_Settings_SystemAssistant_Header" xml:space="preserve">
+  <data name="SettingsCategory_Settings_SystemAssistant_Header" xml:space="preserve">
         <value>系统助手</value>
     </data>
   <data name="SettingsCategory_Settings_TextSelection_Description" xml:space="preserve">
@@ -5226,10 +5286,10 @@
   <data name="SettingsCategory_Settings_TextSelection_Header" xml:space="preserve">
         <value>划词</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_DictionaryKeyFailed" xml:space="preserve">
         <value>无法将设置字典键“{0}”读取为“{1}”。</value>
     </data>
-    <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
+  <data name="SettingsEngine_Diagnostic_DictionaryNotMutable" xml:space="preserve">
         <value>设置字典“{0}”不可变，无法替换。</value>
     </data>
   <data name="SettingsEngine_Diagnostic_ExpectedJsonArrayForList" xml:space="preserve">
@@ -5307,67 +5367,67 @@
   <data name="SkillPage_BasicInformationCard_Title" xml:space="preserve">
         <value>基本信息</value>
     </data>
-  <data name="SkillPage_ClearSearchButton_ToolTip" xml:space="preserve">
+    <data name="SkillPage_ClearSearchButton_ToolTip" xml:space="preserve">
         <value>清空搜索</value>
     </data>
-  <data name="SkillPage_CountText" xml:space="preserve">
+    <data name="SkillPage_CountText" xml:space="preserve">
         <value>共 {0} 个技能</value>
     </data>
-  <data name="SkillPage_Description" xml:space="preserve">
+    <data name="SkillPage_Description" xml:space="preserve">
         <value>管理和配置 Everywhere 可以使用的技能。</value>
     </data>
-  <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
+    <data name="SkillPage_DescriptionCard_Title" xml:space="preserve">
         <value>技能描述</value>
     </data>
-  <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
+    <data name="SkillPage_DescriptionEmpty" xml:space="preserve">
         <value>此技能没有描述。</value>
     </data>
-  <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
+    <data name="SkillPage_EmptyContent_SelectInstruction" xml:space="preserve">
         <value>选择一个技能以查看详情。</value>
     </data>
-  <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
+    <data name="SkillPage_EnableSwitch_ToolTip" xml:space="preserve">
         <value>启用或禁用此技能。此设置仅对 Everywhere 生效。</value>
     </data>
-  <data name="SkillPage_Field_Author" xml:space="preserve">
+    <data name="SkillPage_Field_Author" xml:space="preserve">
         <value>作者</value>
     </data>
-  <data name="SkillPage_Field_Compatibility" xml:space="preserve">
+    <data name="SkillPage_Field_Compatibility" xml:space="preserve">
         <value>兼容性</value>
     </data>
-  <data name="SkillPage_Field_File" xml:space="preserve">
+    <data name="SkillPage_Field_File" xml:space="preserve">
         <value>文件</value>
     </data>
-  <data name="SkillPage_Field_Id" xml:space="preserve">
+    <data name="SkillPage_Field_Id" xml:space="preserve">
         <value>ID</value>
     </data>
-  <data name="SkillPage_Field_License" xml:space="preserve">
+    <data name="SkillPage_Field_License" xml:space="preserve">
         <value>许可证</value>
     </data>
-  <data name="SkillPage_Field_Source" xml:space="preserve">
+    <data name="SkillPage_Field_Source" xml:space="preserve">
         <value>来源</value>
     </data>
-  <data name="SkillPage_Field_Version" xml:space="preserve">
+    <data name="SkillPage_Field_Version" xml:space="preserve">
         <value>版本</value>
     </data>
-  <data name="SkillPage_MarkdownEmpty" xml:space="preserve">
+    <data name="SkillPage_MarkdownEmpty" xml:space="preserve">
         <value>SKILL.md 没有内容。</value>
     </data>
-  <data name="SkillPage_MarkdownPreviewMode_Preview" xml:space="preserve">
+    <data name="SkillPage_MarkdownPreviewMode_Preview" xml:space="preserve">
         <value>预览</value>
     </data>
-  <data name="SkillPage_MarkdownPreviewMode_Raw" xml:space="preserve">
+    <data name="SkillPage_MarkdownPreviewMode_Raw" xml:space="preserve">
         <value>原文</value>
     </data>
-  <data name="SkillPage_NoMatchingSkills" xml:space="preserve">
+    <data name="SkillPage_NoMatchingSkills" xml:space="preserve">
         <value>没有匹配的技能</value>
     </data>
-  <data name="SkillPage_NoSkillsFound" xml:space="preserve">
+    <data name="SkillPage_NoSkillsFound" xml:space="preserve">
         <value>没有找到技能</value>
     </data>
-  <data name="SkillPage_OpenButton_Content" xml:space="preserve">
+    <data name="SkillPage_OpenButton_Content" xml:space="preserve">
         <value>打开</value>
     </data>
-  <data name="SkillPage_OpenFileLocationButton_ToolTip" xml:space="preserve">
+    <data name="SkillPage_OpenFileLocationButton_ToolTip" xml:space="preserve">
         <value>打开文件位置</value>
     </data>
     <data name="SkillPage_OpenFileLocationFailedToast_Title" xml:space="preserve">
@@ -5827,19 +5887,19 @@
     <data name="TextDifferenceSummaryView_AddedLineCountTextRun_Text" xml:space="preserve">
         <value>新增 {0} 行</value>
     </data>
-    <data name="TextDifferenceSummaryView_CreateHeader" xml:space="preserve">
+  <data name="TextDifferenceSummaryView_CreateHeader" xml:space="preserve">
         <value>新建 {0}</value>
     </data>
-    <data name="TextDifferenceSummaryView_DeleteHeader" xml:space="preserve">
+  <data name="TextDifferenceSummaryView_DeleteHeader" xml:space="preserve">
         <value>删除 {0}</value>
     </data>
-    <data name="TextDifferenceSummaryView_MoveAndUpdateHeader" xml:space="preserve">
+  <data name="TextDifferenceSummaryView_MoveAndUpdateHeader" xml:space="preserve">
         <value>移动并修改 {0} → {1}</value>
     </data>
-    <data name="TextDifferenceSummaryView_MoveHeader" xml:space="preserve">
+  <data name="TextDifferenceSummaryView_MoveHeader" xml:space="preserve">
         <value>移动 {0} → {1}</value>
     </data>
-    <data name="TextDifferenceSummaryView_RemovedLineCountTextRun_Text" xml:space="preserve">
+  <data name="TextDifferenceSummaryView_RemovedLineCountTextRun_Text" xml:space="preserve">
         <value>删除 {0} 行</value>
     </data>
     <data name="TextDifferenceSummaryView_ReviewChangesButton_Content" xml:space="preserve">
@@ -5890,19 +5950,19 @@
     <data name="TextSelectionApplications_ProcessNameHint" xml:space="preserve">
         <value>包含 .exe 后缀，匹配所有安装位置的同名进程，不区分大小写，不支持通配符。</value>
     </data>
-  <data name="TextSelectionApplications_RemoveApplication" xml:space="preserve">
+    <data name="TextSelectionApplications_RemoveApplication" xml:space="preserve">
         <value>移除应用</value>
     </data>
-  <data name="TextSelectionApplications_RemoveApplicationConfirmation" xml:space="preserve">
+    <data name="TextSelectionApplications_RemoveApplicationConfirmation" xml:space="preserve">
         <value>从排除列表中移除此应用？</value>
     </data>
-  <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
+    <data name="TextSelectionApplications_ResolveFailed" xml:space="preserve">
         <value>无法识别该程序。请尝试选择程序文件，或手动添加匹配标识。</value>
     </data>
-  <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
+    <data name="TextSelectionSettings_Assistant_Description" xml:space="preserve">
         <value>选择触发划词工具栏快捷动作时使用的助手；使用“独立配置”时，自由问答仍默认使用当前聊天助手。</value>
     </data>
-  <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
+    <data name="TextSelectionSettings_Assistant_Header" xml:space="preserve">
         <value>划词助手</value>
     </data>
     <data name="TextSelectionSettings_ExcludedApplications_Description" xml:space="preserve">

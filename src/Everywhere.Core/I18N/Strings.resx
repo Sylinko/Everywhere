@@ -2904,9 +2904,6 @@ Deleting it will permanently remove “{0}” and revert those system assistants
     <data name="HomePage_Title" xml:space="preserve">
         <value>Home</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>Today</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>Tokens</value>
     </data>
@@ -3499,6 +3496,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>Accept &amp; Install</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>Includes community or third-party mods. They are independently maintained and run inside Everywhere's process — install only mods from authors you trust.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirm Mod Installation</value>
     </data>
@@ -3513,6 +3513,18 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>The following packages will be installed or updated:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>Community</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>Official</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>Third-Party</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>Includes mods from unsigned or unverified sources. Their integrity and publisher identity have not been verified by a repository signature.</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Rollback Mod</value>
@@ -3634,6 +3646,12 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>The mod threw an error or timed out while unloading.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>Disabled by security revocation</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>This version matched an active security revocation and was automatically disabled.</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Waiting for restart to release resources</value>
@@ -3818,6 +3836,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>Published</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>Report Abuse</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>Repository</value>
     </data>
@@ -3830,8 +3851,14 @@ Continuing will also enable them.</value>
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>Categories &amp; Tags</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>Verified Build ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>Version</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>View Security Advisory</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>View license</value>
@@ -3865,6 +3892,12 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Updating {0}...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>Verified Build</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>SLSA build provenance verified: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>Disabled after crashing the previous session: {0}. Review logs or uninstall/rollback before re-enabling.</value>
@@ -3925,6 +3958,18 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Restart required to apply changes</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>Mod '{0}' is disabled due to security revocation '{1}' and cannot be re-enabled.</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>Mod '{0}' v{1} has been revoked ({2}) and cannot be installed.</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>Automatically disabled revoked mod(s): {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>Security Revocation</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Rollback ({0})</value>
@@ -4079,6 +4124,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>Pending restart</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>Revoked</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>Skipped</value>
     </data>
@@ -4130,6 +4178,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>{0} mod update(s) available</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>Community</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Signed ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>Local Directory</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>Official</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>Official Verified</value>
@@ -4148,6 +4202,9 @@ Continuing will also enable them.</value>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Built-in</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>Community mod distributed via the Everywhere official repository signature</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Verified by source "{0}" public-key signature</value>
     </data>
@@ -4156,6 +4213,9 @@ Continuing will also enable them.</value>
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>Imported from local development directory (unverified)</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Developed by Sylinko and verified by official repository signature</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Verified by Everywhere official repository signature</value>

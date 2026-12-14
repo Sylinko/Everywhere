@@ -43,6 +43,14 @@ public sealed class ModPackageStore(string rootDirectory, string dataDirectory, 
 
         try
         {
+            string? packageSha256 = null;
+            if (package.CanSeek)
+            {
+                var originalPosition = package.Position;
+                packageSha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(package, cancellationToken).ConfigureAwait(false));
+                package.Position = originalPosition;
+            }
+
             await using (var archive = new ZipArchive(package, ZipArchiveMode.Read, leaveOpen: true))
             {
                 var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -84,7 +92,7 @@ public sealed class ModPackageStore(string rootDirectory, string dataDirectory, 
                 }
             }
 
-            return Publish(staging, installationId, cancellationToken);
+            return Publish(staging, installationId, cancellationToken) with { PackageSha256 = packageSha256 };
         }
         finally
         {

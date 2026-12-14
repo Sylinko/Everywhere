@@ -24,6 +24,11 @@ public interface IModRepositorySource
     string? TrustedPublicKey { get; }
 
     /// <summary>
+    /// Gets the active <c>index.json</c> endpoint URI resolved for relative asset references, or <see langword="null"/> if not applicable.
+    /// </summary>
+    Uri? ActiveIndexUri => null;
+
+    /// <summary>
     /// Fetches and validates the source's <c>index.json</c> document.
     /// </summary>
     Task<ModIndex> FetchIndexAsync(bool shouldForceRefresh = false, CancellationToken cancellationToken = default);
@@ -42,4 +47,32 @@ public interface IModRepositorySource
     /// Reads a UTF-8 documentation or license file referenced by the index, returning <see langword="null"/> if not found.
     /// </summary>
     Task<string?> ReadTextDocumentAsync(string documentReference, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads bounded raw asset bytes (such as an external icon) referenced by the index, returning <see langword="null"/> if not found.
+    /// </summary>
+    Task<byte[]?> ReadAssetBytesAsync(
+        string assetReference,
+        long maxBytes,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<byte[]?>(null);
+
+    /// <summary>
+    /// Fetches and verifies the full cold version catalog shard referenced by <paramref name="entry"/>,
+    /// or returns <see langword="null"/> when no cold shard is declared.
+    /// </summary>
+    Task<ModVersionCatalog?> FetchVersionsAsync(
+        ModIndexEntry entry,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<ModVersionCatalog?>(null);
+
+    /// <summary>
+    /// Fetches and verifies the companion revocation list associated with <paramref name="index"/>,
+    /// or returns <see langword="null"/> when the source does not publish one.
+    /// </summary>
+    Task<ModRevocationList?> FetchRevocationsAsync(
+        ModIndex index,
+        bool shouldForceRefresh = false,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<ModRevocationList?>(null);
 }

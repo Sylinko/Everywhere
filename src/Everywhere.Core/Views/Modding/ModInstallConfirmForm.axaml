@@ -44,6 +44,12 @@
                     Content="{Binding VersionBadge}"
                     FontFamily="{StaticResource MonospaceFontFamily}"
                     Foreground="{DynamicResource SecondaryForegroundColor}"/>
+                  <shadui:Badge
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SecondaryColor}"
+                    Content="{Binding PublisherBadgeKey^, FallbackValue={x:Null}}"
+                    Foreground="{DynamicResource SecondaryForegroundColor}"
+                    IsVisible="{Binding PublisherBadgeKey, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                   <TextBlock
                     Classes="Muted Caption" VerticalAlignment="Center"
                     Text="{Binding SourceNameKey^}"
@@ -149,5 +155,40 @@
         </ScrollViewer>
       </Border>
     </StackPanel>
+
+    <shadui:SmoothBorder
+      Padding="10,8"
+      Background="{DynamicResource LightCardBackgroundColor}"
+      BorderBrush="{DynamicResource BorderColor}"
+      BorderThickness="1"
+      CornerRadius="{DynamicResource XlCornerRadius}"
+      IsVisible="{Binding Preview.HasCommunityOrThirdPartyPackages}">
+      <DockPanel HorizontalSpacing="8">
+        <TablerIcon
+          DockPanel.Dock="Left" Margin="0,2,0,0"
+          VerticalAlignment="Top"
+          Foreground="{DynamicResource MutedColor}"
+          IsVisible="{Binding !Preview.HasUnsignedPackages}"
+          Kind="InfoCircle" Size="16"/>
+        <TablerIcon
+          DockPanel.Dock="Left" Margin="0,2,0,0"
+          VerticalAlignment="Top"
+          Foreground="{DynamicResource WarningColor}"
+          IsVisible="{Binding Preview.HasUnsignedPackages}"
+          Kind="ShieldExclamation" Size="16"/>
+        <StackPanel Spacing="4">
+          <TextBlock
+            Classes="Caption"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_CommunityNotice}}"
+            TextWrapping="Wrap"/>
+          <TextBlock
+            Classes="Caption"
+            Foreground="{DynamicResource WarningColor}"
+            IsVisible="{Binding Preview.HasUnsignedPackages}"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_UnsignedNotice}}"
+            TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
+    </shadui:SmoothBorder>
   </StackPanel>
 </UserControl>

@@ -47,6 +47,14 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     public const int MaxLocalBatchImportCount = 100;
 
     /// <summary>
+    /// Returns whether <paramref name="modId"/> from <paramref name="sourceId"/> represents a first-party
+    /// Sylinko/Everywhere mod backed by built-in packaging or a signed official repository entry.
+    /// </summary>
+    public static bool IsOfficialFirstPartyMod(string modId, string sourceId, bool isSigned) =>
+        string.Equals(sourceId, BuiltInSourceId, StringComparison.Ordinal) ||
+        (string.Equals(sourceId, OfficialSourceId, StringComparison.Ordinal) && isSigned && IsReservedSourceId(modId));
+
+    /// <summary>
     /// Returns whether <paramref name="sourceId"/> matches a system-reserved slot identifier,
     /// the reserved <c>everywhere</c> prefix namespace, or contains <c>sylinko</c> in any position.
     /// </summary>
@@ -85,6 +93,14 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
     /// <inheritdoc />
     public IReadOnlyList<string> QuarantinedModIds => Volatile.Read(ref _quarantinedModIds);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> RevokedModIds => Volatile.Read(ref _revokedModIds);
+
+    /// <summary>
+    /// Gets the latest verified official revocation list persisted by this manager, if any.
+    /// </summary>
+    public ModRevocationList? OfficialRevocations => Volatile.Read(ref _officialRevocations);
 
     /// <inheritdoc />
     public ModHostEnvironment? HostEnvironment { get; private set; }
@@ -126,6 +142,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private readonly Dictionary<string, IModRepositorySource> _runtimeSources = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<ModDiagnostic>> _modDiagnostics = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<ModDiagnostic>> _quarantineDiagnostics = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ModRevocationEntry> _activeRevocationsByModId = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ModDiagnostic> _revocationDiagnostics = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<(string SourceId, string Reference), string> _resolvedIconDataUris = new();
     private readonly ConcurrentDictionary<string, ConcurrentQueue<ModDiagnostic>> _runtimeFaultDiagnostics = new(StringComparer.Ordinal);
     private readonly HashSet<string> _hotDisablePendingRestartIds = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _operation = new(1, 1);
@@ -140,6 +159,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private IReadOnlyList<ModDiagnostic> _restartDiagnostics = [];
     private IReadOnlyList<ModDiagnostic> _startupDiagnostics = [];
     private IReadOnlyList<string> _quarantinedModIds = [];
+    private IReadOnlyList<string> _revokedModIds = [];
+    private ModRevocationList? _officialRevocations;
     private CancellationTokenSource? _stabilizationCts;
     private bool _isFaultHooksSubscribed;
     private bool _isApplicationReady;
@@ -253,6 +274,9 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 _bootGuard.Clear();
                 _operationLog.Append(_runId, "safe-mode", "safe-mode", detail: $"LaunchMode={LaunchMode}; Reason={SafeModeReason}");
             }
+
+            Volatile.Write(ref _officialRevocations, _stateStore.State.OfficialRevocations);
+            EnforceOfficialRevocationsLocked(shouldSaveState: true);
 
             if (_engine is not null)
             {
@@ -415,7 +439,15 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     try
                     {
                         var indexDocument = await pair.Value.FetchIndexAsync(shouldForceRefresh, cancellationToken).ConfigureAwait(false);
-                        results[index] = new ModSourceCatalogSnapshot(pair.Key, indexDocument, null);
+                        var revocations = await pair.Value
+                            .FetchRevocationsAsync(indexDocument, shouldForceRefresh, cancellationToken)
+                            .ConfigureAwait(false);
+                        results[index] = new ModSourceCatalogSnapshot(
+                            pair.Key,
+                            indexDocument,
+                            null,
+                            pair.Value.ActiveIndexUri,
+                            revocations);
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
@@ -428,7 +460,160 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }))
             .ConfigureAwait(false);
 
+        var officialRevocations = results
+            .FirstOrDefault(static snapshot => string.Equals(snapshot.Source.Id, OfficialSourceId, StringComparison.Ordinal))
+            ?.Revocations;
+        if (officialRevocations is not null)
+        {
+            var shouldRaiseChanged = false;
+            await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var current = _stateStore.State.OfficialRevocations;
+                if (current is null || officialRevocations.GeneratedAt >= current.GeneratedAt)
+                {
+                    var isNewerSnapshot = current is null || officialRevocations.GeneratedAt > current.GeneratedAt;
+                    _stateStore.State.OfficialRevocations = officialRevocations;
+                    Volatile.Write(ref _officialRevocations, officialRevocations);
+                    var disabledAny = EnforceOfficialRevocationsLocked(shouldSaveState: true);
+                    if (!disabledAny && isNewerSnapshot)
+                    {
+                        _stateStore.Save();
+                    }
+
+                    if (disabledAny && _engine is not null && !_engine.IsRestartRequired)
+                    {
+                        var desired = BuildDesiredDefinitionsLocked();
+                        var applyResult = await _engine.ApplyAsync(desired, cancellationToken).ConfigureAwait(false);
+                        RecordApplyResult("revocation-enforce", applyResult, desired);
+                    }
+
+                    if (disabledAny || isNewerSnapshot)
+                    {
+                        RefreshSnapshotsLocked();
+                        shouldRaiseChanged = true;
+                    }
+                }
+            }
+            finally
+            {
+                _operation.Release();
+            }
+
+            if (shouldRaiseChanged)
+            {
+                OnStateChanged();
+            }
+        }
+
         return results;
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ResolveIconDataUriAsync(
+        string sourceId,
+        string iconReference,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(sourceId) || string.IsNullOrWhiteSpace(iconReference))
+        {
+            return null;
+        }
+
+        var cacheKey = (sourceId, iconReference);
+        if (_resolvedIconDataUris.TryGetValue(cacheKey, out var cached))
+        {
+            return cached;
+        }
+
+        IModRepositorySource? source;
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureStateLoadedLockedAsync(cancellationToken).ConfigureAwait(false);
+            if (!_runtimeSources.TryGetValue(sourceId, out source))
+            {
+                _embeddedSources.TryGetValue(sourceId, out var embedded);
+                source = embedded;
+            }
+        }
+        finally
+        {
+            _operation.Release();
+        }
+
+        if (source is null)
+        {
+            return null;
+        }
+
+        var bytes = await source
+            .ReadAssetBytesAsync(iconReference, ModIndexFile.MaxExternalIconBytes, cancellationToken)
+            .ConfigureAwait(false);
+        if (bytes is null or { Length: 0 })
+        {
+            return null;
+        }
+
+        if (!ModIndexFile.TryGetIconMimeType(iconReference, out var mimeType))
+        {
+            return null;
+        }
+
+        var dataUri = $"data:{mimeType};base64,{Convert.ToBase64String(bytes)}";
+        _resolvedIconDataUris[cacheKey] = dataUri;
+        return dataUri;
+    }
+
+    /// <inheritdoc />
+    public async Task<ModIndexVersion[]?> FetchAllVersionsAsync(
+        string sourceId,
+        string modId,
+        CancellationToken cancellationToken = default)
+    {
+        IModRepositorySource? source;
+        await _operation.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnsureStateLoadedLockedAsync(cancellationToken).ConfigureAwait(false);
+            _runtimeSources.TryGetValue(sourceId, out source);
+        }
+        finally
+        {
+            _operation.Release();
+        }
+
+        if (source is null)
+        {
+            return null;
+        }
+
+        var index = await source.FetchIndexAsync(shouldForceRefresh: false, cancellationToken).ConfigureAwait(false);
+        var entry = Array.Find(index.Mods, item => string.Equals(item.Id, modId, StringComparison.Ordinal));
+        if (entry is null)
+        {
+            return null;
+        }
+
+        var versions = entry.Versions;
+        if (entry.VersionsUrl is not null)
+        {
+            var catalog = await source.FetchVersionsAsync(entry, cancellationToken).ConfigureAwait(false);
+            if (catalog is not null)
+            {
+                versions = catalog.Versions;
+            }
+        }
+
+        if (string.Equals(sourceId, OfficialSourceId, StringComparison.Ordinal) &&
+            Volatile.Read(ref _officialRevocations) is { Revocations.Length: > 0 } revocations)
+        {
+            versions = versions
+                .Where(version => revocations.FindMatching(modId, version.Version, version.Artifact.Sha256, "disable") is null)
+                .ToArray();
+        }
+
+        return versions;
     }
 
     /// <inheritdoc />
@@ -599,6 +784,18 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
             await using var stream = File.OpenRead(fullPath);
             var installation = await _packageStore.ImportAsync(stream, cancellationToken).ConfigureAwait(false);
+            if (FindActiveDisableRevocationLocked(installation.Manifest.Id, installation.Manifest.Version, installation.PackageSha256) is { } revocation)
+            {
+                _packageStore.TryRemove(installation);
+                return Failed(
+                    $"Mod '{installation.Manifest.Id}@{installation.Manifest.Version}' has been revoked ({revocation.Id}).",
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Revoked_CannotInstall,
+                        new DirectLocaleKey(installation.Manifest.Id),
+                        new DirectLocaleKey(installation.Manifest.Version),
+                        new DirectLocaleKey(revocation.Id)));
+            }
+
             result = await CommitLocalInstallationLockedAsync(
                     installation,
                     ModStateRecord.LocalZipSourceId,
@@ -1068,6 +1265,17 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             }
 
             var previousDirectory = _stateStore.ResolveSlotDirectory(previousSlot);
+            if (FindActiveDisableRevocationLocked(modId, previousSlot.Version, previousSlot.Sha256) is { } revocation)
+            {
+                return Failed(
+                    $"Previous version '{modId}@{previousSlot.Version}' has been revoked ({revocation.Id}) and cannot be restored.",
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Revoked_CannotInstall,
+                        new DirectLocaleKey(modId),
+                        new DirectLocaleKey(previousSlot.Version),
+                        new DirectLocaleKey(revocation.Id)));
+            }
+
             if (!_packageStore.TryOpen(previousDirectory, out var previousInstallation))
             {
                 try
@@ -1736,6 +1944,17 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 return Failed($"Mod '{modId}' is not installed.");
             }
 
+            if (_activeRevocationsByModId.TryGetValue(modId, out var activeRevocation) &&
+                string.Equals(activeRevocation.Action, "disable", StringComparison.Ordinal))
+            {
+                return Failed(
+                    $"Mod '{modId}' is disabled by security revocation '{activeRevocation.Id}' and cannot be re-enabled.",
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Revoked_CannotEnable,
+                        new DirectLocaleKey(modId),
+                        new DirectLocaleKey(activeRevocation.Id)));
+            }
+
             if (record.IsEnabled)
             {
                 return new ModOperationResult { Status = ModOperationStatus.Applied };
@@ -1922,15 +2141,39 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
 
         var catalogs = await FetchEnabledCatalogsLockedAsync(shouldForceRefresh: false, cancellationToken).ConfigureAwait(false);
         var installed = BuildSolverInstalledSnapshotsLocked(HostEnvironment);
+        var targetRequirements = new ModTargetRequirement[] { new(modId, versionRange, channel, preferredSourceId) };
+        var keepInstalled = versionRange is null && channel is null;
         var solveResult = ModDependencySolver.Solve(
             new ModSolveRequest
             {
                 Host = HostEnvironment,
                 Sources = catalogs,
                 Installed = installed,
-                Targets = [new ModTargetRequirement(modId, versionRange, channel, preferredSourceId)],
-                ShouldKeepInstalledVersions = versionRange is null && channel is null
+                Targets = targetRequirements,
+                ShouldKeepInstalledVersions = keepInstalled
             });
+
+        if (!solveResult.IsSuccess)
+        {
+            var hydratedCatalogs = await HydrateColdVersionsForFailureLockedAsync(
+                    catalogs,
+                    solveResult,
+                    modId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (hydratedCatalogs is not null)
+            {
+                solveResult = ModDependencySolver.Solve(
+                    new ModSolveRequest
+                    {
+                        Host = HostEnvironment,
+                        Sources = hydratedCatalogs,
+                        Installed = installed,
+                        Targets = targetRequirements,
+                        ShouldKeepInstalledVersions = keepInstalled
+                    });
+            }
+        }
 
         if (!solveResult.IsSuccess)
         {
@@ -2703,13 +2946,16 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             .ToArray();
 
         var entries = new ModSourceCatalogEntry?[active.Length];
+        var revocations = _stateStore.State.OfficialRevocations;
         await Task.WhenAll(
                 active.Select(async (item, index) =>
                 {
                     try
                     {
                         var fetched = await item.Source.FetchIndexAsync(shouldForceRefresh, cancellationToken).ConfigureAwait(false);
-                        entries[index] = new ModSourceCatalogEntry(item.Id, fetched);
+                        entries[index] = new ModSourceCatalogEntry(
+                            item.Id,
+                            FilterRevokedCatalogEntries(item.Id, fetched, revocations));
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
@@ -2723,6 +2969,131 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
             .ConfigureAwait(false);
 
         return entries.OfType<ModSourceCatalogEntry>().ToArray();
+    }
+
+    private async Task<IReadOnlyList<ModSourceCatalogEntry>?> HydrateColdVersionsForFailureLockedAsync(
+        IReadOnlyList<ModSourceCatalogEntry> catalogs,
+        ModSolveResult failedSolve,
+        string targetModId,
+        CancellationToken cancellationToken)
+    {
+        var candidateModIds = new HashSet<string>(StringComparer.Ordinal) { targetModId };
+        foreach (var conflict in failedSolve.Conflicts)
+        {
+            if (!string.IsNullOrWhiteSpace(conflict.DependencyId))
+            {
+                candidateModIds.Add(conflict.DependencyId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(conflict.ConsumerId))
+            {
+                candidateModIds.Add(conflict.ConsumerId);
+            }
+        }
+
+        var updatedAny = false;
+        var nextCatalogs = new List<ModSourceCatalogEntry>(catalogs.Count);
+        var revocations = _stateStore.State.OfficialRevocations;
+
+        foreach (var catalog in catalogs)
+        {
+            if (!_runtimeSources.TryGetValue(catalog.SourceId, out var source))
+            {
+                nextCatalogs.Add(catalog);
+                continue;
+            }
+
+            var modifiedEntries = false;
+            var nextMods = new ModIndexEntry[catalog.Index.Mods.Length];
+            for (var i = 0; i < catalog.Index.Mods.Length; i++)
+            {
+                var modEntry = catalog.Index.Mods[i];
+                if (candidateModIds.Contains(modEntry.Id) && modEntry.VersionsUrl is not null)
+                {
+                    try
+                    {
+                        var coldCatalog = await source.FetchVersionsAsync(modEntry, cancellationToken).ConfigureAwait(false);
+                        if (coldCatalog is { Versions.Length: > 0 })
+                        {
+                            var mergedVersions = string.Equals(catalog.SourceId, OfficialSourceId, StringComparison.Ordinal) && revocations is not null
+                                ? coldCatalog.Versions
+                                    .AsValueEnumerable()
+                                    // ReSharper disable once AccessToModifiedClosure
+                                    .Where(v => revocations.FindMatching(modEntry.Id, v.Version, v.Artifact.Sha256, "disable") is null)
+                                    .ToArray()
+                                : coldCatalog.Versions;
+                            if (mergedVersions.Length > 0)
+                            {
+                                modEntry = modEntry with { Versions = mergedVersions };
+                                modifiedEntries = true;
+                                updatedAny = true;
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        Log.ForContext<ModManager>().Warning(
+                            "Failed hydrating cold versions for '{ModId}' from '{SourceId}': {Detail}",
+                            modEntry.Id,
+                            catalog.SourceId,
+                            exception.Message);
+                    }
+                }
+
+                nextMods[i] = modEntry;
+            }
+
+            nextCatalogs.Add(modifiedEntries ? catalog with { Index = catalog.Index with { Mods = nextMods } } : catalog);
+        }
+
+        return updatedAny ? nextCatalogs : null;
+    }
+
+    private static ModIndex FilterRevokedCatalogEntries(
+        string sourceId,
+        ModIndex index,
+        ModRevocationList? officialRevocations)
+    {
+        if (!string.Equals(sourceId, OfficialSourceId, StringComparison.Ordinal) ||
+            officialRevocations is not { Revocations.Length: > 0 })
+        {
+            return index;
+        }
+
+        var changed = false;
+        var nextMods = new List<ModIndexEntry>(index.Mods.Length);
+        foreach (var entry in index.Mods)
+        {
+            var keptVersions = entry.Versions
+                .AsValueEnumerable()
+                .Where(version => officialRevocations.FindMatching(entry.Id, version.Version, version.Artifact.Sha256, "disable") is null)
+                .ToArray();
+
+            if (keptVersions.Length == entry.Versions.Length)
+            {
+                nextMods.Add(entry);
+                continue;
+            }
+
+            changed = true;
+            if (keptVersions.Length == 0 && entry.VersionsUrl is null)
+            {
+                continue;
+            }
+
+            var keptSet = keptVersions.AsValueEnumerable().Select(static v => v.Version).ToHashSet(StringComparer.Ordinal);
+            var nextChannels = entry.Channels
+                .AsValueEnumerable()
+                .Where(pair => keptSet.Contains(pair.Value))
+                .ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
+            nextMods.Add(entry with { Versions = keptVersions, Channels = nextChannels });
+        }
+
+        return changed ? index with { Mods = [.. nextMods] } : index;
     }
 
     private IReadOnlyList<ModDefinition> BuildDesiredDefinitionsLocked(
@@ -2937,7 +3308,8 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     LocalDirectoryPath = record.LocalDirectoryPath,
                     PreferredChannel = record.PreferredChannel,
                     PinnedVersion = record.PinnedVersion,
-                    Diagnostics = MergeDiagnosticsLocked(modId, isInstallationMissing)
+                    Diagnostics = MergeDiagnosticsLocked(modId, isInstallationMissing),
+                    ActiveRevocation = _activeRevocationsByModId.GetValueOrDefault(modId)
                 });
         }
 
@@ -2981,6 +3353,11 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     private ModDiagnostic[] MergeDiagnosticsLocked(string modId, bool isInstallationMissing)
     {
         var list = new List<ModDiagnostic>();
+        if (_revocationDiagnostics.TryGetValue(modId, out var revoked))
+        {
+            list.Add(revoked);
+        }
+
         if (_quarantineDiagnostics.TryGetValue(modId, out var quarantined))
         {
             list.AddRange(quarantined);
@@ -3084,6 +3461,65 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         }
 
         list.Add(new ModDiagnostic { ModId = modId, Code = code, Detail = detail });
+    }
+
+    private ModRevocationEntry? FindActiveDisableRevocationLocked(string modId, string? version, string? sha256) =>
+        _stateStore.State.OfficialRevocations?.FindMatching(modId, version, sha256, "disable");
+
+    private bool EnforceOfficialRevocationsLocked(bool shouldSaveState)
+    {
+        _activeRevocationsByModId.Clear();
+        _revocationDiagnostics.Clear();
+
+        var revocations = _stateStore.State.OfficialRevocations;
+        if (revocations is not { Revocations.Length: > 0 })
+        {
+            Volatile.Write(ref _revokedModIds, []);
+            return false;
+        }
+
+        var disabledAny = false;
+        var revokedIds = new List<string>();
+        foreach (var (modId, record) in _stateStore.State.Mods.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (string.Equals(record.SourceId, BuiltInSourceId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var activeVersion = record.ActiveInstallation?.Version;
+            var activeSha = record.ActiveInstallation?.Sha256;
+            var match = revocations.FindMatching(modId, activeVersion, activeSha, "disable");
+            if (match is null) continue;
+
+            _activeRevocationsByModId[modId] = match;
+            revokedIds.Add(modId);
+
+            var reason = ModLocalizedText.Resolve(match.Reason, match.Id);
+            _revocationDiagnostics[modId] = new ModDiagnostic
+            {
+                ModId = modId,
+                Code = "ModRevoked",
+                Detail = reason,
+                Arguments = [modId, match.Id]
+            };
+
+            if (record.IsEnabled)
+            {
+                record.IsEnabled = false;
+                disabledAny = true;
+                _operationLog.Append(_runId, "revoke", "disabled", modId, $"{match.Id}: {reason}");
+                Log.ForContext<ModManager>().Warning("Disabled revoked mod '{ModId}' ({RevocationId}): {Reason}", modId, match.Id, reason);
+            }
+        }
+
+        if (disabledAny && shouldSaveState)
+        {
+            _stateStore.Save();
+        }
+
+        Volatile.Write(ref _revokedModIds, [.. revokedIds]);
+        return disabledAny;
     }
 
     private void ScheduleBootStabilization()
@@ -3493,6 +3929,20 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 }
 
                 var modId = installation.Manifest.Id;
+                if (FindActiveDisableRevocationLocked(modId, installation.Manifest.Version, installation.PackageSha256) is { } revocation)
+                {
+                    _packageStore.TryRemove(installation);
+                    diagnostics.Add(
+                        new ModDiagnostic
+                        {
+                            ModId = modId,
+                            Code = "ModRevoked",
+                            Detail = $"{displayName}: Revoked ({revocation.Id}).",
+                            Arguments = [modId, revocation.Id]
+                        });
+                    continue;
+                }
+
                 var candidate = new StagedBatchImport(
                     installation,
                     sourceId,
@@ -3517,8 +3967,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                     stagedById[modId] = candidate;
                 }
             }
-            catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException
-                                                  or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is ModValidationException or InvalidDataException or IOException or UnauthorizedAccessException)
             {
                 diagnostics.Add(
                     new ModDiagnostic

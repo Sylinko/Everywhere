@@ -92,7 +92,8 @@ public sealed class ModStateStore
             Mods = new Dictionary<string, ModStateRecord>(document.Mods, StringComparer.Ordinal),
             SeenDefaultModIds = new HashSet<string>(document.SeenDefaultModIds, StringComparer.Ordinal),
             RetiredDirectories = new HashSet<string>(document.RetiredDirectories, StringComparer.Ordinal),
-            RetiredDataModIds = new HashSet<string>(document.RetiredDataModIds, StringComparer.Ordinal)
+            RetiredDataModIds = new HashSet<string>(document.RetiredDataModIds, StringComparer.Ordinal),
+            OfficialRevocations = document.OfficialRevocations
         };
     }
 
@@ -725,7 +726,8 @@ public sealed class ModStateStore
         {
             InstallationId = installation.InstallationId,
             Version = installation.Manifest.Version,
-            RelativeDirectory = relative
+            RelativeDirectory = relative,
+            Sha256 = installation.PackageSha256
         };
     }
 

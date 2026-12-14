@@ -1,13 +1,13 @@
-using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Everywhere.Modding.Packaging;
 
 /// <summary>
-/// Reads, writes, resolves, and validates static format-1 mod repository indexes.
+/// Reads, writes, resolves, and validates static format-1 and format-2 mod repository indexes.
 /// </summary>
 public static partial class ModIndexFile
 {
@@ -17,11 +17,18 @@ public static partial class ModIndexFile
     public const string FileName = "index.json";
 
     /// <summary>
-    /// Gets the maximum decoded payload size in bytes allowed for inline <c>data:</c> icons.
+    /// Gets the maximum decoded payload size in bytes allowed for legacy format-1 inline <c>data:</c> icons.
     /// </summary>
     public const int MaxInlineIconBytes = 32 * 1024;
 
-    private static readonly byte[] SigningDomainHeader = [.. "everywhere-mod-index-v1\n"u8];
+    /// <summary>
+    /// Gets the maximum file size in bytes allowed for external referenced icons in format-2 indexes.
+    /// </summary>
+    public const int MaxExternalIconBytes = 256 * 1024;
+
+    internal const string SigningDomainV1 = "everywhere-mod-index-v1\n";
+    internal const string SigningDomainV2 = "everywhere-mod-index-v2\n";
+
     private static readonly Uri ProbeBaseUri = new("https://index.invalid/a/b/c/index.json", UriKind.Absolute);
 
     private static readonly PackagingJsonSerializerContext JsonContext = new(
@@ -30,7 +37,8 @@ public static partial class ModIndexFile
             WriteIndented = true,
             RespectNullableAnnotations = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         });
 
     private static readonly PackagingJsonSerializerContext CanonicalJsonContext = new(
@@ -55,13 +63,23 @@ public static partial class ModIndexFile
     /// </summary>
     public static ModIndex Read(Stream stream, Uri? indexUri = null)
     {
-        var index = JsonSerializer.Deserialize(stream, JsonContext.ModIndex);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return Read(memory.GetBuffer().AsSpan(0, (int)memory.Length), indexUri);
+    }
+
+    /// <summary>
+    /// Reads and validates an index document synchronously from raw UTF-8 JSON bytes.
+    /// </summary>
+    public static ModIndex Read(ReadOnlySpan<byte> rawJsonUtf8, Uri? indexUri = null)
+    {
+        var index = JsonSerializer.Deserialize(rawJsonUtf8, JsonContext.ModIndex);
         if (index is null)
         {
             throw new ModValidationException("MissingIndex", "The repository index document is empty.");
         }
 
-        Validate(index, indexUri);
+        ValidateCore(index, indexUri, rawJsonUtf8);
         return index;
     }
 
@@ -70,14 +88,9 @@ public static partial class ModIndexFile
     /// </summary>
     public static async ValueTask<ModIndex> ReadAsync(Stream stream, Uri? indexUri = null, CancellationToken cancellationToken = default)
     {
-        var index = await JsonSerializer.DeserializeAsync(stream, JsonContext.ModIndex, cancellationToken).ConfigureAwait(false);
-        if (index is null)
-        {
-            throw new ModValidationException("MissingIndex", "The repository index document is empty.");
-        }
-
-        Validate(index, indexUri);
-        return index;
+        using var memory = new MemoryStream();
+        await stream.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
+        return Read(memory.GetBuffer().AsSpan(0, (int)memory.Length), indexUri);
     }
 
     /// <summary>
@@ -121,14 +134,17 @@ public static partial class ModIndexFile
     /// <summary>
     /// Validates schema version, metadata declarations, asset references, entry rules, and signatures.
     /// </summary>
-    public static void Validate(ModIndex index, Uri? indexUri = null)
+    public static void Validate(ModIndex index, Uri? indexUri = null) =>
+        ValidateCore(index, indexUri, rawJsonBytes: []);
+
+    private static void ValidateCore(ModIndex index, Uri? indexUri, ReadOnlySpan<byte> rawJsonBytes)
     {
         if (indexUri is not null)
         {
             ValidateBaseIndexUri(indexUri);
         }
 
-        if (index.Format != 1 || !ModValidationRules.IsValidIdentifier(index.Id))
+        if (index.Format is not (1 or 2) || !ModValidationRules.IsValidIdentifier(index.Id))
         {
             throw new ModValidationException("InvalidIndex", "Unsupported format version or invalid repository index ID.");
         }
@@ -146,6 +162,20 @@ public static partial class ModIndexFile
             throw new ModValidationException("InvalidIndex", "Generated timestamp cannot be negative.");
         }
 
+        if (index.Revocations is { } revocationsRef)
+        {
+            ValidateAssetReference(revocationsRef.Url, indexUri);
+            if (revocationsRef.MinGeneratedAt < 0)
+            {
+                throw new ModValidationException("InvalidIndex", "Revocations minGeneratedAt timestamp cannot be negative.");
+            }
+        }
+
+        if (index.AbuseReportUrl is { } abuseReportUrl)
+        {
+            ValidateAbuseReportUrl(abuseReportUrl);
+        }
+
         ValidateMirrors(index.Mirrors);
         ValidateMetadata(index.Metadata);
 
@@ -157,10 +187,10 @@ public static partial class ModIndexFile
                 throw new ModValidationException("DuplicateMod", $"Duplicate mod ID '{entry.Id}' in index '{index.Id}'.");
             }
 
-            ValidateModEntry(entry, index.Metadata, indexUri);
+            ValidateModEntry(entry, index.Format, index.Metadata, indexUri);
         }
 
-        ValidateSignatures(index);
+        ValidateSignatures(index, rawJsonBytes);
     }
 
     /// <summary>
@@ -210,7 +240,30 @@ public static partial class ModIndexFile
     /// <summary>
     /// Checks whether a string is a 64-character lowercase hexadecimal SHA-256 digest.
     /// </summary>
-    internal static bool IsValidSha256Hex(string value) => !string.IsNullOrEmpty(value) && Sha256HexPattern().IsMatch(value);
+    public static bool IsValidSha256Hex(string value) => !string.IsNullOrEmpty(value) && Sha256HexPattern().IsMatch(value);
+
+    /// <summary>
+    /// Resolves the allowed icon MIME type from an icon file path or asset URI reference.
+    /// </summary>
+    public static bool TryGetIconMimeType(string iconReference, [NotNullWhen(true)] out string? mimeType)
+    {
+        if (string.IsNullOrWhiteSpace(iconReference))
+        {
+            mimeType = null;
+            return false;
+        }
+
+        var pathPart = iconReference.Split('?', '#')[0];
+        mimeType = Path.GetExtension(pathPart).ToLowerInvariant() switch
+        {
+            ".svg" => "image/svg+xml",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
+            _ => null
+        };
+        return mimeType is not null;
+    }
 
     /// <summary>
     /// Builds deterministic UTF-8 canonical bytes signed by <see cref="ModSignature.SignIndex"/> and verified by <see cref="ModSignature.VerifyIndex"/>.
@@ -218,18 +271,13 @@ public static partial class ModIndexFile
     internal static byte[] CreateSigningPayload(ModIndex index)
     {
         var unsigned = index with { Signature = null };
-        var node = CanonicalizeNode(JsonSerializer.SerializeToNode(unsigned, CanonicalJsonContext.ModIndex))
+        var node = JsonSerializer.SerializeToNode(unsigned, CanonicalJsonContext.ModIndex)
             ?? throw new InvalidOperationException("Failed to serialize canonical index payload.");
-        var buffer = new ArrayBufferWriter<byte>();
-        buffer.Write(SigningDomainHeader);
-
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = false }))
-        {
-            node.WriteTo(writer);
-            writer.Flush();
-        }
-
-        return [.. buffer.WrittenSpan];
+        var isV2 = index.Format >= 2;
+        return ModSignature.SerializeCanonicalPayload(
+            isV2 ? SigningDomainV2 : SigningDomainV1,
+            node,
+            useRelaxedEscaping: isV2);
     }
 
     private static void ValidateMirrors(string[] mirrors)
@@ -281,7 +329,7 @@ public static partial class ModIndexFile
         }
     }
 
-    private static void ValidateModEntry(ModIndexEntry entry, ModIndexMetadata indexMetadata, Uri? indexUri)
+    private static void ValidateModEntry(ModIndexEntry entry, int indexFormat, ModIndexMetadata indexMetadata, Uri? indexUri)
     {
         if (!ModValidationRules.IsValidIdentifier(entry.Id))
         {
@@ -294,7 +342,7 @@ public static partial class ModIndexFile
 
         if (entry.Icon is not null)
         {
-            ValidateIconReference(entry.Icon, indexUri);
+            ValidateIconReference(entry.Icon, indexFormat, indexUri);
         }
 
         if (entry.Homepage is not null)
@@ -311,7 +359,32 @@ public static partial class ModIndexFile
 
         ValidateItemMetadata(entry.Id, entry.Metadata, indexMetadata);
 
-        if (entry.Versions.Length == 0)
+        if ((entry.VersionsUrl is null) != (entry.VersionsSha256 is null))
+        {
+            throw new ModValidationException(
+                "InvalidModVersion",
+                $"Mod '{entry.Id}' must declare both versionsUrl and versionsSha256 together.");
+        }
+
+        if (entry is { VersionsUrl: { } versionsUrl, VersionsSha256: { } versionsSha256 })
+        {
+            ValidateAssetReference(versionsUrl, indexUri);
+            if (!IsValidSha256Hex(versionsSha256))
+            {
+                throw new ModValidationException(
+                    "InvalidModVersion",
+                    $"Versions shard SHA-256 digest for '{entry.Id}' must be 64 lowercase hex characters.");
+            }
+        }
+
+        if (entry.TotalVersionCount is { } totalCount && totalCount < entry.Versions.Length)
+        {
+            throw new ModValidationException(
+                "InvalidModVersion",
+                $"Mod '{entry.Id}' totalVersionCount ({totalCount}) cannot be less than inline versions count ({entry.Versions.Length}).");
+        }
+
+        if (entry.Versions.Length == 0 && entry.VersionsUrl is null)
         {
             throw new ModValidationException("InvalidModVersion", $"Mod '{entry.Id}' must declare at least one version.");
         }
@@ -344,6 +417,9 @@ public static partial class ModIndexFile
             }
         }
     }
+
+    internal static void ValidateVersionEntryExternal(string modId, ModIndexVersion version, Uri? indexUri) =>
+        ValidateVersionEntry(modId, version, indexUri);
 
     private static void ValidateItemMetadata(string modId, ModIndexItemMetadata metadata, ModIndexMetadata indexMetadata)
     {
@@ -422,9 +498,72 @@ public static partial class ModIndexFile
                 "InvalidArtifact",
                 $"Artifact SHA-256 digest for '{modId}@{version.Version}' must be 64 lowercase hex characters.");
         }
+
+        if (version.Provenance is { } provenance)
+        {
+            ValidateProvenance(modId, version.Version, provenance);
+        }
     }
 
-    private static void ValidateSignatures(ModIndex index)
+    private static void ValidateProvenance(string modId, string version, ModArtifactProvenance provenance)
+    {
+        if (!string.Equals(provenance.Type, "github-attestation-slsa-v1", StringComparison.Ordinal))
+        {
+            throw new ModValidationException(
+                "InvalidProvenance",
+                $"Unsupported provenance type '{provenance.Type}' for '{modId}@{version}'.");
+        }
+
+        if (!RepositorySlugPattern().IsMatch(provenance.Repository))
+        {
+            throw new ModValidationException(
+                "InvalidProvenance",
+                $"Invalid provenance repository slug '{provenance.Repository}' for '{modId}@{version}'.");
+        }
+
+        if (!GitCommitShaPattern().IsMatch(provenance.Commit))
+        {
+            throw new ModValidationException(
+                "InvalidProvenance",
+                $"Provenance commit for '{modId}@{version}' must be a 40-character lowercase hex SHA.");
+        }
+
+        if (string.IsNullOrWhiteSpace(provenance.Workflow))
+        {
+            throw new ModValidationException(
+                "InvalidProvenance",
+                $"Provenance workflow for '{modId}@{version}' cannot be empty.");
+        }
+
+        if (provenance.VerifiedAt < 0)
+        {
+            throw new ModValidationException(
+                "InvalidProvenance",
+                $"Provenance verifiedAt timestamp for '{modId}@{version}' cannot be negative.");
+        }
+    }
+
+    private static void ValidateAbuseReportUrl(string template)
+    {
+        if (string.IsNullOrWhiteSpace(template))
+        {
+            throw new ModValidationException("InvalidUrl", "Abuse report URL template cannot be empty.");
+        }
+
+        var probe = template
+            .Replace("{modId}", "sample.mod", StringComparison.Ordinal)
+            .Replace("{version}", "1.0.0", StringComparison.Ordinal)
+            .Replace("{sourceUrl}", "https%3A%2F%2Fexample.com", StringComparison.Ordinal);
+
+        if (!Uri.TryCreate(probe, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            throw new ModValidationException("InvalidUrl", $"Abuse report URL must be an HTTPS URL without credentials: '{template}'.");
+        }
+    }
+
+    private static void ValidateSignatures(ModIndex index, ReadOnlySpan<byte> rawJsonBytes)
     {
         if (index.PublicKey is null)
         {
@@ -451,7 +590,11 @@ public static partial class ModIndexFile
 
         ModSignature.ValidatePublicKey(index.PublicKey);
 
-        if (string.IsNullOrWhiteSpace(index.Signature) || !ModSignature.VerifyIndex(index, index.PublicKey))
+        var isIndexSignatureValid = index.Format >= 2 && !rawJsonBytes.IsEmpty
+            ? ModSignature.VerifyRawJson(SigningDomainV2, rawJsonBytes, index.Signature, index.PublicKey)
+            : !string.IsNullOrWhiteSpace(index.Signature) && ModSignature.VerifyIndex(index, index.PublicKey);
+
+        if (!isIndexSignatureValid)
         {
             throw new ModValidationException("InvalidSignature", $"Index '{index.Id}' failed signature verification.");
         }
@@ -478,11 +621,18 @@ public static partial class ModIndexFile
         }
     }
 
-    private static void ValidateIconReference(string icon, Uri? indexUri)
+    private static void ValidateIconReference(string icon, int indexFormat, Uri? indexUri)
     {
         var dataMatch = InlineDataIconPattern().Match(icon);
         if (dataMatch.Success)
         {
+            if (indexFormat >= 2)
+            {
+                throw new ModValidationException(
+                    "InvalidIcon",
+                    "Inline data: icons are disallowed in format-2 repository indexes; use a relative or HTTPS asset URL.");
+            }
+
             var payload = dataMatch.Groups[1].Value;
             var decodedBuffer = new byte[(payload.Length * 3 + 3) / 4];
             if (!Convert.TryFromBase64String(payload, decodedBuffer, out var decodedLength) || decodedLength > MaxInlineIconBytes)
@@ -495,7 +645,11 @@ public static partial class ModIndexFile
 
         if (icon.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ModValidationException("InvalidIcon", "Unsupported inline data icon MIME type or encoding.");
+            throw new ModValidationException(
+                "InvalidIcon",
+                indexFormat >= 2
+                    ? "Inline data: icons are disallowed in format-2 repository indexes."
+                    : "Unsupported inline data icon MIME type or encoding.");
         }
 
         ValidateAssetReference(icon, indexUri);
@@ -527,40 +681,15 @@ public static partial class ModIndexFile
         string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
 
-    private static JsonNode? CanonicalizeNode(JsonNode? node)
-    {
-        switch (node)
-        {
-            case JsonObject obj:
-            {
-                var entries = obj.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToArray();
-                obj.Clear();
-                foreach (var (key, value) in entries)
-                {
-                    obj.Add(key, CanonicalizeNode(value));
-                }
-
-                return obj;
-            }
-            case JsonArray array:
-            {
-                for (var i = 0; i < array.Count; i++)
-                {
-                    var item = array[i];
-                    array[i] = null;
-                    array[i] = CanonicalizeNode(item);
-                }
-
-                return array;
-            }
-            default:
-                return node;
-        }
-    }
-
     [GeneratedRegex("^data:(?:image/svg\\+xml|image/png|image/jpeg|image/webp);base64,([A-Za-z0-9+/]*={0,2})$", RegexOptions.CultureInvariant)]
     private static partial Regex InlineDataIconPattern();
 
     [GeneratedRegex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant)]
     private static partial Regex Sha256HexPattern();
+
+    [GeneratedRegex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex RepositorySlugPattern();
+
+    [GeneratedRegex("^[0-9a-f]{40}$", RegexOptions.CultureInvariant)]
+    private static partial Regex GitCommitShaPattern();
 }

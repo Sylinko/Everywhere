@@ -21,6 +21,9 @@ public sealed class LocalDirectoryModSource : IModRepositorySource
     /// <inheritdoc />
     public string? TrustedPublicKey { get; }
 
+    /// <inheritdoc />
+    public Uri? ActiveIndexUri => _indexUri;
+
     private readonly Uri _indexUri;
     private readonly string _indexPath;
     private string? _effectivePublicKey;
@@ -138,5 +141,107 @@ public sealed class LocalDirectoryModSource : IModRepositorySource
                 documentReference,
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<byte[]?> ReadAssetBytesAsync(
+        string assetReference,
+        long maxBytes,
+        CancellationToken cancellationToken = default)
+    {
+        var resolved = ModIndexFile.ResolveAssetUri(_indexUri, assetReference);
+        if (!string.Equals(resolved.Scheme, Uri.UriSchemeFile, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var path = resolved.LocalPath;
+        if (!File.Exists(path)) return null;
+
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16384, useAsync: true);
+        return await ModArtifactVerifier.ReadBoundedBytesAsync(
+                stream,
+                maxBytes,
+                assetReference,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<ModVersionCatalog?> FetchVersionsAsync(
+        ModIndexEntry entry,
+        CancellationToken cancellationToken = default)
+    {
+        if (entry is not { VersionsUrl: { Length: > 0 } versionsUrl, VersionsSha256: { Length: > 0 } versionsSha256 })
+        {
+            return null;
+        }
+
+        if (_effectivePublicKey is null && IsSignatureRequired)
+        {
+            await FetchIndexAsync(shouldForceRefresh: false, cancellationToken).ConfigureAwait(false);
+        }
+
+        var resolved = ModIndexFile.ResolveAssetUri(_indexUri, versionsUrl);
+        if (!string.Equals(resolved.Scheme, Uri.UriSchemeFile, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ModValidationException(
+                "InvalidUrl",
+                $"Local directory source '{Id}' cannot fetch non-file versions catalog URI '{resolved}'.");
+        }
+
+        var path = resolved.LocalPath;
+        if (!File.Exists(path))
+        {
+            throw new ModValidationException("MissingVersionCatalog", $"Versions catalog '{path}' does not exist.");
+        }
+
+        var rawBytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+        return ModVersionCatalogFile.Read(
+            rawBytes,
+            entry.Id,
+            versionsSha256,
+            _effectivePublicKey,
+            IsSignatureRequired,
+            resolved);
+    }
+
+    /// <inheritdoc />
+    public async Task<ModRevocationList?> FetchRevocationsAsync(
+        ModIndex index,
+        bool shouldForceRefresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (index.Revocations is not { Url: { Length: > 0 } revocationsRef } revocations)
+        {
+            return null;
+        }
+
+        var resolved = ModIndexFile.ResolveAssetUri(_indexUri, revocationsRef);
+        if (!string.Equals(resolved.Scheme, Uri.UriSchemeFile, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var path = resolved.LocalPath;
+        if (!File.Exists(path))
+        {
+            throw new ModValidationException("MissingRevocations", $"Revocations file '{path}' does not exist.");
+        }
+
+        var rawBytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+        var effectiveKey = TrustedPublicKey ?? index.PublicKey ?? _effectivePublicKey;
+        var list = ModRevocationListFile.Read(
+            rawBytes,
+            expectedId: index.Id,
+            trustedPublicKey: effectiveKey,
+            isSignatureRequired: IsSignatureRequired);
+
+        if (list.GeneratedAt < revocations.MinGeneratedAt)
+        {
+            throw new ModValidationException("StaleRevocations", $"Local revocation list '{Id}' is older than minGeneratedAt.");
+        }
+
+        return list;
     }
 }

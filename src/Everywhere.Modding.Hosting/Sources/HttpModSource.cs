@@ -21,6 +21,18 @@ public sealed class HttpModSource : IModRepositorySource
     /// <inheritdoc />
     public string? TrustedPublicKey { get; }
 
+    /// <inheritdoc />
+    public Uri? ActiveIndexUri
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _activeIndexUri;
+            }
+        }
+    }
+
     private readonly HttpClient _httpClient;
     private readonly HttpModSourceOptions _options;
     private readonly Lock _gate = new();
@@ -32,6 +44,10 @@ public sealed class HttpModSource : IModRepositorySource
     private string? _effectivePublicKey;
     private Uri[] _discoveredMirrors = [];
     private Task<ModIndex>? _inFlightFetch;
+    private ModRevocationList? _cachedRevocations;
+    private string? _cachedRevocationsETag;
+    private DateTimeOffset _cachedRevocationsAt;
+    private long _highestRevocationsGeneratedAt;
 
     /// <summary>
     /// Initializes an HTTP(S) static repository source using a caller-owned <see cref="HttpClient"/>.
@@ -212,6 +228,280 @@ public sealed class HttpModSource : IModRepositorySource
         return null;
     }
 
+    /// <inheritdoc />
+    public async Task<byte[]?> ReadAssetBytesAsync(
+        string assetReference,
+        long maxBytes,
+        CancellationToken cancellationToken = default)
+    {
+        var candidateUris = BuildArtifactUris(assetReference);
+        Exception? lastError = null;
+
+        foreach (var uri in candidateUris)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                    .ConfigureAwait(false);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return null;
+                }
+
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                return await ModArtifactVerifier.ReadBoundedBytesAsync(
+                        stream,
+                        maxBytes,
+                        assetReference,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lastError = exception;
+            }
+        }
+
+        if (lastError is not null)
+        {
+            throw lastError;
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async Task<ModVersionCatalog?> FetchVersionsAsync(
+        ModIndexEntry entry,
+        CancellationToken cancellationToken = default)
+    {
+        if (entry is not { VersionsUrl: { Length: > 0 } versionsUrl, VersionsSha256: { Length: > 0 } versionsSha256 })
+        {
+            return null;
+        }
+
+        var effectiveKey = await EnsureEffectivePublicKeyAsync(cancellationToken).ConfigureAwait(false);
+        var cachedPath = GetVersionsCachePath(versionsSha256);
+        if (cachedPath is not null && File.Exists(cachedPath))
+        {
+            try
+            {
+                var cachedBytes = await File.ReadAllBytesAsync(cachedPath, cancellationToken).ConfigureAwait(false);
+                return ModVersionCatalogFile.Read(
+                    cachedBytes,
+                    entry.Id,
+                    versionsSha256,
+                    effectiveKey,
+                    IsSignatureRequired);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ModValidationException)
+            {
+                TryDeleteFile(cachedPath);
+            }
+        }
+
+        try
+        {
+            return await DownloadAndCacheVersionsCatalogAsync(
+                    versionsUrl,
+                    entry.Id,
+                    versionsSha256,
+                    effectiveKey,
+                    useCacheBypass: false,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (ShouldRetryVersionsFetch(exception))
+        {
+            var refreshedIndex = await FetchIndexAsync(shouldForceRefresh: true, cancellationToken).ConfigureAwait(false);
+            var refreshedEntry = Array.Find(refreshedIndex.Mods, item => string.Equals(item.Id, entry.Id, StringComparison.Ordinal));
+            if (refreshedEntry is not { VersionsUrl: { Length: > 0 } nextUrl, VersionsSha256: { Length: > 0 } nextSha })
+            {
+                return null;
+            }
+
+            effectiveKey = await EnsureEffectivePublicKeyAsync(cancellationToken).ConfigureAwait(false);
+            return await DownloadAndCacheVersionsCatalogAsync(
+                    nextUrl,
+                    entry.Id,
+                    nextSha,
+                    effectiveKey,
+                    useCacheBypass: true,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ModRevocationList?> FetchRevocationsAsync(
+        ModIndex index,
+        bool shouldForceRefresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        var revocationsRef = index.Revocations;
+        var isMandatory = revocationsRef is not null;
+        var targetReference = revocationsRef?.Url;
+        if (targetReference is null)
+        {
+            if (string.Equals(Id, "official", StringComparison.Ordinal) || (index.Format == 1 && IsSignatureRequired))
+            {
+                targetReference = ModRevocationListFile.FileName;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        var minGeneratedAt = revocationsRef?.MinGeneratedAt ?? 0;
+        var effectiveKey = TrustedPublicKey ?? index.PublicKey ?? await EnsureEffectivePublicKeyAsync(cancellationToken).ConfigureAwait(false);
+        var diskCache = TryLoadRevocationsDiskCache(index.Id, effectiveKey);
+
+        CachedRevocationsState? reusableCache = null;
+        long highestSeenGeneratedAt;
+        lock (_gate)
+        {
+            _highestRevocationsGeneratedAt = Math.Max(_highestRevocationsGeneratedAt, diskCache?.List.GeneratedAt ?? 0);
+            highestSeenGeneratedAt = _highestRevocationsGeneratedAt;
+
+            if (!shouldForceRefresh &&
+                _cachedRevocations is not null &&
+                DateTimeOffset.UtcNow - _cachedRevocationsAt < _options.CacheTtl &&
+                _cachedRevocations.GeneratedAt >= minGeneratedAt)
+            {
+                return _cachedRevocations;
+            }
+
+            if (_cachedRevocations is not null && _cachedRevocationsETag is not null)
+            {
+                reusableCache = new CachedRevocationsState(_cachedRevocations, _cachedRevocationsETag);
+            }
+        }
+
+        reusableCache ??= diskCache;
+
+        var candidateUris = BuildArtifactUris(targetReference);
+        Exception? lastError = null;
+        var sawNotFound = false;
+
+        foreach (var uri in candidateUris)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                if (reusableCache is { ETag: { Length: > 0 } etag } &&
+                    EntityTagHeaderValue.TryParse(etag, out var parsedETag))
+                {
+                    request.Headers.IfNoneMatch.Add(parsedETag);
+                }
+
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (response.StatusCode == HttpStatusCode.NotModified && reusableCache is not null)
+                {
+                    var cachedList = reusableCache.List;
+                    if (cachedList.GeneratedAt < minGeneratedAt)
+                    {
+                        throw new ModValidationException(
+                            "StaleRevocations",
+                            $"Cached revocation list '{Id}' generatedAt ({cachedList.GeneratedAt}) is older than index minGeneratedAt ({minGeneratedAt}).");
+                    }
+
+                    var refreshedETag = response.Headers.ETag?.Tag ?? reusableCache.ETag;
+                    lock (_gate)
+                    {
+                        _cachedRevocations = cachedList;
+                        _cachedRevocationsETag = refreshedETag;
+                        _cachedRevocationsAt = DateTimeOffset.UtcNow;
+                    }
+
+                    SaveRevocationsDiskCacheMetadata(refreshedETag, cachedList.GeneratedAt);
+                    return cachedList;
+                }
+
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    sawNotFound = true;
+                    continue;
+                }
+
+                response.EnsureSuccessStatusCode();
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                var rawBytes = await ModArtifactVerifier.ReadBoundedBytesAsync(
+                        stream,
+                        _options.MaxRevocationsBytes,
+                        targetReference,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                var parsed = ModRevocationListFile.Read(
+                    rawBytes,
+                    expectedId: index.Id,
+                    trustedPublicKey: effectiveKey,
+                    isSignatureRequired: IsSignatureRequired);
+
+                if (parsed.GeneratedAt < minGeneratedAt)
+                {
+                    throw new ModValidationException(
+                        "StaleRevocations",
+                        $"Revocation list '{Id}' generatedAt ({parsed.GeneratedAt}) is older than index minGeneratedAt ({minGeneratedAt}).");
+                }
+
+                if (parsed.GeneratedAt < highestSeenGeneratedAt)
+                {
+                    throw new ModValidationException(
+                        "StaleRevocations",
+                        $"Revocation list '{Id}' generatedAt ({parsed.GeneratedAt}) regressed behind previously observed timestamp ({highestSeenGeneratedAt}).");
+                }
+
+                var responseETag = response.Headers.ETag?.Tag;
+                lock (_gate)
+                {
+                    _cachedRevocations = parsed;
+                    _cachedRevocationsETag = responseETag;
+                    _cachedRevocationsAt = DateTimeOffset.UtcNow;
+                    _highestRevocationsGeneratedAt = Math.Max(_highestRevocationsGeneratedAt, parsed.GeneratedAt);
+                }
+
+                SaveRevocationsDiskCache(rawBytes, responseETag, parsed.GeneratedAt);
+                return parsed;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lastError = exception;
+            }
+        }
+
+        if (lastError is not null)
+        {
+            throw lastError;
+        }
+
+        if (isMandatory && sawNotFound)
+        {
+            throw new ModValidationException(
+                "MissingRevocations",
+                $"Mandatory revocation list '{targetReference}' declared by index '{index.Id}' returned 404 Not Found.");
+        }
+
+        return null;
+    }
+
     private async Task<ModIndex> FetchIndexCoreAsync(CancellationToken cancellationToken)
     {
         try
@@ -337,8 +627,10 @@ public sealed class HttpModSource : IModRepositorySource
     )
     {
         CachedIndexState? reusableCache = null;
+        long previousGeneratedAt;
         lock (_gate)
         {
+            previousGeneratedAt = Math.Max(_cachedIndex?.GeneratedAt ?? 0, diskCache?.Index.GeneratedAt ?? 0);
             if (_cachedIndex is not null && _cachedETag is not null && UriEquals(_activeIndexUri, endpointUri))
             {
                 reusableCache = new CachedIndexState(_cachedIndex, _cachedETag, _activeIndexUri);
@@ -379,8 +671,169 @@ public sealed class HttpModSource : IModRepositorySource
         var index = await ModIndexFile.ReadAsync(parseStream, endpointUri, cancellationToken).ConfigureAwait(false);
         ModArtifactVerifier.ValidateIndexTrust(index, Id, IsSignatureRequired, TrustedPublicKey);
 
+        if ((IsSignatureRequired || TrustedPublicKey is not null) &&
+            previousGeneratedAt > 0 &&
+            index.GeneratedAt < previousGeneratedAt)
+        {
+            throw new ModValidationException(
+                "StaleIndex",
+                $"Repository index '{Id}' generatedAt ({index.GeneratedAt}) is older than cached snapshot ({previousGeneratedAt}).");
+        }
+
         var responseETag = response.Headers.ETag?.Tag;
         return new FetchedIndexResult(index, endpointUri, responseETag, rawBytes);
+    }
+
+    private async Task<ModVersionCatalog> DownloadAndCacheVersionsCatalogAsync(
+        string versionsReference,
+        string modId,
+        string expectedSha256,
+        string? effectiveKey,
+        bool useCacheBypass,
+        CancellationToken cancellationToken)
+    {
+        var candidateUris = BuildArtifactUris(versionsReference);
+        if (useCacheBypass)
+        {
+            var cacheBuster = expectedSha256.Length >= 8 ? expectedSha256[..8] : expectedSha256;
+            for (var i = 0; i < candidateUris.Length; i++)
+            {
+                var builder = new UriBuilder(candidateUris[i]);
+                builder.Query = string.IsNullOrEmpty(builder.Query)
+                    ? $"v={cacheBuster}"
+                    : $"{builder.Query.TrimStart('?')}&v={cacheBuster}";
+                candidateUris[i] = builder.Uri;
+            }
+        }
+
+        Exception? lastError = null;
+        foreach (var uri in candidateUris)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                if (useCacheBypass)
+                {
+                    request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
+                }
+
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                    .ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                var rawBytes = await ModArtifactVerifier.ReadBoundedBytesAsync(
+                        stream,
+                        _options.MaxVersionsCatalogBytes,
+                        versionsReference,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                var catalog = ModVersionCatalogFile.Read(
+                    rawBytes,
+                    modId,
+                    expectedSha256,
+                    effectiveKey,
+                    IsSignatureRequired,
+                    uri);
+
+                var cachedPath = GetVersionsCachePath(expectedSha256);
+                if (cachedPath is not null)
+                {
+                    if (Path.GetDirectoryName(cachedPath) is { } cacheDir)
+                    {
+                        Directory.CreateDirectory(cacheDir);
+                    }
+
+                    WriteAtomicBytes(cachedPath, rawBytes);
+                }
+
+                return catalog;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lastError = exception;
+            }
+        }
+
+        throw lastError ?? new HttpRequestException($"Failed to fetch versions catalog '{versionsReference}' for '{modId}'.");
+    }
+
+    private static bool ShouldRetryVersionsFetch(Exception exception) =>
+        exception is HttpRequestException { StatusCode: HttpStatusCode.NotFound } ||
+        exception is ModValidationException { Code: "VersionCatalogHashMismatch" or "ArtifactHashMismatch" };
+
+    private string? GetVersionsCachePath(string sha256)
+    {
+        if (_options.CacheDirectory is not { } cacheDirectory || !ModIndexFile.IsValidSha256Hex(sha256))
+        {
+            return null;
+        }
+
+        return Path.Combine(cacheDirectory, "versions", $"{sha256}.json");
+    }
+
+    private CachedRevocationsState? TryLoadRevocationsDiskCache(string expectedId, string? effectiveKey)
+    {
+        if (_options.CacheDirectory is null) return null;
+
+        var revocationsPath = Path.Combine(_options.CacheDirectory, $"{Id}.revocations.json");
+        var metadataPath = Path.Combine(_options.CacheDirectory, $"{Id}.revocations.cache.json");
+        if (!File.Exists(revocationsPath) || !File.Exists(metadataPath)) return null;
+
+        try
+        {
+            var metaBytes = File.ReadAllBytes(metadataPath);
+            var metadata = JsonSerializer.Deserialize(metaBytes, HostingJsonSerializerContext.DefaultOptions.HttpModRevocationsCacheMetadata);
+            if (metadata is null || string.IsNullOrWhiteSpace(metadata.ETag))
+            {
+                return null;
+            }
+
+            var rawBytes = File.ReadAllBytes(revocationsPath);
+            var parsed = ModRevocationListFile.Read(
+                rawBytes,
+                expectedId: expectedId,
+                trustedPublicKey: effectiveKey,
+                isSignatureRequired: IsSignatureRequired);
+            return new CachedRevocationsState(parsed, metadata.ETag);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ModValidationException)
+        {
+            return null;
+        }
+    }
+
+    private void SaveRevocationsDiskCache(byte[] rawBytes, string? etag, long generatedAt)
+    {
+        if (_options.CacheDirectory is null) return;
+
+        Directory.CreateDirectory(_options.CacheDirectory);
+        var revocationsPath = Path.Combine(_options.CacheDirectory, $"{Id}.revocations.json");
+        WriteAtomicBytes(revocationsPath, rawBytes);
+        SaveRevocationsDiskCacheMetadata(etag, generatedAt);
+    }
+
+    private void SaveRevocationsDiskCacheMetadata(string? etag, long generatedAt)
+    {
+        if (_options.CacheDirectory is null || string.IsNullOrWhiteSpace(etag)) return;
+
+        Directory.CreateDirectory(_options.CacheDirectory);
+        var metadataPath = Path.Combine(_options.CacheDirectory, $"{Id}.revocations.cache.json");
+        var metadata = new HttpModRevocationsCacheMetadata
+        {
+            ETag = etag,
+            LastGeneratedAt = generatedAt,
+            FetchedAtUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+        };
+        var json = JsonSerializer.SerializeToUtf8Bytes(metadata, HostingJsonSerializerContext.DefaultOptions.HttpModRevocationsCacheMetadata);
+        WriteAtomicBytes(metadataPath, json);
     }
 
     private async Task<string?> EnsureEffectivePublicKeyAsync(CancellationToken cancellationToken)
@@ -629,6 +1082,8 @@ public sealed class HttpModSource : IModRepositorySource
     private sealed record FetchedIndexResult(ModIndex Index, Uri EndpointUri, string? ETag, byte[]? RawBytes);
 
     private sealed record CachedIndexState(ModIndex Index, string ETag, Uri EndpointUri);
+
+    private sealed record CachedRevocationsState(ModRevocationList List, string ETag);
 }
 
 internal sealed record HttpModIndexCacheMetadata
@@ -636,6 +1091,15 @@ internal sealed record HttpModIndexCacheMetadata
     public required string ETag { get; init; }
 
     public required string EndpointUri { get; init; }
+
+    public long FetchedAtUnixMs { get; init; }
+}
+
+internal sealed record HttpModRevocationsCacheMetadata
+{
+    public required string ETag { get; init; }
+
+    public long LastGeneratedAt { get; init; }
 
     public long FetchedAtUnixMs { get; init; }
 }

@@ -8,12 +8,10 @@ using Everywhere.Modding.Packaging;
 namespace Everywhere.Modding.Sdk;
 
 /// <summary>
-/// Builds and optionally signs static format-1 repository indexes from packaged mod archives.
+/// Builds and optionally signs static format-2 repository indexes from packaged mod archives.
 /// </summary>
 internal static class ModIndexBuilder
 {
-    private const int DirectoryInlineIconThresholdBytes = 16 * 1024;
-
     private static readonly SdkJsonSerializerContext SpecJsonContext = new(
         new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
@@ -51,9 +49,26 @@ internal static class ModIndexBuilder
             spec = JsonSerializer.Deserialize(stream, SpecJsonContext.ModIndexBuildSpec);
         }
 
-        if (spec is null || spec.Format != 1)
+        if (spec is null)
         {
-            throw new ModValidationException("InvalidIndexSpec", "Index build specification is invalid or uses an unsupported format.");
+            throw new ModValidationException("InvalidIndexSpec", "Index build specification is invalid.");
+        }
+
+        if (spec.Format == 1)
+        {
+            throw new ModValidationException(
+                "UnsupportedIndexFormat",
+                "Format 1 index generation is no longer supported in this SDK. Update 'format' to 2, or pin Everywhere.Modding.Sdk 1.0.0-beta.2 for legacy format-1 indexes.");
+        }
+
+        if (spec.Format != 2)
+        {
+            throw new ModValidationException("InvalidIndexSpec", $"Unsupported index format '{spec.Format}'. Expected 2.");
+        }
+
+        if (spec.InlineVersionLimit is < 0)
+        {
+            throw new ModValidationException("InvalidIndexSpec", "InlineVersionLimit cannot be negative.");
         }
 
         if (spec.Layout is not ("directory" or "release"))
@@ -131,6 +146,51 @@ internal static class ModIndexBuilder
             var icon = ResolveModIcon(latest, spec.Layout, outputDirectory);
             var latestManifest = latest.Manifest;
 
+            ModIndexVersion[] inlineVersions = [.. versionEntries];
+            string? versionsUrl = null;
+            string? versionsSha256 = null;
+            int? totalVersionCount = versionEntries.Count;
+
+            var inlineLimit = spec.InlineVersionLimit ?? 1;
+            if (inlineLimit > 0)
+            {
+                var hotVersions = SelectHotVersions(versionEntries, channels, inlineLimit);
+                if (hotVersions.Length < versionEntries.Count)
+                {
+                    var catalog = new ModVersionCatalog
+                    {
+                        Format = 2,
+                        ModId = latestManifest.Id,
+                        Versions = [.. versionEntries]
+                    };
+                    var catalogBytes = ModVersionCatalogFile.SerializeToUtf8Bytes(catalog);
+                    versionsSha256 = Convert.ToHexStringLower(SHA256.HashData(catalogBytes));
+
+                    if (spec.Layout == "release")
+                    {
+                        if (seenReleaseTags.Contains(latestManifest.Id))
+                        {
+                            throw new ModValidationException(
+                                "DuplicateReleaseTag",
+                                $"Per-mod metadata tag '{latestManifest.Id}' conflicts with an existing release tag.");
+                        }
+
+                        var shardName = $"versions.{versionsSha256[..8]}.json";
+                        var shardRelative = $"release-assets/{latestManifest.Id}/{shardName}";
+                        WriteBytesAtomically(PackagePath.Resolve(outputDirectory, shardRelative), catalogBytes);
+                        versionsUrl = $"../{Uri.EscapeDataString(latestManifest.Id)}/{shardName}";
+                    }
+                    else
+                    {
+                        var shardRelative = $"versions/{latestManifest.Id}.json";
+                        WriteBytesAtomically(PackagePath.Resolve(outputDirectory, shardRelative), catalogBytes);
+                        versionsUrl = shardRelative;
+                    }
+
+                    inlineVersions = hotVersions;
+                }
+            }
+
             entries.Add(
                 new ModIndexEntry
                 {
@@ -157,19 +217,24 @@ internal static class ModIndexBuilder
                     },
                     IsDefaultEnabled = latest.Spec.IsDefaultEnabled,
                     Channels = channels,
-                    Versions = [.. versionEntries]
+                    VersionsUrl = versionsUrl,
+                    VersionsSha256 = versionsSha256,
+                    TotalVersionCount = totalVersionCount,
+                    Versions = inlineVersions
                 });
         }
 
         var unsigned = new ModIndex
         {
-            Format = 1,
+            Format = 2,
             Id = spec.Id,
             Title = new Dictionary<string, string>(spec.Title, StringComparer.OrdinalIgnoreCase),
             Description = new Dictionary<string, string>(spec.Description, StringComparer.OrdinalIgnoreCase),
             GeneratedAt = spec.GeneratedAt ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             PublicKey = publicKey,
             Mirrors = [.. spec.Mirrors],
+            Revocations = spec.Revocations,
+            AbuseReportUrl = spec.AbuseReportUrl,
             Metadata = spec.Metadata,
             Mods = [.. entries]
         };
@@ -353,6 +418,7 @@ internal static class ModIndexBuilder
             LicenseUrl = licenseUrl,
             ThirdPartyLicenseUrls = thirdPartyLicenseUrls,
             Entry = manifest.Entry,
+            Provenance = item.Spec.Provenance,
             Artifact = new ModArtifact
             {
                 Url = artifactUrl,
@@ -393,6 +459,39 @@ internal static class ModIndexBuilder
         return channels;
     }
 
+    private static ModIndexVersion[] SelectHotVersions(
+        List<ModIndexVersion> orderedDescending,
+        Dictionary<string, string> channels,
+        int inlineLimit)
+    {
+        var channelTargets = new HashSet<string>(channels.Values, StringComparer.Ordinal);
+        var keepIndices = new HashSet<int>();
+
+        for (var i = 0; i < orderedDescending.Count; i++)
+        {
+            if (channelTargets.Contains(orderedDescending[i].Version))
+            {
+                keepIndices.Add(i);
+            }
+        }
+
+        for (var i = 0; i < orderedDescending.Count && i < inlineLimit; i++)
+        {
+            keepIndices.Add(i);
+        }
+
+        var selected = new List<ModIndexVersion>(keepIndices.Count);
+        for (var i = 0; i < orderedDescending.Count; i++)
+        {
+            if (keepIndices.Contains(i))
+            {
+                selected.Add(orderedDescending[i]);
+            }
+        }
+
+        return [.. selected];
+    }
+
     private static string? ResolveModIcon(InspectedPackage latest, string layout, string outputDirectory)
     {
         var iconPath = latest.Manifest.Icon;
@@ -402,11 +501,16 @@ internal static class ModIndexBuilder
         var entry = archive.GetEntry(iconPath)
             ?? throw new ModValidationException("MissingIcon", $"Package '{latest.Manifest.Id}' is missing declared icon '{iconPath}'.");
 
-        if (entry.Length > ModIndexFile.MaxInlineIconBytes && layout == "release")
+        if (entry.Length > ModIndexFile.MaxExternalIconBytes)
         {
             throw new ModValidationException(
                 "InvalidIcon",
-                $"Icon '{iconPath}' exceeds {ModIndexFile.MaxInlineIconBytes} bytes required for inline release-layout icons.");
+                $"Icon '{iconPath}' exceeds {ModIndexFile.MaxExternalIconBytes} bytes allowed for format-2 external icons.");
+        }
+
+        if (!ModIndexFile.TryGetIconMimeType(iconPath, out _))
+        {
+            throw new ModValidationException("InvalidIcon", $"Unsupported icon extension for '{iconPath}'.");
         }
 
         using var memory = new MemoryStream();
@@ -416,23 +520,21 @@ internal static class ModIndexBuilder
         }
 
         var bytes = memory.ToArray();
-        var mimeType = GetIconMimeType(iconPath);
+        var extension = Path.GetExtension(iconPath).ToLowerInvariant();
 
-        if (layout == "release" || bytes.Length <= DirectoryInlineIconThresholdBytes)
+        if (layout == "release")
         {
-            if (bytes.Length > ModIndexFile.MaxInlineIconBytes)
-            {
-                throw new ModValidationException("InvalidIcon", $"Inline icon '{iconPath}' exceeds {ModIndexFile.MaxInlineIconBytes} bytes.");
-            }
-
-            return $"data:{mimeType};base64,{Convert.ToBase64String(bytes)}";
+            var latestTag = ResolveReleaseTag(latest.Spec, latest.Manifest.Id, latest.NormalizedVersion);
+            ValidateReleaseTag(latestTag);
+            var assetName = $"icon{extension}";
+            var targetRelative = $"release-assets/{latestTag}/{assetName}";
+            WriteBytesAtomically(PackagePath.Resolve(outputDirectory, targetRelative), bytes);
+            return $"../{Uri.EscapeDataString(latestTag)}/{Uri.EscapeDataString(assetName)}";
         }
 
-        var extension = Path.GetExtension(iconPath).ToLowerInvariant();
-        var targetRelative = $"icons/{latest.Manifest.Id}{extension}";
-        var destination = PackagePath.Resolve(outputDirectory, targetRelative);
-        WriteBytesAtomically(destination, bytes);
-        return targetRelative;
+        var directoryTarget = $"icons/{latest.Manifest.Id}{extension}";
+        WriteBytesAtomically(PackagePath.Resolve(outputDirectory, directoryTarget), bytes);
+        return directoryTarget;
     }
 
     private static string GetFlatTextExtension(string archivePath, string defaultExtension)
@@ -453,16 +555,6 @@ internal static class ModIndexBuilder
 
         return extension.ToLowerInvariant();
     }
-
-    private static string GetIconMimeType(string iconPath) =>
-        Path.GetExtension(iconPath).ToLowerInvariant() switch
-        {
-            ".svg" => "image/svg+xml",
-            ".png" => "image/png",
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".webp" => "image/webp",
-            _ => throw new ModValidationException("InvalidIcon", $"Unsupported icon extension for '{iconPath}'.")
-        };
 
     private static string ResolveReleaseTag(ModIndexPackageSpec spec, string modId, string normalizedVersion) =>
         spec.ReleaseTag ?? $"{modId}-{normalizedVersion}";
@@ -567,7 +659,7 @@ internal static class ModIndexBuilder
 /// </summary>
 internal sealed record ModIndexBuildSpec
 {
-    public int Format { get; set; } = 1;
+    public int Format { get; set; } = 2;
 
     public required string Id { get; init; }
 
@@ -582,6 +674,12 @@ internal sealed record ModIndexBuildSpec
     public ModIndexMetadata Metadata { get; set; } = new();
 
     public string Layout { get; set; } = "directory";
+
+    public int? InlineVersionLimit { get; init; }
+
+    public ModIndexRevocationsReference? Revocations { get; init; }
+
+    public string? AbuseReportUrl { get; init; }
 
     public required ModIndexPackageSpec[] Packages { get; init; }
 }
@@ -610,4 +708,6 @@ internal sealed record ModIndexPackageSpec
     public bool IsDefaultEnabled { get; set; }
 
     public string[] Channels { get; set; } = [];
+
+    public ModArtifactProvenance? Provenance { get; init; }
 }

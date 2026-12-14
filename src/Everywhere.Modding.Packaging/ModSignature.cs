@@ -1,5 +1,9 @@
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Everywhere.Modding.Packaging;
 
@@ -110,6 +114,99 @@ public static class ModSignature
 
         var payload = ModIndexFile.CreateSigningPayload(index);
         return ecdsa.VerifyData(payload, signatureBytes, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+    }
+
+    /// <summary>
+    /// Signs raw UTF-8 JSON bytes using domain-separated recursive ordinal key canonicalization
+    /// while preserving all unknown fields and explicit null values.
+    /// </summary>
+    public static string SignRawJson(string domainHeader, ReadOnlySpan<byte> rawJsonUtf8, ReadOnlySpan<char> privateKeyPem)
+    {
+        using var ecdsa = ImportPrivateKey(privateKeyPem);
+        var payload = CreateRawJsonSigningPayload(domainHeader, rawJsonUtf8);
+        var signature = ecdsa.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        return AlgorithmPrefix + Convert.ToBase64String(signature);
+    }
+
+    /// <summary>
+    /// Verifies raw UTF-8 JSON bytes using domain-separated recursive ordinal key canonicalization
+    /// while preserving all unknown fields and explicit null values.
+    /// </summary>
+    public static bool VerifyRawJson(string domainHeader, ReadOnlySpan<byte> rawJsonUtf8, string? signature, string publicKey)
+    {
+        using var ecdsa = ImportPublicKey(publicKey);
+        if (string.IsNullOrWhiteSpace(signature) || !TryDecodeSignature(signature, out var signatureBytes))
+        {
+            return false;
+        }
+
+        var payload = CreateRawJsonSigningPayload(domainHeader, rawJsonUtf8);
+        return ecdsa.VerifyData(payload, signatureBytes, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+    }
+
+    /// <summary>
+    /// Builds deterministic UTF-8 canonical bytes from raw JSON bytes by removing only top-level
+    /// <c>signature</c> and recursively sorting object keys with ordinal comparison.
+    /// </summary>
+    internal static byte[] CreateRawJsonSigningPayload(string domainHeader, ReadOnlySpan<byte> rawJsonUtf8)
+    {
+        var root = JsonNode.Parse(rawJsonUtf8) as JsonObject
+            ?? throw new ModValidationException("InvalidJson", "Signed document root must be a JSON object.");
+        root.Remove("signature");
+        return SerializeCanonicalPayload(domainHeader, root);
+    }
+
+    /// <summary>
+    /// Serializes a domain header and canonicalized <see cref="JsonNode"/> using relaxed UTF-8 escaping.
+    /// </summary>
+    internal static byte[] SerializeCanonicalPayload(string domainHeader, JsonNode node, bool useRelaxedEscaping = true)
+    {
+        var canonical = CanonicalizeNode(node)
+            ?? throw new InvalidOperationException("Failed to canonicalize JSON payload.");
+        var buffer = new ArrayBufferWriter<byte>();
+        buffer.Write(Encoding.UTF8.GetBytes(domainHeader));
+
+        var writerOptions = useRelaxedEscaping
+            ? new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }
+            : new JsonWriterOptions { Indented = false };
+        using (var writer = new Utf8JsonWriter(buffer, writerOptions))
+        {
+            canonical.WriteTo(writer);
+            writer.Flush();
+        }
+
+        return [.. buffer.WrittenSpan];
+    }
+
+    private static JsonNode? CanonicalizeNode(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+            {
+                var entries = obj.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToArray();
+                obj.Clear();
+                foreach (var (key, value) in entries)
+                {
+                    obj.Add(key, CanonicalizeNode(value));
+                }
+
+                return obj;
+            }
+            case JsonArray array:
+            {
+                for (var i = 0; i < array.Count; i++)
+                {
+                    var item = array[i];
+                    array[i] = null;
+                    array[i] = CanonicalizeNode(item);
+                }
+
+                return array;
+            }
+            default:
+                return node;
+        }
     }
 
     private static byte[] CreateArtifactPayload(string modId, string version, string sha256Hex, long size)

@@ -2904,9 +2904,6 @@
     <data name="HomePage_Title" xml:space="preserve">
         <value>Главная</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>Сегодня</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>Токены</value>
     </data>
@@ -3499,6 +3496,9 @@
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>Принять и установить</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>Содержит моды сообщества или сторонних разработчиков. Они поддерживаются независимо и выполняются в процессе Everywhere — устанавливайте только моды от доверенных авторов.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Подтвердить установку мода</value>
     </data>
@@ -3513,6 +3513,18 @@
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Будут установлены или обновлены следующие пакеты:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>Сообщество</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>Официальный</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>Сторонний</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>Содержит моды из неподписанных или непроверенных источников. Их целостность и издатель не подтверждены подписью репозитория.</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Откатить мод</value>
@@ -3634,6 +3646,12 @@
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>Мод вызвал ошибку или превысил время ожидания при выгрузке.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>Отключено из-за отзыва безопасности</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>Эта версия совпала с активным отзывом безопасности и была автоматически отключена.</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Ожидание перезапуска для освобождения ресурсов</value>
@@ -3818,6 +3836,9 @@
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>Опубликовано</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>Сообщить о нарушении</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>Репозиторий</value>
     </data>
@@ -3830,8 +3851,14 @@
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>Категории и теги</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>Проверенная сборка ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>Версия</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>Просмотреть бюллетень безопасности</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Просмотреть лицензию</value>
@@ -3865,6 +3892,12 @@
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>Обновление {0}...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>Сборка проверена</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>Происхождение сборки SLSA подтверждено: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>Отключён после сбоя в предыдущем сеансе: {0}. Проверьте журнал, выполните откат или удалите мод перед повторным включением.</value>
@@ -3925,6 +3958,18 @@
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Требуется перезапуск</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>Мод '{0}' отключён из-за отзыва безопасности '{1}' и не может быть повторно включён.</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>Мод '{0}' v{1} был отозван ({2}) и не может быть установлен.</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>Отозванные моды автоматически отключены: {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>Отзыв безопасности</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Откатить ({0})</value>
@@ -4079,6 +4124,9 @@
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>Ожидается перезапуск</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>Отозван</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>Пропущен</value>
     </data>
@@ -4130,6 +4178,9 @@
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>Доступно обновлений модов: {0}</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>Сообщество</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>Подписано ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>Локальный каталог</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>Официальный</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>Проверено официально</value>
@@ -4148,6 +4202,9 @@
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Встроенный</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>Мод сообщества, распространяемый через официальную подпись репозитория Everywhere</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>Проверено подписью открытого ключа источника «{0}»</value>
     </data>
@@ -4156,6 +4213,9 @@
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>Импортировано из локального каталога разработки (без проверки подписи)</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Разработано Sylinko и подтверждено официальной подписью репозитория</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Проверено официальной подписью репозитория Everywhere</value>

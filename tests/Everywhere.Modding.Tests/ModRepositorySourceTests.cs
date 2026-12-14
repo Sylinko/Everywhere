@@ -310,6 +310,440 @@ public sealed class ModRepositorySourceTests
         Assert.That(await File.ReadAllTextAsync(Path.Combine(installed.Directory, "Entry.dll")), Is.EqualTo("local-bytes"));
     }
 
+    /// <summary>
+    /// Verifies content-addressed cold shard caching and self-healing retry (refreshing index + cache-busting query) on 404 or hash mismatch.
+    /// </summary>
+    [Test]
+    public async Task HttpModSource_FetchVersionsAsync_CachesBySha256AndSelfHealsOnStaleIndexOrCdn404()
+    {
+        var (privateKey, publicKey) = ModSignature.GenerateKeyPair();
+        var oldPkg = CreatePackageBytes("acme.shard", "1.0.0", "old");
+        var newPkg = CreatePackageBytes("acme.shard", "2.0.0", "new");
+        var olderPkg = CreatePackageBytes("acme.shard", "0.9.0", "older");
+
+        var staleShardBytes = CreateSignedVersionCatalogBytes(
+            "acme.shard",
+            [("1.0.0", "https://cdn.example/1.0.0.zip", oldPkg), ("0.9.0", "https://cdn.example/0.9.0.zip", olderPkg)],
+            privateKey);
+        var staleShardSha = Convert.ToHexStringLower(SHA256.HashData(staleShardBytes));
+
+        var freshShardBytes = CreateSignedVersionCatalogBytes(
+            "acme.shard",
+            [("2.0.0", "https://cdn.example/2.0.0.zip", newPkg), ("1.0.0", "https://cdn.example/1.0.0.zip", oldPkg), ("0.9.0", "https://cdn.example/0.9.0.zip", olderPkg)],
+            privateKey);
+        var freshShardSha = Convert.ToHexStringLower(SHA256.HashData(freshShardBytes));
+
+        var staleIndexBytes = CreateSignedShardedFormat2IndexBytes(
+            "official",
+            "acme.shard",
+            "1.0.0",
+            "../acme.shard-1.0.0/acme.shard.zip",
+            oldPkg,
+            $"../acme.shard/versions.{staleShardSha[..8]}.json",
+            staleShardSha,
+            totalVersionCount: 2,
+            generatedAt: 100,
+            privateKey,
+            publicKey);
+
+        var freshIndexBytes = CreateSignedShardedFormat2IndexBytes(
+            "official",
+            "acme.shard",
+            "2.0.0",
+            "../acme.shard-2.0.0/acme.shard.zip",
+            newPkg,
+            $"../acme.shard/versions.{freshShardSha[..8]}.json",
+            freshShardSha,
+            totalVersionCount: 3,
+            generatedAt: 200,
+            privateKey,
+            publicKey);
+
+        var indexServedCount = 0;
+        var shardRequests = new List<HttpRequestMessage>();
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            if (url == "https://repo.example/releases/download/index/index.json")
+            {
+                indexServedCount++;
+                var payload = indexServedCount == 1 ? staleIndexBytes : freshIndexBytes;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) });
+            }
+
+            if (url.Contains($"/acme.shard/versions.{staleShardSha[..8]}.json", StringComparison.Ordinal))
+            {
+                // Simulate old sha8 deleted after concurrent publish -> triggers 404 self-heal.
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
+
+            if (url.StartsWith($"https://repo.example/releases/download/acme.shard/versions.{freshShardSha[..8]}.json", StringComparison.Ordinal))
+            {
+                shardRequests.Add(request);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(freshShardBytes) });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using var client = new HttpClient(handler);
+        var cacheDir = Path.Combine(_root, "shard-cache");
+        var source = new HttpModSource(
+            client,
+            new HttpModSourceOptions
+            {
+                Id = "official",
+                PrimaryIndexUri = new Uri("https://repo.example/releases/download/index/index.json"),
+                CacheDirectory = cacheDir,
+                IsSignatureRequired = true,
+                TrustedPublicKey = publicKey
+            });
+
+        var initialIndex = await source.FetchIndexAsync();
+        Assert.That(initialIndex.Mods[0].VersionsSha256, Is.EqualTo(staleShardSha));
+
+        // FetchVersionsAsync hits 404 on stale sha8, refreshes index.json -> finds fresh sha8 + ?v= query & no-cache -> succeeds!
+        var catalog = await source.FetchVersionsAsync(initialIndex.Mods[0]);
+        Assert.That(catalog, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(catalog!.Versions.Select(v => v.Version), Is.EqualTo(new[] { "2.0.0", "1.0.0", "0.9.0" }));
+            Assert.That(indexServedCount, Is.EqualTo(2));
+            Assert.That(shardRequests, Has.Count.EqualTo(1));
+            Assert.That(shardRequests[0].RequestUri?.Query, Does.Contain($"v={freshShardSha[..8]}"));
+            Assert.That(shardRequests[0].Headers.CacheControl?.NoCache, Is.True);
+        });
+
+        // Second FetchVersionsAsync with fresh metadata hits content-addressed disk cache with zero new HTTP calls.
+        var freshIndex = await source.FetchIndexAsync();
+        var totalUrlsBefore = handler.RequestedUrls.Count;
+        var cachedCatalog = await source.FetchVersionsAsync(freshIndex.Mods[0]);
+        Assert.That(cachedCatalog, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cachedCatalog!.Versions.Length, Is.EqualTo(3));
+            Assert.That(handler.RequestedUrls.Count, Is.EqualTo(totalUrlsBefore));
+        });
+    }
+
+    /// <summary>
+    /// Verifies signed revocation verification, mandatory 404 rejection, and monotonic generatedAt anti-rollback checks,
+    /// plus signed index generatedAt rollback protection and embedded icon asset reads.
+    /// </summary>
+    [Test]
+    public async Task HttpAndEmbeddedSources_RevocationsRollbackAndAssetReads_EnforcesSecurityInvariants()
+    {
+        var (privateKey, publicKey) = ModSignature.GenerateKeyPair();
+        var packageBytes = CreatePackageBytes("acme.sec", "1.0.0", "sec");
+        var sha256 = Convert.ToHexStringLower(SHA256.HashData(packageBytes));
+
+        var index200 = CreateSignedFormat2WithRevocationsBytes(
+            "official",
+            "acme.sec",
+            "1.0.0",
+            packageBytes,
+            indexGeneratedAt: 200,
+            revocationsUrl: "revocations.json",
+            revocationsMinGeneratedAt: 200,
+            privateKey,
+            publicKey);
+        var index100 = CreateSignedFormat2WithRevocationsBytes(
+            "official",
+            "acme.sec",
+            "1.0.0",
+            packageBytes,
+            indexGeneratedAt: 100,
+            revocationsUrl: "revocations.json",
+            revocationsMinGeneratedAt: 100,
+            privateKey,
+            publicKey);
+
+        var revocations150 = SignRevocationsBytes("official", generatedAt: 150, privateKey);
+        var revocations250 = SignRevocationsBytes("official", generatedAt: 250, privateKey);
+        var revocations210 = SignRevocationsBytes("official", generatedAt: 210, privateKey);
+
+        var serveRollbackIndex = false;
+        var revocationMode = "missing";
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            if (url.EndsWith("/index.json", StringComparison.Ordinal))
+            {
+                var bytes = serveRollbackIndex ? index100 : index200;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
+            }
+
+            if (url.EndsWith("/revocations.json", StringComparison.Ordinal))
+            {
+                return revocationMode switch
+                {
+                    "missing" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)),
+                    "stale" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(revocations150) }),
+                    "valid" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(revocations250) }),
+                    "rollback" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(revocations210) }),
+                    _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))
+                };
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using var client = new HttpClient(handler);
+        var source = new HttpModSource(
+            client,
+            new HttpModSourceOptions
+            {
+                Id = "official",
+                PrimaryIndexUri = new Uri("https://repo.example/index/index.json"),
+                CacheDirectory = Path.Combine(_root, "rev-cache"),
+                IsSignatureRequired = true,
+                TrustedPublicKey = publicKey
+            });
+
+        var index = await source.FetchIndexAsync();
+        Assert.That(source.ActiveIndexUri?.AbsoluteUri, Is.EqualTo("https://repo.example/index/index.json"));
+
+        // 1. 404-stripping rejection when index declares revocations.
+        var missingErr = await Assert.ThrowsAsync<ModValidationException>(async () => await source.FetchRevocationsAsync(index));
+        Assert.That(missingErr?.Code, Is.EqualTo("MissingRevocations"));
+
+        // 2. GeneratedAt < index.Revocations.MinGeneratedAt rejection.
+        revocationMode = "stale";
+        var staleErr = await Assert.ThrowsAsync<ModValidationException>(async () => await source.FetchRevocationsAsync(index));
+        Assert.That(staleErr?.Code, Is.EqualTo("StaleRevocations"));
+
+        // 3. Valid signed revocations succeeds.
+        revocationMode = "valid";
+        var loadedRevocations = await source.FetchRevocationsAsync(index);
+        Assert.That(loadedRevocations?.GeneratedAt, Is.EqualTo(250));
+
+        // 4. Monotonic rollback on revocations (< cached 250) rejected even if >= minGeneratedAt.
+        revocationMode = "rollback";
+        var rollbackErr = await Assert.ThrowsAsync<ModValidationException>(async () =>
+            await source.FetchRevocationsAsync(index, shouldForceRefresh: true));
+        Assert.That(rollbackErr?.Code, Is.EqualTo("StaleRevocations"));
+
+        // 5. Signed index rollback rejected.
+        serveRollbackIndex = true;
+        var indexRollbackErr = await Assert.ThrowsAsync<ModValidationException>(async () =>
+            await source.FetchIndexAsync(shouldForceRefresh: true));
+        Assert.That(indexRollbackErr?.Code, Is.EqualTo("StaleIndex"));
+
+        // 6. EmbeddedModSource reads bounded icon assets cleanly.
+        var iconBytes = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"u8.ToArray();
+        var embeddedResources = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            ["icons/acme.sec.svg"] = iconBytes
+        };
+        var embedded = new EmbeddedModSource(
+            "builtin",
+            path => embeddedResources.TryGetValue(path, out var data) ? new MemoryStream(data, writable: false) : null,
+            isSignatureRequired: false);
+        var readIcon = await embedded.ReadAssetBytesAsync("icons/acme.sec.svg", 1024);
+        var missingIcon = await embedded.ReadAssetBytesAsync("icons/missing.svg", 1024);
+        Assert.Multiple(() =>
+        {
+            Assert.That(readIcon, Is.EqualTo(iconBytes));
+            Assert.That(missingIcon, Is.Null);
+        });
+        _ = sha256;
+    }
+
+    private static byte[] CreateSignedVersionCatalogBytes(
+        string modId,
+        (string Version, string ArtifactUrl, byte[] PackageBytes)[] items,
+        string privateKey)
+    {
+        var versions = items.Select(item =>
+        {
+            var sha = Convert.ToHexStringLower(SHA256.HashData(item.PackageBytes));
+            return new ModIndexVersion
+            {
+                Version = item.Version,
+                PublishedAt = 1795300000,
+                Entry = new UniversalModEntry
+                {
+                    Assembly = "Entry.dll",
+                    Type = "Sample.Entry",
+                    Framework = "net11.0",
+                    ModApiVersion = "[1.0,2.0)",
+                    Assemblies = ["Entry.dll"]
+                },
+                Artifact = new ModArtifact
+                {
+                    Url = item.ArtifactUrl,
+                    Size = item.PackageBytes.LongLength,
+                    Sha256 = sha,
+                    Signature = ModSignature.SignArtifact(modId, item.Version, sha, item.PackageBytes.LongLength, privateKey)
+                }
+            };
+        }).ToArray();
+
+        return ModVersionCatalogFile.SerializeToUtf8Bytes(
+            new ModVersionCatalog
+            {
+                Format = 2,
+                ModId = modId,
+                Versions = versions
+            });
+    }
+
+    private static byte[] CreateSignedShardedFormat2IndexBytes(
+        string sourceId,
+        string modId,
+        string inlineVersion,
+        string artifactUrl,
+        byte[] packageBytes,
+        string versionsUrl,
+        string versionsSha256,
+        int totalVersionCount,
+        long generatedAt,
+        string privateKey,
+        string publicKey)
+    {
+        var sha = Convert.ToHexStringLower(SHA256.HashData(packageBytes));
+        var unsigned = new ModIndex
+        {
+            Format = 2,
+            Id = sourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = sourceId },
+            GeneratedAt = generatedAt,
+            PublicKey = publicKey,
+            Mods =
+            [
+                new ModIndexEntry
+                {
+                    Id = modId,
+                    VersionsUrl = versionsUrl,
+                    VersionsSha256 = versionsSha256,
+                    TotalVersionCount = totalVersionCount,
+                    Versions =
+                    [
+                        new ModIndexVersion
+                        {
+                            Version = inlineVersion,
+                            Entry = new UniversalModEntry
+                            {
+                                Assembly = "Entry.dll",
+                                Type = "Sample.Entry",
+                                Framework = "net11.0",
+                                ModApiVersion = "[1.0,2.0)",
+                                Assemblies = ["Entry.dll"]
+                            },
+                            Artifact = new ModArtifact
+                            {
+                                Url = artifactUrl,
+                                Size = packageBytes.LongLength,
+                                Sha256 = sha,
+                                Signature = ModSignature.SignArtifact(modId, inlineVersion, sha, packageBytes.LongLength, privateKey)
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var signed = unsigned with { Signature = ModSignature.SignIndex(unsigned, privateKey) };
+        using var ms = new MemoryStream();
+        ModIndexFile.Write(ms, signed);
+        return ms.ToArray();
+    }
+
+    private static byte[] CreateSignedFormat2WithRevocationsBytes(
+        string sourceId,
+        string modId,
+        string version,
+        byte[] packageBytes,
+        long indexGeneratedAt,
+        string revocationsUrl,
+        long revocationsMinGeneratedAt,
+        string privateKey,
+        string publicKey)
+    {
+        var sha = Convert.ToHexStringLower(SHA256.HashData(packageBytes));
+        var unsigned = new ModIndex
+        {
+            Format = 2,
+            Id = sourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = sourceId },
+            GeneratedAt = indexGeneratedAt,
+            PublicKey = publicKey,
+            Revocations = new ModIndexRevocationsReference
+            {
+                Url = revocationsUrl,
+                MinGeneratedAt = revocationsMinGeneratedAt
+            },
+            Mods =
+            [
+                new ModIndexEntry
+                {
+                    Id = modId,
+                    Versions =
+                    [
+                        new ModIndexVersion
+                        {
+                            Version = version,
+                            Entry = new UniversalModEntry
+                            {
+                                Assembly = "Entry.dll",
+                                Type = "Sample.Entry",
+                                Framework = "net11.0",
+                                ModApiVersion = "[1.0,2.0)",
+                                Assemblies = ["Entry.dll"]
+                            },
+                            Artifact = new ModArtifact
+                            {
+                                Url = "packages/acme.sec-1.0.0.zip",
+                                Size = packageBytes.LongLength,
+                                Sha256 = sha,
+                                Signature = ModSignature.SignArtifact(modId, version, sha, packageBytes.LongLength, privateKey)
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var signed = unsigned with { Signature = ModSignature.SignIndex(unsigned, privateKey) };
+        using var ms = new MemoryStream();
+        ModIndexFile.Write(ms, signed);
+        return ms.ToArray();
+    }
+
+    private static byte[] SignRevocationsBytes(string sourceId, long generatedAt, string privateKey)
+    {
+        var signed = ModRevocationListFile.Sign(
+            new ModRevocationList
+            {
+                Id = sourceId,
+                GeneratedAt = generatedAt,
+                Revocations =
+                [
+                    new ModRevocationEntry
+                    {
+                        Id = "REV-2026-TEST",
+                        ModId = "acme.sec",
+                        Versions = ["1.0.0"],
+                        Severity = "critical",
+                        Action = "disable",
+                        RevokedAt = generatedAt,
+                        Reason = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Revoked" }
+                    }
+                ]
+            },
+            privateKey);
+        var path = Path.Combine(Path.GetTempPath(), $"rev-{Guid.NewGuid():N}.json");
+        try
+        {
+            ModRevocationListFile.Write(path, signed);
+            return File.ReadAllBytes(path);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
     private static byte[] CreateSignedIndexBytes(
         string sourceId,
         string modId,

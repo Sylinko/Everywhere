@@ -2904,9 +2904,6 @@ Silindiğinde “{0}” kalıcı olarak kaldırılacak ve bu sistem asistanları
     <data name="HomePage_Title" xml:space="preserve">
         <value>Ana sayfa</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>Bugün</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>Token kullanımı</value>
     </data>
@@ -3499,6 +3496,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>Kabul Et ve Yükle</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>Topluluk veya üçüncü taraf modları içerir. Bunlar bağımsız olarak geliştirilir ve Everywhere işlemi içinde çalışır; yalnızca güvendiğiniz geliştiricilerin modlarını yükleyin.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Mod Yüklemesini Onayla</value>
     </data>
@@ -3513,6 +3513,18 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Aşağıdaki paketler yüklenecek veya güncellenecektir:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>Topluluk</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>Resmi</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>Üçüncü Taraf</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>İmzalanmamış veya doğrulanmamış kaynaklardan gelen modlar içerir. Bütünlükleri ve yayıncı kimlikleri depo imzasıyla doğrulanmamıştır.</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Modu Geri Al</value>
@@ -3634,6 +3646,12 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>Mod, bellekten kaldırılırken hata verdi veya zaman aşımına uğradı.</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>Güvenlik iptali nedeniyle devre dışı bırakıldı</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>Bu sürüm etkin bir güvenlik iptaliyle eşleştiği için otomatik olarak devre dışı bırakıldı.</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>Kaynakları serbest bırakmak için yeniden başlatma bekleniyor</value>
@@ -3818,6 +3836,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>Yayınlanma</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>Kötüye Kullanımı Bildir</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>Depo</value>
     </data>
@@ -3830,8 +3851,14 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>Kategoriler ve Etiketler</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>Doğrulanmış Derleme ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>Sürüm</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>Güvenlik Uyarısını Görüntüle</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>Lisansı görüntüle</value>
@@ -3865,6 +3892,12 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} güncelleniyor...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>Derleme Doğrulandı</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>SLSA derleme kaynağı doğrulandı: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>Önceki oturumda çökmeye neden olduğu için devre dışı bırakıldı: {0}. Yeniden etkinleştirmeden önce günlükleri inceleyin, geri alın veya kaldırın.</value>
@@ -3925,6 +3958,18 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>Değişiklikler için yeniden başlatma gerekli</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>'{0}' modu '{1}' güvenlik iptali nedeniyle devre dışı bırakıldı ve yeniden etkinleştirilemiyor.</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>'{0}' v{1} modu iptal edildi ({2}) ve yüklenemez.</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>İptal edilen mod(lar) otomatik olarak devre dışı bırakıldı: {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>Güvenlik İptali</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>Geri Al ({0})</value>
@@ -4079,6 +4124,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>Yeniden başlatma bekleniyor</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>İptal Edildi</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>Atlandı</value>
     </data>
@@ -4130,6 +4178,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>{0} mod güncellemesi mevcut</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>Topluluk</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>İmzalı ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>Yerel Dizin</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>Resmi</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>Resmi Onaylı</value>
@@ -4148,6 +4202,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>Yerleşik</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>Bağımsız geliştiriciler tarafından oluşturulan ve Everywhere resmi depo imzasıyla dağıtılan topluluk modu</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>&quot;{0}&quot; kaynağının açık anahtar imzasıyla doğrulandı</value>
     </data>
@@ -4156,6 +4213,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>Yerel geliştirme dizininden içe aktarıldı (doğrulanmamış)</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Sylinko tarafından geliştirildi ve resmi depo imzasıyla doğrulandı</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Everywhere resmi depo imzasıyla doğrulandı</value>

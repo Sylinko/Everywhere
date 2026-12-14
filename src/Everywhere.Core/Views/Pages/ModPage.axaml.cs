@@ -53,6 +53,7 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     private FlyoutBase? _activeModActionFlyout;
     private IDisposable? _dragDropRegistration;
     private bool _isShowingIntroduction;
+    private bool _isShowingDeepLinkAddSource;
 
     /// <summary>
     /// Initializes a new <see cref="ModPage"/> bound to <see cref="ModPageViewModel"/>.
@@ -92,7 +93,7 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     {
         base.OnLoaded(e);
 
-        ShowIntroductionIfNeededAsync().Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+        RunOnLoadedPromptsAsync().Detach(IExceptionHandler.DangerouslyIgnoreAllException);
     }
 
     /// <inheritdoc />
@@ -128,6 +129,10 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         {
             SyncDetailViewFromRoute();
         }
+        else if (e.PropertyName == nameof(ModPageViewModel.PendingAddSourceDeepLink) && IsLoaded)
+        {
+            ShowPendingDeepLinkAddSourceIfNeededAsync().Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+        }
     }
 
     private void SyncDetailViewFromRoute()
@@ -154,6 +159,12 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     {
         HideActiveModActionFlyout();
         ActiveDetailView = null;
+    }
+
+    private async Task RunOnLoadedPromptsAsync()
+    {
+        await ShowIntroductionIfNeededAsync();
+        await ShowPendingDeepLinkAddSourceIfNeededAsync();
     }
 
     private async Task ShowIntroductionIfNeededAsync()
@@ -183,6 +194,44 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         finally
         {
             _isShowingIntroduction = false;
+        }
+    }
+
+    private async Task ShowPendingDeepLinkAddSourceIfNeededAsync()
+    {
+        if (_isShowingIntroduction || _isShowingDeepLinkAddSource || !IsLoaded || ViewModel.PendingAddSourceDeepLink is null)
+        {
+            return;
+        }
+
+        if (DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost)
+        {
+            return;
+        }
+
+        _isShowingDeepLinkAddSource = true;
+        try
+        {
+            while (IsLoaded && ViewModel.ConsumePendingAddSourceDeepLink() is { } request)
+            {
+                var initialMirrors = request.Mirrors is { Length: > 0 }
+                    ? string.Join(", ", request.Mirrors)
+                    : null;
+                var isAdded = await ModSourcesDialog.ShowAddSourceDialogAsync(
+                    ViewModel.ModManager,
+                    dialogHost,
+                    request.Url,
+                    request.CustomId,
+                    initialMirrors);
+                if (isAdded)
+                {
+                    await ViewModel.RefreshAfterSourceMutationAsync();
+                }
+            }
+        }
+        finally
+        {
+            _isShowingDeepLinkAddSource = false;
         }
     }
 

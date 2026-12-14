@@ -2904,9 +2904,6 @@
     <data name="HomePage_Title" xml:space="preserve">
         <value>ホーム</value>
     </data>
-    <data name="HomePage_Today" xml:space="preserve">
-        <value>今日</value>
-    </data>
     <data name="HomePage_Tokens" xml:space="preserve">
         <value>トークン</value>
     </data>
@@ -3499,6 +3496,9 @@
     <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
         <value>同意してインストール</value>
     </data>
+    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
+        <value>コミュニティ製またはサードパーティ製の MOD が含まれています。これらは独立した開発者によって保守され、Everywhere と同じプロセス内で実行されます。信頼できる作者の MOD のみをインストールしてください。</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Mod のインストールを確認</value>
     </data>
@@ -3513,6 +3513,18 @@
     </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>次のパッケージがインストールまたは更新されます:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
+        <value>コミュニティ</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_Official" xml:space="preserve">
+        <value>公式</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
+        <value>サードパーティ</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
+        <value>署名または検証のないソースからの MOD が含まれています。リポジトリ署名による整合性と発行元の検証は行われていません。</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Mod をロールバック</value>
@@ -3634,6 +3646,12 @@
     </data>
     <data name="ModPage_Diagnostic_ModRetirementFailed_Summary" xml:space="preserve">
         <value>アンロード処理中に Mod がエラーを送出したか、タイムアウトしました。</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked" xml:space="preserve">
+        <value>セキュリティ失効により無効化</value>
+    </data>
+    <data name="ModPage_Diagnostic_ModRevoked_Summary" xml:space="preserve">
+        <value>このバージョンは有効なセキュリティ失効リストに一致したため、自動的に無効化されました。</value>
     </data>
     <data name="ModPage_Diagnostic_PendingUnload" xml:space="preserve">
         <value>リソース解放のため再起動待ち</value>
@@ -3818,6 +3836,9 @@
     <data name="ModPage_Metadata_PublishedAt" xml:space="preserve">
         <value>公開日</value>
     </data>
+    <data name="ModPage_Metadata_ReportAbuse" xml:space="preserve">
+        <value>不正行為を報告</value>
+    </data>
     <data name="ModPage_Metadata_Repository" xml:space="preserve">
         <value>リポジトリ</value>
     </data>
@@ -3830,8 +3851,14 @@
     <data name="ModPage_Metadata_TagsHeader" xml:space="preserve">
         <value>カテゴリとタグ</value>
     </data>
+    <data name="ModPage_Metadata_VerifiedBuild" xml:space="preserve">
+        <value>検証済みビルド ({0})</value>
+    </data>
     <data name="ModPage_Metadata_Version" xml:space="preserve">
         <value>バージョン</value>
+    </data>
+    <data name="ModPage_Metadata_ViewAdvisory" xml:space="preserve">
+        <value>セキュリティアドバイザリを表示</value>
     </data>
     <data name="ModPage_Metadata_ViewLicense" xml:space="preserve">
         <value>ライセンスを表示</value>
@@ -3865,6 +3892,12 @@
     </data>
     <data name="ModPage_ProgressToast_Updating" xml:space="preserve">
         <value>{0} を更新中...</value>
+    </data>
+    <data name="ModPage_Provenance_Badge" xml:space="preserve">
+        <value>ビルド検証済み</value>
+    </data>
+    <data name="ModPage_Provenance_ToolTip" xml:space="preserve">
+        <value>SLSA ビルド来歴を検証済み: {0} ({1})</value>
     </data>
     <data name="ModPage_Quarantined_Description" xml:space="preserve">
         <value>前回のセッションでクラッシュを引き起こしたため無効化されました: {0}。再度有効にする前にログの確認・ロールバック・アンインストールを行ってください。</value>
@@ -3925,6 +3958,18 @@
     </data>
     <data name="ModPage_RestartRequired_Title" xml:space="preserve">
         <value>変更を適用するには再起動が必要です</value>
+    </data>
+    <data name="ModPage_Revoked_CannotEnable" xml:space="preserve">
+        <value>MOD '{0}' はセキュリティ失効 '{1}' により無効化されているため、再度有効にできません。</value>
+    </data>
+    <data name="ModPage_Revoked_CannotInstall" xml:space="preserve">
+        <value>MOD '{0}' v{1} は失効済み ({2}) のためインストールできません。</value>
+    </data>
+    <data name="ModPage_Revoked_Description" xml:space="preserve">
+        <value>失効した MOD を自動的に無効化しました: {0}</value>
+    </data>
+    <data name="ModPage_Revoked_Title" xml:space="preserve">
+        <value>セキュリティ失効</value>
     </data>
     <data name="ModPage_RollbackButton_Content" xml:space="preserve">
         <value>ロールバック ({0})</value>
@@ -4079,6 +4124,9 @@
     <data name="ModPage_Status_PendingRestart" xml:space="preserve">
         <value>再起動待ち</value>
     </data>
+    <data name="ModPage_Status_Revoked" xml:space="preserve">
+        <value>失効済み</value>
+    </data>
     <data name="ModPage_Status_Skipped" xml:space="preserve">
         <value>スキップ済み</value>
     </data>
@@ -4130,6 +4178,9 @@
     <data name="ModPage_UpdatesAvailable_Title" xml:space="preserve">
         <value>{0} 件の Mod アップデートが利用可能です</value>
     </data>
+    <data name="ModPage_VerificationBadge_CommunityOfficialFeed" xml:space="preserve">
+        <value>コミュニティ</value>
+    </data>
     <data name="ModPage_VerificationBadge_CustomSigned" xml:space="preserve">
         <value>署名済み ({0})</value>
     </data>
@@ -4138,6 +4189,9 @@
     </data>
     <data name="ModPage_VerificationBadge_LocalDirectory" xml:space="preserve">
         <value>ローカル開発ディレクトリ</value>
+    </data>
+    <data name="ModPage_VerificationBadge_OfficialFirstParty" xml:space="preserve">
+        <value>公式</value>
     </data>
     <data name="ModPage_VerificationBadge_OfficialSigned" xml:space="preserve">
         <value>公式認証済み</value>
@@ -4148,6 +4202,9 @@
     <data name="ModPage_Verification_BuiltIn" xml:space="preserve">
         <value>組み込み</value>
     </data>
+    <data name="ModPage_Verification_CommunityOfficialFeed" xml:space="preserve">
+        <value>独立した開発者によって作成され、Everywhere 公式リポジトリ署名で配布されています</value>
+    </data>
     <data name="ModPage_Verification_CustomSigned" xml:space="preserve">
         <value>ソース &quot;{0}&quot; の公開鍵署名で検証済み</value>
     </data>
@@ -4156,6 +4213,9 @@
     </data>
     <data name="ModPage_Verification_LocalDirectory" xml:space="preserve">
         <value>ローカル開発ディレクトリからインポート（未検証）</value>
+    </data>
+    <data name="ModPage_Verification_OfficialFirstParty" xml:space="preserve">
+        <value>Sylinko 公式開発および公式リポジトリ署名により検証済み</value>
     </data>
     <data name="ModPage_Verification_OfficialSigned" xml:space="preserve">
         <value>Everywhere 公式リポジトリ署名で検証済み</value>

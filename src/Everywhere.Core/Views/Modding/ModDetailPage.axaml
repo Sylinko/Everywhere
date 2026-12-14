@@ -596,6 +596,31 @@
 
                       <Button
                         Classes="Ghost Compact" HorizontalAlignment="Left"
+                        shadui:ButtonAssist.Icon="{TablerIconContent ShieldCheck}"
+                        Command="{Binding #Self.ViewModel.OpenUrlCommand}"
+                        CommandParameter="{Binding ProvenanceCommitUrl}"
+                        Content="{Binding ProvenanceLinkLabelKey^, FallbackValue={x:Null}}"
+                        IsVisible="{Binding HasProvenance}"/>
+
+                      <Button
+                        Classes="Ghost Compact" HorizontalAlignment="Left"
+                        shadui:ButtonAssist.Icon="{TablerIconContent ShieldOff}"
+                        Command="{Binding #Self.ViewModel.OpenUrlCommand}"
+                        CommandParameter="{Binding RevocationAdvisoryUrl}"
+                        Content="{I18N {x:Static LocaleKey.ModPage_Metadata_ViewAdvisory}}"
+                        Foreground="{DynamicResource DestructiveColor}"
+                        IsVisible="{Binding HasRevocationAdvisoryUrl}"/>
+
+                      <Button
+                        Classes="Ghost Compact" HorizontalAlignment="Left"
+                        shadui:ButtonAssist.Icon="{TablerIconContent Flag}"
+                        Command="{Binding #Self.ViewModel.OpenUrlCommand}"
+                        CommandParameter="{Binding AbuseReportUrl}"
+                        Content="{I18N {x:Static LocaleKey.ModPage_Metadata_ReportAbuse}}"
+                        IsVisible="{Binding HasAbuseReportUrl}"/>
+
+                      <Button
+                        Classes="Ghost Compact" HorizontalAlignment="Left"
                         shadui:ButtonAssist.Icon="{TablerIconContent FolderOpen}"
                         Command="{Binding #Self.ViewModel.OpenLocalDirectoryCommand}"
                         CommandParameter="{Binding}"

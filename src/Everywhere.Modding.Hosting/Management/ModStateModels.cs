@@ -1,4 +1,5 @@
 using Everywhere.Modding.Hosting.Resolution;
+using Everywhere.Modding.Packaging;
 
 namespace Everywhere.Modding.Hosting.Management;
 
@@ -62,6 +63,11 @@ public sealed record ModInstallationSlot
     /// Gets the package-store relative directory path (using <c>/</c> separators).
     /// </summary>
     public required string RelativeDirectory { get; init; }
+
+    /// <summary>
+    /// Gets the optional lowercase SHA-256 digest of the installed ZIP archive.
+    /// </summary>
+    public string? Sha256 { get; init; }
 }
 
 /// <summary>
@@ -270,4 +276,9 @@ public sealed record ModStateDocument
     /// Gets or sets uninstalled mod identifiers whose persistent data directories are pending deletion once file locks clear.
     /// </summary>
     public HashSet<string> RetiredDataModIds { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the last verified official revocation list persisted for offline startup enforcement.
+    /// </summary>
+    public ModRevocationList? OfficialRevocations { get; set; }
 }

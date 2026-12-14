@@ -1,12 +1,12 @@
 namespace Everywhere.Modding.Packaging;
 
 /// <summary>
-/// Represents a static v1 mod repository index published alongside downloadable packages or embedded assets.
+/// Represents a static v1 or v2 mod repository index published alongside downloadable packages or embedded assets.
 /// </summary>
 public sealed record ModIndex
 {
     /// <summary>
-    /// Gets or sets the static repository index format version. Currently only format version <c>1</c> is supported.
+    /// Gets or sets the static repository index format version (<c>1</c> or <c>2</c>).
     /// </summary>
     public int Format { get; set; } = 1;
 
@@ -52,6 +52,16 @@ public sealed record ModIndex
     /// Gets or sets mirror <c>index.json</c> URLs tried alongside the primary source endpoint.
     /// </summary>
     public string[] Mirrors { get; set; } = [];
+
+    /// <summary>
+    /// Gets the optional companion revocation list declaration (<c>format >= 2</c>).
+    /// </summary>
+    public ModIndexRevocationsReference? Revocations { get; init; }
+
+    /// <summary>
+    /// Gets the optional HTTPS abuse-report URL template supporting <c>{modId}</c>, <c>{version}</c>, and <c>{sourceUrl}</c> placeholders.
+    /// </summary>
+    public string? AbuseReportUrl { get; init; }
 
     /// <summary>
     /// Gets or sets repository-defined taxonomy declarations for categories, labels, and sort keys.
@@ -215,7 +225,22 @@ public sealed record ModIndexEntry
     public Dictionary<string, string> Channels { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Gets the available packaged versions of this mod.
+    /// Gets the optional relative or HTTPS URL to the full per-mod version catalog shard (<c>format >= 2</c>).
+    /// </summary>
+    public string? VersionsUrl { get; init; }
+
+    /// <summary>
+    /// Gets the expected lowercase SHA-256 hex digest of <see cref="VersionsUrl"/>.
+    /// </summary>
+    public string? VersionsSha256 { get; init; }
+
+    /// <summary>
+    /// Gets the optional total number of published versions available across hot and cold storage.
+    /// </summary>
+    public int? TotalVersionCount { get; init; }
+
+    /// <summary>
+    /// Gets the available packaged versions listed directly in this index.
     /// </summary>
     public required ModIndexVersion[] Versions { get; init; }
 }
@@ -260,9 +285,263 @@ public sealed record ModIndexVersion
     public required ModEntry Entry { get; init; }
 
     /// <summary>
+    /// Gets the optional SLSA / GitHub Artifact Attestation provenance verified for this build.
+    /// </summary>
+    public ModArtifactProvenance? Provenance { get; init; }
+
+    /// <summary>
     /// Gets the downloadable ZIP archive location, integrity digest, and optional signature.
     /// </summary>
     public required ModArtifact Artifact { get; init; }
+}
+
+/// <summary>
+/// Declares the companion signed revocation list location and minimum monotonic timestamp anchored by an index.
+/// </summary>
+public sealed record ModIndexRevocationsReference
+{
+    /// <summary>
+    /// Gets the relative or HTTPS URL to <c>revocations.json</c>.
+    /// </summary>
+    public required string Url { get; init; }
+
+    /// <summary>
+    /// Gets the minimum accepted <see cref="ModRevocationList.GeneratedAt"/> timestamp in Unix seconds.
+    /// </summary>
+    public long MinGeneratedAt { get; set; }
+}
+
+/// <summary>
+/// Describes cryptographic build provenance verified from GitHub Artifact Attestations.
+/// </summary>
+public sealed record ModArtifactProvenance
+{
+    /// <summary>
+    /// Gets the provenance attestation schema identifier (e.g. <c>github-attestation-slsa-v1</c>).
+    /// </summary>
+    public required string Type { get; init; }
+
+    /// <summary>
+    /// Gets the source GitHub repository slug (<c>owner/repo</c>).
+    /// </summary>
+    public required string Repository { get; init; }
+
+    /// <summary>
+    /// Gets the lowercase 40-character hexadecimal Git commit SHA that produced this artifact.
+    /// </summary>
+    public required string Commit { get; init; }
+
+    /// <summary>
+    /// Gets the repository-relative workflow path that signed the attestation.
+    /// </summary>
+    public required string Workflow { get; init; }
+
+    /// <summary>
+    /// Gets the Unix timestamp in seconds when provenance verification succeeded.
+    /// </summary>
+    public long VerifiedAt { get; set; }
+}
+
+/// <summary>
+/// Represents a hash-anchored per-mod cold version catalog shard containing full version history.
+/// </summary>
+public sealed record ModVersionCatalog
+{
+    /// <summary>
+    /// Gets or sets the catalog shard format version (currently <c>2</c>).
+    /// </summary>
+    public int Format { get; set; } = 2;
+
+    /// <summary>
+    /// Gets the logical mod identifier owning this shard.
+    /// </summary>
+    public required string ModId { get; init; }
+
+    /// <summary>
+    /// Gets the full ordered list of installable versions for <see cref="ModId"/>.
+    /// </summary>
+    public required ModIndexVersion[] Versions { get; init; }
+}
+
+/// <summary>
+/// Represents a standalone signed revocation list (kill-switch) published alongside a mod repository index.
+/// </summary>
+public sealed record ModRevocationList
+{
+    /// <summary>
+    /// Gets or sets the revocation document format version (currently <c>1</c>).
+    /// </summary>
+    public int Format { get; set; } = 1;
+
+    /// <summary>
+    /// Gets the repository identifier matching the owning <see cref="ModIndex.Id"/>.
+    /// </summary>
+    public required string Id { get; init; }
+
+    /// <summary>
+    /// Gets the Unix timestamp in seconds when this revocation snapshot was generated.
+    /// </summary>
+    public long GeneratedAt { get; init; }
+
+    /// <summary>
+    /// Gets the optional ECDSA P-256 public key used to verify this revocation list.
+    /// </summary>
+    public string? PublicKey { get; init; }
+
+    /// <summary>
+    /// Gets the optional ECDSA P-256 signature over the canonical revocation payload.
+    /// </summary>
+    public string? Signature { get; init; }
+
+    /// <summary>
+    /// Gets or sets the active revocation entries.
+    /// </summary>
+    public ModRevocationEntry[] Revocations { get; set; } = [];
+
+    /// <summary>
+    /// Returns the first revocation entry matching <paramref name="modId"/>, <paramref name="version"/>,
+    /// and/or <paramref name="sha256"/>, optionally filtered by <paramref name="requiredAction"/>.
+    /// </summary>
+    public ModRevocationEntry? FindMatching(
+        string modId,
+        string? version,
+        string? sha256 = null,
+        string? requiredAction = null)
+    {
+        var normalizedVersion = version is { Length: > 0 } && Everywhere.Common.SemanticVersion.TryParse(version, out var parsed)
+            ? parsed.ToNormalizedString()
+            : version;
+
+        foreach (var entry in Revocations)
+        {
+            if (requiredAction is not null && !string.Equals(entry.Action, requiredAction, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (entry.ModId is not null && !string.Equals(entry.ModId, modId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var hashTargets = entry.Sha256 is { Length: > 0 } hashes ? hashes : null;
+            var versionTargets = entry.Versions is { Length: > 0 } versions ? versions : null;
+
+            if (hashTargets is not null)
+            {
+                if (string.IsNullOrWhiteSpace(sha256) || !ContainsOrdinalIgnoreCase(hashTargets, sha256))
+                {
+                    continue;
+                }
+
+                if (versionTargets is not null &&
+                    (string.IsNullOrWhiteSpace(normalizedVersion) || !ContainsNormalizedVersion(versionTargets, normalizedVersion)))
+                {
+                    continue;
+                }
+
+                return entry;
+            }
+
+            if (versionTargets is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(normalizedVersion) && ContainsNormalizedVersion(versionTargets, normalizedVersion))
+                {
+                    return entry;
+                }
+
+                continue;
+            }
+
+            return entry;
+        }
+
+        return null;
+    }
+
+    private static bool ContainsOrdinalIgnoreCase(string[] items, string target)
+    {
+        foreach (var item in items)
+        {
+            if (string.Equals(item, target, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ContainsNormalizedVersion(string[] rawVersions, string normalizedTarget)
+    {
+        foreach (var raw in rawVersions)
+        {
+            var candidate = Everywhere.Common.SemanticVersion.TryParse(raw, out var parsed)
+                ? parsed.ToNormalizedString()
+                : raw;
+            if (string.Equals(candidate, normalizedTarget, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+/// <summary>
+/// Describes one revoked mod, version set, or package SHA-256 digest.
+/// </summary>
+public sealed record ModRevocationEntry
+{
+    /// <summary>
+    /// Gets the unique stable advisory or revocation identifier (e.g. <c>REV-2026-001</c>).
+    /// </summary>
+    public required string Id { get; init; }
+
+    /// <summary>
+    /// Gets the optional target mod identifier. When omitted, <see cref="Sha256"/> must be specified.
+    /// </summary>
+    public string? ModId { get; init; }
+
+    /// <summary>
+    /// Gets the optional targeted semantic versions; when omitted alongside <see cref="ModId"/>, all versions are targeted.
+    /// </summary>
+    public string[]? Versions { get; init; }
+
+    /// <summary>
+    /// Gets the optional targeted lowercase SHA-256 archive digests.
+    /// </summary>
+    public string[]? Sha256 { get; init; }
+
+    /// <summary>
+    /// Gets the severity classification (<c>critical</c>, <c>high</c>, or <c>moderate</c>).
+    /// </summary>
+    public required string Severity { get; init; }
+
+    /// <summary>
+    /// Gets the enforcement action (<c>disable</c> or <c>warn</c>).
+    /// </summary>
+    public required string Action { get; init; }
+
+    /// <summary>
+    /// Gets the Unix timestamp in seconds when the revocation took effect.
+    /// </summary>
+    public long RevokedAt { get; set; }
+
+    /// <summary>
+    /// Gets or sets localized user-facing reasons keyed by BCP-47 language tag.
+    /// </summary>
+    public Dictionary<string, string> Reason
+    {
+        get;
+        set => field = ModValidationRules.NormalizeTranslations(value);
+    } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the optional HTTPS advisory URL providing further details.
+    /// </summary>
+    public string? AdvisoryUrl { get; init; }
 }
 
 /// <summary>

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
+using Everywhere.Modding.Packaging;
 
 namespace Everywhere.Modding;
 
@@ -30,6 +31,11 @@ public interface IModManager
     /// Gets mod identifiers automatically quarantined during startup after causing an unhandled crash.
     /// </summary>
     IReadOnlyList<string> QuarantinedModIds { get; }
+
+    /// <summary>
+    /// Gets mod identifiers currently disabled due to an active official repository revocation.
+    /// </summary>
+    IReadOnlyList<string> RevokedModIds => [];
 
     /// <summary>
     /// Gets the active host platform and API compatibility environment, or <see langword="null"/> if no host descriptor is available.
@@ -83,6 +89,20 @@ public interface IModManager
     /// Reads a UTF-8 README or license text document bundled inside an installed mod's active package directory.
     /// </summary>
     Task<string?> ReadInstalledDocumentAsync(string modId, string relativePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Resolves a relative icon asset from a repository or embedded source into an inline <c>data:</c> URI,
+    /// returning <see langword="null"/> if not found.
+    /// </summary>
+    Task<string?> ResolveIconDataUriAsync(string sourceId, string iconReference, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <summary>
+    /// Fetches all available versions for <paramref name="modId"/> from <paramref name="sourceId"/>,
+    /// hydrating cold version shards on demand when declared.
+    /// </summary>
+    Task<ModIndexVersion[]?> FetchAllVersionsAsync(string sourceId, string modId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<ModIndexVersion[]?>(null);
 
     /// <summary>
     /// Solves dependencies and checks required license confirmations for installing or updating <paramref name="modId"/> without mutating state.

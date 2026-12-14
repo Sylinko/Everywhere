@@ -71,34 +71,74 @@ public sealed partial class ModSourcesDialog : UserControl
     [RelayCommand]
     private async Task OpenAddSourceDialogAsync(CancellationToken cancellationToken)
     {
-        if (IsSubmitting) return;
+        if (IsSubmitting || DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost) return;
 
-        var form = new AddModSourceForm();
-        var hostTopLevel = TopLevel.GetTopLevel(this);
+        var added = await ShowAddSourceDialogAsync(
+            _modManager,
+            dialogHost,
+            setSubmitting: isSubmitting =>
+            {
+                IsSubmitting = isSubmitting;
+                if (isSubmitting)
+                {
+                    ErrorMessage = null;
+                }
+            },
+            cancellationToken: cancellationToken);
+        if (!added) return;
+
+        HasChanges = true;
+        RefreshSources();
+    }
+
+    /// <summary>
+    /// Displays the add-source confirmation form (optionally pre-filled from a deep link)
+    /// and completes untrusted-source confirmation when required.
+    /// </summary>
+    internal static async Task<bool> ShowAddSourceDialogAsync(
+        IModManager modManager,
+        DialogHost dialogHost,
+        string? initialUrl = null,
+        string? initialCustomId = null,
+        string? initialMirrors = null,
+        Action<bool>? setSubmitting = null,
+        CancellationToken cancellationToken = default)
+    {
+        var form = new AddModSourceForm
+        {
+            UrlOrPath = initialUrl,
+            CustomId = initialCustomId,
+            Mirrors = initialMirrors
+        };
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            var dialogResult = await DialogManager
-                .CreateDialog(form, LocaleKey.ModPage_SourcesDialog_AddHeader.I18N(), hostTopLevel)
+            var dialogResult = await dialogHost
+                .CreateDialog(form, LocaleKey.ModPage_SourcesDialog_AddHeader.I18N())
                 .WithPrimaryButton(
                     LocaleKey.ModPage_SourcesDialog_AddButton.I18N(),
                     (_, e) => e.Cancel = !form.ValidateInputs())
                 .WithCancelButton(LocaleKey.Common_Cancel.I18N())
                 .ShowAsync(cancellationToken);
-            if (dialogResult != DialogResult.Primary) return;
+            if (dialogResult != DialogResult.Primary) return false;
 
             var urlOrPath = form.UrlOrPath?.Trim() ?? string.Empty;
             var customId = string.IsNullOrWhiteSpace(form.CustomId) ? null : form.CustomId.Trim();
             var mirrors = AddModSourceForm.ParseMirrors(form.Mirrors);
 
-            var outcome = await TryAddSourceAsync(urlOrPath, customId, mirrors, isUntrustedConfirmed: false);
+            var outcome = await TryAddSourceCoreAsync(
+                modManager,
+                urlOrPath,
+                customId,
+                mirrors,
+                isUntrustedConfirmed: false,
+                setSubmitting);
             if (outcome.Status == ModOperationStatus.ConfirmationRequired)
             {
-                var confirmResult = await DialogManager
+                var confirmResult = await dialogHost
                     .CreateDialog(
                         LocaleKey.ModPage_SourcesDialog_UntrustedConfirmMessage.I18N().Format(urlOrPath),
-                        LocaleKey.ModPage_SourcesDialog_UntrustedConfirmTitle.I18N(),
-                        hostTopLevel)
+                        LocaleKey.ModPage_SourcesDialog_UntrustedConfirmTitle.I18N())
                     .WithPrimaryButton(LocaleKey.ModPage_SourcesDialog_TrustButton.I18N(), buttonStyle: ButtonStyle.Destructive)
                     .WithCancelButton(LocaleKey.Common_Cancel.I18N())
                     .ShowAsync(cancellationToken);
@@ -107,7 +147,13 @@ public sealed partial class ModSourcesDialog : UserControl
                     continue;
                 }
 
-                outcome = await TryAddSourceAsync(urlOrPath, customId, mirrors, isUntrustedConfirmed: true);
+                outcome = await TryAddSourceCoreAsync(
+                    modManager,
+                    urlOrPath,
+                    customId,
+                    mirrors,
+                    isUntrustedConfirmed: true,
+                    setSubmitting);
             }
 
             if (outcome.Status == ModOperationStatus.Failed)
@@ -116,10 +162,10 @@ public sealed partial class ModSourcesDialog : UserControl
                 continue;
             }
 
-            HasChanges = true;
-            RefreshSources();
-            return;
+            return true;
         }
+
+        return false;
     }
 
     [RelayCommand]
@@ -137,18 +183,19 @@ public sealed partial class ModSourcesDialog : UserControl
         return RunSourceMutationAsync(() => _modManager.SetSourceEnabledAsync(item.Id, isEnabled));
     }
 
-    private async Task<ModOperationResult> TryAddSourceAsync(
+    private static async Task<ModOperationResult> TryAddSourceCoreAsync(
+        IModManager modManager,
         string urlOrPath,
         string? customId,
         string[]? mirrors,
-        bool isUntrustedConfirmed
+        bool isUntrustedConfirmed,
+        Action<bool>? setSubmitting
     )
     {
-        IsSubmitting = true;
-        ErrorMessage = null;
+        setSubmitting?.Invoke(true);
         try
         {
-            return await _modManager.AddCustomSourceAsync(urlOrPath, customId, mirrors, isUntrustedConfirmed);
+            return await modManager.AddCustomSourceAsync(urlOrPath, customId, mirrors, isUntrustedConfirmed);
         }
         catch (Exception exception)
         {
@@ -160,7 +207,7 @@ public sealed partial class ModSourcesDialog : UserControl
         }
         finally
         {
-            IsSubmitting = false;
+            setSubmitting?.Invoke(false);
         }
     }
 

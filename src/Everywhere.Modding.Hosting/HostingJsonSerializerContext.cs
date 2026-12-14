@@ -15,6 +15,7 @@ namespace Everywhere.Modding.Hosting;
 [JsonSerializable(typeof(ModBootGuardDocument))]
 [JsonSerializable(typeof(ModOperationLogEntry))]
 [JsonSerializable(typeof(HttpModIndexCacheMetadata))]
+[JsonSerializable(typeof(HttpModRevocationsCacheMetadata))]
 internal partial class HostingJsonSerializerContext : JsonSerializerContext
 {
     /// <summary>

@@ -416,7 +416,7 @@
                   VerticalAlignment="Center"
                   Foreground="{DynamicResource PrimaryColor}"
                   IsFilled="True"
-                  IsVisible="{Binding Verification.IsTrusted}"
+                  IsVisible="{Binding Verification.IsFirstPartyVerified}"
                   Kind="{Binding Verification.Icon}"
                   Size="15"/>
               </v:TrimmingStackPanel>
@@ -734,6 +734,14 @@
             CanDismiss="False" CanDismissByClicking="False"
             Content="{Binding QuarantinedModsDescriptionKey^, FallbackValue={x:Null}}"
             IsVisible="{Binding QuarantinedModsDescriptionKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Notification="Error"/>
+
+          <shadui:Toast
+            Title="{I18N {x:Static LocaleKey.ModPage_Revoked_Title}}"
+            Padding="12,8" HorizontalAlignment="Stretch"
+            CanDismiss="False" CanDismissByClicking="False"
+            Content="{Binding RevokedModsDescriptionKey^, FallbackValue={x:Null}}"
+            IsVisible="{Binding RevokedModsDescriptionKey, Converter={x:Static ObjectConverters.IsNotNull}}"
             Notification="Error"/>
 
           <shadui:Toast
