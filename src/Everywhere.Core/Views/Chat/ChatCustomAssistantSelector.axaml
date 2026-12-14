@@ -36,11 +36,13 @@
                     Path="SelectedItem?.EffectiveReasoningOptions?.SelectedReasoningEffort"
                     RelativeSource="{RelativeSource TemplatedParent}"/>
                   <Binding
-                    Path="SelectedItem?.EffectiveReasoningOptions?.ReasoningToggle"
+                    Path="SelectedItem?.EffectiveReasoningToggleOptions?.ReasoningToggle"
                     RelativeSource="{RelativeSource TemplatedParent}"/>
                   <Binding
                     Path="SelectedItem?.Configuration.DefaultReasoningCapabilities"
                     RelativeSource="{RelativeSource TemplatedParent}"/>
+                  <I18N Key="{x:Static LocaleKey.ReasoningToggleState_Off}"/>
+                  <I18N Key="{x:Static LocaleKey.ReasoningToggleState_On}"/>
                 </MultiBinding>
               </TextBlock.Text>
               <TextBlock.MaxWidth>
@@ -237,8 +239,10 @@
                                           <MultiBinding Converter="{x:Static vc:ReasoningEffortConverters.EffectiveValue}">
                                             <Binding Path="EffectiveReasoningOptions?.ReasoningEffort"/>
                                             <Binding Path="EffectiveReasoningOptions?.SelectedReasoningEffort"/>
-                                            <Binding Path="EffectiveReasoningOptions?.ReasoningToggle"/>
+                                            <Binding Path="EffectiveReasoningToggleOptions?.ReasoningToggle"/>
                                             <Binding Path="Configuration.DefaultReasoningCapabilities"/>
+                                            <I18N Key="{x:Static LocaleKey.ReasoningToggleState_Off}"/>
+                                            <I18N Key="{x:Static LocaleKey.ReasoningToggleState_On}"/>
                                           </MultiBinding>
                                         </TextBlock.Text>
                                       </TextBlock>
@@ -427,7 +431,7 @@
                           IsVisible="{Binding #ReasoningSlider.IsToggleOnly}"
                           ItemsSource="{x:Static v:ChatCustomAssistantSelector.ReasoningToggleChoices}"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                          SelectedValue="{Binding EffectiveReasoningOptions.ReasoningToggle, Mode=TwoWay}"
+                          SelectedValue="{Binding EffectiveReasoningToggleOptions?.ReasoningToggle, Mode=TwoWay}"
                           SelectedValueBinding="{Binding Value, x:DataType=v:ChatCustomAssistantSelector+ReasoningToggleChoice}">
                           <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -670,8 +674,10 @@
                 <MultiBinding Converter="{x:Static vc:ReasoningEffortConverters.EffectiveValue}">
                   <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.ReasoningEffort"/>
                   <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.SelectedReasoningEffort"/>
-                  <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.ReasoningToggle"/>
+                  <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningToggleOptions?.ReasoningToggle"/>
                   <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.Configuration.DefaultReasoningCapabilities"/>
+                  <I18N Key="{x:Static LocaleKey.ReasoningToggleState_Off}"/>
+                  <I18N Key="{x:Static LocaleKey.ReasoningToggleState_On}"/>
                 </MultiBinding>
               </TextBlock.Text>
             </TextBlock>

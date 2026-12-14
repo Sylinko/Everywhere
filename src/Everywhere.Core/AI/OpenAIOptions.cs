@@ -6,7 +6,7 @@ using Riok.Mapperly.Abstractions;
 namespace Everywhere.AI;
 
 [GeneratedSettingsItems]
-public sealed partial class OpenAIOptions : ReasoningModelSchemaOptions
+public sealed partial class OpenAIOptions : ToggleableReasoningModelSchemaOptions
 {
     [JsonIgnore]
     [SettingsItemIgnore]

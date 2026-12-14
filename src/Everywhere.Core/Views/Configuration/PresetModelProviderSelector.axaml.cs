@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
@@ -105,6 +108,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     private long _lastClosedTimestampMs;
     private bool _isAttached;
     private bool _isSynchronizing;
+    private bool _isClosingExplicitly;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PresetModelProviderSelector"/> class for XAML binding (e.g., OOBE).
@@ -224,6 +228,14 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
             {
                 PrepareOpenState();
             }
+
+            if (ControlAutomationPeer.FromElement(this) is PresetModelProviderSelectorAutomationPeer peer)
+            {
+                peer.RaisePropertyChangedEvent(
+                    ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty,
+                    change.GetOldValue<bool>() ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed,
+                    isOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed);
+            }
         }
         else if (change.Property == SelectedProviderProperty)
         {
@@ -236,8 +248,20 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
             {
                 _catalog.ApplyPresetProvider(_configuration, selected);
             }
+
+            if (ControlAutomationPeer.FromElement(this) is PresetModelProviderSelectorAutomationPeer peer)
+            {
+                peer.RaisePropertyChangedEvent(
+                    ValuePatternIdentifiers.ValueProperty,
+                    FormatAutomationValue(change.GetOldValue<ModelProviderTemplate?>()),
+                    FormatAutomationValue(change.GetNewValue<ModelProviderTemplate?>()));
+            }
         }
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new PresetModelProviderSelectorAutomationPeer(this);
+
+    private static string? FormatAutomationValue(ModelProviderTemplate? template) => template?.DisplayNameKey.ToString();
 
     [RelayCommand]
     private void SelectGroup(object? parameter)
@@ -288,9 +312,16 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
 
     private void CloseDropDown()
     {
-        if (IsDropDownOpen)
+        if (!IsDropDownOpen) return;
+
+        _isClosingExplicitly = true;
+        try
         {
             SetCurrentValue(IsDropDownOpenProperty, false);
+        }
+        finally
+        {
+            _isClosingExplicitly = false;
         }
     }
 
@@ -357,7 +388,11 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
 
     private void HandlePopupClosed(object? sender, EventArgs e)
     {
-        _lastClosedTimestampMs = Environment.TickCount64;
+        if (!_isClosingExplicitly)
+        {
+            _lastClosedTimestampMs = Environment.TickCount64;
+        }
+
         if (IsDropDownOpen)
         {
             SetCurrentValue(IsDropDownOpenProperty, false);
@@ -412,14 +447,10 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         if (string.IsNullOrWhiteSpace(query)) return false;
 
         var trimmed = query.Trim();
-        ModelProviderTemplate? single = null;
+        var single = (ModelProviderTemplate?)null;
         foreach (var variant in group.Variants)
         {
-            var displayName = variant.DisplayNameKey.ToString();
-            var variantName = variant.VariantDisplayNameKey?.ToString();
-            if (variant.Id.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ||
-                (displayName is not null && displayName.Contains(trimmed, StringComparison.OrdinalIgnoreCase)) ||
-                (variantName is not null && variantName.Contains(trimmed, StringComparison.OrdinalIgnoreCase)))
+            if (PresetModelProviderGroup.MatchesVariant(variant, trimmed))
             {
                 if (single is not null) return false;
                 single = variant;
@@ -571,5 +602,40 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         {
             Template = template;
         }
+    }
+
+    private sealed class PresetModelProviderSelectorAutomationPeer(PresetModelProviderSelector owner) :
+        ControlAutomationPeer(owner),
+        IExpandCollapseProvider,
+        IValueProvider
+    {
+        public ExpandCollapseState ExpandCollapseState =>
+            owner.IsDropDownOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;
+
+        public bool ShowsMenu => true;
+
+        public bool IsReadOnly => true;
+
+        public string? Value => FormatAutomationValue(owner.SelectedProvider);
+
+        public void Expand()
+        {
+            if (!owner.IsEnabled) throw new InvalidOperationException("Cannot expand a disabled control.");
+            owner.OpenDropDown();
+        }
+
+        public void Collapse()
+        {
+            if (!owner.IsEnabled) throw new InvalidOperationException("Cannot collapse a disabled control.");
+            owner.CloseDropDown();
+        }
+
+        public void SetValue(string? value) => throw new NotSupportedException();
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ComboBox;
+
+        protected override string GetClassNameCore() => nameof(PresetModelProviderSelector);
+
+        protected override string? GetNameCore() => base.GetNameCore() ?? owner.PlaceholderText;
     }
 }

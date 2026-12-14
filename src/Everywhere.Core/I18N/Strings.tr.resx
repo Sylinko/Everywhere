@@ -4772,9 +4772,6 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
         <value>reasoning.enabled (OpenRouter)</value>
     </data>
-    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
-        <value>reasoning_effort = none</value>
-    </data>
     <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
         <value>thinking.type (DeepSeek / Zhipu / Moonshot)</value>
     </data>

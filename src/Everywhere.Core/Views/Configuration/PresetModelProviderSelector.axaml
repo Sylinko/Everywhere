@@ -380,6 +380,9 @@
       <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
+    <Style Selector="^:focus-visible /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+    </Style>
     <Style Selector="^:dropdownopen /template/ shadui|SmoothBorder#PART_Trigger">
       <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
       <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
@@ -419,6 +422,10 @@
       <Style Selector="^:pointerover /template/ shadui|SmoothBorder#PART_Trigger">
         <Setter Property="Background" Value="{DynamicResource StudioWellBrush}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
+      </Style>
+      <Style Selector="^:focus-visible /template/ shadui|SmoothBorder#PART_Trigger">
+        <Setter Property="Background" Value="{DynamicResource StudioWellBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor75}"/>
       </Style>
       <Style Selector="^:dropdownopen">
         <Style Selector="^ /template/ shadui|SmoothBorder#PART_Trigger">

@@ -171,7 +171,7 @@ public sealed class OpenAIModelSession : ModelSession
             var toggleFormat = ResolveToggleFormat(options, owner.Configuration);
 
             var thinkingPatch = new JsonPatch();
-            ChatReasoningEffortLevel? reasoningEffortLevel = resolution.EffectiveEffort is { Length: > 0 } effort
+            var reasoningEffortLevel = resolution.EffectiveEffort is { Length: > 0 } effort
                 ? new ChatReasoningEffortLevel(effort)
                 : (ChatReasoningEffortLevel?)null;
 
@@ -207,9 +207,6 @@ public sealed class OpenAIModelSession : ModelSession
                         thinkingPatch.Set(
                             "$.reasoning"u8,
                             Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { enabled = isEnabled })));
-                        break;
-                    case OpenAIReasoningToggleFormat.ReasoningEffortNone when !isEnabled:
-                        reasoningEffortLevel = new ChatReasoningEffortLevel("none");
                         break;
                 }
             }

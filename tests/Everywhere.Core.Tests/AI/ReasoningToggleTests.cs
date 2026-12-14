@@ -1,4 +1,9 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Markup.Xaml.Styling;
@@ -6,6 +11,9 @@ using Everywhere.AI;
 using Everywhere.Configuration;
 using Everywhere.Configuration.Engine;
 using Everywhere.Configuration.Migrations;
+using Everywhere.Core.I18N;
+using Everywhere.I18N;
+using Everywhere.ValueConverters;
 using Everywhere.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -69,6 +77,8 @@ public sealed class ReasoningToggleTests
         var effortDefault = ReasoningEffortResolver.Resolve(null, null, ReasoningToggleState.Default, pureEffortCaps);
         var effortOff = ReasoningEffortResolver.Resolve(null, "high", ReasoningToggleState.Off, pureEffortCaps);
         var customNoneOverride = ReasoningEffortResolver.Resolve("none|low|high", "none", ReasoningToggleState.Default, hybridCaps);
+        var nonToggleProtocolOff = ReasoningEffortResolver.Resolve(null, null, ReasoningToggleState.Off, pureToggleCaps, supportsProtocolToggle: false);
+        var nonToggleProtocolEffort = ReasoningEffortResolver.Resolve(null, "low", ReasoningToggleState.Off, hybridCaps, supportsProtocolToggle: false);
 
         using (Assert.EnterMultipleScope())
         {
@@ -107,6 +117,54 @@ public sealed class ReasoningToggleTests
             Assert.That(customNoneOverride.CanToggle, Is.False);
             Assert.That(customNoneOverride.Mode, Is.EqualTo(ReasoningMode.Enabled));
             Assert.That(customNoneOverride.EffectiveEffort, Is.EqualTo("none"));
+
+            Assert.That(nonToggleProtocolOff.CanToggle, Is.False);
+            Assert.That(nonToggleProtocolOff.Mode, Is.EqualTo(ReasoningMode.Default));
+            Assert.That(nonToggleProtocolOff.EffectiveEffort, Is.Null);
+
+            Assert.That(nonToggleProtocolEffort.CanToggle, Is.False);
+            Assert.That(nonToggleProtocolEffort.Mode, Is.EqualTo(ReasoningMode.Enabled));
+            Assert.That(nonToggleProtocolEffort.EffectiveEffort, Is.EqualTo("low"));
+        }
+    }
+
+    [Test]
+    public void SchemaOptions_ReasoningToggleSupport_IsRestrictedToOpenAIAndAnthropic()
+    {
+        var openAI = new OpenAIOptions { ReasoningToggle = ReasoningToggleState.Off };
+        var anthropic = new AnthropicOptions { ReasoningToggle = ReasoningToggleState.On };
+        var responses = new OpenAIResponsesOptions();
+        var google = new GoogleOptions();
+        var googleInteractions = new GoogleInteractionsOptions();
+        var mistral = new MistralOptions();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(openAI, Is.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+            Assert.That(anthropic, Is.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+            Assert.That(responses, Is.Not.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+            Assert.That(google, Is.Not.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+            Assert.That(googleInteractions, Is.Not.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+            Assert.That(mistral, Is.Not.InstanceOf<ToggleableReasoningModelSchemaOptions>());
+
+            static bool HasToggleItem(ReasoningModelSchemaOptions options) =>
+                options.SettingsItems
+                    .SelectMany(static item => item is SettingsGroupItem { Children: { } children } ? children : (IEnumerable<SettingsItem>)[item])
+                    .Any(static i => i.HeaderKey is DynamicLocaleKey { Key: LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Header });
+
+            Assert.That(HasToggleItem(openAI), Is.True);
+            Assert.That(HasToggleItem(anthropic), Is.True);
+            Assert.That(HasToggleItem(responses), Is.False);
+            Assert.That(HasToggleItem(google), Is.False);
+            Assert.That(HasToggleItem(googleInteractions), Is.False);
+            Assert.That(HasToggleItem(mistral), Is.False);
+
+            Assert.That(JsonSerializer.Serialize(openAI), Does.Contain("ReasoningToggle"));
+            Assert.That(JsonSerializer.Serialize(anthropic), Does.Contain("ReasoningToggle"));
+            Assert.That(JsonSerializer.Serialize(responses), Does.Not.Contain("ReasoningToggle"));
+            Assert.That(JsonSerializer.Serialize(google), Does.Not.Contain("ReasoningToggle"));
+            Assert.That(JsonSerializer.Serialize(googleInteractions), Does.Not.Contain("ReasoningToggle"));
+            Assert.That(JsonSerializer.Serialize(mistral), Does.Not.Contain("ReasoningToggle"));
         }
     }
 
@@ -166,6 +224,18 @@ public sealed class ReasoningToggleTests
                       },
                       {
                         "Configuration": { "$type": "official", "ModelId": "openai/gpt-5.4", "Schema": "OpenAIResponses" }
+                      },
+                      {
+                        "Configuration": { "$type": "preset", "ProviderId": "deepseek", "Endpoint": "https://api.deepseek.com", "Schema": "OpenAI", "ModelId": "deepseek-v4-pro" },
+                        "OpenAIOptions": { "ReasoningEffort": "high" }
+                      },
+                      {
+                        "Configuration": { "$type": "preset", "ProviderId": "anthropic", "Endpoint": "https://api.anthropic.com", "Schema": "Anthropic", "ModelId": "claude-opus-4-7" },
+                        "AnthropicOptions": { "ThinkingConfig": " Disabled ", "ThinkingEffort": "max" }
+                      },
+                      {
+                        "Configuration": { "$type": "preset", "ProviderId": "anthropic", "Endpoint": "https://api.anthropic.com", "Schema": "Anthropic", "ModelId": "claude-opus-4-7" },
+                        "AnthropicOptions": { "ThinkingConfig": "1" }
                       }
                     ]
                   },
@@ -192,7 +262,7 @@ public sealed class ReasoningToggleTests
 
             var services = Substitute.For<IServiceProvider>();
             using var provider = new Microsoft.Extensions.DependencyInjection.ServiceCollection()
-                .AddSettingsMigration<_20261214180000_0_9_1_canary_20261214_33>()
+                .AddSettingsMigration<_20261214180000_1_0_0_canary_20261215_41>()
                 .BuildServiceProvider();
 
             var migrator = new SettingsMigrator(
@@ -211,7 +281,7 @@ public sealed class ReasoningToggleTests
 
             // Idempotency check
             var parsedAgain = JsonNode.Parse(afterFirstRun)!.AsObject();
-            Assert.That(new _20261214180000_0_9_1_canary_20261214_33().Migrate(parsedAgain), Is.False);
+            Assert.That(new _20261214180000_1_0_0_canary_20261215_41().Migrate(parsedAgain), Is.False);
 
             var settings = new Settings(services);
             var rootNode = JsonNode.Parse(afterFirstRun)!.AsObject();
@@ -238,13 +308,25 @@ public sealed class ReasoningToggleTests
                 Assert.That(a3.AnthropicOptions.ThinkingConfig, Is.EqualTo(AnthropicRequestThinkingConfig.Default));
 
                 var a4 = settings.Model.CustomAssistants[4];
-                Assert.That(a4.OpenAIResponsesOptions.ReasoningToggle, Is.EqualTo(ReasoningToggleState.On));
+                Assert.That(rootNode["Model"]!["CustomAssistants"]![4]!["OpenAIResponsesOptions"]!.AsObject().ContainsKey("ReasoningToggle"), Is.False);
                 Assert.That(a4.OpenAIResponsesOptions.SelectedReasoningEffort, Is.EqualTo("medium"));
 
                 var officialJson = rootNode["Model"]!["CustomAssistants"]![5]!.AsObject();
                 Assert.That(officialJson.ContainsKey("OpenAIOptions"), Is.False);
                 Assert.That(officialJson.ContainsKey("AnthropicOptions"), Is.False);
                 Assert.That(officialJson.ContainsKey("OpenAIResponsesOptions"), Is.False);
+
+                var a6 = settings.Model.CustomAssistants[6];
+                Assert.That(a6.OpenAIOptions.ReasoningToggle, Is.EqualTo(ReasoningToggleState.On));
+                Assert.That(a6.OpenAIOptions.ReasoningEffort, Is.EqualTo("high"));
+
+                var a7 = settings.Model.CustomAssistants[7];
+                Assert.That(a7.AnthropicOptions.ReasoningToggle, Is.EqualTo(ReasoningToggleState.Off));
+                Assert.That(a7.AnthropicOptions.ThinkingConfig, Is.EqualTo(AnthropicRequestThinkingConfig.Default));
+
+                var a8 = settings.Model.CustomAssistants[8];
+                Assert.That(a8.AnthropicOptions.ReasoningToggle, Is.EqualTo(ReasoningToggleState.Off));
+                Assert.That(a8.AnthropicOptions.ThinkingConfig, Is.EqualTo(AnthropicRequestThinkingConfig.Default));
 
                 // HybridAssistant is a serialized subtree with IgnoreReadOnlyProperties = true for get-only *Options properties,
                 // so assert directly on the migrated JSON nodes for SystemAssistant and TextSelection slots.
@@ -322,6 +404,96 @@ public sealed class ReasoningToggleTests
             Assert.That(slider.IsToggleOnly, Is.False);
             Assert.That(slider.IsSliderVisible, Is.True);
             Assert.That(slider.Maximum, Is.EqualTo(4));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public void EffectiveValueConverter_UsesSuppliedLocalizedTextsAndProtocolToggleFlag()
+    {
+        var pureToggle = new ReasoningCapabilities(true, default);
+
+        var offText = ReasoningEffortConverters.EffectiveValue.Convert(
+            [null, null, ReasoningToggleState.Off, pureToggle, "关", "开"],
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture);
+        var onText = ReasoningEffortConverters.EffectiveValue.Convert(
+            [null, null, ReasoningToggleState.On, pureToggle, "Off-Custom", "On-Custom"],
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture);
+        var ignoredOnNonToggleSchema = ReasoningEffortConverters.EffectiveValue.Convert(
+            [null, null, null, pureToggle, "Off", "On"],
+            typeof(string),
+            null,
+            CultureInfo.InvariantCulture);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(offText, Is.EqualTo("关"));
+            Assert.That(onText, Is.EqualTo("On-Custom"));
+            Assert.That(ignoredOnNonToggleSchema, Is.Null);
+        }
+    }
+
+    [Test]
+    public void ProviderGroup_MatchesVariant_MatchesEndpointAndKeywordsLikeMatchesQuery()
+    {
+        var xiaomiGroup = PresetModelTemplates.ProviderGroups.Single(static g => g.GroupId == "xiaomi");
+        var standardVariant = xiaomiGroup.Variants.Single(static v => v.Id == "xiaomi");
+        var tokenPlanVariant = xiaomiGroup.Variants.Single(static v => v.Id == "xiaomi-token-plan-cn");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(xiaomiGroup.MatchesQuery("api.xiaomimimo.com"), Is.True);
+            Assert.That(PresetModelProviderGroup.MatchesVariant(standardVariant, "api.xiaomimimo.com"), Is.True);
+            Assert.That(PresetModelProviderGroup.MatchesVariant(tokenPlanVariant, "api.xiaomimimo.com"), Is.False);
+            Assert.That(PresetModelProviderGroup.MatchesVariant(tokenPlanVariant, "token"), Is.True);
+        }
+    }
+
+    [AvaloniaTest]
+    public void PresetModelProviderSelector_ExposesExpandCollapseAndValueAutomationPeer()
+    {
+        var xai = PresetModelTemplates.Providers.Single(static p => p.Id == "xai");
+        var selector = new PresetModelProviderSelector
+        {
+            SelectedProvider = xai
+        };
+        var window = new Window { Content = selector, Width = 320, Height = 80 };
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Everywhere.Core/"))
+        {
+            Source = new Uri("avares://Everywhere.Core/Views/Configuration/PresetModelProviderSelector.axaml")
+        });
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+
+            var peer = ControlAutomationPeer.CreatePeerForElement(selector);
+            var expandCollapse = peer.GetProvider<IExpandCollapseProvider>();
+            var valueProvider = peer.GetProvider<IValueProvider>();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(peer.GetAutomationControlType(), Is.EqualTo(AutomationControlType.ComboBox));
+                Assert.That(expandCollapse, Is.Not.Null);
+                Assert.That(valueProvider, Is.Not.Null);
+                Assert.That(expandCollapse!.ExpandCollapseState, Is.EqualTo(ExpandCollapseState.Collapsed));
+                Assert.That(valueProvider!.IsReadOnly, Is.True);
+                Assert.That(valueProvider.Value, Is.EqualTo(xai.DisplayNameKey.ToString()));
+            }
+
+            expandCollapse!.Expand();
+            Assert.That(expandCollapse.ExpandCollapseState, Is.EqualTo(ExpandCollapseState.Expanded));
+
+            expandCollapse.Collapse();
+            Assert.That(expandCollapse.ExpandCollapseState, Is.EqualTo(ExpandCollapseState.Collapsed));
         }
         finally
         {

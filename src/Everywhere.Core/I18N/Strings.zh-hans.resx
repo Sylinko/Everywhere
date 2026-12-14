@@ -4772,9 +4772,6 @@
     <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
         <value>reasoning.enabled (OpenRouter)</value>
     </data>
-    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
-        <value>reasoning_effort = none</value>
-    </data>
     <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
         <value>thinking.type (DeepSeek / 智谱 / Moonshot)</value>
     </data>

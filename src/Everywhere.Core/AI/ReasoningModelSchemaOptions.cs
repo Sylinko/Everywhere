@@ -32,16 +32,6 @@ public enum ReasoningToggleState
 public abstract partial class ReasoningModelSchemaOptions : ModelSchemaOptions
 {
     /// <summary>
-    /// Gets or sets the user's three-state reasoning toggle preference.
-    /// </summary>
-    [ObservableProperty]
-    [DynamicLocaleKey(
-        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Header,
-        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Description)]
-    [SettingsItem(Group = "_", Classes = ["Segmented"], Index = -1)]
-    public partial ReasoningToggleState ReasoningToggle { get; set; } = ReasoningToggleState.Default;
-
-    /// <summary>
     /// Gets or sets the protocol value entered by the user. A pipe separates multiple ordered choices.
     /// </summary>
     public abstract string? ReasoningEffort { get; set; }
@@ -64,12 +54,13 @@ public abstract partial class ReasoningModelSchemaOptions : ModelSchemaOptions
     /// <summary>
     /// Resolves the effective reasoning mode and effort value based on user overrides, toggle state, and model capabilities.
     /// </summary>
-    public ReasoningResolution ResolveReasoning(AssistantConfiguration configuration) =>
+    public virtual ReasoningResolution ResolveReasoning(AssistantConfiguration configuration) =>
         ReasoningEffortResolver.Resolve(
             ReasoningEffort,
             SelectedReasoningEffort,
-            ReasoningToggle,
-            configuration.DefaultReasoningCapabilities);
+            ReasoningToggleState.Default,
+            configuration.DefaultReasoningCapabilities,
+            supportsProtocolToggle: false);
 
     /// <summary>
     /// Resolves the effective reasoning effort value based on the user's input and the default values.
@@ -96,4 +87,30 @@ public abstract partial class ReasoningModelSchemaOptions : ModelSchemaOptions
             converter: CommonConverters.JoinStrings,
             converterParameter: "|");
     }
+}
+
+/// <summary>
+/// Base class for reasoning protocol options that support a native binary reasoning toggle
+/// (such as OpenAI-compatible thinking toggles and Anthropic <c>thinking.type</c>).
+/// </summary>
+public abstract partial class ToggleableReasoningModelSchemaOptions : ReasoningModelSchemaOptions
+{
+    /// <summary>
+    /// Gets or sets the user's three-state reasoning toggle preference.
+    /// </summary>
+    [ObservableProperty]
+    [DynamicLocaleKey(
+        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Header,
+        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Description)]
+    [SettingsItem(Group = "_", Classes = ["Segmented"], Index = -1)]
+    public partial ReasoningToggleState ReasoningToggle { get; set; } = ReasoningToggleState.Default;
+
+    /// <inheritdoc />
+    public override ReasoningResolution ResolveReasoning(AssistantConfiguration configuration) =>
+        ReasoningEffortResolver.Resolve(
+            ReasoningEffort,
+            SelectedReasoningEffort,
+            ReasoningToggle,
+            configuration.DefaultReasoningCapabilities,
+            supportsProtocolToggle: true);
 }
