@@ -122,6 +122,7 @@ public sealed partial class ReasoningEffortSlider : Slider
         IsSnapToTickEnabled = true;
         ClipToBounds = false;
         InitializeMotion();
+        AddHandler(PointerPressedEvent, HandlePointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -176,9 +177,9 @@ public sealed partial class ReasoningEffortSlider : Slider
         base.OnDetachedFromVisualTree(e);
     }
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    private void HandlePointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        base.OnPointerPressed(e);
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         if (_hasVirtualOffSlot && Options is ToggleableReasoningModelSchemaOptions { ReasoningToggle: ReasoningToggleState.Default } options && SlotCount > 0)
         {

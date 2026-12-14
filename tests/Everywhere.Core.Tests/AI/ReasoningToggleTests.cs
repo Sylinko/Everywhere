@@ -1,12 +1,17 @@
 ﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.VisualTree;
 using Everywhere.AI;
 using Everywhere.Configuration;
 using Everywhere.Configuration.Engine;
@@ -404,6 +409,47 @@ public sealed class ReasoningToggleTests
             Assert.That(slider.IsToggleOnly, Is.False);
             Assert.That(slider.IsSliderVisible, Is.True);
             Assert.That(slider.Maximum, Is.EqualTo(4));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void ReasoningEffortSlider_PressingThumbWhileDefault_CommitsEffortAndTurnsOn()
+    {
+        var slider = new ReasoningEffortSlider();
+        var window = new Window { Width = 320, Height = 80 };
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Everywhere.Core/"))
+        {
+            Source = new Uri("avares://Everywhere.Core/Views/Configuration/ReasoningEffortSlider.axaml")
+        });
+        window.Content = slider;
+
+        try
+        {
+            window.Show();
+            var hybridOptions = new OpenAIOptions();
+            slider.DefaultReasoningCapabilities = new ReasoningCapabilities(true, ["low", "high", "max"]);
+            slider.Options = hybridOptions;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var thumb = slider.GetVisualDescendants().OfType<Thumb>().FirstOrDefault(static t => t.Name == "PART_Thumb");
+            Assert.That(thumb, Is.Not.Null);
+            var thumbCenter = thumb!.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window);
+            Assert.That(thumbCenter, Is.Not.Null);
+
+            window.MouseDown(thumbCenter!.Value, MouseButton.Left);
+            window.MouseUp(thumbCenter.Value, MouseButton.Left);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(hybridOptions.ReasoningToggle, Is.EqualTo(ReasoningToggleState.On));
+                Assert.That(hybridOptions.SelectedReasoningEffort, Is.EqualTo("high"));
+                Assert.That(slider.Value, Is.EqualTo(2));
+            }
         }
         finally
         {
