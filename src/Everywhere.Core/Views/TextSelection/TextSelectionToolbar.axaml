@@ -265,27 +265,6 @@
               </v:ChatInputArea.TrailingContent>
               <v:ChatInputArea.ToolBarContent>
                 <DockPanel LastChildFill="False">
-                  <DockPanel.Styles>
-                    <Style Selector="Button:flyout-open LayoutTransformControl">
-                      <Style.Animations>
-                        <Animation
-                          Easing="CubicEaseInOut" FillMode="Forward"
-                          Duration="0:0:0.15">
-                          <KeyFrame Cue="0%">
-                            <Setter Property="ScaleTransform.ScaleY" Value="0.90"/>
-                            <Setter Property="ScaleTransform.ScaleX" Value="0.90"/>
-                            <Setter Property="Opacity" Value="0"/>
-                          </KeyFrame>
-                          <KeyFrame Cue="100%">
-                            <Setter Property="ScaleTransform.ScaleY" Value="1"/>
-                            <Setter Property="ScaleTransform.ScaleX" Value="1"/>
-                            <Setter Property="Opacity" Value="1"/>
-                          </KeyFrame>
-                        </Animation>
-                      </Style.Animations>
-                    </Style>
-                  </DockPanel.Styles>
-
                   <Button
                     Classes="Ghost Compact" DockPanel.Dock="Left"
                     Padding="4" VerticalAlignment="Center"

@@ -57,10 +57,26 @@ public sealed partial class PresetModelDefinitionSelector(
     public bool IsRefreshing
     {
         get => _isRefreshing;
-        private set => SetAndRaise(IsRefreshingProperty, ref _isRefreshing, value);
+        private set
+        {
+            if (SetAndRaise(IsRefreshingProperty, ref _isRefreshing, value))
+            {
+                UpdateIsBusy();
+            }
+        }
+    }
+
+    public static readonly DirectProperty<PresetModelDefinitionSelector, bool> IsBusyProperty =
+        AvaloniaProperty.RegisterDirect<PresetModelDefinitionSelector, bool>(nameof(IsBusy), control => control.IsBusy);
+
+    public bool IsBusy
+    {
+        get;
+        private set => SetAndRaise(IsBusyProperty, ref field, value);
     }
 
     private readonly HashSet<(string ProviderId, string? AccountId)> _autoRefreshedKeys = [];
+
     private AssistantCatalogItem? _selectedItem;
     private IAccountModelCatalogProvider? _subscribedAccountCatalog;
     private ExternalAuthentication? _subscribedExternalAuth;
@@ -68,6 +84,7 @@ public sealed partial class PresetModelDefinitionSelector(
     private bool _isApplyingSelection;
     private bool _isSynchronizing;
     private bool _isRefreshing;
+    private bool _isCommandRefreshing;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -117,10 +134,7 @@ public sealed partial class PresetModelDefinitionSelector(
         if (accountCatalog is not null && externalAuth is not null)
         {
             var accountState = accountCatalog.GetCatalog(accountId);
-            if (!accountState.IsSignInRequired &&
-                !accountState.IsAuthoritative &&
-                !accountState.IsRefreshing &&
-                accountState.Models.Count == 0 &&
+            if (accountState is { IsSignInRequired: false, IsAuthoritative: false, IsRefreshing: false, Models.Count: 0 } &&
                 _autoRefreshedKeys.Add((externalAuth.ProviderId, accountId)))
             {
                 accountCatalog
@@ -209,23 +223,35 @@ public sealed partial class PresetModelDefinitionSelector(
     [RelayCommand]
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
-        var externalAuth = configuration.Authentication as ExternalAuthentication;
-        if (ResolveActiveAccountCatalog(externalAuth) is { } accountCatalog)
+        _isCommandRefreshing = true;
+        UpdateIsBusy();
+        try
         {
-            try
+            var externalAuth = configuration.Authentication as ExternalAuthentication;
+            if (ResolveActiveAccountCatalog(externalAuth) is { } accountCatalog)
             {
-                await accountCatalog.RefreshCatalogAsync(externalAuth?.AccountId, cancellationToken).ConfigureAwait(true);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                ((IExceptionHandler)this).HandleException(ex);
+                try
+                {
+                    await accountCatalog.RefreshCatalogAsync(externalAuth?.AccountId, cancellationToken).ConfigureAwait(true);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    ((IExceptionHandler)this).HandleException(ex);
+                }
+
+                return;
             }
 
-            return;
+            await Provider.RefreshAsync(this, cancellationToken).ConfigureAwait(true);
         }
-
-        await Provider.RefreshAsync(this, cancellationToken).ConfigureAwait(true);
+        finally
+        {
+            _isCommandRefreshing = false;
+            UpdateIsBusy();
+        }
     }
+
+    private void UpdateIsBusy() => IsBusy = _isRefreshing || _isCommandRefreshing;
 
     private IAccountModelCatalogProvider? ResolveActiveAccountCatalog(ExternalAuthentication? externalAuth)
     {

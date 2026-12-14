@@ -1,8 +1,7 @@
 ﻿<Styles
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:grammars="clr-namespace:TextMateSharp.Grammars;assembly=TextMateSharp.Grammars"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:system="clr-namespace:System;assembly=System.Runtime"
-  xmlns:v="clr-namespace:Everywhere.Views">
+  xmlns:grammars="clr-namespace:TextMateSharp.Grammars;assembly=TextMateSharp.Grammars" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:system="clr-namespace:System;assembly=System.Runtime" xmlns:v="clr-namespace:Everywhere.Views">
   <StyleInclude Source="avares://Everywhere.Core/Assets/MarkdownStyles.axaml"/>
   <Styles.Resources>
     <ResourceDictionary>
@@ -229,12 +228,28 @@ ul, ol { padding-left: 2em; }
   <Style Selector="TablerIcon.Spinning">
     <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
     <Style.Animations>
-      <Animation IterationCount="Infinite" Duration="0:0:1">
+      <Animation
+        IterationCount="Infinite" Duration="0:0:1">
         <KeyFrame Cue="0%">
           <Setter Property="RotateTransform.Angle" Value="0"/>
         </KeyFrame>
         <KeyFrame Cue="100%">
           <Setter Property="RotateTransform.Angle" Value="360"/>
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="TablerIcon.ReverseSpinning">
+    <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+    <Style.Animations>
+      <Animation
+        IterationCount="Infinite" Duration="0:0:1">
+        <KeyFrame Cue="0%">
+          <Setter Property="RotateTransform.Angle" Value="0"/>
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="RotateTransform.Angle" Value="-360"/>
         </KeyFrame>
       </Animation>
     </Style.Animations>
