@@ -4,9 +4,8 @@ using System.Text;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
-using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Mac.Interop;
-using Everywhere.Messages;
+using Everywhere.ProcessIsolation.Activation;
 using ObjCRuntime;
 
 namespace Everywhere.Mac;
@@ -29,7 +28,17 @@ public partial class AppDelegate : NSApplicationDelegate
         }
     }
 
+    private readonly ApplicationActivationQueue _activationQueue;
     private NSObject? _spaceChangeObserver;
+
+    /// <summary>
+    /// Initializes a new <see cref="AppDelegate"/> that forwards macOS protocol activations
+    /// through <paramref name="activationQueue"/>.
+    /// </summary>
+    public AppDelegate(ApplicationActivationQueue activationQueue)
+    {
+        _activationQueue = activationQueue;
+    }
 
     /// <summary>
     /// Checks if the current active space is a fullscreen space.
@@ -112,6 +121,9 @@ public partial class AppDelegate : NSApplicationDelegate
     /// <inheritdoc />
     public override void WillTerminate(NSNotification notification)
     {
+        _activationQueue.Complete();
+        NSAppleEventManager.SharedAppleEventManager.RemoveEventHandler(AEEventClass.Internet, AEEventID.GetUrl);
+
         if (_spaceChangeObserver is not null)
         {
             NSWorkspace.SharedWorkspace.NotificationCenter.RemoveObserver(_spaceChangeObserver);
@@ -156,11 +168,10 @@ public partial class AppDelegate : NSApplicationDelegate
     [Export("handleGetURLEvent:withReplyEvent:")]
     private void HandleGetURLEvent(NSAppleEventDescriptor evt, NSAppleEventDescriptor replyEvt)
     {
-        var url = evt.ParamDescriptorForKeyword(GetAppleEventCode("----"))?.StringValue;
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-            uri.Scheme.Equals(UrlProtocolCallbackMessage.Scheme, StringComparison.OrdinalIgnoreCase))
+        var url = evt.ParamDescriptorForKeyword(GetAppleEventCode("----"))?.StringValue?.Trim();
+        if (!string.IsNullOrEmpty(url))
         {
-            WeakReferenceMessenger.Default.Send<ApplicationMessage>(new UrlProtocolCallbackMessage(url));
+            _activationQueue.Enqueue(new UrlCallbackActivationRequest(url));
         }
     }
 

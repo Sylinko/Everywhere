@@ -153,6 +153,7 @@ public static class Program
             ConfigureCommonServices(
                     LinuxDesktopServices.AddServices(x)
                         .AddSingleton(activationServer)
+                        .AddSingleton(activationServer.Queue)
                         .AddSingleton<INamedPipePeerVerifier, LinuxNamedPipePeerVerifier>()
                         .AddProcessIsolation()
                         .AddWatchdogManager(),

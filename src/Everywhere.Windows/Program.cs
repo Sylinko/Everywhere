@@ -158,6 +158,7 @@ public static class Program
 
                 .AddApplicationLogging()
                 .AddSingleton(activationServer)
+                .AddSingleton(activationServer.Queue)
                 .AddSingleton<IHostsServiceModeManager>(hostsControlPlatform)
                 .AddSingleton(peerVerifier)
                 .AddProcessIsolation()

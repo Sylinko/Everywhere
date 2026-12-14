@@ -84,8 +84,6 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
         this.AttachDevTools();
 #endif
 
-        _desktopIntegration?.Initialize(this);
-
         // After this, ThemeChanged event from the system can be received
         _themeManager = new ThemeManager(this);
         AppearanceManager.Shared.Attach(this);

@@ -17,6 +17,7 @@ using Everywhere.Mac.ProcessIsolation.Input;
 using Everywhere.Modding;
 using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
+using Everywhere.ProcessIsolation.Activation;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.ModDevHost;
@@ -218,12 +219,13 @@ public static class Program
         NSApplication.Init();
         PermissionHelper.EnsureAccessibilityTrusted();
         CGDisplayTopology.Initialize();
-        var appDelegate = new AppDelegate();
+        var activationQueue = new ApplicationActivationQueue();
+        var appDelegate = new AppDelegate(activationQueue);
         NSApplication.SharedApplication.Delegate = appDelegate;
 
         var serviceProvider = ServiceLocator.Build(x =>
             ConfigureCommonServices(
-                    x.AddSingleton<IDesktopIntegration>(appDelegate)
+                    x.AddSingleton(activationQueue)
                         .AddProcessIsolation()
                         .AddInputHostShortcutListener()
                         .AddWatchdogManager(),
@@ -240,7 +242,7 @@ public static class Program
 
         );
 
-        return BuildStandardMacAvaloniaApp(serviceProvider).RunClassicDesktop(args);
+        return BuildStandardMacAvaloniaApp(serviceProvider, appDelegate).RunClassicDesktop(args);
     }
 
     private static int RunDevHostMain(
@@ -324,8 +326,21 @@ public static class Program
 
         #endregion
 
-    private static AppBuilder BuildStandardMacAvaloniaApp(IServiceProvider serviceProvider) =>
-        App.CreateBuilder(serviceProvider)
+    private static AppBuilder BuildStandardMacAvaloniaApp(IServiceProvider serviceProvider, AppDelegate? appDelegate = null)
+    {
+        var builder = App.CreateBuilder(serviceProvider);
+        if (appDelegate is not null)
+        {
+            builder.AfterSetup(appBuilder =>
+            {
+                if (appBuilder.Instance is App app)
+                {
+                    appDelegate.AttachApplication(app);
+                }
+            });
+        }
+
+        return builder
             .UsePlatformDetect()
             .WithMacSystemFonts()
             .With(
@@ -341,6 +356,7 @@ public static class Program
                     DisableAvaloniaAppDelegate = true,
                     DisableDefaultApplicationMenuItems = true
                 });
+    }
 
     private static AppBuilder BuildDevHostAvaloniaApp(IServiceProvider serviceProvider, ModDevHostRuntimeOptions devHostOptions) =>
         devHostOptions.IsHeadless

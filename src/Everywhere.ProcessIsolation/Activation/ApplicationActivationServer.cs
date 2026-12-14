@@ -1,5 +1,4 @@
 using System.IO.Pipes;
-using System.Threading.Channels;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Roles;
 using Everywhere.ProcessIsolation.Rpc;
@@ -14,14 +13,17 @@ public sealed class ApplicationActivationServer : IAsyncDisposable, IApplication
 {
     private static TimeSpan SessionTimeout => TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Gets the bounded activation queue that buffers validated requests until Main dispatches them.
+    /// </summary>
+    public ApplicationActivationQueue Queue { get; } = new();
+
     private readonly NamedPipeServerStream _server;
     private readonly EndpointOwnershipLease? _ownership;
     private readonly INamedPipePeerVerifier _peerVerifier;
     private readonly RpcHandshakeIdentity _identity = RpcRuntimeIdentity.CreateCurrent(ProcessRole.Main);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Lock _disposeGate = new();
-    private readonly Channel<ApplicationActivationRequest> _pending = Channel.CreateBounded<ApplicationActivationRequest>(
-        new BoundedChannelOptions(32) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true });
     private readonly Task _runTask;
     private Task? _disposeTask;
     private Task? _stopTask;
@@ -75,13 +77,13 @@ public sealed class ApplicationActivationServer : IAsyncDisposable, IApplication
         lock (_disposeGate)
         {
             if (_stopTask is not null) return ApplicationActivationStatus.ShuttingDown;
-            return _pending.Writer.TryWrite(request) ? ApplicationActivationStatus.Accepted : ApplicationActivationStatus.Busy;
+            return Queue.Enqueue(request);
         }
     }
 
     /// <summary>Consumes queued activations once Main's UI and application recipients are ready.</summary>
     public IAsyncEnumerable<ApplicationActivationRequest> ReadPendingAsync(CancellationToken cancellationToken) =>
-        _pending.Reader.ReadAllAsync(cancellationToken);
+        Queue.ReadPendingAsync(cancellationToken);
 
     /// <inheritdoc />
     public ValueTask<ApplicationActivationResponse> ActivateAsync(ApplicationActivationRequest request, CancellationToken cancellationToken = default)
@@ -95,7 +97,7 @@ public sealed class ApplicationActivationServer : IAsyncDisposable, IApplication
     {
         lock (_disposeGate)
         {
-            _pending.Writer.TryComplete();
+            Queue.Complete();
             return _stopTask ??= StopCoreAsync();
         }
     }
@@ -163,7 +165,7 @@ public sealed class ApplicationActivationServer : IAsyncDisposable, IApplication
         }
         finally
         {
-            _pending.Writer.TryComplete(failure);
+            Queue.Complete(failure);
         }
     }
 

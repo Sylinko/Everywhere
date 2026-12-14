@@ -17,7 +17,15 @@ namespace Everywhere;
 
 public partial class App : IDisposable
 {
-    private readonly IDesktopIntegration? _desktopIntegration = serviceProvider.GetService<IDesktopIntegration>();
+    /// <summary>
+    /// Gets whether startup initialization and initial UI publication have completed.
+    /// </summary>
+    public bool IsReady { get; private set; }
+
+    /// <summary>
+    /// Raised on the UI thread after startup initialization and initial UI publication complete.
+    /// </summary>
+    public event EventHandler? Ready;
 
     /// <summary>
     /// Shared by startup and application-lived work; released after the host container.
@@ -326,13 +334,16 @@ public partial class App : IDisposable
 
                         serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
                         _devHostRpcServer?.NotifyApplicationReady();
-                        return;
+                    }
+                    else
+                    {
+                        TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
+                        ShowMainWindowOnNeeded();
+                        serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
                     }
 
-                    TrayIcon.SetIcons(this, [new MainTrayIcon(this, serviceProvider)]);
-                    _desktopIntegration?.EnableCommands();
-                    ShowMainWindowOnNeeded();
-                    serviceProvider.GetService<IModManager>()?.NotifyApplicationReady();
+                    IsReady = true;
+                    Ready?.Invoke(this, EventArgs.Empty);
                 },
                 DispatcherPriority.Normal,
                 cancellationToken)
@@ -366,14 +377,15 @@ public partial class App : IDisposable
     {
         var cancellationToken = _lifetime.Token;
         var activationServer = serviceProvider.GetService<ApplicationActivationServer>();
+        var activationQueue = serviceProvider.GetService<ApplicationActivationQueue>() ?? activationServer?.Queue;
         try
         {
             await startupTask.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (activationServer is not null)
+            if (activationQueue is not null)
             {
-                await DispatchActivationsAsync(activationServer, cancellationToken).ConfigureAwait(false);
+                await DispatchActivationsAsync(activationQueue, cancellationToken).ConfigureAwait(false);
             }
         }
         catch
@@ -383,6 +395,7 @@ public partial class App : IDisposable
         }
         finally
         {
+            activationQueue?.Complete();
             if (activationServer is not null)
             {
                 await activationServer.StopAsync().ConfigureAwait(false);
@@ -421,11 +434,11 @@ public partial class App : IDisposable
     /// <summary>
     /// Delivers queued activations through cancellable UI operations until application exit.
     /// </summary>
-    private static async Task DispatchActivationsAsync(ApplicationActivationServer server, CancellationToken cancellationToken)
+    private static async Task DispatchActivationsAsync(ApplicationActivationQueue queue, CancellationToken cancellationToken)
     {
         try
         {
-            await foreach (var request in server.ReadPendingAsync(cancellationToken).ConfigureAwait(false))
+            await foreach (var request in queue.ReadPendingAsync(cancellationToken).ConfigureAwait(false))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ApplicationMessage message = request switch

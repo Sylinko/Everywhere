@@ -4,11 +4,15 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Extensions;
 using Everywhere.Initialization;
 using Everywhere.Interop;
+using Everywhere.Messages;
+using Everywhere.Modding;
+using Everywhere.ProcessIsolation.Activation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -23,10 +27,10 @@ public class AppLifetimeTests
     private static readonly string[] ExpectedCallbackCalls = ["first"];
     private static readonly string[] ExpectedRestartArguments = ["--ui", "--first"];
 
-    // Desktop commands must not race the async initializers, and a rejected macOS quit must
-    // leave both those commands and application work alive until an actual Exit event.
+    // Readiness must not race the async initializers, and a rejected macOS quit must
+    // leave both readiness and application work alive until an actual Exit event.
     [AvaloniaTest]
-    public async Task DesktopCommands_AfterStartup_RemainAvailableWhenExternalShutdownIsCancelled()
+    public async Task ApplicationReady_AfterStartup_RemainsAvailableWhenExternalShutdownIsCancelled()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -40,33 +44,39 @@ public class AppLifetimeTests
                 await release.Task.WaitAsync(token);
             }
         };
-        var integration = Substitute.For<IDesktopIntegration>();
-        integration.When(value => value.EnableCommands()).Do(_ => Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True));
+        var readyCount = 0;
         var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
         await using var services = CreateServices()
             .AddSingleton<IKeyValueStorage>(new InMemoryKeyValueStorage())
             .AddSingleton<Settings>()
             .AddSingleton<PersistentState>()
-            .AddSingleton(integration)
             .AddSingleton(probe)
             .AddAsyncInitializer<FirstInitializer>()
             .BuildServiceProvider();
         services.GetRequiredService<PersistentState>().PreviousLaunchVersion = RuntimeConstants.Version.ToString();
         using var app = new App(services);
         app.ApplicationLifetime = lifetime;
+        app.Ready += (_, _) =>
+        {
+            Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True);
+            readyCount++;
+        };
 
         app.OnFrameworkInitializationCompleted();
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        integration.DidNotReceive().EnableCommands();
+        Assert.That(app.IsReady, Is.False);
+        Assert.That(readyCount, Is.Zero);
         release.SetResult();
         await GetStartupTask(app).WaitAsync(TimeSpan.FromSeconds(10));
-        integration.Received(1).EnableCommands();
+        Assert.That(app.IsReady, Is.True);
+        Assert.That(readyCount, Is.EqualTo(1));
 
         lifetime.ShutdownRequested += (_, args) => args.Cancel = true;
         var shutdownArgs = new ShutdownRequestedEventArgs();
         lifetime.ShutdownRequested += Raise.Event<EventHandler<ShutdownRequestedEventArgs>>(lifetime, shutdownArgs);
         Assert.That(shutdownArgs.Cancel, Is.True);
         Assert.That(applicationToken.IsCancellationRequested, Is.False);
+        Assert.That(app.IsReady, Is.True);
         Assert.That(app.IsShuttingDown, Is.False);
         Assert.That(TrayIcon.GetIcons(app), Is.Not.Null);
 
@@ -227,15 +237,15 @@ public class AppLifetimeTests
                 }
             }
         };
-        var integration = Substitute.For<IDesktopIntegration>();
+        var readyCount = 0;
         var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
         var services = CreateServices()
-            .AddSingleton(integration)
             .AddSingleton(probe)
             .AddAsyncInitializer<FirstInitializer>()
             .BuildServiceProvider();
         using var app = new App(services);
         app.ApplicationLifetime = lifetime;
+        app.Ready += (_, _) => readyCount++;
         await using (services)
         {
             app.OnFrameworkInitializationCompleted();
@@ -249,7 +259,8 @@ public class AppLifetimeTests
             Dispatcher.UIThread.RunJobs();
             Assert.That(startupDrained, Is.True);
             lifetime.Received(1).Shutdown();
-            integration.DidNotReceive().EnableCommands();
+            Assert.That(app.IsReady, Is.False);
+            Assert.That(readyCount, Is.Zero);
         }
     }
 
@@ -337,6 +348,122 @@ public class AppLifetimeTests
         {
             Entrance.RegisterExitedCallback(null);
         }
+    }
+
+    [AvaloniaTest]
+    public async Task PublishReadyAsync_NonDevHost_RaisesReadyAfterModManagerReady()
+    {
+        var events = new List<string>();
+        var modManager = Substitute.For<IModManager>();
+        modManager.When(value => value.NotifyApplicationReady()).Do(_ =>
+        {
+            Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True);
+            events.Add(nameof(IModManager.NotifyApplicationReady));
+        });
+        var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        await using var services = CreateServices()
+            .AddSingleton<IKeyValueStorage>(new InMemoryKeyValueStorage())
+            .AddSingleton<Settings>()
+            .AddSingleton<PersistentState>()
+            .AddSingleton(modManager)
+            .BuildServiceProvider();
+        services.GetRequiredService<PersistentState>().PreviousLaunchVersion = RuntimeConstants.Version.ToString();
+        using var app = new App(services);
+        app.ApplicationLifetime = lifetime;
+        app.Ready += (_, _) =>
+        {
+            Assert.That(Dispatcher.UIThread.CheckAccess(), Is.True);
+            Assert.That(app.IsReady, Is.True);
+            events.Add(nameof(App.Ready));
+        };
+
+        app.OnFrameworkInitializationCompleted();
+        await GetStartupTask(app).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.That(events, Is.EqualTo(new[] { nameof(IModManager.NotifyApplicationReady), nameof(App.Ready) }));
+        await CompleteDesktopShutdownAsync(null, app);
+    }
+
+    [AvaloniaTest]
+    public async Task ActivationQueue_WhenUrlEnqueuedDuringColdStartup_DeliversAfterPublishReadyAndRejectsAfterShutdown()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var deliveredUrls = new List<(string Url, bool IsReady, bool IsUiThread)>();
+        var probe = new StartupProbe
+        {
+            InitializeFirst = async token =>
+            {
+                entered.SetResult();
+                await release.Task.WaitAsync(token);
+            }
+        };
+        var activationQueue = new ApplicationActivationQueue();
+        var lifetime = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        await using var services = CreateServices()
+            .AddSingleton<IKeyValueStorage>(new InMemoryKeyValueStorage())
+            .AddSingleton<Settings>()
+            .AddSingleton<PersistentState>()
+            .AddSingleton(activationQueue)
+            .AddSingleton(probe)
+            .AddAsyncInitializer<FirstInitializer>()
+            .BuildServiceProvider();
+        services.GetRequiredService<PersistentState>().PreviousLaunchVersion = RuntimeConstants.Version.ToString();
+        using var app = new App(services);
+        app.ApplicationLifetime = lifetime;
+
+        var recipient = new object();
+        WeakReferenceMessenger.Default.Register<object, ApplicationMessage>(
+            recipient,
+            (_, message) =>
+            {
+                if (message is not UrlProtocolCallbackMessage callback)
+                {
+                    return;
+                }
+
+                deliveredUrls.Add((callback.Url, app.IsReady, Dispatcher.UIThread.CheckAccess()));
+                if (deliveredUrls.Count == 2)
+                {
+                    delivered.TrySetResult();
+                }
+            });
+
+        try
+        {
+            app.OnFrameworkInitializationCompleted();
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            var firstUrl = "sylinko-everywhere://mods/open/first-mod";
+            var secondUrl = "sylinko-everywhere://mods/install/second-mod";
+            Assert.That(activationQueue.Enqueue(new UrlCallbackActivationRequest(firstUrl)), Is.EqualTo(ApplicationActivationStatus.Accepted));
+            Assert.That(activationQueue.Enqueue(new UrlCallbackActivationRequest(secondUrl)), Is.EqualTo(ApplicationActivationStatus.Accepted));
+
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(deliveredUrls, Is.Empty);
+
+            release.SetResult();
+            await GetStartupTask(app).WaitAsync(TimeSpan.FromSeconds(10));
+            await delivered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.That(
+                deliveredUrls,
+                Is.EqualTo(new[]
+                {
+                    (firstUrl, true, true),
+                    (secondUrl, true, true)
+                }));
+        }
+        finally
+        {
+            WeakReferenceMessenger.Default.UnregisterAll(recipient);
+            await CompleteDesktopShutdownAsync(null, app);
+        }
+
+        Assert.That(
+            activationQueue.Enqueue(new UrlCallbackActivationRequest("sylinko-everywhere://mods/open/after-shutdown")),
+            Is.EqualTo(ApplicationActivationStatus.ShuttingDown));
     }
 
     private static Action? GetEntranceOnExited()

@@ -8,24 +8,26 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common;
-using Everywhere.Interop;
 using Everywhere.Messages;
 using ZLinq;
 
 namespace Everywhere.Mac;
 
-public partial class AppDelegate : IDesktopIntegration
+public partial class AppDelegate
 {
     private App? _app;
     private RelayCommand? _settingsCommand;
     private (NSMenu Menu, NSMenuItem StartChat, NSMenuItem ShowMainWindow)? _dockMenu;
-    private bool _isReady;
 
-    /// <inheritdoc />
-    public void Initialize(App app)
+    /// <summary>
+    /// Attaches the Avalonia <see cref="App"/> instance and configures native macOS menus
+    /// before Avalonia exports the application menu bar.
+    /// </summary>
+    public void AttachApplication(App app)
     {
         Dispatcher.UIThread.VerifyAccess();
         _app = app;
+        app.Ready += (_, _) => _settingsCommand?.NotifyCanExecuteChanged();
 
         _settingsCommand = new RelayCommand(
             () =>
@@ -71,14 +73,6 @@ public partial class AppDelegate : IDesktopIntegration
     }
 
     /// <inheritdoc />
-    public void EnableCommands()
-    {
-        Dispatcher.UIThread.VerifyAccess();
-        _isReady = true;
-        _settingsCommand?.NotifyCanExecuteChanged();
-    }
-
-    /// <inheritdoc />
     public override NSMenu ApplicationDockMenu(NSApplication sender)
     {
         if (_app is null) return base.ApplicationDockMenu(sender);
@@ -95,8 +89,7 @@ public partial class AppDelegate : IDesktopIntegration
     /// <inheritdoc />
     public override bool ApplicationShouldHandleReopen(NSApplication sender, bool hasVisibleWindows)
     {
-        if (!_isReady ||
-            _app is not { IsShuttingDown: false, ApplicationLifetime: IClassicDesktopStyleApplicationLifetime desktop } ||
+        if (_app is not { IsReady: true, IsShuttingDown: false, ApplicationLifetime: IClassicDesktopStyleApplicationLifetime desktop } ||
             sender.ModalWindow is not null)
         {
             return true;
@@ -126,7 +119,7 @@ public partial class AppDelegate : IDesktopIntegration
         return false;
     }
 
-    private bool CanExecuteReadyCommand() => _isReady && _app is { IsShuttingDown: false };
+    private bool CanExecuteReadyCommand() => _app is { IsReady: true, IsShuttingDown: false };
 
     private static NativeMenuItem CreateMenuItem(string localeKey, ICommand? command = null, KeyGesture? gesture = null)
     {
