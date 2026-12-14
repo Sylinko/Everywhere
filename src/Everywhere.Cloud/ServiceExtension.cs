@@ -2,6 +2,7 @@
 using System.Net;
 using Everywhere.Authentication;
 using Everywhere.Initialization;
+using Everywhere.Navigation;
 using Everywhere.ViewModels;
 using Everywhere.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +45,7 @@ public static class ServiceExtension
 
             services.AddSingleton<OAuthCloudClient>();
             services.AddSingleton<ICloudClient>(x => x.GetRequiredService<OAuthCloudClient>());
+            services.AddSingleton<IUrlProtocolHandler>(x => x.GetRequiredService<OAuthCloudClient>());
             if (!isOffline)
             {
                 services.AddAsyncInitializer<OAuthCloudClient>();

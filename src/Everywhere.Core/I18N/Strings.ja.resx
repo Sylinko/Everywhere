@@ -3511,6 +3511,15 @@
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>次のライセンスへの同意が必要です:</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>これにより、新しい Mod ソースも購読されます：</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>暗号署名されたソースです。今後の更新は固定された公開鍵で検証されます。</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>未署名のソースです。リポジトリ署名による整合性と発行元 ID の検証ができません。</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>次のパッケージがインストールまたは更新されます:</value>
     </data>
@@ -3522,6 +3531,9 @@
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>サードパーティ</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>信頼してインストール</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>署名または検証のないソースからの MOD が含まれています。リポジトリ署名による整合性と発行元の検証は行われていません。</value>
@@ -3547,6 +3559,15 @@
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>不要になった自動インストール依存関係も削除する ({0})</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} は既にインストールされています。</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>有効なソース内に Mod「{0}」が見つかりませんでした。</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>Mod ソース「{0}」は現在無効です。この Mod を表示またはインストールするには、「ソースの管理」から有効にしてください。</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod またはアセンブリの競合</value>
@@ -3866,6 +3887,12 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>その他の操作</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>もともとソース「{0}」からインストールされましたが、そのソースは現在構成されていません。更新を確認するにはソースを再度追加してください。</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>元の Mod ソースが削除されました</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技術詳細</value>
     </data>
@@ -4051,6 +4078,9 @@
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>このソースを削除しますか？</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>このソースを削除しますか？ このソースからインストールされた {0} 個の Mod はインストールされたままになりますが、今後このソースからの更新は受信されなくなります。</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>Mod と依存関係の解決時は上から順に検索されます。ドラッグして優先順を変更できます。</value>

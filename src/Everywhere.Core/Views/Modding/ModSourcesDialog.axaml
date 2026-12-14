@@ -1,8 +1,7 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModSourcesDialog" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:modding="clr-namespace:Everywhere.Views.Modding"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" x:Name="Self"
-  x:DataType="modding:ModSourcesDialog">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" x:Name="Self">
   <StackPanel
     Width="640" Spacing="12">
     <DockPanel HorizontalSpacing="12">
@@ -10,9 +9,9 @@
         Classes="Secondary" DockPanel.Dock="Right"
         VerticalAlignment="Center"
         shadui:ButtonAssist.Icon="{TablerIconContent Plus}"
-        Command="{Binding OpenAddSourceDialogCommand}"
+        Command="{Binding #Self.OpenAddSourceDialogCommand}"
         Content="{I18N {x:Static LocaleKey.ModPage_SourcesDialog_AddButton}}"
-        IsEnabled="{Binding !IsSubmitting}"/>
+        IsEnabled="{Binding !#Self.IsSubmitting}"/>
 
       <TextBlock
         Classes="Muted Caption" VerticalAlignment="Center"
@@ -24,8 +23,8 @@
       Title="{I18N {x:Static LocaleKey.Common_Error}}"
       HorizontalAlignment="Stretch" CanDismiss="False"
       CanDismissByClicking="False"
-      Content="{Binding ErrorMessage}"
-      IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+      Content="{Binding #Self.ErrorMessage}"
+      IsVisible="{Binding #Self.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
       Notification="Error"/>
 
     <ScrollViewer
@@ -33,7 +32,7 @@
       VerticalScrollBarVisibility="Auto">
       <ItemsControl
         Classes="Draggable"
-        ItemsSource="{Binding SourceItems}">
+        ItemsSource="{Binding #Self.SourceItems}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="modding:ModSourcesDialog+SourceItemPresentation">
             <shadui:SmoothBorder
@@ -107,8 +106,9 @@
                         <StackPanel
                           Margin="6" Spacing="4">
                           <TextBlock
-                            Margin="6,4"
-                            Text="{I18N {x:Static LocaleKey.ModPage_SourcesDialog_DeleteConfirmation}}"/>
+                            MaxWidth="280" Margin="6,4"
+                            Text="{Binding DeleteConfirmationKey^}"
+                            TextWrapping="Wrap"/>
                           <StackPanel
                             HorizontalAlignment="Right" Orientation="Horizontal"
                             Spacing="4">

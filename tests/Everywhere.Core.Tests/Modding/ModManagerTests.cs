@@ -1627,6 +1627,71 @@ public sealed class ModManagerTests
         }
     }
 
+    [Test]
+    public async Task ProbeRemoteSourceAsync_ValidatesRemoteIndexAndDocumentReaderWithoutPersistingSource()
+    {
+        await using var harness = new Harness();
+        var (privateKey, publicKey) = ModSignature.GenerateKeyPair();
+        var modZipBytes = CreateFixtureZipBytes("acme.probe", "1.0.0");
+        var licenseBytes = Encoding.UTF8.GetBytes("Custom Test License v1");
+        var indexBytes = CreateSignedFormat2IndexBytes(
+            "custom-probe-feed",
+            [
+                (
+                    "acme.probe",
+                    [("1.0.0", "https://probe.example/pkgs/acme.probe-1.0.0.zip", modZipBytes, null)],
+                    new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "1.0.0" },
+                    null,
+                    null,
+                    1)
+            ],
+            revocations: null,
+            generatedAt: 400,
+            privateKey,
+            publicKey);
+
+        var handler = new FakeHttpHandler((request, _) =>
+        {
+            var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
+            if (url == "https://probe.example/releases/download/index/index.json")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(indexBytes) });
+            }
+
+            if (url == "https://probe.example/releases/download/index/LICENSE.txt")
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(licenseBytes) });
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using var httpClient = new HttpClient(handler);
+        await using var manager = harness.CreateManager(httpClient: httpClient);
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var initialSourceCount = manager.Sources.Count;
+        var probe = await manager.ProbeRemoteSourceAsync("https://probe.example/releases/download/index/index.json");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(probe.IsSuccess, Is.True);
+            Assert.That(probe.IsSigned, Is.True);
+            Assert.That(probe.Index?.Mods.Select(static m => m.Id), Is.EqualTo(new[] { "acme.probe" }));
+            Assert.That(probe.DocumentReader, Is.Not.Null);
+            Assert.That(manager.Sources, Has.Count.EqualTo(initialSourceCount));
+        }
+
+        if (probe.DocumentReader is not { } reader)
+        {
+            Assert.Fail("Expected a transient DocumentReader.");
+            return;
+        }
+
+        var licenseText = await reader("LICENSE.txt", CancellationToken.None);
+        Assert.That(licenseText, Is.EqualTo("Custom Test License v1"));
+    }
+
     private static byte[] CreateSignedFormat2IndexBytes(
         string sourceId,
         (

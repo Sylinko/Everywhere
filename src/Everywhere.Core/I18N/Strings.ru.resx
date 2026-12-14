@@ -3511,6 +3511,15 @@
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>Требуется принятие лицензии:</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>Это также добавит подписку на новый источник модов:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>Криптографически подписанный источник. Будущие обновления будут проверяться по его закреплённому открытому ключу.</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>Неподписанный источник. Его целостность и подлинность издателя не могут быть подтверждены подписью репозитория.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Будут установлены или обновлены следующие пакеты:</value>
     </data>
@@ -3522,6 +3531,9 @@
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Сторонний</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>Доверять и установить</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>Содержит моды из неподписанных или непроверенных источников. Их целостность и издатель не подтверждены подписью репозитория.</value>
@@ -3547,6 +3559,15 @@
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>Также удалить неиспользуемые автоматически установленные зависимости ({0})</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} уже установлен.</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>Мод «{0}» не найден среди включённых источников.</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>Источник модов «{0}» сейчас отключён. Включите его в разделе «Управление источниками», чтобы просмотреть или установить этот мод.</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Конфликт модов или сборок</value>
@@ -3866,6 +3887,12 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Дополнительные действия</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>Изначально установлен из источника «{0}», который больше не настроен. Добавьте источник заново, чтобы проверять наличие обновлений.</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>Исходный источник мода удалён</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Технические подробности</value>
     </data>
@@ -4051,6 +4078,9 @@
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>Удалить этот источник?</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>Удалить этот источник? Установленные из него моды ({0} шт.) останутся установленными, но больше не будут получать обновления из этого источника.</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>При разрешении модов и зависимостей источники просматриваются сверху вниз. Перетащите элементы, чтобы изменить порядок.</value>

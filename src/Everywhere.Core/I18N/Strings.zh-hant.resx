@@ -3511,6 +3511,15 @@
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>需要同意以下授權條款：</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>此操作還將訂閱一個新的模組來源：</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>已通過加密簽章的來源。後續更新將使用其固定的公鑰進行驗證。</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>未簽章來源。無法透過儲存庫簽章驗證其完整性與發佈者身分。</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>將安裝或更新以下模組套件：</value>
     </data>
@@ -3522,6 +3531,9 @@
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>第三方</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>信任並安裝</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>包含來自未簽章或未驗證來源的模組，其完整性與發布者身分未經過倉庫簽章驗證。</value>
@@ -3547,6 +3559,15 @@
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>同時清理不再需要的自動安裝相依項目（{0}）</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} 已安裝。</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>在已啟用的模組來源中找不到模組「{0}」。</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>模組來源「{0}」目前已停用。請在「管理來源」中啟用後再檢視或安裝此模組。</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>模組或組件衝突</value>
@@ -3866,6 +3887,12 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>最初從已不再設定的來源「{0}」安裝。請重新新增該來源以檢查更新。</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>原模組來源已被移除</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技術詳細資訊</value>
     </data>
@@ -4051,6 +4078,9 @@
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>移除此模組來源？</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>確定移除此來源嗎？從此來源安裝的 {0} 個模組仍會保留，但將不再接收來自該來源的更新。</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>解析模組與依賴時依由上到下的優先順序搜尋，可拖曳調整順序。</value>

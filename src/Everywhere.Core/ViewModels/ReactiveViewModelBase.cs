@@ -1,4 +1,3 @@
-using System.Reactive.Disposables;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -6,6 +5,7 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Common;
 using Everywhere.Interop;
+using Everywhere.Navigation;
 using Everywhere.Utilities;
 using ShadUI;
 
@@ -26,6 +26,16 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
     /// </summary>
     protected ToastHost ToastHost =>
         _toastHost ??= ToastManager.ResolveHost(_topLevel) ?? throw new InvalidOperationException("No toast host is available.");
+
+    /// <summary>
+    /// Returns the dialog host associated with this view model's <see cref="TopLevel"/> when available.
+    /// </summary>
+    protected DialogHost? TryGetDialogHost() => _dialogHost ??= DialogManager.ResolveHost(_topLevel);
+
+    /// <summary>
+    /// Returns the toast host associated with this view model's <see cref="TopLevel"/> when available.
+    /// </summary>
+    protected ToastHost? TryGetToastHost() => _toastHost ??= ToastManager.ResolveHost(_topLevel);
 
     protected IClipboard Clipboard =>
         _topLevel?.Clipboard ?? throw new InvalidOperationException("Clipboard is not available.");
@@ -55,10 +65,14 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
     protected virtual IExceptionHandler? LifetimeExceptionHandler => null;
 
     private bool _isLoaded;
+    private bool _hasCompletedViewLoad;
     private bool _isDisposed;
     private TopLevel? _topLevel;
     private DialogHost? _dialogHost;
     private ToastHost? _toastHost;
+    private NavigationContext? _pendingNavigation;
+    private CancellationTokenSource? _navigationCts;
+    private CancellationToken _loadedToken = CancellationToken.None;
 
     /// <summary>
     /// Invoked when the view's <see cref="Control.Loaded"/> event is raised.
@@ -74,10 +88,31 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
     protected internal virtual Task ViewUnloaded() => Task.CompletedTask;
 
     /// <summary>
-    /// Invoked when main navigation targets this view model.
+    /// Invoked when main navigation targets this view model after its view has loaded
+    /// and <see cref="ViewLoaded"/> has completed. Superseded navigations or view unloads
+    /// cancel <paramref name="cancellationToken"/> automatically.
     /// </summary>
-    /// <param name="remainingSegments">Decoded path segments after the matched main navigation route.</param>
-    protected internal virtual void OnNavigatedTo(IReadOnlyList<string> remainingSegments) { }
+    protected internal virtual Task OnNavigatedToAsync(
+        NavigationContext context,
+        CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>
+    /// Delivers <paramref name="context"/> immediately when loaded, or queues it until
+    /// <see cref="ViewLoaded"/> completes so <see cref="DialogHost"/>, <see cref="ToastHost"/>,
+    /// and initial view data are guaranteed ready.
+    /// </summary>
+    internal void NotifyNavigatedTo(NavigationContext context)
+    {
+        if (_isDisposed) return;
+
+        if (!_isLoaded || !_hasCompletedViewLoad)
+        {
+            _pendingNavigation = context;
+            return;
+        }
+
+        DeliverNavigationAsync(context).Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+    }
 
     private void HandleLifetimeException(string stage, Exception e)
     {
@@ -103,10 +138,24 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
                 cancellationToken = cancellationTokenSource.Token;
 
                 _isLoaded = true;
+                _hasCompletedViewLoad = false;
+                _loadedToken = cancellationToken;
                 _topLevel = TopLevel.GetTopLevel(target);
                 _dialogHost = DialogManager.ResolveHost(_topLevel);
                 _toastHost = ToastManager.ResolveHost(_topLevel);
                 await ViewLoaded(cancellationToken);
+
+                if (cancellationToken.IsCancellationRequested || !_isLoaded || _isDisposed) return;
+
+                _hasCompletedViewLoad = true;
+                while (_pendingNavigation is { } pending &&
+                       _isLoaded &&
+                       !_isDisposed &&
+                       !cancellationToken.IsCancellationRequested)
+                {
+                    _pendingNavigation = null;
+                    await DeliverNavigationCoreAsync(pending, cancellationToken);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -124,6 +173,13 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
                 if (!_isLoaded) return;
 
                 _isLoaded = false;
+                _hasCompletedViewLoad = false;
+                _loadedToken = CancellationToken.None;
+                if (_navigationCts is { } activeNavigationCts)
+                {
+                    await activeNavigationCts.CancelAsync();
+                }
+
                 if (cancellationTokenSource is not null)
                 {
                     await cancellationTokenSource.CancelAsync();
@@ -135,6 +191,7 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
                 }
                 finally
                 {
+                    DisposeHelper.CancelAndDisposeToDefault(ref _navigationCts);
                     DisposeHelper.DisposeToDefault(ref cancellationTokenSource);
                 }
 
@@ -160,6 +217,49 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
         target.Unloaded += UnloadedHandler;
     }
 
+    private async Task DeliverNavigationAsync(NavigationContext context)
+    {
+        var loadedToken = _loadedToken;
+        if (loadedToken.IsCancellationRequested || !_isLoaded || !_hasCompletedViewLoad || _isDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await DeliverNavigationCoreAsync(context, loadedToken);
+        }
+        catch (OperationCanceledException) when (loadedToken.IsCancellationRequested || !_isLoaded)
+        {
+        }
+        catch (Exception e)
+        {
+            HandleLifetimeException(nameof(OnNavigatedToAsync), e);
+        }
+    }
+
+    private async Task DeliverNavigationCoreAsync(NavigationContext context, CancellationToken loadedToken)
+    {
+        DisposeHelper.CancelAndDisposeToDefault(ref _navigationCts);
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadedToken);
+        _navigationCts = linkedCts;
+        try
+        {
+            await OnNavigatedToAsync(context, linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested || loadedToken.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_navigationCts, linkedCts))
+            {
+                _navigationCts = null;
+            }
+        }
+    }
+
     public void Dispose()
     {
         Dispose(true);
@@ -172,6 +272,9 @@ public abstract class ReactiveViewModelBase : ObservableValidator, IDisposable
             return;
 
         _isDisposed = true;
+        _hasCompletedViewLoad = false;
+        _pendingNavigation = null;
+        DisposeHelper.CancelAndDisposeToDefault(ref _navigationCts);
         LifetimeDisposables.Dispose();
     }
 }

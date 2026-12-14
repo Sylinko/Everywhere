@@ -1,13 +1,57 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModInstallConfirmForm" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:modding="clr-namespace:Everywhere.Views.Modding"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
-  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self"
-  x:DataType="modding:ModInstallConfirmForm">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vm="clr-namespace:Everywhere.ViewModels"
+  x:Name="Self">
   <StackPanel
     MaxWidth="560" Spacing="12">
+    <shadui:SmoothBorder
+      Padding="10,8"
+      Background="{DynamicResource LightCardBackgroundColor}"
+      BorderBrush="{DynamicResource BorderColor}"
+      BorderThickness="1"
+      CornerRadius="{DynamicResource XlCornerRadius}"
+      IsVisible="{Binding #Self.Preview.HasNewSourceNotice}">
+      <DockPanel HorizontalSpacing="8">
+        <TablerIcon
+          DockPanel.Dock="Left" Margin="0,2,0,0"
+          VerticalAlignment="Top"
+          Foreground="{DynamicResource PrimaryColor}"
+          IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsSigned}"
+          Kind="ShieldCheck" Size="16"/>
+        <TablerIcon
+          DockPanel.Dock="Left" Margin="0,2,0,0"
+          VerticalAlignment="Top"
+          Foreground="{DynamicResource WarningColor}"
+          IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsUnsigned}"
+          Kind="ShieldExclamation" Size="16"/>
+        <StackPanel Spacing="4">
+          <TextBlock
+            Classes="Strong"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceHeader}}"
+            TextWrapping="Wrap"/>
+          <SelectableTextBlock
+            Classes="Caption"
+            FontFamily="{StaticResource MonospaceFontFamily}"
+            Text="{Binding #Self.Preview.NewSourceNotice?.Url}"
+            TextWrapping="Wrap"/>
+          <TextBlock
+            Classes="Caption Muted"
+            IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsSigned}"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceSignedHint}}"
+            TextWrapping="Wrap"/>
+          <TextBlock
+            Classes="Caption"
+            Foreground="{DynamicResource WarningColor}"
+            IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsUnsigned}"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceUnsignedHint}}"
+            TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
+    </shadui:SmoothBorder>
+
     <StackPanel
-      IsVisible="{Binding Preview.HasPackages}"
+      IsVisible="{Binding #Self.Preview.HasPackages}"
       Spacing="6">
       <TextBlock
         Classes="Strong"
@@ -19,7 +63,7 @@
           Padding="10,8"
           Background="{DynamicResource LightCardBackgroundColor}"
           CornerRadius="{DynamicResource XlCornerRadius}">
-          <ItemsControl ItemsSource="{Binding Preview.Packages}">
+          <ItemsControl ItemsSource="{Binding #Self.Preview.Packages}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="8"/>
@@ -63,7 +107,7 @@
     </StackPanel>
 
     <StackPanel
-      IsVisible="{Binding Preview.HasDependenciesToEnable}"
+      IsVisible="{Binding #Self.Preview.HasDependenciesToEnable}"
       Spacing="6">
       <TextBlock
         Classes="Strong"
@@ -75,7 +119,7 @@
           Padding="10,8"
           Background="{DynamicResource LightCardBackgroundColor}"
           CornerRadius="{DynamicResource XlCornerRadius}">
-          <ItemsControl ItemsSource="{Binding Preview.DependenciesToEnable}">
+          <ItemsControl ItemsSource="{Binding #Self.Preview.DependenciesToEnable}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="6"/>
@@ -101,7 +145,7 @@
     </StackPanel>
 
     <StackPanel
-      IsVisible="{Binding Preview.HasLicenses}"
+      IsVisible="{Binding #Self.Preview.HasLicenses}"
       Spacing="6">
       <TextBlock
         Classes="Strong"
@@ -111,7 +155,7 @@
         Padding="10,8"
         Background="{DynamicResource LightCardBackgroundColor}"
         CornerRadius="{DynamicResource XlCornerRadius}">
-        <ItemsControl ItemsSource="{Binding Preview.PendingLicenses}">
+        <ItemsControl ItemsSource="{Binding #Self.Preview.PendingLicenses}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="6"/>
@@ -146,11 +190,11 @@
         BorderBrush="{DynamicResource BorderColor}"
         BorderThickness="1"
         CornerRadius="{DynamicResource MdCornerRadius}"
-        IsVisible="{Binding IsLicenseReaderVisible}">
+        IsVisible="{Binding #Self.IsLicenseReaderVisible}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <SelectableTextBlock
             FontFamily="{StaticResource MonospaceFontFamily}"
-            Text="{Binding LicenseViewerText}"
+            Text="{Binding #Self.LicenseViewerText}"
             TextWrapping="Wrap"/>
         </ScrollViewer>
       </Border>
@@ -162,19 +206,19 @@
       BorderBrush="{DynamicResource BorderColor}"
       BorderThickness="1"
       CornerRadius="{DynamicResource XlCornerRadius}"
-      IsVisible="{Binding Preview.HasCommunityOrThirdPartyPackages}">
+      IsVisible="{Binding #Self.Preview.HasCommunityOrThirdPartyPackages}">
       <DockPanel HorizontalSpacing="8">
         <TablerIcon
           DockPanel.Dock="Left" Margin="0,2,0,0"
           VerticalAlignment="Top"
           Foreground="{DynamicResource MutedColor}"
-          IsVisible="{Binding !Preview.HasUnsignedPackages}"
+          IsVisible="{Binding !#Self.Preview.HasUnsignedPackages}"
           Kind="InfoCircle" Size="16"/>
         <TablerIcon
           DockPanel.Dock="Left" Margin="0,2,0,0"
           VerticalAlignment="Top"
           Foreground="{DynamicResource WarningColor}"
-          IsVisible="{Binding Preview.HasUnsignedPackages}"
+          IsVisible="{Binding #Self.Preview.HasUnsignedPackages}"
           Kind="ShieldExclamation" Size="16"/>
         <StackPanel Spacing="4">
           <TextBlock
@@ -184,7 +228,7 @@
           <TextBlock
             Classes="Caption"
             Foreground="{DynamicResource WarningColor}"
-            IsVisible="{Binding Preview.HasUnsignedPackages}"
+            IsVisible="{Binding #Self.Preview.HasUnsignedPackages}"
             Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_UnsignedNotice}}"
             TextWrapping="Wrap"/>
         </StackPanel>

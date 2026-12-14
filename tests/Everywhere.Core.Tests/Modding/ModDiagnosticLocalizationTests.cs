@@ -13,6 +13,7 @@ using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Testing;
+using Everywhere.Navigation;
 using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Rpc;
 using Everywhere.ViewModels;
@@ -102,7 +103,11 @@ public sealed class ModDiagnosticLocalizationTests
                 LocaleManager.CurrentLocale = LocaleName.En;
                 await host.DrainUIAsync();
 
-                using var viewModel = new ModPageViewModel(mockModManager, Substitute.For<IModSettingsRegistry>());
+                using var viewModel = new ModPageViewModel(
+                    mockModManager,
+                    Substitute.For<IModSettingsRegistry>(),
+                    new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                    Substitute.For<INavigationService>());
                 await host.DrainUIAsync();
 
                 var item = viewModel.InstalledSection.Items.Single();
@@ -339,7 +344,11 @@ public sealed class ModDiagnosticLocalizationTests
             }
         ]);
 
-        using var viewModel = new ModPageViewModel(mockModManager, Substitute.For<IModSettingsRegistry>());
+        using var viewModel = new ModPageViewModel(
+            mockModManager,
+            Substitute.For<IModSettingsRegistry>(),
+            new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+            Substitute.For<INavigationService>());
         Dispatcher.UIThread.RunJobs();
 
         var item = viewModel.InstalledSection.Items.Single();

@@ -9,7 +9,7 @@ namespace Everywhere.Messages;
 ///
 /// String routes intentionally behave like browser paths. The first path segments
 /// match main navigation items by route key; remaining segments are passed to the
-/// target view model through <c>ReactiveViewModelBase.OnNavigatedTo</c>.
+/// target view model through <c>ReactiveViewModelBase.OnNavigatedToAsync</c>.
 /// </remarks>
 public sealed record MainViewNavigateMessage(object Route, bool PreferGoBack = false)
 {

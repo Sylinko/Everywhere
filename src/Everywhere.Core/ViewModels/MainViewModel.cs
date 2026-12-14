@@ -9,6 +9,7 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.Messages;
+using Everywhere.Navigation;
 using Everywhere.Views;
 using Everywhere.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -223,8 +224,9 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
         if (BuiltInRouteTypes.ContainsKey(normalizedKey) ||
             _registeredRoutes.ContainsKey(normalizedKey) ||
-            _itemsSource.Items.AsValueEnumerable().Any(item =>
-                item.Tag is string tag && string.Equals(tag, normalizedKey, StringComparison.OrdinalIgnoreCase)))
+            _itemsSource.Items.AsValueEnumerable()
+                .Any(item =>
+                    item.Tag is string tag && string.Equals(tag, normalizedKey, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException($"Route '{normalizedKey}' is already registered.");
         }
@@ -416,7 +418,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
         if (value.Route is IReactiveView reactiveView)
         {
-            reactiveView.ViewModel.OnNavigatedTo([]);
+            reactiveView.ViewModel.NotifyNavigatedTo(NavigationContext.Empty);
         }
 
         var canonicalRoute = TryBuildCanonicalRoute(value) ?? (value.Route is not null ? TryGetBuiltInRouteKey(value.Route.GetType()) : null);
@@ -432,7 +434,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         var item = FindNavigationBarItem(_itemsSource.Items, i => i.Route?.GetType() == routeType);
         if (item is not null)
         {
-            NavigateToItem(item, [], TryBuildCanonicalRoute(item), recordHistory: true);
+            NavigateToItem(item, NavigationContext.Empty, TryBuildCanonicalRoute(item), recordHistory: true);
         }
         else if (TryGetBuiltInRouteKey(routeType) is { } builtInRoute)
         {
@@ -460,7 +462,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         var item = FindNavigationBarItem(_itemsSource.Items, i => ReferenceEquals(i.Route, route));
         if (item is not null)
         {
-            NavigateToItem(item, [], TryBuildCanonicalRoute(item), recordHistory: true);
+            NavigateToItem(item, NavigationContext.Empty, TryBuildCanonicalRoute(item), recordHistory: true);
             return;
         }
 
@@ -469,7 +471,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             SetSelectedItemInternally(new NavigationBarItem(route));
             if (route is IReactiveView reactiveView)
             {
-                reactiveView.ViewModel.OnNavigatedTo([]);
+                reactiveView.ViewModel.NotifyNavigatedTo(NavigationContext.Empty);
             }
 
             RecordHistoryRoute(builtInRoute);
@@ -567,13 +569,16 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
     private bool NavigateToString(string routeString, bool recordHistory)
     {
-        var segments = SplitRoute(routeString);
+        var (pathPart, query) = NavigationContext.SplitRouteAndQuery(routeString);
+        var segments = SplitRoute(pathPart);
         if (segments.Length == 0) return false;
 
         if (FindNavigationRouteMatch(segments) is { } match)
         {
-            var canonicalRoute = TryBuildCanonicalRoute(match.Item, match.RemainingSegments);
-            NavigateToItem(match.Item, match.RemainingSegments, canonicalRoute, recordHistory);
+            var context = NavigationContext.Create(routeString, match.RemainingSegments, query);
+            var historySegments = SanitizeHistorySegments(match.Item.Tag as string, match.RemainingSegments);
+            var canonicalRoute = TryBuildCanonicalRoute(match.Item, historySegments);
+            NavigateToItem(match.Item, context, canonicalRoute, recordHistory);
             return true;
         }
 
@@ -584,12 +589,12 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             SetSelectedItemInternally(new NavigationBarItem(builtInPage));
             if (builtInPage is IReactiveView reactiveView)
             {
-                reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
+                reactiveView.ViewModel.NotifyNavigatedTo(NavigationContext.Create(routeString, remainingSegments, query));
             }
 
             if (recordHistory)
             {
-                RecordHistoryRoute(BuildCanonicalRoute(builtInKey, remainingSegments));
+                RecordHistoryRoute(BuildCanonicalRoute(builtInKey, SanitizeHistorySegments(builtInKey, remainingSegments)));
             }
 
             return true;
@@ -603,7 +608,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
             SetSelectedItemInternally(navItem);
             if (dynamicPage is IReactiveView reactiveView)
             {
-                reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
+                reactiveView.ViewModel.NotifyNavigatedTo(NavigationContext.Create(routeString, remainingSegments, query));
             }
 
             if (recordHistory)
@@ -624,7 +629,7 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
 
     private void NavigateToItem(
         NavigationBarItem item,
-        IReadOnlyList<string> remainingSegments,
+        NavigationContext context,
         string? canonicalRoute,
         bool recordHistory
     )
@@ -632,13 +637,37 @@ public sealed partial class MainViewModel : ReactiveViewModelBase, IRecipient<Ma
         SetSelectedItemInternally(item);
         if (item.Route is IReactiveView reactiveView)
         {
-            reactiveView.ViewModel.OnNavigatedTo(remainingSegments);
+            reactiveView.ViewModel.NotifyNavigatedTo(context);
         }
 
         if (recordHistory && !string.IsNullOrWhiteSpace(canonicalRoute))
         {
             RecordHistoryRoute(canonicalRoute);
         }
+    }
+
+    private static IReadOnlyList<string> SanitizeHistorySegments(string? rootKey, IReadOnlyList<string> remainingSegments)
+    {
+        if (!string.Equals(rootKey, MainViewNavigateMessage.ModPageRoute, StringComparison.OrdinalIgnoreCase) ||
+            remainingSegments.Count == 0)
+        {
+            return remainingSegments;
+        }
+
+        // One-shot mod deep-link actions (add-source, open, install) must not replay when stepping Back/Forward.
+        if (string.Equals(remainingSegments[0], "add-source", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        if (remainingSegments.Count >= 2 &&
+            (string.Equals(remainingSegments[0], "open", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(remainingSegments[0], "install", StringComparison.OrdinalIgnoreCase)))
+        {
+            return [remainingSegments[1]];
+        }
+
+        return remainingSegments;
     }
 
     private void NavigateToEphemeral(object route)

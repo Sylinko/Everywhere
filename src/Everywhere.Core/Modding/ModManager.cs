@@ -1422,6 +1422,65 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         ModDependencySolver.GetOrphanAutoDependencies(removingModIds, Volatile.Read(ref _installedSnapshots));
 
     /// <inheritdoc />
+    public async Task<ModRemoteSourceProbeResult> ProbeRemoteSourceAsync(
+        string url,
+        string[]? mirrors = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return new ModRemoteSourceProbeResult { IsSuccess = false, ErrorMessage = "Source URL is required." };
+        }
+
+        string normalizedUrl;
+        string[] normalizedMirrors;
+        string suggestedSourceId;
+        HttpModSource probeSource;
+
+        try
+        {
+            (normalizedUrl, normalizedMirrors, suggestedSourceId) = ValidateHttpSourceInputs(url, mirrors, customId: null);
+            probeSource = CreateHttpSource(suggestedSourceId, normalizedUrl, normalizedMirrors, isSignatureRequired: false, trustedPublicKey: null);
+        }
+        catch (ModValidationException exception)
+        {
+            return new ModRemoteSourceProbeResult { IsSuccess = false, ErrorMessage = exception.Message };
+        }
+
+        ModIndex fetchedIndex;
+        try
+        {
+            fetchedIndex = await probeSource.FetchIndexAsync(shouldForceRefresh: true, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            return new ModRemoteSourceProbeResult
+            {
+                IsSuccess = false,
+                ErrorMessage = $"Failed to validate repository source '{normalizedUrl}': {exception.Message}"
+            };
+        }
+
+        var isSigned = !string.IsNullOrWhiteSpace(fetchedIndex.PublicKey) && !string.IsNullOrWhiteSpace(fetchedIndex.Signature);
+        return new ModRemoteSourceProbeResult
+        {
+            IsSuccess = true,
+            NormalizedUrl = normalizedUrl,
+            NormalizedMirrors = normalizedMirrors,
+            SuggestedSourceId = suggestedSourceId,
+            Index = fetchedIndex,
+            IsSigned = isSigned,
+            PublicKey = isSigned ? fetchedIndex.PublicKey : null,
+            ActiveIndexUri = probeSource.ActiveIndexUri,
+            DocumentReader = probeSource.ReadTextDocumentAsync
+        };
+    }
+
+    /// <inheritdoc />
     public async Task<ModOperationResult> AddCustomSourceAsync(
         string urlOrPath,
         string? id = null,
@@ -1447,20 +1506,7 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
         {
             if (isHttp)
             {
-                ModValidationRules.ValidateHttpUri(trimmed);
-                normalizedUrl = trimmed;
-                normalizedMirrors = (mirrors ?? [])
-                    .AsValueEnumerable()
-                    .Where(static m => !string.IsNullOrWhiteSpace(m))
-                    .Select(static m =>
-                    {
-                        var candidate = m.Trim();
-                        ModValidationRules.ValidateHttpUri(candidate);
-                        return candidate;
-                    })
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-                sourceId = string.IsNullOrWhiteSpace(id) ? GenerateSourceId("http", normalizedUrl) : id.Trim().ToLowerInvariant();
+                (normalizedUrl, normalizedMirrors, sourceId) = ValidateHttpSourceInputs(trimmed, mirrors, id);
                 probeSource = CreateHttpSource(sourceId, normalizedUrl, normalizedMirrors, isSignatureRequired: false, trustedPublicKey: null);
             }
             else
@@ -1476,12 +1522,12 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
                 normalizedUrl = directoryPath;
                 normalizedMirrors = [];
                 sourceId = string.IsNullOrWhiteSpace(id) ? GenerateSourceId("local", directoryPath) : id.Trim().ToLowerInvariant();
-                probeSource = new LocalDirectoryModSource(sourceId, directoryPath, isSignatureRequired: false, trustedPublicKey: null);
-            }
+                if (IsReservedSourceId(sourceId) || !ModValidationRules.IsValidIdentifier(sourceId))
+                {
+                    return Failed($"Source identifier '{sourceId}' is invalid or reserved.");
+                }
 
-            if (IsReservedSourceId(sourceId) || !ModValidationRules.IsValidIdentifier(sourceId))
-            {
-                return Failed($"Source identifier '{sourceId}' is invalid or reserved.");
+                probeSource = new LocalDirectoryModSource(sourceId, directoryPath, isSignatureRequired: false, trustedPublicKey: null);
             }
         }
         catch (ModValidationException exception)
@@ -3659,6 +3705,33 @@ public sealed class ModManager : IModManager, IAsyncInitializer, IAsyncDisposabl
     }
 
     private void OnStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
+
+    private static (string NormalizedUrl, string[] NormalizedMirrors, string SourceId) ValidateHttpSourceInputs(
+        string url,
+        IReadOnlyList<string>? mirrors,
+        string? customId)
+    {
+        var normalizedUrl = url.Trim();
+        ModValidationRules.ValidateHttpUri(normalizedUrl);
+        var normalizedMirrors = (mirrors ?? [])
+            .AsValueEnumerable()
+            .Where(static m => !string.IsNullOrWhiteSpace(m))
+            .Select(static m =>
+            {
+                var candidate = m.Trim();
+                ModValidationRules.ValidateHttpUri(candidate);
+                return candidate;
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var sourceId = string.IsNullOrWhiteSpace(customId) ? GenerateSourceId("http", normalizedUrl) : customId.Trim().ToLowerInvariant();
+        if (IsReservedSourceId(sourceId) || !ModValidationRules.IsValidIdentifier(sourceId))
+        {
+            throw new ModValidationException("InvalidSourceId", $"Source identifier '{sourceId}' is invalid or reserved.");
+        }
+
+        return (normalizedUrl, normalizedMirrors, sourceId);
+    }
 
     private static string GenerateSourceId(string prefix, string value)
     {

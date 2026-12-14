@@ -8,6 +8,7 @@ using Everywhere.AI.Prompts;
 using Everywhere.Collections;
 using Everywhere.Configuration;
 using Everywhere.Messages;
+using Everywhere.Navigation;
 using Everywhere.Skills;
 using Everywhere.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
@@ -87,7 +88,6 @@ public sealed partial class PromptPageViewModel(
     private readonly BindableList<CustomAssistant> _selectedPromptReferences = [];
 
     private bool _hasLoadedPrompts;
-    private Guid? _pendingRoutePromptId;
 
     /// <inheritdoc />
     protected internal override async Task ViewLoaded(CancellationToken cancellationToken)
@@ -96,21 +96,16 @@ public sealed partial class PromptPageViewModel(
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Navigation can arrive before the async prompt list has loaded. In that case the prompt ID is
-    /// kept as a pending route target and applied immediately after the first successful load.
-    /// </remarks>
-    protected internal override void OnNavigatedTo(IReadOnlyList<string> remainingSegments)
+    protected internal override async Task OnNavigatedToAsync(NavigationContext context, CancellationToken cancellationToken)
     {
-        if (remainingSegments.Count == 0)
+        if (context.Segments.Count == 0)
         {
             return;
         }
 
-        var promptIdText = remainingSegments[0];
+        var promptIdText = context.Segments[0];
         if (!Guid.TryParse(promptIdText, out var promptId))
         {
-            _pendingRoutePromptId = null;
             ClearSelectedPrompt();
             ToastHost
                 .CreateToast(
@@ -123,16 +118,28 @@ public sealed partial class PromptPageViewModel(
             return;
         }
 
-        if (!_hasLoadedPrompts)
+        if (_hasLoadedPrompts && SelectPrompt(promptId))
         {
-            _pendingRoutePromptId = promptId;
+            return;
+        }
+
+        await ExecuteBusyTaskAsync(LoadPromptsAsync, ToastExceptionHandler, cancellationToken);
+        if (cancellationToken.IsCancellationRequested)
+        {
             return;
         }
 
         if (!SelectPrompt(promptId))
         {
-            _pendingRoutePromptId = promptId;
-            ExecuteBusyTaskAsync(LoadPromptsAsync, ToastExceptionHandler).Detach(ToastExceptionHandler);
+            ClearSelectedPrompt();
+            ToastHost
+                .CreateToast(
+                    LocaleKey.PromptPage_NavigationWarning_Title.I18N(),
+                    new FormattedDynamicLocaleKey(
+                        LocaleKey.PromptPage_MissingRoutePrompt_Content,
+                        new DirectLocaleKey(promptId)))
+                .DismissOnClick()
+                .ShowWarning();
         }
     }
 
@@ -237,9 +244,7 @@ public sealed partial class PromptPageViewModel(
 
     private async Task LoadPromptsAsync(CancellationToken cancellationToken)
     {
-        var selectedPromptId = _pendingRoutePromptId ?? SelectedPromptItem?.Id;
-        var shouldWarnForPendingRoute = _pendingRoutePromptId.HasValue;
-        _pendingRoutePromptId = null;
+        var selectedPromptId = SelectedPromptItem?.Id;
 
         var prompts = await promptService.ListPromptsAsync(cancellationToken);
         var previewContext = CreatePromptContext();
@@ -253,17 +258,7 @@ public sealed partial class PromptPageViewModel(
 
         if (selectedPromptId is { } promptId)
         {
-            if (!SelectPrompt(promptId) && shouldWarnForPendingRoute)
-            {
-                ToastHost
-                    .CreateToast(
-                        LocaleKey.PromptPage_NavigationWarning_Title.I18N(),
-                        new FormattedDynamicLocaleKey(
-                            LocaleKey.PromptPage_MissingRoutePrompt_Content,
-                            new DirectLocaleKey(promptId)))
-                    .DismissOnClick()
-                    .ShowWarning();
-            }
+            SelectPrompt(promptId);
         }
         else
         {

@@ -5,12 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Everywhere.Common;
-using Everywhere.Configuration;
 using Everywhere.Modding;
 using Everywhere.Modding.Packaging;
 using Everywhere.Views.Modding;
-using Microsoft.Extensions.DependencyInjection;
 using ShadUI;
 using Tabler.Avalonia;
 
@@ -18,7 +15,7 @@ namespace Everywhere.Views.Pages;
 
 /// <summary>
 /// Hosts the sectioned mod marketplace list, in-page <see cref="ModDetailPage"/> navigation,
-/// card action flyouts, drag-and-drop local import, and first-visit introduction dialog.
+/// card action flyouts, and drag-and-drop local import.
 /// </summary>
 public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMainViewNavigationTopLevelItem
 {
@@ -48,19 +45,15 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         private set => SetAndRaise(ActiveDetailViewProperty, ref field, value);
     }
 
-    private readonly PersistentState? _persistentState;
     private readonly ModPageDragDropHandler _dragDropHandler;
     private FlyoutBase? _activeModActionFlyout;
     private IDisposable? _dragDropRegistration;
-    private bool _isShowingIntroduction;
-    private bool _isShowingDeepLinkAddSource;
 
     /// <summary>
     /// Initializes a new <see cref="ModPage"/> bound to <see cref="ModPageViewModel"/>.
     /// </summary>
     public ModPage(IServiceProvider serviceProvider) : base(serviceProvider, disposeOnUnloaded: false)
     {
-        _persistentState = serviceProvider.GetService<PersistentState>();
         _dragDropHandler = new ModPageDragDropHandler(this);
         InitializeComponent();
     }
@@ -86,14 +79,6 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         _activeModActionFlyout = null;
 
         base.OnDetachedFromVisualTree(e);
-    }
-
-    /// <inheritdoc />
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-
-        RunOnLoadedPromptsAsync().Detach(IExceptionHandler.DangerouslyIgnoreAllException);
     }
 
     /// <inheritdoc />
@@ -129,10 +114,6 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         {
             SyncDetailViewFromRoute();
         }
-        else if (e.PropertyName == nameof(ModPageViewModel.PendingAddSourceDeepLink) && IsLoaded)
-        {
-            ShowPendingDeepLinkAddSourceIfNeededAsync().Detach(IExceptionHandler.DangerouslyIgnoreAllException);
-        }
     }
 
     private void SyncDetailViewFromRoute()
@@ -159,80 +140,6 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     {
         HideActiveModActionFlyout();
         ActiveDetailView = null;
-    }
-
-    private async Task RunOnLoadedPromptsAsync()
-    {
-        await ShowIntroductionIfNeededAsync();
-        await ShowPendingDeepLinkAddSourceIfNeededAsync();
-    }
-
-    private async Task ShowIntroductionIfNeededAsync()
-    {
-        if (_isShowingIntroduction || _persistentState is not { HasShownModdingIntroduction: false })
-        {
-            return;
-        }
-
-        if (DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost)
-        {
-            return;
-        }
-
-        _isShowingIntroduction = true;
-        try
-        {
-            var result = await dialogHost
-                .CreateDialog(new ModdingIntroduction(), LocaleKey.ModPage_IntroductionDialog_Title.I18N())
-                .WithPrimaryButton(LocaleKey.ModPage_IntroductionDialog_Confirm.I18N())
-                .ShowAsync();
-            if (result == DialogResult.Primary)
-            {
-                _persistentState.HasShownModdingIntroduction = true;
-            }
-        }
-        finally
-        {
-            _isShowingIntroduction = false;
-        }
-    }
-
-    private async Task ShowPendingDeepLinkAddSourceIfNeededAsync()
-    {
-        if (_isShowingIntroduction || _isShowingDeepLinkAddSource || !IsLoaded || ViewModel.PendingAddSourceDeepLink is null)
-        {
-            return;
-        }
-
-        if (DialogManager.ResolveHost(TopLevel.GetTopLevel(this)) is not { } dialogHost)
-        {
-            return;
-        }
-
-        _isShowingDeepLinkAddSource = true;
-        try
-        {
-            while (IsLoaded && ViewModel.ConsumePendingAddSourceDeepLink() is { } request)
-            {
-                var initialMirrors = request.Mirrors is { Length: > 0 }
-                    ? string.Join(", ", request.Mirrors)
-                    : null;
-                var isAdded = await ModSourcesDialog.ShowAddSourceDialogAsync(
-                    ViewModel.ModManager,
-                    dialogHost,
-                    request.Url,
-                    request.CustomId,
-                    initialMirrors);
-                if (isAdded)
-                {
-                    await ViewModel.RefreshAfterSourceMutationAsync();
-                }
-            }
-        }
-        finally
-        {
-            _isShowingDeepLinkAddSource = false;
-        }
     }
 
     private sealed class ModPageDragDropHandler(ModPage page) : IDragDropHandler

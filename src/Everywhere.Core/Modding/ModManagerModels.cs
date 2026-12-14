@@ -492,3 +492,59 @@ public sealed record ModOperationResult
     /// </summary>
     public IDynamicLocaleKey? MessageKey { get; init; }
 }
+
+/// <summary>
+/// Captures the result of probing a remote HTTP(S) mod repository index without persisting it locally.
+/// </summary>
+public sealed record ModRemoteSourceProbeResult
+{
+    /// <summary>
+    /// Gets whether probing and validating the remote index succeeded.
+    /// </summary>
+    public required bool IsSuccess { get; init; }
+
+    /// <summary>
+    /// Gets a diagnostic error message when <see cref="IsSuccess"/> is <see langword="false"/>.
+    /// </summary>
+    public string? ErrorMessage { get; init; }
+
+    /// <summary>
+    /// Gets the normalized primary index URL.
+    /// </summary>
+    public string NormalizedUrl { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets normalized distinct mirror index URLs.
+    /// </summary>
+    public string[] NormalizedMirrors { get; init; } = [];
+
+    /// <summary>
+    /// Gets the deterministic suggested source ID derived from <see cref="NormalizedUrl"/>.
+    /// </summary>
+    public string? SuggestedSourceId { get; init; }
+
+    /// <summary>
+    /// Gets the validated fetched repository index when <see cref="IsSuccess"/> is <see langword="true"/>.
+    /// </summary>
+    public ModIndex? Index { get; init; }
+
+    /// <summary>
+    /// Gets whether the probed index carries both a public key and verified signature.
+    /// </summary>
+    public bool IsSigned { get; init; }
+
+    /// <summary>
+    /// Gets the ECDSA P-256 public key declared by the probed index, if signed.
+    /// </summary>
+    public string? PublicKey { get; init; }
+
+    /// <summary>
+    /// Gets the active index endpoint URI that answered the probe request.
+    /// </summary>
+    public Uri? ActiveIndexUri { get; init; }
+
+    /// <summary>
+    /// Gets an optional transient document reader backed by the ephemeral probed source for pre-subscription license inspection.
+    /// </summary>
+    public Func<string, CancellationToken, Task<string?>>? DocumentReader { get; init; }
+}

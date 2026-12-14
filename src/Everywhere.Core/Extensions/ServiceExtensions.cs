@@ -19,6 +19,7 @@ using Everywhere.Interop;
 using Everywhere.Modding;
 using Everywhere.Modding.DevHost;
 using Everywhere.Modding.Hosting.Sources;
+using Everywhere.Navigation;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.Input;
@@ -120,6 +121,9 @@ public static class ServiceExtensions
 
         public IServiceCollection AddViewsAndViewModels() =>
             services
+                .AddSingleton<INavigationService, AppNavigationService>()
+                .AddSingleton<UrlProtocolRouter>()
+                .AddSingleton<IUrlProtocolHandler, ModUrlProtocolHandler>()
                 .AddSingleton<VisualTreeDebugger>()
                 .AddSingleton(provider => new ChatLinkInteraction(
                     provider.GetRequiredService<ILinkFileOperations>(),

@@ -12,10 +12,10 @@ using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
 using Everywhere.Modding.DevHost;
+using Everywhere.Navigation;
 using Everywhere.ProcessIsolation.Hosting;
 using Everywhere.ProcessIsolation.ModDevHost;
 using Everywhere.ProcessIsolation.Roles;
-using Everywhere.ViewModels;
 using Everywhere.Views;
 using Everywhere.Views.Pages;
 using LiveMarkdown.Avalonia;
@@ -404,7 +404,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
                         TerminalUpdateGuidance.ShowAsync(TopLevel.GetTopLevel(mainView), guidance).Detach();
                     }
                 });
-                return;
+                break;
             }
             case ShowWindowMessage { Name: ShowWindowMessage.MainWindow } showWindowMessage:
             {
@@ -418,19 +418,12 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
             }
             case UrlProtocolCallbackMessage callback:
             {
-                if (!ModSourceDeepLink.TryParse(callback.Url, out var request))
-                {
-                    return;
-                }
+                if (_lifetime.IsCancellationRequested) return;
 
-                Dispatcher.UIThread.PostOnDemand(() =>
-                {
-                    if (_lifetime.IsCancellationRequested || _oobeCoordinator?.IsActive == true) return;
-
-                    serviceProvider.GetRequiredService<ModPageViewModel>().RequestAddSourceFromDeepLink(request);
-                    ShowMainWindow(MainViewNavigateMessage.ModPageRoute);
-                });
-                return;
+                serviceProvider.GetRequiredService<UrlProtocolRouter>()
+                    .DispatchAsync(callback.Url)
+                    .Detach(IExceptionHandler.DangerouslyIgnoreAllException);
+                break;
             }
         }
     }

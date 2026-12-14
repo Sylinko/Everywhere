@@ -3511,6 +3511,15 @@
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>需要同意以下许可证协议：</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>此操作还将订阅一个新的模组源：</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>已通过加密签名的源。后续更新将使用其固定的公钥进行校验。</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>未签名源。无法通过仓库签名验证其完整性与发布者身份。</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>将安装或更新以下模组包：</value>
     </data>
@@ -3522,6 +3531,9 @@
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>第三方</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>信任并安装</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>包含来自未签名或未验证来源的模组，其完整性与发布者身份未经过仓库签名验证。</value>
@@ -3547,6 +3559,15 @@
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>同时清理不再需要的自动安装依赖（{0}）</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} 已安装。</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>在已启用的模组源中未找到模组“{0}”。</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>模组源“{0}”当前已停用。请在“管理源”中启用后再查看或安装此模组。</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>模组或程序集冲突</value>
@@ -3866,6 +3887,12 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>最初从已不再配置的源“{0}”安装。请重新添加该源以检查更新。</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>原模组源已被移除</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技术详情</value>
     </data>
@@ -4051,6 +4078,9 @@
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>移除此模组源？</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>确定移除此源吗？从此源安装的 {0} 个模组仍会保留，但将不再接收来自该源的更新。</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>解析模组与依赖时按从上到下的优先级顺序查找，可拖动调整顺序。</value>

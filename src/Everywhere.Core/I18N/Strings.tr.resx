@@ -3511,6 +3511,15 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>Lisans onayı gerekiyor:</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>Bu işlem aynı zamanda yeni bir mod kaynağına abone olacaktır:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>Kriptografik olarak imzalanmış kaynak. Gelecekteki güncellemeler sabitlenmiş genel anahtarına göre doğrulanacaktır.</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>İmzasız kaynak. Bütünlüğü ve yayıncı kimliği bir depo imzasıyla doğrulanamaz.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Aşağıdaki paketler yüklenecek veya güncellenecektir:</value>
     </data>
@@ -3522,6 +3531,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Üçüncü Taraf</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>Güven ve Yükle</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>İmzalanmamış veya doğrulanmamış kaynaklardan gelen modlar içerir. Bütünlükleri ve yayıncı kimlikleri depo imzasıyla doğrulanmamıştır.</value>
@@ -3547,6 +3559,15 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>Artık kullanılmayan otomatik yüklü bağımlılıkları da kaldır ({0})</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} zaten yüklü.</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>'{0}' modu etkinleştirilmiş kaynaklarınızda bulunamadı.</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>'{0}' mod kaynağı şu anda devre dışı. Bu modu görüntülemek veya yüklemek için Kaynakları Yönet bölümünden etkinleştirin.</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod veya derleme çakışması</value>
@@ -3866,6 +3887,12 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Diğer işlemler</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>İlk olarak artık yapılandırılmamış olan '{0}' kaynağından yüklendi. Güncellemeleri denetlemek için kaynağı yeniden ekleyin.</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>Orijinal mod kaynağı kaldırıldı</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Teknik ayrıntılar</value>
     </data>
@@ -4051,6 +4078,9 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>Bu kaynak kaldırılsın mı?</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>Bu kaynak kaldırılsın mı? Bu kaynaktan yüklenen {0} mod yüklü kalacak, ancak artık bu kaynaktan güncelleme almayacaktır.</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>Modlar ve bağımlılıklar çözümlenirken kaynaklar yukarıdan aşağıya aranır. Sıralamayı değiştirmek için sürükleyin.</value>

@@ -13,7 +13,7 @@ using Everywhere.Common.Notification;
 using Everywhere.Configuration;
 using Everywhere.Extensions;
 using Everywhere.Interop;
-using Everywhere.Messages;
+using Everywhere.Navigation;
 using Microsoft.Extensions.Logging;
 using ShadUI.Extensions;
 using ZLinq;
@@ -28,7 +28,7 @@ public sealed partial class OAuthCloudClient :
     ObservableObject,
     ICloudClient,
     IAsyncInitializer,
-    IRecipient<ApplicationMessage>,
+    IUrlProtocolHandler,
     IDisposable
 {
     internal const string TransportName = "CloudAuthenticationTransport";
@@ -101,7 +101,6 @@ public sealed partial class OAuthCloudClient :
             Path.Combine(RuntimeConstants.WritableFolderPath, "authentication", "cloud"));
         _session = new CloudSession(storage, httpClientFactory);
         _session.Changed += HandleSessionChanged;
-        WeakReferenceMessenger.Default.RegisterAll(this);
     }
 
     private static bool IsAccountConfigured() =>
@@ -380,10 +379,21 @@ public sealed partial class OAuthCloudClient :
     public DelegatingHandler CreateAuthenticationHandler() => new CloudAuthenticationHandler(_session);
 
     /// <inheritdoc />
-    void IRecipient<ApplicationMessage>.Receive(ApplicationMessage message)
+    public string Host => "callback";
+
+    /// <inheritdoc />
+    public Task<bool> HandleAsync(Uri uri, CancellationToken cancellationToken = default)
     {
-        if (message is not UrlProtocolCallbackMessage callback) return;
-        lock (_publicationGate) _activeAuthFlow?.HandleCallback(callback.Url);
+        lock (_publicationGate)
+        {
+            if (_activeAuthFlow is null)
+            {
+                return Task.FromResult(false);
+            }
+
+            _activeAuthFlow.HandleCallback(uri.AbsoluteUri);
+            return Task.FromResult(true);
+        }
     }
 
     #region IAsyncInitializer
@@ -516,7 +526,6 @@ public sealed partial class OAuthCloudClient :
             _activeAuthFlow?.Cancel();
         }
 
-        WeakReferenceMessenger.Default.UnregisterAll(this);
         _session.Changed -= HandleSessionChanged;
         _session.Dispose();
     }

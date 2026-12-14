@@ -28,6 +28,7 @@ using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
 using Everywhere.Modding.Hosting.Services;
 using Everywhere.Modding.Packaging;
+using Everywhere.Navigation;
 using Everywhere.ViewModels;
 using Everywhere.Views;
 using Everywhere.Views.Modding;
@@ -323,6 +324,8 @@ public sealed class ModPagePresentationTests
             .AddSingleton(manager)
             .AddSingleton<IModManager>(manager)
             .AddSingleton(Substitute.For<IModSettingsRegistry>())
+            .AddSingleton(new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true })
+            .AddSingleton(Substitute.For<INavigationService>())
             .AddSingleton<ModPageViewModel>()
             .BuildServiceProvider();
 
@@ -516,6 +519,8 @@ public sealed class ModPagePresentationTests
             .AddSingleton(manager)
             .AddSingleton<IModManager>(manager)
             .AddSingleton(Substitute.For<IModSettingsRegistry>())
+            .AddSingleton(new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true })
+            .AddSingleton(Substitute.For<INavigationService>())
             .AddSingleton<ModPageViewModel>()
             .BuildServiceProvider();
 

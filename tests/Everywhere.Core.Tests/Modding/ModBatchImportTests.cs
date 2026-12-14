@@ -16,6 +16,7 @@ using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
 using Everywhere.Modding.Hosting.Services;
 using Everywhere.Modding.Packaging;
+using Everywhere.Navigation;
 using Everywhere.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -234,7 +235,11 @@ public sealed class ModBatchImportTests
         ]);
         Dispatcher.UIThread.RunJobs();
 
-        using var viewModel = new ModPageViewModel(manager, Substitute.For<IModSettingsRegistry>());
+        using var viewModel = new ModPageViewModel(
+            manager,
+            Substitute.For<IModSettingsRegistry>(),
+            new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+            Substitute.For<INavigationService>());
         var listBox = new ListBox
         {
             DataContext = viewModel,
@@ -306,7 +311,11 @@ public sealed class ModBatchImportTests
         await manager.ImportLocalBatchAsync([new ModLocalImportItem(existingZip, ModLocalImportKind.Zip)]);
         Dispatcher.UIThread.RunJobs();
 
-        using var viewModel = new ModPageViewModel(manager, Substitute.For<IModSettingsRegistry>());
+        using var viewModel = new ModPageViewModel(
+            manager,
+            Substitute.For<IModSettingsRegistry>(),
+            new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+            Substitute.For<INavigationService>());
         Assert.That(viewModel.ActiveDetailMod, Is.Null);
 
         var selectedHistory = new List<string?>();

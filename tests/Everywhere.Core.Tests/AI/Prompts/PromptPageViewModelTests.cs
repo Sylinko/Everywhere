@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
 using Everywhere.AI;
 using Everywhere.AI.Prompts;
 using Everywhere.Configuration;
+using Everywhere.Navigation;
 using Everywhere.Skills;
 using Everywhere.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,16 +32,29 @@ public sealed class PromptPageViewModelTests
         });
     }
 
-    [Test]
+    [AvaloniaTest]
     public async Task OnNavigatedTo_PendingRouteSelectsPromptAfterLoad()
     {
         var prompt = UserPrompt("Route target");
-        var viewModel = CreateViewModel([new DefaultPromptProvider().DefaultPrompt, prompt]);
+        using var viewModel = CreateViewModel([new DefaultPromptProvider().DefaultPrompt, prompt]);
+        var view = new UserControl();
+        viewModel.Bind(view);
+        var window = new Window { Content = view };
 
-        viewModel.OnNavigatedTo([prompt.Id.ToString("D")]);
-        await viewModel.ViewLoaded(CancellationToken.None);
+        viewModel.NotifyNavigatedTo(NavigationContext.Create(prompt.Id.ToString("D"), [prompt.Id.ToString("D")]));
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(50);
+            Dispatcher.UIThread.RunJobs();
 
-        Assert.That(viewModel.SelectedPromptItem?.Id, Is.EqualTo(prompt.Id));
+            Assert.That(viewModel.SelectedPromptItem?.Id, Is.EqualTo(prompt.Id));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Test]
@@ -52,7 +67,9 @@ public sealed class PromptPageViewModelTests
             skillPromptProvider: skillPromptProvider);
         await viewModel.ViewLoaded(CancellationToken.None);
 
-        viewModel.OnNavigatedTo([prompt.Id.ToString("D")]);
+        await viewModel.OnNavigatedToAsync(
+            NavigationContext.Create(prompt.Id.ToString("D"), [prompt.Id.ToString("D")]),
+            CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -85,7 +102,9 @@ public sealed class PromptPageViewModelTests
         {
             window.Show();
             await model.ViewLoaded(CancellationToken.None);
-            model.OnNavigatedTo([prompt.Id.ToString()]);
+            await model.OnNavigatedToAsync(
+                NavigationContext.Create(prompt.Id.ToString(), [prompt.Id.ToString()]),
+                CancellationToken.None);
 
             var pending = model.DeleteSelectedPromptCommand.ExecuteAsync(null);
             host.CloseAll(DialogResult.Primary);

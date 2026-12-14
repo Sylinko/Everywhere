@@ -3511,6 +3511,15 @@ Continuer les activera également.</value>
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>Acceptation de licence requise :</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>Cela vous abonnera également à une nouvelle source de mods :</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>Source signée cryptographiquement. Les futures mises à jour seront vérifiées à l'aide de sa clé publique épinglée.</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>Source non signée. Son intégrité et l'identité de son éditeur ne peuvent pas être vérifiées par une signature de dépôt.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Les paquets suivants seront installés ou mis à jour :</value>
     </data>
@@ -3522,6 +3531,9 @@ Continuer les activera également.</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Tiers</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>Faire confiance et installer</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>Inclut des mods provenant de sources non signées ou non vérifiées. Leur intégrité et l'identité de l'éditeur n'ont pas été vérifiées par signature.</value>
@@ -3547,6 +3559,15 @@ Continuer les activera également.</value>
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>Supprimer également les dépendances installées automatiquement inutilisées ({0})</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} est déjà installé.</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>Le mod '{0}' est introuvable dans vos sources activées.</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>La source de mods '{0}' est actuellement désactivée. Activez-la dans Gérer les sources pour afficher ou installer ce mod.</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflit de mod ou d'assembly</value>
@@ -3866,6 +3887,12 @@ Continuer les activera également.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Plus d'actions</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>Initialement installé depuis la source '{0}', qui n'est plus configurée. Rajoutez la source pour rechercher des mises à jour.</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>Source de mod d'origine supprimée</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Détails techniques</value>
     </data>
@@ -4051,6 +4078,9 @@ Continuer les activera également.</value>
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>Supprimer cette source ?</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>Supprimer cette source ? {0} mod(s) installé(s) depuis cette source resteront installés, mais ne recevront plus de mises à jour de celle-ci.</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>Les sources sont parcourues de haut en bas lors de la résolution des mods et dépendances. Glissez les éléments pour réorganiser.</value>

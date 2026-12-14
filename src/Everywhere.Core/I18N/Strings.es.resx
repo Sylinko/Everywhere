@@ -3511,6 +3511,15 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
         <value>Se requiere aceptar la licencia:</value>
     </data>
+    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
+        <value>Esto también suscribirá una nueva fuente de mods:</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
+        <value>Fuente firmada criptográficamente. Las futuras actualizaciones se verificarán con su clave pública fijada.</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
+        <value>Fuente sin firmar. Su integridad e identidad del editor no pueden verificarse mediante una firma de repositorio.</value>
+    </data>
     <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
         <value>Se instalarán o actualizarán los siguientes paquetes:</value>
     </data>
@@ -3522,6 +3531,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Terceros</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
+        <value>Confiar e instalar</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
         <value>Incluye mods de fuentes sin firmar o no verificadas. Su integridad e identidad del editor no han sido verificadas por una firma de repositorio.</value>
@@ -3547,6 +3559,15 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_ConfirmUninstall_RemoveOrphansCheckBox" xml:space="preserve">
         <value>Eliminar también dependencias instaladas automáticamente que ya no se usen ({0})</value>
+    </data>
+    <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
+        <value>{0} ya está instalado.</value>
+    </data>
+    <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
+        <value>No se encontró el mod '{0}' en tus fuentes habilitadas.</value>
+    </data>
+    <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
+        <value>La fuente de mods '{0}' está deshabilitada actualmente. Habilítala en Administrar fuentes para ver o instalar este mod.</value>
     </data>
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflicto de mod o ensamblado</value>
@@ -3866,6 +3887,12 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Más acciones</value>
     </data>
+    <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
+        <value>Instalado originalmente desde la fuente '{0}', que ya no está configurada. Vuelve a agregar la fuente para buscar actualizaciones.</value>
+    </data>
+    <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
+        <value>Fuente original del mod eliminada</value>
+    </data>
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Detalles técnicos</value>
     </data>
@@ -4051,6 +4078,9 @@ Si continúas, también se activarán.</value>
     </data>
     <data name="ModPage_SourcesDialog_DeleteConfirmation" xml:space="preserve">
         <value>¿Eliminar este origen?</value>
+    </data>
+    <data name="ModPage_SourcesDialog_DeleteConfirmationWithInstalled" xml:space="preserve">
+        <value>¿Eliminar esta fuente? {0} mod(s) instalado(s) de esta fuente permanecerán instalados, pero ya no recibirán actualizaciones de ella.</value>
     </data>
     <data name="ModPage_SourcesDialog_Description" xml:space="preserve">
         <value>Las fuentes se consultan de arriba abajo al resolver mods y dependencias. Arrastra los elementos para reordenarlos.</value>

@@ -64,13 +64,14 @@ public sealed partial class ModInstallConfirmForm : UserControl
     {
         Preview = preview;
         _modManager = modManager;
-        PrimaryButtonText = preview.HasLicenses
-            ? LocaleKey.ModPage_ConfirmInstall_AcceptButton.I18N()
-            : preview.HasPackages
-                ? LocaleKey.ModPage_InstallButton_Content.I18N()
-                : LocaleKey.Common_Yes.I18N();
+        PrimaryButtonText = preview.HasNewSourceNotice
+            ? LocaleKey.ModPage_ConfirmInstall_TrustAndInstallButton.I18N()
+            : preview.HasLicenses
+                ? LocaleKey.ModPage_ConfirmInstall_AcceptButton.I18N()
+                : preview.HasPackages
+                    ? LocaleKey.ModPage_InstallButton_Content.I18N()
+                    : LocaleKey.Common_Yes.I18N();
 
-        DataContext = this;
         InitializeComponent();
     }
 
@@ -100,7 +101,9 @@ public sealed partial class ModInstallConfirmForm : UserControl
 
         try
         {
-            var text = await _modManager.ReadDocumentAsync(entry.SourceId, docRef, cancellationToken);
+            var text = Preview.DocumentReader is { } reader
+                ? await reader(docRef, cancellationToken)
+                : await _modManager.ReadDocumentAsync(entry.SourceId, docRef, cancellationToken);
             LicenseViewerText = string.IsNullOrWhiteSpace(text)
                 ? LocaleKey.ModPage_LicenseDialog_Empty.I18N()
                 : text;

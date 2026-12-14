@@ -9,6 +9,7 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.Messages;
+using Everywhere.Navigation;
 using Tabler.Avalonia;
 using Serilog;
 using ShadUI;
@@ -35,14 +36,14 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
         SelectedCustomAssistant = settings.Model.SelectedCustomAssistant ?? settings.Model.CustomAssistants.FirstOrDefault();
     }
 
-    protected internal override void OnNavigatedTo(IReadOnlyList<string> remainingSegments)
+    protected internal override Task OnNavigatedToAsync(NavigationContext context, CancellationToken cancellationToken)
     {
-        if (remainingSegments.Count == 0)
+        if (context.Segments.Count == 0)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        var assistantIdText = remainingSegments[0];
+        var assistantIdText = context.Segments[0];
         if (!Guid.TryParse(assistantIdText, out var assistantId))
         {
             ClearSelectedAssistant();
@@ -54,7 +55,7 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
                         new DirectLocaleKey(assistantIdText)))
                 .DismissOnClick()
                 .ShowWarning();
-            return;
+            return Task.CompletedTask;
         }
 
         if (!SelectAssistant(assistantId))
@@ -67,15 +68,17 @@ public partial class CustomAssistantPageViewModel : ReactiveViewModelBase
                         new DirectLocaleKey(assistantId)))
                 .DismissOnClick()
                 .ShowWarning();
-            return;
+            return Task.CompletedTask;
         }
 
-        if (remainingSegments.Count >= 2 &&
+        if (context.Segments.Count >= 2 &&
             SelectedCustomAssistant is { } selectedAssistant &&
-            TryResolveTabIndex(selectedAssistant, remainingSegments[1], out var tabIndex))
+            TryResolveTabIndex(selectedAssistant, context.Segments[1], out var tabIndex))
         {
             SelectedTabIndex = tabIndex;
         }
+
+        return Task.CompletedTask;
     }
 
     private static bool TryResolveTabIndex(CustomAssistant assistant, string tabSegment, out int tabIndex)

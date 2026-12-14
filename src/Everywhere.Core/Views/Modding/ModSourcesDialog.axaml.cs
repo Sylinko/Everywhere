@@ -62,7 +62,6 @@ public sealed partial class ModSourcesDialog : UserControl
     public ModSourcesDialog(IModManager modManager)
     {
         _modManager = modManager;
-        DataContext = this;
         InitializeComponent();
         SourceItems.CollectionChanged += HandleSourceItemsChanged;
         RefreshSources();
@@ -408,6 +407,13 @@ public sealed partial class ModSourcesDialog : UserControl
         /// </summary>
         public IDynamicLocaleKey ToggleToolTipKey { get; }
 
+        /// <summary>
+        /// Gets the localized delete confirmation prompt (including a notice when installed mods reference this source).
+        /// </summary>
+        [ObservableProperty]
+        public partial IDynamicLocaleKey DeleteConfirmationKey { get; private set; } =
+            new DynamicLocaleKey(LocaleKey.ModPage_SourcesDialog_DeleteConfirmation);
+
         private readonly ModSourcesDialog _owner;
 
         /// <summary>
@@ -443,6 +449,14 @@ public sealed partial class ModSourcesDialog : UserControl
                     LocaleKey.ModPage_SourcesDialog_MirrorsCountBadge,
                     new DirectLocaleKey(source.Mirrors.Count.ToString()))
                 : null;
+
+            var installedCount = _owner._modManager.InstalledMods.Count(m =>
+                string.Equals(m.SourceId, source.Id, StringComparison.Ordinal));
+            DeleteConfirmationKey = installedCount > 0
+                ? new FormattedDynamicLocaleKey(
+                    LocaleKey.ModPage_SourcesDialog_DeleteConfirmationWithInstalled,
+                    new DirectLocaleKey(installedCount.ToString()))
+                : new DynamicLocaleKey(LocaleKey.ModPage_SourcesDialog_DeleteConfirmation);
 
             ToolTipText = IsEmbeddedBuiltIn
                 ? null

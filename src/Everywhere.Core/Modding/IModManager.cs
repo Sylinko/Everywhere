@@ -205,6 +205,15 @@ public interface IModManager
     IReadOnlyList<string> GetOrphanAutoDependencies(IReadOnlySet<string> removingModIds);
 
     /// <summary>
+    /// Fetches and validates a remote HTTP(S) repository index without persisting it to configured sources.
+    /// </summary>
+    Task<ModRemoteSourceProbeResult> ProbeRemoteSourceAsync(
+        string url,
+        string[]? mirrors = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Adds and persists a custom HTTP(S) or local-directory repository source.
     /// </summary>
     Task<ModOperationResult> AddCustomSourceAsync(
