@@ -3941,6 +3941,24 @@ Continuer les activera également.</value>
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>Recharger</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>Impossible de charger les métadonnées du mod depuis « {0} ».</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Échec du chargement de l'aperçu du mod</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>Le mod « {0} » est introuvable dans « {1} ».</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>Ce mod provient du dépôt non abonné « {0} ». Vérifiez ses détails avant de l'installer.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>Aperçu d'une source non abonnée</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>Ce mod provient d'un dépôt non signé et non abonné « {0} ». Vérifiez la source avant de l'installer.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Désactiver au redémarrage</value>
     </data>

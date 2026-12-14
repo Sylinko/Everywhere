@@ -3941,6 +3941,24 @@
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>Перезагрузить</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>Не удалось загрузить метаданные мода из «{0}».</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Не удалось загрузить предпросмотр мода</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>Мод «{0}» не найден в «{1}».</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>Этот мод из неподключённого источника «{0}». Проверьте сведения перед установкой.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>Предпросмотр неподключённого источника</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>Этот мод из неподписанного и неподключённого источника «{0}». Проверьте источник перед установкой.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Отключить при перезапуске</value>
     </data>

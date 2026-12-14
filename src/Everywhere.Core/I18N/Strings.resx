@@ -3941,6 +3941,24 @@ Continuing will also enable them.</value>
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>Reload</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>Could not load mod metadata from '{0}'.</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Failed to load mod preview</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>Mod '{0}' was not found in '{1}'.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>This mod is from unsubscribed repository '{0}'. Review its details before installing.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>Previewing unsubscribed source</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>This mod is from unsigned, unsubscribed repository '{0}'. Verify the source before installing.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Disable on restart</value>
     </data>

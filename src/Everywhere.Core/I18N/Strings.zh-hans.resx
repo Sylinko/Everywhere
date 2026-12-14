@@ -3941,6 +3941,24 @@
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>重载</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>无法从“{0}”加载模组信息。</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>无法加载模组预览</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>在模组源“{1}”中未找到模组“{0}”。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>当前展示的是来自未订阅模组源“{0}”的预览，安装前请确认详情。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>正在预览未订阅模组源</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>当前展示的是来自未签名且未订阅模组源“{0}”的预览，安装前请确认来源可信。</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>重启后停用</value>
     </data>

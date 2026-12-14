@@ -3941,6 +3941,24 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>Neu laden</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>Mod-Metadaten konnten nicht von '{0}' geladen werden.</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Mod-Vorschau konnte nicht geladen werden</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>Mod '{0}' wurde in '{1}' nicht gefunden.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>Dieser Mod stammt aus der nicht abonnierten Quelle '{0}'. Prüfen Sie die Details vor der Installation.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>Vorschau einer nicht abonnierten Quelle</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>Dieser Mod stammt aus der unsignierten, nicht abonnierten Quelle '{0}'. Prüfen Sie die Quelle vor der Installation.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Bei Neustart deaktivieren</value>
     </data>

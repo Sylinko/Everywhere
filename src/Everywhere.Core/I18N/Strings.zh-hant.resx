@@ -3941,6 +3941,24 @@
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>重新載入</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>無法從「{0}」載入模組資訊。</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>無法載入模組預覽</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>在模組來源「{1}」中找不到模組「{0}」。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>目前顯示的是來自未訂閱模組來源「{0}」的預覽，安裝前請確認詳情。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>正在預覽未訂閱模組來源</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>目前顯示的是來自未簽名且未訂閱模組來源「{0}」的預覽，安裝前請確認來源可信。</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>重新啟動後停用</value>
     </data>

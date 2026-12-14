@@ -200,6 +200,7 @@
 
                         <ItemsControl
                           IsVisible="{Binding ToolTipChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                          ItemTemplate="{StaticResource ModHeaderMetaItemTemplate}"
                           ItemsSource="{Binding ToolTipChips}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -208,53 +209,6 @@
                                 Orientation="Horizontal"/>
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModHeaderMetaItem">
-                              <StackPanel
-                                Background="Transparent" Orientation="Horizontal"
-                                Spacing="4"
-                                ToolTip.Tip="{Binding ToolTipKey^, FallbackValue={x:Null}}">
-                                <TablerIcon
-                                  VerticalAlignment="Top"
-                                  Classes.Trusted="{Binding IsTrusted}"
-                                  Classes.Warning="{Binding IsWarning}"
-                                  IsFilled="{Binding IsTrusted}"
-                                  Kind="{Binding Icon}"
-                                  Size="{DynamicResource FontSizeS}">
-                                  <TablerIcon.Styles>
-                                    <Style Selector="TablerIcon">
-                                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-                                      <Style Selector="^.Trusted">
-                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
-                                      </Style>
-                                      <Style Selector="^.Warning">
-                                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                                      </Style>
-                                    </Style>
-                                  </TablerIcon.Styles>
-                                </TablerIcon>
-
-                                <TextBlock
-                                  Classes="Caption" VerticalAlignment="Center"
-                                  Classes.Trusted="{Binding IsTrusted}"
-                                  Classes.Warning="{Binding IsWarning}"
-                                  Text="{Binding TextKey^, FallbackValue={x:Null}}"
-                                  TextWrapping="NoWrap">
-                                  <TextBlock.Styles>
-                                    <Style Selector="TextBlock">
-                                      <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
-                                      <Style Selector="^.Trusted">
-                                        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-                                      </Style>
-                                      <Style Selector="^.Warning">
-                                        <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
-                                      </Style>
-                                    </Style>
-                                  </TextBlock.Styles>
-                                </TextBlock>
-                              </StackPanel>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
                         <ItemsControl

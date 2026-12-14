@@ -5,8 +5,8 @@ using Avalonia.Threading;
 namespace Everywhere.Views.Modding;
 
 /// <summary>
-/// Displays full mod lifecycle actions, runtime notices, README documentation,
-/// metadata/dependencies/resources, and lazily mounted mod settings inside an in-page detail view.
+/// Displays the unified in-page mod detail shell across loading, failed, and loaded detail states,
+/// including lifecycle actions and lazily mounted mod settings.
 /// </summary>
 public sealed partial class ModDetailPage : UserControl
 {
@@ -19,14 +19,9 @@ public sealed partial class ModDetailPage : UserControl
             owner => owner.ActiveSettingsControl);
 
     /// <summary>
-    /// Gets the backing page ViewModel coordinating lifecycle commands, README loading, and settings lookup.
+    /// Gets the backing page ViewModel coordinating lifecycle commands, detail states, and repository navigation.
     /// </summary>
     public ModPageViewModel ViewModel { get; }
-
-    /// <summary>
-    /// Gets the presentation model of the mod inspected by this view.
-    /// </summary>
-    public ModPageViewModel.ModItemPresentation Mod { get; }
 
     /// <summary>
     /// Gets the lazily created settings control mounted while the Settings tab is active.
@@ -37,15 +32,16 @@ public sealed partial class ModDetailPage : UserControl
         private set => SetAndRaise(ActiveSettingsControlProperty, ref field, value);
     }
 
+    private ModPageViewModel.LoadedModDetailState? _attachedLoadedState;
+    private ModPageViewModel.ModItemPresentation? _attachedMod;
     private bool _isAttached;
 
     /// <summary>
-    /// Initializes a new <see cref="ModDetailPage"/> for <paramref name="mod"/>.
+    /// Initializes a new <see cref="ModDetailPage"/> bound to <paramref name="viewModel"/>.
     /// </summary>
-    public ModDetailPage(ModPageViewModel viewModel, ModPageViewModel.ModItemPresentation mod)
+    public ModDetailPage(ModPageViewModel viewModel)
     {
         ViewModel = viewModel;
-        Mod = mod;
         InitializeComponent();
     }
 
@@ -55,9 +51,8 @@ public sealed partial class ModDetailPage : UserControl
         base.OnAttachedToVisualTree(e);
 
         _isAttached = true;
-        ViewModel.SelectedDetailTabIndex = 0;
         ViewModel.PropertyChanged += HandleViewModelPropertyChanged;
-        Mod.PropertyChanged += HandleModPropertyChanged;
+        AttachDetailSubscriptions();
         SyncSettingsControl();
     }
 
@@ -66,7 +61,7 @@ public sealed partial class ModDetailPage : UserControl
     {
         _isAttached = false;
         ViewModel.PropertyChanged -= HandleViewModelPropertyChanged;
-        Mod.PropertyChanged -= HandleModPropertyChanged;
+        DetachDetailSubscriptions();
         ActiveSettingsControl = null;
 
         base.OnDetachedFromVisualTree(e);
@@ -74,20 +69,87 @@ public sealed partial class ModDetailPage : UserControl
 
     private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ModPageViewModel.SelectedDetailTabIndex))
+        if (e.PropertyName != nameof(ModPageViewModel.ActiveDetail)) return;
+
+        AttachDetailSubscriptions();
+        SyncSettingsControl();
+    }
+
+    private void AttachDetailSubscriptions()
+    {
+        var nextState = ViewModel.ActiveDetail as ModPageViewModel.LoadedModDetailState;
+        if (!ReferenceEquals(_attachedLoadedState, nextState))
         {
-            SyncSettingsControl();
+            if (_attachedLoadedState is not null)
+            {
+                _attachedLoadedState.PropertyChanged -= HandleStatePropertyChanged;
+            }
+
+            _attachedLoadedState = nextState;
+            if (_attachedLoadedState is not null)
+            {
+                _attachedLoadedState.PropertyChanged += HandleStatePropertyChanged;
+            }
+        }
+
+        AttachModSubscription(_attachedLoadedState?.Mod);
+    }
+
+    private void AttachModSubscription(ModPageViewModel.ModItemPresentation? nextMod)
+    {
+        if (ReferenceEquals(_attachedMod, nextMod)) return;
+
+        if (_attachedMod is not null)
+        {
+            _attachedMod.PropertyChanged -= HandleModPropertyChanged;
+        }
+
+        _attachedMod = nextMod;
+        if (_attachedMod is not null)
+        {
+            _attachedMod.PropertyChanged += HandleModPropertyChanged;
+        }
+    }
+
+    private void DetachDetailSubscriptions()
+    {
+        if (_attachedLoadedState is not null)
+        {
+            _attachedLoadedState.PropertyChanged -= HandleStatePropertyChanged;
+            _attachedLoadedState = null;
+        }
+
+        AttachModSubscription(null);
+    }
+
+    private void HandleStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ModPageViewModel.LoadedModDetailState.SelectedTabIndex):
+                SyncSettingsControl();
+                return;
+            case nameof(ModPageViewModel.LoadedModDetailState.Mod):
+            {
+                AttachModSubscription(_attachedLoadedState?.Mod);
+                if (_attachedLoadedState is { Mod.HasSettings: false, SelectedTabIndex: not 0 })
+                {
+                    _attachedLoadedState.SelectedTabIndex = 0;
+                }
+
+                SyncSettingsControl();
+                break;
+            }
         }
     }
 
     private void HandleModPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ModPageViewModel.ModItemPresentation.HasSettings)
-            or nameof(ModPageViewModel.ModItemPresentation.IsInstalled))
+        if (e.PropertyName is nameof(ModPageViewModel.ModItemPresentation.HasSettings) or nameof(ModPageViewModel.ModItemPresentation.IsInstalled))
         {
-            if (!Mod.HasSettings && ViewModel.SelectedDetailTabIndex != 0)
+            if (_attachedLoadedState is { Mod.HasSettings: false, SelectedTabIndex: not 0 })
             {
-                ViewModel.SelectedDetailTabIndex = 0;
+                _attachedLoadedState.SelectedTabIndex = 0;
             }
 
             SyncSettingsControl();
@@ -99,9 +161,9 @@ public sealed partial class ModDetailPage : UserControl
         Dispatcher.UIThread.VerifyAccess();
 
         Control? nextControl = null;
-        if (_isAttached && Mod is { IsInstalled: true, HasSettings: true } && ViewModel.SelectedDetailTabIndex == 1)
+        if (_isAttached && _attachedLoadedState is { SelectedTabIndex: 1, Mod: { IsInstalled: true, HasSettings: true } mod })
         {
-            nextControl = ViewModel.SettingsRegistry.CreateView(Mod.Id);
+            nextControl = ViewModel.SettingsRegistry.CreateView(mod.Id);
         }
 
         if (ReferenceEquals(ActiveSettingsControl, nextControl)) return;

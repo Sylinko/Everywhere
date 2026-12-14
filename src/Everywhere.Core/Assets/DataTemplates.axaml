@@ -4,7 +4,8 @@
   xmlns:c="clr-namespace:Everywhere.Configuration" xmlns:common="clr-namespace:Everywhere.Common"
   xmlns:interop="clr-namespace:Everywhere.Interop" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
   xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:tabler="clr-namespace:Tabler.Avalonia;assembly=Tabler.Avalonia" xmlns:v="clr-namespace:Everywhere.Views">
+  xmlns:tabler="clr-namespace:Tabler.Avalonia;assembly=Tabler.Avalonia" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:vm="clr-namespace:Everywhere.ViewModels">
   <DataTemplate
     x:Key="{x:Type aai:ModelProviderTemplate}"
     x:DataType="aai:ModelProviderTemplate">
@@ -122,5 +123,52 @@
         </Interaction.Behaviors>
       </TextBlock>
     </DockPanel>
+  </DataTemplate>
+
+  <DataTemplate
+    x:Key="ModHeaderMetaItemTemplate" x:DataType="vm:ModPageViewModel+ModHeaderMetaItem">
+    <StackPanel
+      Background="Transparent" Orientation="Horizontal"
+      Spacing="4"
+      ToolTip.Tip="{Binding ToolTipKey^, FallbackValue={x:Null}}">
+      <tabler:TablerIcon
+        VerticalAlignment="Center"
+        Classes.Trusted="{Binding IsTrusted}"
+        Classes.Warning="{Binding IsWarning}"
+        IsFilled="{Binding IsTrusted}"
+        Kind="{Binding Icon}"
+        Size="{DynamicResource FontSizeS}">
+        <tabler:TablerIcon.Styles>
+          <Style Selector="tabler|TablerIcon">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+            <Style Selector="^.Trusted">
+              <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+            </Style>
+            <Style Selector="^.Warning">
+              <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+            </Style>
+          </Style>
+        </tabler:TablerIcon.Styles>
+      </tabler:TablerIcon>
+
+      <TextBlock
+        Classes="Caption" VerticalAlignment="Center"
+        Classes.Trusted="{Binding IsTrusted}"
+        Classes.Warning="{Binding IsWarning}"
+        Text="{Binding TextKey^, FallbackValue={x:Null}}"
+        TextWrapping="NoWrap">
+        <TextBlock.Styles>
+          <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+            <Style Selector="^.Trusted">
+              <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+            </Style>
+            <Style Selector="^.Warning">
+              <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+            </Style>
+          </Style>
+        </TextBlock.Styles>
+      </TextBlock>
+    </StackPanel>
   </DataTemplate>
 </ResourceDictionary>

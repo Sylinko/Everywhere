@@ -110,7 +110,7 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
 
     private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ModPageViewModel.ActiveDetailMod))
+        if (e.PropertyName == nameof(ModPageViewModel.ActiveDetail))
         {
             SyncDetailViewFromRoute();
         }
@@ -118,22 +118,17 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
 
     private void SyncDetailViewFromRoute()
     {
-        var item = ViewModel.ActiveDetailMod;
-        if (item is null)
+        HideActiveModActionFlyout();
+        if (ViewModel.ActiveDetail is null)
         {
-            UnmountDetailView();
+            ActiveDetailView = null;
             return;
         }
 
-        MountDetailView(item);
-    }
-
-    private void MountDetailView(ModPageViewModel.ModItemPresentation item)
-    {
-        HideActiveModActionFlyout();
-        if (ActiveDetailView is ModDetailPage current && ReferenceEquals(current.Mod, item)) return;
-
-        ActiveDetailView = new ModDetailPage(ViewModel, item);
+        if (ActiveDetailView is not ModDetailPage)
+        {
+            ActiveDetailView = new ModDetailPage(ViewModel);
+        }
     }
 
     private void UnmountDetailView()

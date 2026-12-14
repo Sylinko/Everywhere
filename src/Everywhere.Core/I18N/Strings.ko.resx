@@ -3941,6 +3941,24 @@
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>다시 로드</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>'{0}'에서 모드 메타데이터를 불러올 수 없습니다.</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>모드 미리보기를 불러오지 못했습니다</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>'{1}'에서 '{0}' 모드를 찾을 수 없습니다.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>이 모드는 구독하지 않은 저장소 '{0}'에서 불러온 미리보기입니다. 설치 전 세부 정보를 확인하세요.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>구독하지 않은 소스 미리보기</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>이 모드는 서명되지 않았고 구독하지 않은 저장소 '{0}'에서 불러온 미리보기입니다. 설치 전 소스를 확인하세요.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>재시작 시 비활성화</value>
     </data>

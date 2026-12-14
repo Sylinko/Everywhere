@@ -3941,6 +3941,24 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>Yeniden Yükle</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>'{0}' kaynağından mod meta verileri yüklenemedi.</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Mod önizlemesi yüklenemedi</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>'{0}' modu '{1}' içinde bulunamadı.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>Bu mod abone olunmamış '{0}' deposundan önizleniyor. Yüklemeden önce ayrıntıları inceleyin.</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>Abone olunmamış kaynak önizleniyor</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>Bu mod imzasız ve abone olunmamış '{0}' deposundan önizleniyor. Yüklemeden önce kaynağı doğrulayın.</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>Yeniden başlatmada devre dışı bırak</value>
     </data>

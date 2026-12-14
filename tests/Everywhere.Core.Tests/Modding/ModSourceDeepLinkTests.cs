@@ -5,6 +5,7 @@ using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
 using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Hosting.Management;
+using Everywhere.Modding.Packaging;
 using Everywhere.Modding.Testing;
 using Everywhere.Navigation;
 using Everywhere.ProcessIsolation.Activation;
@@ -209,5 +210,286 @@ public sealed class ModSourceDeepLinkTests
                 Assert.That(item.Notices[0].SummaryKey.ToString(), Does.Contain("deleted.community.feed"));
             }
         });
+    }
+
+    /// <summary>
+    /// Verifies that opening an unsubscribed remote deep link immediately clears any prior detail view,
+    /// enters <see cref="ModPageViewModel.LoadingModDetailState"/>, survives background catalog rebuilds,
+    /// and transitions to <see cref="ModPageViewModel.LoadedModDetailState"/> with remote README and preview notice.
+    /// </summary>
+    [Test]
+    public async Task OpenDeepLink_UnsubscribedSource_ShowsSkeletonClearsPriorDetailSurvivesRebuildAndLoadsRemotePreview()
+    {
+        const string sourceUrl = "https://mods.example.com/index.json";
+        const string remoteModId = "acme.remote-demo";
+        const string existingModId = "acme.installed";
+        const string expectedReadme = "# Remote Demo\n\nLoaded without subscribing.";
+
+        var probeTcs = new TaskCompletionSource<ModRemoteSourceProbeResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mockModManager = CreateMockModManager(existingModId);
+        mockModManager
+            .ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>())
+            .Returns(_ => probeTcs.Task);
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            viewModel.ActiveDetailMod = viewModel.FindItem(existingModId);
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+
+            var context = NavigationContext.Create(
+                $"ModPage/open/{remoteModId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
+                ["open", remoteModId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl]
+                });
+
+            var navigationTask = viewModel.OnNavigatedToAsync(context, CancellationToken.None);
+
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadingModDetailState>());
+            Assert.That(viewModel.ActiveDetail!.TargetModId, Is.EqualTo(remoteModId));
+            Assert.That(viewModel.ActiveDetailMod, Is.Null);
+
+            // Background catalog/state updates must not wipe the in-flight loading state.
+            mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
+            await host.DrainUIAsync();
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadingModDetailState>());
+
+            probeTcs.SetResult(CreateSuccessProbeResult(sourceUrl, remoteModId, isSigned: false, expectedReadme));
+            await navigationTask;
+            await host.DrainUIAsync();
+
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+            var loaded = (ModPageViewModel.LoadedModDetailState)viewModel.ActiveDetail!;
+
+            // Subsequent tracked catalog rebuilds must preserve the active ephemeral remote preview.
+            mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
+            await host.DrainUIAsync();
+            Assert.That(viewModel.ActiveDetail, Is.SameAs(loaded));
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(loaded.Mod.Id, Is.EqualTo(remoteModId));
+                Assert.That(loaded.Mod.IsEphemeral, Is.True);
+                Assert.That(loaded.Mod.CanInstall, Is.True);
+                Assert.That(loaded.ReadmeMarkdown, Is.EqualTo(expectedReadme));
+                Assert.That(loaded.MetadataFields.Count, Is.GreaterThanOrEqualTo(3));
+                Assert.That(loaded.Mod.Notices, Has.Count.EqualTo(1));
+                Assert.That(
+                    loaded.Mod.Notices[0].TitleKey.ToString(),
+                    Is.EqualTo(new DynamicLocaleKey(LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_Title).ToString()));
+                Assert.That(loaded.Mod.Notices[0].SummaryKey.ToString(), Does.Contain(sourceUrl));
+            }
+        });
+    }
+
+    /// <summary>
+    /// Verifies that navigating back while probing an unsubscribed remote source cancels the loading state token cleanly.
+    /// </summary>
+    [Test]
+    public async Task OpenDeepLink_WhenNavigatedBackDuringLoading_CancelsInFlightProbe()
+    {
+        const string sourceUrl = "https://mods.example.com/slow-index.json";
+        const string remoteModId = "acme.slow-mod";
+
+        var observedToken = CancellationToken.None;
+        var probeStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var probeTcs = new TaskCompletionSource<ModRemoteSourceProbeResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mockModManager = CreateMockModManager("acme.installed");
+        mockModManager
+            .ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                observedToken = callInfo.ArgAt<CancellationToken>(2);
+                probeStarted.TrySetResult();
+                return probeTcs.Task;
+            });
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            var openContext = NavigationContext.Create(
+                $"ModPage/open/{remoteModId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
+                ["open", remoteModId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl]
+                });
+
+            var navigationTask = viewModel.OnNavigatedToAsync(openContext, CancellationToken.None);
+            await probeStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(observedToken.IsCancellationRequested, Is.False);
+
+            await viewModel.OnNavigatedToAsync(NavigationContext.Empty, CancellationToken.None);
+            Assert.That(viewModel.ActiveDetail, Is.Null);
+            Assert.That(observedToken.IsCancellationRequested, Is.True);
+
+            probeTcs.TrySetCanceled(observedToken);
+            await navigationTask;
+            Assert.That(viewModel.ActiveDetail, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// Verifies that a failed remote preview probe enters <see cref="ModPageViewModel.FailedModDetailState"/>
+    /// with technical details and recovers into <see cref="ModPageViewModel.LoadedModDetailState"/> when retried.
+    /// </summary>
+    [Test]
+    public async Task OpenDeepLink_UnsubscribedSource_TransitionsToFailedStateAndRecoversOnRetry()
+    {
+        const string sourceUrl = "https://mods.example.com/flaky-index.json";
+        const string remoteModId = "acme.flaky-mod";
+
+        var attempt = 0;
+        var mockModManager = CreateMockModManager("acme.installed");
+        mockModManager
+            .ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                attempt++;
+                return attempt == 1
+                    ? Task.FromResult(
+                        new ModRemoteSourceProbeResult
+                        {
+                            IsSuccess = false,
+                            NormalizedUrl = sourceUrl,
+                            ErrorMessage = "HTTP 503 Service Unavailable"
+                        })
+                    : Task.FromResult(CreateSuccessProbeResult(sourceUrl, remoteModId, isSigned: true, "# Flaky Mod"));
+            });
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            var context = NavigationContext.Create(
+                $"ModPage/open/{remoteModId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
+                ["open", remoteModId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl]
+                });
+
+            await viewModel.OnNavigatedToAsync(context, CancellationToken.None);
+            await host.DrainUIAsync();
+
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.FailedModDetailState>());
+            var failed = (ModPageViewModel.FailedModDetailState)viewModel.ActiveDetail!;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(failed.CanRetry, Is.True);
+                Assert.That(failed.TechnicalDetail, Is.EqualTo("HTTP 503 Service Unavailable"));
+                Assert.That(failed.DescriptionKey.ToString(), Does.Contain(sourceUrl));
+            }
+
+            await failed.RetryCommand!.ExecuteAsync(null);
+            await host.DrainUIAsync();
+
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+            var loaded = (ModPageViewModel.LoadedModDetailState)viewModel.ActiveDetail!;
+            Assert.That(loaded.Mod.Id, Is.EqualTo(remoteModId));
+            Assert.That(loaded.ReadmeMarkdown, Is.EqualTo("# Flaky Mod"));
+        });
+    }
+
+    private static IModManager CreateMockModManager(string installedModId)
+    {
+        var mockModManager = Substitute.For<IModManager>();
+        mockModManager.LaunchMode.Returns(ModLaunchMode.Normal);
+        mockModManager.SafeModeReason.Returns(ModSafeModeReason.None);
+        mockModManager.QuarantinedModIds.Returns([]);
+        mockModManager.RevokedModIds.Returns([]);
+        mockModManager.RestartDiagnostics.Returns([]);
+        mockModManager.StartupDiagnostics.Returns([]);
+        mockModManager.Sources.Returns([]);
+        mockModManager.InstalledMods.Returns(
+        [
+            new ModSummary
+            {
+                Id = installedModId,
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Installed Mod" },
+                Version = "1.0.0",
+                SourceId = "builtin",
+                IsEnabled = true,
+                State = ModState.Active
+            }
+        ]);
+        return mockModManager;
+    }
+
+    private static ModRemoteSourceProbeResult CreateSuccessProbeResult(
+        string sourceUrl,
+        string modId,
+        bool isSigned,
+        string readmeMarkdown)
+    {
+        var entry = new ModIndexEntry
+        {
+            Id = modId,
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Remote Demo Mod" },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Previewed remote mod." },
+            Author = "Acme",
+            Versions =
+            [
+                new ModIndexVersion
+                {
+                    Version = "1.2.3",
+                    PublishedAt = 1797200000,
+                    Readme = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "readme.md" },
+                    Artifact = new ModArtifact
+                    {
+                        Url = "https://mods.example.com/acme.remote-demo-1.2.3.zip",
+                        Size = 1024,
+                        Sha256 = "abc"
+                    },
+                    Entry = new UniversalModEntry
+                    {
+                        Assembly = "Acme.RemoteDemo.dll",
+                        Type = "Acme.RemoteDemo.ModEntry",
+                        Assemblies = ["Acme.RemoteDemo.dll"],
+                        Framework = "net11.0",
+                        ModApiVersion = "[1.0.0,2.0.0)"
+                    }
+                }
+            ]
+        };
+
+        return new ModRemoteSourceProbeResult
+        {
+            IsSuccess = true,
+            NormalizedUrl = sourceUrl,
+            SuggestedSourceId = "mods.example.com",
+            IsSigned = isSigned,
+            ActiveIndexUri = new Uri(sourceUrl),
+            DocumentReader = (docRef, _) => Task.FromResult<string?>(string.Equals(docRef, "readme.md", StringComparison.Ordinal) ? readmeMarkdown : null),
+            Index = new ModIndex
+            {
+                Format = 2,
+                Id = "mods.example.com",
+                Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Acme Remote Feed" },
+                Mods = [entry]
+            }
+        };
     }
 }

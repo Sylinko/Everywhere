@@ -3941,6 +3941,24 @@
     <data name="ModPage_ReloadLocalButton_Content" xml:space="preserve">
         <value>再読み込み</value>
     </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Description" xml:space="preserve">
+        <value>'{0}' から Mod メタデータを読み込めませんでした。</value>
+    </data>
+    <data name="ModPage_RemotePreview_LoadFailed_Title" xml:space="preserve">
+        <value>Mod プレビューの読み込みに失敗しました</value>
+    </data>
+    <data name="ModPage_RemotePreview_ModNotFoundInSource" xml:space="preserve">
+        <value>Mod '{0}' は '{1}' に見つかりませんでした。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_SignedSummary" xml:space="preserve">
+        <value>この Mod は未登録のソース '{0}' からのプレビューです。インストール前に詳細をご確認ください。</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_Title" xml:space="preserve">
+        <value>未登録ソースのプレビュー</value>
+    </data>
+    <data name="ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary" xml:space="preserve">
+        <value>この Mod は署名されていない未登録ソース '{0}' からのプレビューです。インストール前に提供元を確認してください。</value>
+    </data>
     <data name="ModPage_RestartDialog_ActionDisable" xml:space="preserve">
         <value>再起動後に無効化</value>
     </data>

@@ -15,7 +15,6 @@ using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
 using Everywhere.Modding.Packaging;
 using Everywhere.Navigation;
-using Everywhere.Utilities;
 using Everywhere.Views.Modding;
 using ShadUI;
 using Tabler.Avalonia;
@@ -74,37 +73,43 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     public IReadOnlyBindableList<ModActiveFilterChip> ActiveFilterChips => _activeFilterChips;
 
     /// <summary>
-    /// Gets or sets the mod displayed in the in-page detail view, or <see langword="null"/> for the mod list.
+    /// Gets or sets the active polymorphic detail route state (loading skeleton, error state, or loaded details),
+    /// or <see langword="null"/> when showing the mod list.
     /// </summary>
-    public ModItemPresentation? ActiveDetailMod
+    public ModDetailState? ActiveDetail
     {
-        get => _activeDetailMod;
+        get => _activeDetail;
         set
         {
-            var previousId = _activeDetailMod?.Id;
-            if (!SetProperty(ref _activeDetailMod, value)) return;
+            if (ReferenceEquals(_activeDetail, value)) return;
 
-            SyncSelectedModDetails(forceReloadReadme: !string.Equals(previousId, value?.Id, StringComparison.Ordinal));
+            var previous = _activeDetail;
+            var previousMod = (previous as LoadedModDetailState)?.Mod;
+            _activeDetail = value;
+            previous?.Dispose();
+
+            OnPropertyChanged();
+            var currentMod = (_activeDetail as LoadedModDetailState)?.Mod;
+            if (!ReferenceEquals(previousMod, currentMod))
+            {
+                OnPropertyChanged(nameof(ActiveDetailMod));
+            }
         }
     }
 
     /// <summary>
-    /// Gets or sets the selected detail tab index (<c>0</c> Overview, <c>1</c> Settings).
+    /// Gets or sets the mod displayed in the in-page detail view, or <see langword="null"/> for the mod list.
     /// </summary>
-    [ObservableProperty]
-    public partial int SelectedDetailTabIndex { get; set; }
+    public ModItemPresentation? ActiveDetailMod
+    {
+        get => (_activeDetail as LoadedModDetailState)?.Mod;
+        set
+        {
+            if (ReferenceEquals(ActiveDetailMod, value)) return;
 
-    /// <summary>
-    /// Gets the lazily loaded Markdown README content for <see cref="ActiveDetailMod"/>.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? SelectedReadmeMarkdown { get; private set; }
-
-    /// <summary>
-    /// Gets whether the README document for <see cref="ActiveDetailMod"/> is currently being loaded.
-    /// </summary>
-    [ObservableProperty]
-    public partial bool IsLoadingSelectedReadme { get; private set; }
+            ActiveDetail = value is not null ? new LoadedModDetailState(this, value) : null;
+        }
+    }
 
     /// <summary>
     /// Gets or sets the search query filtering both Installed and catalog category sections.
@@ -157,7 +162,10 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         }
 
         RebuildSections();
-        SyncSelectedModDetails(forceReloadReadme: ActiveDetailMod is { IsInstalled: false });
+        if (ActiveDetail is LoadedModDetailState loaded)
+        {
+            loaded.SyncFromMod(forceReloadReadme: loaded.Mod is { IsInstalled: false });
+        }
     }
 
     partial void OnSelectedSortOptionChanged(ModSortOption? value)
@@ -304,9 +312,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     private readonly ModFilterOption _allSourcesOption;
     private readonly ModSortOption _defaultSortOption;
 
-    private ModItemPresentation? _activeDetailMod;
+    private ModDetailState? _activeDetail;
     private IReadOnlyList<ModSourceCatalogSnapshot> _catalogs = [];
-    private CancellationTokenSource? _readmeCts;
     private int _updateAvailableCount;
     private bool _hasAnyCatalogMods;
     private bool _hasFetchedCatalogs;
@@ -368,9 +375,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// <inheritdoc />
     protected internal override async Task ViewLoaded(CancellationToken cancellationToken)
     {
-        if (ActiveDetailMod is not null && string.IsNullOrWhiteSpace(SelectedReadmeMarkdown))
+        if (ActiveDetail is LoadedModDetailState loaded && string.IsNullOrWhiteSpace(loaded.ReadmeMarkdown))
         {
-            SyncSelectedModDetails(forceReloadReadme: true);
+            loaded.SyncFromMod(forceReloadReadme: true);
         }
 
         if (!_hasFetchedCatalogs)
@@ -415,7 +422,11 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// <inheritdoc />
     protected internal override Task ViewUnloaded()
     {
-        DisposeHelper.CancelAndDisposeToDefault(ref _readmeCts);
+        if (ActiveDetail is LoadedModDetailState loaded)
+        {
+            loaded.CancelReadmeLoad();
+        }
+
         return Task.CompletedTask;
     }
 
@@ -430,41 +441,24 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// Resets active category, source, and sort filters to their default values while preserving <see cref="SearchText"/>.
     /// </summary>
     [RelayCommand]
-    private void ResetFilters()
-    {
-        _isUpdatingFilters = true;
-        try
-        {
-            _selectedCategoryIds.Clear();
-            foreach (var category in _categoryFilterItems)
-            {
-                category.IsSelected = false;
-            }
-
-            SelectedSourceFilter = _allSourcesOption;
-            RebuildCategoryAndSortOptions();
-            SelectedSortOption = _defaultSortOption;
-            RebuildActiveFilterChips();
-        }
-        finally
-        {
-            _isUpdatingFilters = false;
-        }
-
-        NotifyFilterStateChanged();
-        RebuildSections();
-    }
+    private void ResetFilters() => ResetFiltersCore(shouldClearSearch: false);
 
     /// <summary>
     /// Clears both <see cref="SearchText"/> and all active filters.
     /// </summary>
     [RelayCommand]
-    private void ResetSearchAndFilters()
+    private void ResetSearchAndFilters() => ResetFiltersCore(shouldClearSearch: true);
+
+    private void ResetFiltersCore(bool shouldClearSearch)
     {
         _isUpdatingFilters = true;
         try
         {
-            SearchText = null;
+            if (shouldClearSearch)
+            {
+                SearchText = null;
+            }
+
             _selectedCategoryIds.Clear();
             foreach (var category in _categoryFilterItems)
             {
@@ -714,23 +708,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     {
         if (item is not { CanInstall: true }) return;
 
-        item.IsInstalling = true;
-        try
-        {
-            await ExecuteBusyTaskAsync(
-                token => RunPlannedInstallOrUpdateAsync(
-                    item,
-                    isUpdate: false,
-                    preferredSourceId: item.CatalogSource?.Id,
-                    channel: null,
-                    token),
-                ToastExceptionHandler,
-                cancellationToken);
-        }
-        finally
-        {
-            item.IsInstalling = false;
-        }
+        await InstallItemAsync(item, requestedVersion: null, forceConfirmation: false, cancellationToken);
     }
 
     [RelayCommand(CanExecute = nameof(CanMutateMods))]
@@ -1092,14 +1070,14 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         if (disposing && !_isDisposed)
         {
             _isDisposed = true;
-            DisposeHelper.CancelAndDisposeToDefault(ref _readmeCts);
             if (Dispatcher.UIThread.CheckAccess())
             {
-                ActiveDetailMod = null;
+                ActiveDetail = null;
             }
             else
             {
-                _activeDetailMod = null;
+                var previous = Interlocked.Exchange(ref _activeDetail, null);
+                previous?.Dispose();
             }
         }
 
@@ -1492,56 +1470,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             fallbackEntries);
     }
 
-    /// <summary>
-    /// Loads the primary license text and any bundled third-party notices for <paramref name="item"/>.
-    /// </summary>
-    public async Task<string?> LoadCombinedLicenseDocumentAsync(
-        ModItemPresentation item,
-        CancellationToken cancellationToken = default
-    )
-    {
-        string? primary = null;
-        var thirdPartyTexts = new List<string>();
-
-        if (item.InstalledSummary is { License.File: { Length: > 0 } installedLicensePath })
-        {
-            primary = await ModManager.ReadInstalledDocumentAsync(item.Id, installedLicensePath, cancellationToken);
-        }
-        else if (item.CatalogSource is not null && item.CatalogVersion?.LicenseUrl is { Length: > 0 } licenseUrl)
-        {
-            primary = await ModManager.ReadDocumentAsync(item.CatalogSource.Id, licenseUrl, cancellationToken);
-        }
-
-        if (item.InstalledSummary?.License?.ThirdPartyFiles is { Length: > 0 } localThirdParty)
-        {
-            foreach (var file in localThirdParty)
-            {
-                var content = await ModManager.ReadInstalledDocumentAsync(item.Id, file, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(content)) thirdPartyTexts.Add(content);
-            }
-        }
-        else if (item.CatalogSource is not null && item.CatalogVersion?.ThirdPartyLicenseUrls is { Length: > 0 } remoteThirdParty)
-        {
-            foreach (var docRef in remoteThirdParty)
-            {
-                var content = await ModManager.ReadDocumentAsync(item.CatalogSource.Id, docRef, cancellationToken);
-                if (!string.IsNullOrWhiteSpace(content)) thirdPartyTexts.Add(content);
-            }
-        }
-
-        if (thirdPartyTexts.Count == 0) return primary;
-
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(primary)) parts.Add(primary.TrimEnd());
-        parts.Add(
-            $"""
-             --- {LocaleKey.ModPage_LicenseDialog_ThirdPartySection.I18N()} ---
-
-             {string.Join("\n\n---\n\n", thirdPartyTexts)}
-             """);
-        return string.Join("\n\n", parts);
-    }
-
     private void HandleManagerStateChangedFromWorker(object? sender, EventArgs e) =>
         Dispatcher.UIThread.PostOnDemand(HandleManagerStateChanged);
 
@@ -1549,13 +1477,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     {
         if (_isDisposed) return;
 
-        var previousSelectedId = ActiveDetailMod?.Id;
-        var previousReadme = SelectedReadmeMarkdown;
         RebuildModels();
-        if (ActiveDetailMod is not null && string.Equals(ActiveDetailMod.Id, previousSelectedId, StringComparison.Ordinal))
-        {
-            SyncSelectedModDetails(forceReloadReadme: string.IsNullOrWhiteSpace(previousReadme));
-        }
     }
 
     private void HandleLocaleChanged()
@@ -1581,7 +1503,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
         NotifyFilterStateChanged();
         RebuildSections();
-        SyncSelectedModDetails(forceReloadReadme: true);
+        _activeDetail?.RefreshLocale();
     }
 
     private void RebuildModels()
@@ -1688,9 +1610,33 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         NotifyFilterStateChanged();
         RebuildSections();
 
-        if (ActiveDetailMod is { } active && !_mods.ContainsKey(active.Id))
+        SyncActiveDetailAfterRebuild();
+    }
+
+    private void SyncActiveDetailAfterRebuild()
+    {
+        if (_activeDetail is LoadedModDetailState loaded)
         {
-            ActiveDetailMod = null;
+            if (_mods.TryGetValue(loaded.TargetModId, out var trackedMod))
+            {
+                if (!ReferenceEquals(loaded.Mod, trackedMod))
+                {
+                    loaded.ReplaceMod(trackedMod);
+                    OnPropertyChanged(nameof(ActiveDetailMod));
+                }
+                else
+                {
+                    loaded.SyncFromMod(forceReloadReadme: string.IsNullOrWhiteSpace(loaded.ReadmeMarkdown));
+                }
+            }
+            else if (!loaded.Mod.IsEphemeral)
+            {
+                ActiveDetail = null;
+            }
+        }
+        else if (_activeDetail is { } pendingDetail && _mods.TryGetValue(pendingDetail.TargetModId, out var nowAvailable))
+        {
+            ActiveDetail = new LoadedModDetailState(this, nowAvailable);
         }
     }
 
@@ -1703,30 +1649,16 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             var catalog = _catalogs[sourceOrder];
             if (catalog.Index is null) continue;
 
-            var metadata = catalog.Index.Metadata;
             for (var modOrder = 0; modOrder < catalog.Index.Mods.Length; modOrder++)
             {
                 var entry = catalog.Index.Mods[modOrder];
                 if (result.ContainsKey(entry.Id)) continue;
 
-                var compatibleVersion = SelectCompatibleVersion(entry, host, out var incompatibilityReason);
-                var displayVersion = compatibleVersion ?? entry.Versions.FirstOrDefault();
-
-                IReadOnlyDictionary<string, string>? categoryTitle = null;
-                if (!string.IsNullOrWhiteSpace(entry.Metadata.Category) &&
-                    metadata.Categories.TryGetValue(entry.Metadata.Category, out var categoryDecl))
-                {
-                    categoryTitle = categoryDecl.Title;
-                }
-
-                result[entry.Id] = new ResolvedCatalogItem(
+                result[entry.Id] = CreateResolvedCatalogItem(
                     catalog.Source,
                     catalog.Index,
                     entry,
-                    compatibleVersion,
-                    displayVersion,
-                    incompatibilityReason,
-                    categoryTitle,
+                    host,
                     sourceOrder,
                     modOrder,
                     catalog.ActiveIndexUri);
@@ -2188,425 +2120,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             return sourceComparison != 0 ? sourceComparison : left.CatalogModOrder.CompareTo(right.CatalogModOrder);
         });
 
-    public ModItemPresentation? FindItem(string id) => _mods.GetValueOrDefault(id);
-
-    /// <inheritdoc />
-    protected internal override async Task OnNavigatedToAsync(NavigationContext context, CancellationToken cancellationToken)
-    {
-        var segments = context.Segments;
-        if (segments.Count == 0)
-        {
-            ActiveDetailMod = null;
-            return;
-        }
-
-        var action = segments[0];
-        if (string.Equals(action, ModDeepLink.AddSourceAction, StringComparison.OrdinalIgnoreCase))
-        {
-            await HandleAddSourceDeepLinkAsync(context, cancellationToken);
-            return;
-        }
-
-        if (segments.Count >= 2 && string.Equals(action, ModDeepLink.OpenAction, StringComparison.OrdinalIgnoreCase))
-        {
-            await HandleOpenDeepLinkAsync(segments[1], context, cancellationToken);
-            return;
-        }
-
-        if (segments.Count >= 2 && string.Equals(action, ModDeepLink.InstallAction, StringComparison.OrdinalIgnoreCase))
-        {
-            await HandleInstallDeepLinkAsync(segments[1], context, cancellationToken);
-            return;
-        }
-
-        ActiveDetailMod = FindItem(action);
-    }
-
-    private async Task HandleAddSourceDeepLinkAsync(NavigationContext context, CancellationToken cancellationToken)
-    {
-        if (!ModDeepLink.TryParseAddSourceQuery(
-                context.GetQueryValue("url"),
-                context.GetQueryValue("id"),
-                ModDeepLink.GetMirrorsFromNavigationContext(context),
-                out var addRequest))
-        {
-            return;
-        }
-
-        if (TryGetDialogHost() is not { } dialogHost) return;
-
-        var added = await ModSourcesDialog.ShowAddSourceDialogAsync(
-            ModManager,
-            dialogHost,
-            initialUrl: addRequest.Url,
-            initialCustomId: addRequest.CustomId,
-            initialMirrors: FormatMirrorsForForm(addRequest.Mirrors),
-            cancellationToken: cancellationToken);
-        if (added)
-        {
-            await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
-        }
-    }
-
-    private async Task HandleOpenDeepLinkAsync(
-        string rawModId,
-        NavigationContext context,
-        CancellationToken cancellationToken)
-    {
-        if (!ModDeepLink.TryParseTargetAndOptionalSource(
-                rawModId,
-                context.GetQueryValue("sourceUrl"),
-                ModDeepLink.GetMirrorsFromNavigationContext(context),
-                out var modId,
-                out var sourceUrl,
-                out var mirrors))
-        {
-            return;
-        }
-
-        if (FindItem(modId) is { } existing)
-        {
-            ActiveDetailMod = existing;
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(sourceUrl))
-        {
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-            return;
-        }
-
-        var configuredSource = FindConfiguredSourceByUrl(sourceUrl);
-        if (configuredSource is { IsEnabled: false })
-        {
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_SourceDisabled.I18N().Format(configuredSource.Id));
-            return;
-        }
-
-        if (configuredSource is not null)
-        {
-            await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
-            if (FindItem(modId) is { } refreshedItem)
-            {
-                ActiveDetailMod = refreshedItem;
-                return;
-            }
-
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-            return;
-        }
-
-        if (TryGetDialogHost() is not { } dialogHost) return;
-
-        var added = await ModSourcesDialog.ShowAddSourceDialogAsync(
-            ModManager,
-            dialogHost,
-            initialUrl: sourceUrl,
-            initialMirrors: FormatMirrorsForForm(mirrors),
-            cancellationToken: cancellationToken);
-        if (!added) return;
-
-        await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
-        if (FindItem(modId) is { } newlyAvailable)
-        {
-            ActiveDetailMod = newlyAvailable;
-        }
-        else
-        {
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-        }
-    }
-
-    private async Task HandleInstallDeepLinkAsync(
-        string rawModId,
-        NavigationContext context,
-        CancellationToken cancellationToken)
-    {
-        if (!ModDeepLink.TryParseTargetAndOptionalSource(
-                rawModId,
-                context.GetQueryValue("sourceUrl"),
-                ModDeepLink.GetMirrorsFromNavigationContext(context),
-                out var modId,
-                out var sourceUrl,
-                out var mirrors))
-        {
-            return;
-        }
-
-        string? requestedVersion = null;
-        var rawVersion = context.GetQueryValue("version")?.Trim();
-        if (!string.IsNullOrEmpty(rawVersion))
-        {
-            if (!SemanticVersion.TryParse(rawVersion, out var parsedVersion))
-            {
-                return;
-            }
-
-            requestedVersion = parsedVersion.ToNormalizedString();
-        }
-
-        var exactVersionRange = requestedVersion is not null ? $"[{requestedVersion}]" : null;
-        var existing = FindItem(modId);
-        if (existing is { IsInstalled: true })
-        {
-            ActiveDetailMod = existing;
-            if (requestedVersion is null ||
-                string.Equals(existing.InstalledSummary?.Version, requestedVersion, StringComparison.OrdinalIgnoreCase))
-            {
-                ShowInfoToast(LocaleKey.ModPage_DeepLink_AlreadyInstalled.I18N().Format(existing.DisplayName));
-                return;
-            }
-
-            await ExecuteDeepLinkInstallAsync(
-                existing,
-                preferredSourceId: null,
-                exactVersionRange,
-                cancellationToken);
-            return;
-        }
-
-        var configuredSource = !string.IsNullOrWhiteSpace(sourceUrl) ? FindConfiguredSourceByUrl(sourceUrl) : null;
-        if (configuredSource is { IsEnabled: false })
-        {
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_SourceDisabled.I18N().Format(configuredSource.Id));
-            return;
-        }
-
-        if (existing is not null && (sourceUrl is null || configuredSource is not null))
-        {
-            ActiveDetailMod = existing;
-            await ExecuteDeepLinkInstallAsync(
-                existing,
-                preferredSourceId: configuredSource?.Id ?? existing.CatalogSource?.Id,
-                exactVersionRange,
-                cancellationToken);
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(sourceUrl))
-        {
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-            return;
-        }
-
-        if (configuredSource is not null)
-        {
-            await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
-            if (FindItem(modId) is { } refreshedItem)
-            {
-                ActiveDetailMod = refreshedItem;
-                await ExecuteDeepLinkInstallAsync(
-                    refreshedItem,
-                    preferredSourceId: configuredSource.Id,
-                    exactVersionRange,
-                    cancellationToken);
-                return;
-            }
-
-            ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-            return;
-        }
-
-        await InstallFromUnsubscribedRemoteSourceAsync(modId, sourceUrl, mirrors, requestedVersion, cancellationToken);
-    }
-
-    private Task ExecuteDeepLinkInstallAsync(
-        ModItemPresentation item,
-        string? preferredSourceId,
-        string? versionRange,
-        CancellationToken cancellationToken) =>
-        ExecuteBusyTaskAsync(
-            async token =>
-            {
-                item.IsInstalling = true;
-                try
-                {
-                    await RunPlannedInstallOrUpdateAsync(
-                        item,
-                        isUpdate: false,
-                        preferredSourceId: preferredSourceId,
-                        channel: null,
-                        token,
-                        versionRange: versionRange,
-                        forceConfirmation: true);
-                }
-                finally
-                {
-                    item.IsInstalling = false;
-                }
-            },
-            ToastExceptionHandler,
-            cancellationToken);
-
-    private Task InstallFromUnsubscribedRemoteSourceAsync(
-        string modId,
-        string sourceUrl,
-        string[]? mirrors,
-        string? requestedVersion,
-        CancellationToken cancellationToken) =>
-        ExecuteBusyTaskAsync(
-            async token =>
-            {
-                var probe = await ModManager.ProbeRemoteSourceAsync(sourceUrl, mirrors, token);
-                if (!probe.IsSuccess || probe.Index is null)
-                {
-                    ShowErrorToast(LocaleKey.ModPage_Toast_OperationFailed.I18N(), probe.ErrorMessage);
-                    return;
-                }
-
-                var entry = probe.Index.Mods.FirstOrDefault(m => string.Equals(m.Id, modId, StringComparison.Ordinal));
-                if (entry is null)
-                {
-                    ShowWarningToast(LocaleKey.ModPage_DeepLink_ModNotFound.I18N().Format(modId));
-                    return;
-                }
-
-                var selectedVersion = SelectCompatibleVersion(
-                    entry,
-                    ModManager.HostEnvironment,
-                    out var incompatibilityReason,
-                    exactVersion: requestedVersion);
-                if (selectedVersion is null)
-                {
-                    ShowWarningToast(
-                        LocaleKey.ModPage_IncompatibleBadge.I18N(),
-                        incompatibilityReason?.ToString());
-                    return;
-                }
-
-                if (TryGetDialogHost() is not { } dialogHost) return;
-
-                var preview = BuildRemoteProbeInstallPreview(probe, entry, selectedVersion);
-                var form = new ModInstallConfirmForm(preview, ModManager);
-                var dialogResult = await dialogHost
-                    .CreateDialog(form, LocaleKey.ModPage_ConfirmInstall_DialogTitle.I18N())
-                    .WithPrimaryButton(form.PrimaryButtonText)
-                    .WithCancelButton(LocaleKey.Common_Cancel.I18N())
-                    .ShowAsync(token);
-                if (dialogResult != DialogResult.Primary) return;
-
-                var preAccepted = form.BuildAcceptedLicenses();
-                var addResult = await ModManager.AddCustomSourceAsync(
-                    probe.NormalizedUrl,
-                    id: null,
-                    mirrors: probe.NormalizedMirrors,
-                    isUntrustedConfirmed: !probe.IsSigned,
-                    cancellationToken: token);
-                if (addResult.Status != ModOperationStatus.Applied)
-                {
-                    await PresentOperationResultAsync(addResult, token);
-                    return;
-                }
-
-                var addedSourceId = FindConfiguredSourceByUrl(probe.NormalizedUrl)?.Id ?? probe.SuggestedSourceId;
-                await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, token);
-                if (FindItem(entry.Id) is { } installedOrCatalog)
-                {
-                    ActiveDetailMod = installedOrCatalog;
-                }
-
-                var exactVersionRange = requestedVersion is not null ? $"[{requestedVersion}]" : null;
-                var plan = await ModManager.PlanInstallAsync(
-                    entry.Id,
-                    preferredSourceId: addedSourceId,
-                    versionRange: exactVersionRange,
-                    channel: null,
-                    cancellationToken: token);
-                if (plan.Status is not (ModOperationStatus.Applied or ModOperationStatus.ConfirmationRequired))
-                {
-                    await PresentOperationResultAsync(plan, token);
-                    return;
-                }
-
-                var mergedAccepted = new Dictionary<string, ModAcceptedLicense>(preAccepted, StringComparer.Ordinal);
-                var hasUnacceptedLicenses = plan.PendingLicenses.Any(req => !mergedAccepted.ContainsKey(req.ModId));
-                var hasExtraDownloads = plan.SolveResult?.Packages.Any(pkg =>
-                    !pkg.IsAlreadyInstalledVersion && !string.Equals(pkg.Id, entry.Id, StringComparison.Ordinal)) == true;
-                if (hasUnacceptedLicenses || hasExtraDownloads || plan.AffectedDependencies.Count > 0)
-                {
-                    var extraAccepted = await ConfirmInstallPlanAsync(plan, entry.Id, token);
-                    if (extraAccepted is null) return;
-
-                    foreach (var pair in extraAccepted)
-                    {
-                        mergedAccepted[pair.Key] = pair.Value;
-                    }
-                }
-
-                var displayName = ModLocalizedText.Resolve(entry.Name, entry.Id);
-                var installResult = await RunDownloadWithProgressAsync(
-                    displayName,
-                    isUpdate: false,
-                    progress => ModManager.InstallAsync(
-                        entry.Id,
-                        preferredSourceId: addedSourceId,
-                        versionRange: exactVersionRange,
-                        channel: null,
-                        acceptedLicenses: mergedAccepted,
-                        progress: progress,
-                        cancellationToken: token));
-                await PresentOperationResultAsync(installResult, token);
-            },
-            ToastExceptionHandler,
-            cancellationToken);
-
-    private ModInstallPlanPreview BuildRemoteProbeInstallPreview(
-        ModRemoteSourceProbeResult probe,
-        ModIndexEntry entry,
-        ModIndexVersion selectedVersion)
-    {
-        var displayName = ModLocalizedText.Resolve(entry.Name, entry.Id);
-        var sourceLabel = probe.Index?.Title is { Count: > 0 } titleMap && ModLocalizedText.ResolveEntry(titleMap) is { } localizedTitle
-            ? (IDynamicLocaleKey)new DirectLocaleKey(localizedTitle)
-            : new DirectLocaleKey(probe.SuggestedSourceId ?? probe.NormalizedUrl);
-        var packageEntry = new ModInstallPackageEntry(
-            displayName,
-            selectedVersion.Version,
-            sourceLabel,
-            new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty));
-
-        var licenseEntries = new List<ModInstallLicenseEntry>();
-        if (entry.License is { IsAcceptanceRequired: true, Spdx.Length: > 0 } license)
-        {
-            var summaryText = LocaleKey.ModPage_ConfirmInstall_LicenseEntry
-                .I18N()
-                .Format(displayName, selectedVersion.Version, license.Spdx);
-            licenseEntries.Add(
-                new ModInstallLicenseEntry(
-                    entry.Id,
-                    license.Spdx,
-                    summaryText,
-                    probe.SuggestedSourceId ?? string.Empty,
-                    selectedVersion.LicenseUrl));
-        }
-
-        return new ModInstallPlanPreview(
-            [packageEntry],
-            [],
-            licenseEntries,
-            HasCommunityOrThirdPartyPackages: true,
-            HasUnsignedPackages: !probe.IsSigned,
-            NewSourceNotice: new ModInstallNewSourceNotice(probe.NormalizedUrl, probe.IsSigned),
-            DocumentReader: probe.DocumentReader);
-    }
-
-    private static string? FormatMirrorsForForm(IReadOnlyList<string>? mirrors) =>
-        mirrors is { Count: > 0 } ? string.Join(", ", mirrors) : null;
-
-    private ModSourceInfo? FindConfiguredSourceByUrl(string sourceUrl)
-    {
-        var normalized = Uri.TryCreate(sourceUrl.Trim(), UriKind.Absolute, out var parsed)
-            ? parsed.AbsoluteUri
-            : sourceUrl.Trim();
-        return ModManager.Sources.FirstOrDefault(source =>
-        {
-            var existing = Uri.TryCreate(source.Url.Trim(), UriKind.Absolute, out var existingUri)
-                ? existingUri.AbsoluteUri
-                : source.Url.Trim();
-            return string.Equals(existing, normalized, StringComparison.OrdinalIgnoreCase);
-        });
-    }
-
     private void ShowWarningToast(string title, string? content = null)
     {
         if (TryGetToastHost() is not { } toastHost) return;
@@ -2627,86 +2140,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             .OnBottomRight()
             .DismissOnClick()
             .ShowInfo();
-    }
-
-    private void ShowErrorToast(string title, string? content = null)
-    {
-        if (TryGetToastHost() is not { } toastHost) return;
-
-        toastHost
-            .CreateToast(title, content)
-            .OnBottomRight()
-            .DismissOnClick()
-            .ShowError();
-    }
-
-    private void SyncSelectedModDetails(bool forceReloadReadme)
-    {
-        var mod = ActiveDetailMod;
-        if (mod is null)
-        {
-            DisposeHelper.CancelAndDisposeToDefault(ref _readmeCts);
-            SelectedReadmeMarkdown = null;
-            IsLoadingSelectedReadme = false;
-            SelectedDetailTabIndex = 0;
-            return;
-        }
-
-        if (!mod.HasSettings && SelectedDetailTabIndex != 0)
-        {
-            SelectedDetailTabIndex = 0;
-        }
-
-        if (forceReloadReadme)
-        {
-            LoadReadmeAsync(mod).Detach(IExceptionHandler.DangerouslyIgnoreAllException);
-        }
-    }
-
-    private async Task LoadReadmeAsync(ModItemPresentation mod)
-    {
-        DisposeHelper.CancelAndDisposeToDefault(ref _readmeCts);
-        var cts = new CancellationTokenSource();
-        _readmeCts = cts;
-        var token = cts.Token;
-
-        IsLoadingSelectedReadme = true;
-        try
-        {
-            string? markdown = null;
-            if (mod.InstalledSummary is { Readme: { Count: > 0 } installedReadme } &&
-                ModLocalizedText.ResolveEntry(installedReadme) is { } relativePath)
-            {
-                markdown = await ModManager.ReadInstalledDocumentAsync(mod.Id, relativePath, token);
-            }
-            else if (mod.CatalogSource is not null &&
-                     mod.CatalogVersion?.Readme is { Count: > 0 } catalogReadme &&
-                     ModLocalizedText.ResolveEntry(catalogReadme) is { } docRef)
-            {
-                markdown = await ModManager.ReadDocumentAsync(mod.CatalogSource.Id, docRef, token);
-            }
-
-            if (token.IsCancellationRequested || !ReferenceEquals(ActiveDetailMod, mod)) return;
-
-            SelectedReadmeMarkdown = string.IsNullOrWhiteSpace(markdown) ? null : markdown;
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
-        catch (Exception)
-        {
-            if (!token.IsCancellationRequested && ReferenceEquals(ActiveDetailMod, mod))
-            {
-                SelectedReadmeMarkdown = null;
-            }
-        }
-        finally
-        {
-            if (ReferenceEquals(_readmeCts, cts))
-            {
-                IsLoadingSelectedReadme = false;
-            }
-        }
     }
 
     /// <summary>
@@ -2980,16 +2413,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     }
 
     /// <summary>
-    /// Represents one metadata key/value entry inside the Overview details card.
-    /// </summary>
-    public sealed record ModMetadataField(
-        IDynamicLocaleKey LabelKey,
-        string? Value,
-        IDynamicLocaleKey? LocalizedValueKey = null,
-        bool IsMonospace = false
-    );
-
-    /// <summary>
     /// Represents one package entry to display inside the install/update confirmation dialog.
     /// </summary>
     public sealed record ModInstallPackageEntry(
@@ -3145,25 +2568,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// Represents one supplementary footer note displayed in a mod hover card or action flyout.
     /// </summary>
     public sealed record ModToolTipNote(TablerIconKind Icon, IDynamicLocaleKey TextKey, bool IsWarning = false);
-
-    /// <summary>
-    /// Represents one icon-paired metadata or verification item displayed in the detail header subtitle row.
-    /// </summary>
-    public sealed record ModHeaderMetaItem(
-        TablerIconKind Icon,
-        IDynamicLocaleKey TextKey,
-        IDynamicLocaleKey? ToolTipKey = null,
-        bool IsTrusted = false,
-        bool IsWarning = false
-    );
-
-    /// <summary>
-    /// Represents a declared logical mod dependency displayed in the Overview details sidebar.
-    /// </summary>
-    public sealed record ModDependencyDisplayItem(
-        string Id,
-        IDynamicLocaleKey VersionLabelKey
-    );
 
     /// <summary>
     /// Classifies the visual severity and state of a card's top-right corner status badge.
@@ -3408,11 +2812,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         public partial bool IsInstalledAndDisabled { get; private set; }
 
         /// <summary>
-        /// Gets icon-paired metadata and verification items displayed in the detail header subtitle row.
-        /// </summary>
-        public IReadOnlyBindableList<ModHeaderMetaItem> HeaderMetaItems => _headerMetaItems;
-
-        /// <summary>
         /// Gets icon-paired verification and secondary metadata items displayed in the action flyout.
         /// </summary>
         public IReadOnlyBindableList<ModHeaderMetaItem> ToolTipChips => _toolTipChips;
@@ -3421,16 +2820,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// Gets supplementary footer notes displayed in the hover card.
         /// </summary>
         public IReadOnlyBindableList<ModToolTipNote> ToolTipNotes => _toolTipNotes;
-
-        /// <summary>
-        /// Gets localized category and label tags displayed in the Overview details sidebar.
-        /// </summary>
-        public IReadOnlyBindableList<string> Tags => _tags;
-
-        /// <summary>
-        /// Gets logical mod dependencies displayed in the Overview details sidebar.
-        /// </summary>
-        public IReadOnlyBindableList<ModDependencyDisplayItem> DependencyItems => _dependencyItems;
 
         /// <summary>
         /// Gets whether the Overview Resources section has at least one link or action to display.
@@ -3520,11 +2909,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// </summary>
         [ObservableProperty]
         public partial bool HasSettings { get; private set; }
-
-        /// <summary>
-        /// Gets the metadata rows displayed in the Overview details card.
-        /// </summary>
-        public IReadOnlyBindableList<ModMetadataField> MetadataFields => _metadataFields;
 
         /// <summary>
         /// Gets whether the mod was imported as an unpacked local directory.
@@ -3716,13 +3100,19 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// </summary>
         internal IReadOnlyList<string> SearchValues { get; private set; } = [];
 
+        /// <summary>
+        /// Gets the probed unsubscribed remote source backing this item, or <see langword="null"/> for tracked mods.
+        /// </summary>
+        internal ModRemoteSourceProbeResult? EphemeralProbe { get; }
+
+        /// <summary>
+        /// Gets whether this presentation backs an ephemeral unsubscribed remote preview rather than a tracked source.
+        /// </summary>
+        internal bool IsEphemeral => EphemeralProbe is not null;
+
         private readonly BindableList<ModNoticeItem> _notices = [];
-        private readonly BindableList<ModMetadataField> _metadataFields = [];
-        private readonly BindableList<ModHeaderMetaItem> _headerMetaItems = [];
         private readonly BindableList<ModHeaderMetaItem> _toolTipChips = [];
         private readonly BindableList<ModToolTipNote> _toolTipNotes = [];
-        private readonly BindableList<string> _tags = [];
-        private readonly BindableList<ModDependencyDisplayItem> _dependencyItems = [];
         private readonly ModPageViewModel _owner;
         private IReadOnlyDictionary<string, string>? _categoryTitleMap;
         private bool _isHostMutationBlocked;
@@ -3730,10 +3120,11 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// <summary>
         /// Initializes a presentation object with stable identity <paramref name="id"/>.
         /// </summary>
-        public ModItemPresentation(ModPageViewModel owner, string id)
+        internal ModItemPresentation(ModPageViewModel owner, string id, ModRemoteSourceProbeResult? ephemeralProbe = null)
         {
             _owner = owner;
             Id = id;
+            EphemeralProbe = ephemeralProbe;
             DisplayName = id;
         }
 
@@ -3787,16 +3178,21 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             AvailableUpdateVersion = availableUpdateVersion;
             Author = installed?.Author ?? catalog?.Entry.Author;
             SourceId = installed?.SourceId ?? catalog?.Source.Id ?? string.Empty;
-            SourceDisplayNameKey = string.IsNullOrEmpty(SourceId)
-                ? new DirectLocaleKey(string.Empty)
-                : ModLocalizedText.CreateSourceDisplayNameKey(SourceId);
+            SourceDisplayNameKey = EphemeralProbe is { } probe
+                ? probe.Index?.Title is { Count: > 0 } titleMap && ModLocalizedText.ResolveEntry(titleMap) is { } localizedTitle
+                    ? new DirectLocaleKey(localizedTitle)
+                    : new DirectLocaleKey(probe.NormalizedUrl)
+                : string.IsNullOrEmpty(SourceId)
+                    ? DirectLocaleKey.Empty
+                    : ModLocalizedText.CreateSourceDisplayNameKey(SourceId);
             var resolvedIcon = ModLocalizedText.ResolveIconSource(
                 installed,
                 catalog?.Entry,
                 catalog?.Source,
                 catalog?.ActiveIndexUri);
             IconSource = resolvedIcon;
-            if (resolvedIcon is null &&
+            if (!IsEphemeral &&
+                resolvedIcon is null &&
                 catalog?.Entry.Icon is { Length: > 0 } relativeIcon &&
                 !relativeIcon.StartsWith("data:", StringComparison.OrdinalIgnoreCase) &&
                 !relativeIcon.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
@@ -3830,7 +3226,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             OnPropertyChanged(nameof(HasResources));
 
             StatusBadge = ComputeStatusBadge(installed, catalog);
-            Verification = ComputeVerification(catalog, configuredSource);
+            Verification = ComputeVerification(Id, SourceId, SourceDisplayNameKey, catalog, configuredSource, EphemeralProbe);
             RebuildNotices(installed, catalog, configuredSource);
             CornerBadge = ComputeCornerBadge();
             IsInstalledAndDisabled = IsInstalled && StatusBadge?.Kind == ModStatusBadgeKind.Inactive;
@@ -3859,8 +3255,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 ? ModLocalizedText.Resolve(_categoryTitleMap, CategoryId ?? string.Empty)
                 : null;
 
-            RefreshMetadata();
-            RefreshHeaderMeta();
             RefreshToolTip();
 
             var search = new List<string> { Id, DisplayName };
@@ -3870,223 +3264,6 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             if (!string.IsNullOrWhiteSpace(CategoryTitle)) search.Add(CategoryTitle);
             if (CatalogEntry?.Metadata.Keywords is { Length: > 0 } keywords) search.AddRange(keywords);
             SearchValues = search;
-        }
-
-        private void RefreshMetadata()
-        {
-            var selectedEntry = ResolveSelectedEntry();
-            var next = new List<ModMetadataField>
-            {
-                new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Id), Id, IsMonospace: true),
-                new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Version), Version, IsMonospace: true),
-                new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Source), null, SourceDisplayNameKey)
-            };
-
-            if (CatalogVersion?.Artifact.Size is > 0 and var artifactSize)
-            {
-                next.Add(new ModMetadataField(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_PackageSize), Humanizer.HumanizeBytes(artifactSize)));
-            }
-
-            if (CatalogVersion?.PublishedAt is > 0 and var publishedAt)
-            {
-                var publishedText = DateTimeOffset.FromUnixTimeSeconds(publishedAt)
-                    .ToLocalTime()
-                    .ToString("yyyy-MM-dd", CultureInfo.CurrentUICulture);
-                next.Add(new ModMetadataField(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_PublishedAt), publishedText));
-            }
-
-            if (selectedEntry?.ModApiVersion is { Length: > 0 } apiVersion)
-            {
-                next.Add(new ModMetadataField(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_ApiVersion), apiVersion, IsMonospace: true));
-            }
-
-            if (!string.IsNullOrWhiteSpace(LocalDirectoryPath))
-            {
-                next.Add(new ModMetadataField(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_LocalPath), LocalDirectoryPath, IsMonospace: true));
-            }
-
-            _metadataFields.Reset(next);
-
-            var tags = new List<string>();
-            var seenTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrWhiteSpace(CategoryTitle) && seenTags.Add(CategoryTitle))
-            {
-                tags.Add(CategoryTitle);
-            }
-
-            if (CatalogEntry?.Metadata.Labels is { Length: > 0 } labelIds)
-            {
-                foreach (var labelId in labelIds)
-                {
-                    if (string.IsNullOrWhiteSpace(labelId)) continue;
-
-                    var labelTitle = CatalogIndex?.Metadata.Labels.TryGetValue(labelId, out var decl) == true &&
-                        decl.Title.Count > 0
-                            ? ModLocalizedText.Resolve(decl.Title, labelId)
-                            : labelId;
-                    if (!string.IsNullOrWhiteSpace(labelTitle) && seenTags.Add(labelTitle))
-                    {
-                        tags.Add(labelTitle);
-                    }
-                }
-            }
-
-            _tags.Reset(tags);
-
-            var dependencies = selectedEntry?.Dependencies is { Length: > 0 } declaredDependencies
-                ? declaredDependencies.Select(static dep => new ModDependencyDisplayItem(
-                        dep.Id,
-                        dep.IsOptional
-                            ? new FormattedDynamicLocaleKey(LocaleKey.ModPage_Metadata_DependencyOptional, new DirectLocaleKey(dep.Version))
-                            : new DirectLocaleKey(dep.Version)))
-                    .ToList()
-                : [];
-            _dependencyItems.Reset(dependencies);
-        }
-
-        private void RefreshHeaderMeta()
-        {
-            var items = new List<ModHeaderMetaItem>();
-            if (!string.IsNullOrWhiteSpace(Author))
-            {
-                items.Add(
-                    new ModHeaderMetaItem(
-                        TablerIconKind.User,
-                        new DirectLocaleKey(Author),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Author)));
-            }
-
-            items.Add(
-                new ModHeaderMetaItem(
-                    Verification.Icon,
-                    Verification.BadgeKey,
-                    Verification.TextKey,
-                    Verification.IsTrusted,
-                    Verification.IsWarning));
-
-            if (Provenance is { Repository: { Length: > 0 } repo, Commit: { Length: >= 7 } commit })
-            {
-                items.Add(
-                    new ModHeaderMetaItem(
-                        TablerIconKind.ShieldCheck,
-                        new DynamicLocaleKey(LocaleKey.ModPage_Provenance_Badge),
-                        new FormattedDynamicLocaleKey(
-                            LocaleKey.ModPage_Provenance_ToolTip,
-                            new DirectLocaleKey(repo),
-                            new DirectLocaleKey(commit[..7]))));
-            }
-
-            if (CatalogEntry?.Metadata.SortValues is { Count: > 0 } sortValues)
-            {
-                foreach (var (metricKey, metricValue) in sortValues)
-                {
-                    if (!metricValue.HasValue) continue;
-
-                    var metricTitle = ResolveSortKeyTitle(metricKey);
-                    var formattedValue = Humanizer.HumanizeNumber(metricValue.Value, "0.#", CultureInfo.CurrentUICulture);
-                    var exactToolTip = new DirectLocaleKey($"{metricTitle}: {metricValue.Value.ToString("N0", CultureInfo.CurrentUICulture)}");
-                    if (IsDownloadsMetricKey(metricKey))
-                    {
-                        items.Add(new ModHeaderMetaItem(TablerIconKind.Download, new DirectLocaleKey(formattedValue), exactToolTip));
-                    }
-                    else
-                    {
-                        items.Add(
-                            new ModHeaderMetaItem(
-                                TablerIconKind.ChartHistogram,
-                                new DirectLocaleKey($"{metricTitle}: {formattedValue}"),
-                                exactToolTip));
-                    }
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(LicenseSpdx))
-            {
-                items.Add(
-                    new ModHeaderMetaItem(
-                        TablerIconKind.Scale,
-                        new DirectLocaleKey(LicenseSpdx),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Metadata_License)));
-            }
-
-            _headerMetaItems.Reset(items);
-        }
-
-        private UniversalModEntry? ResolveSelectedEntry()
-        {
-            var entry = InstalledSummary?.Entry ?? CatalogVersion?.Entry;
-            if (entry is null) return null;
-
-            var rid = _owner.ModManager.HostEnvironment?.RuntimeIdentifier ?? RuntimeInformation.RuntimeIdentifier;
-            return ModPlatformSelector.Select(entry, rid) ??
-                (entry is PlatformModEntry platformEntry ? platformEntry.Variants.FirstOrDefault() : null);
-        }
-
-        private string ResolveSortKeyTitle(string metricKey) =>
-            CatalogIndex?.Metadata.SortKeys.TryGetValue(metricKey, out var decl) == true && decl.Title.Count > 0
-                ? ModLocalizedText.Resolve(decl.Title, metricKey)
-                : metricKey;
-
-        private static bool IsDownloadsMetricKey(string key) =>
-            string.Equals(key, "downloads", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(key, "download_count", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(key, "installs", StringComparison.OrdinalIgnoreCase);
-
-        private ModVerificationInfo ComputeVerification(ResolvedCatalogItem? catalog, ModSourceInfo? configuredSource)
-        {
-            var effectiveSource = configuredSource ?? catalog?.Source;
-            var isSigned = effectiveSource?.IsSignatureRequired == true ||
-                !string.IsNullOrWhiteSpace(effectiveSource?.PublicKey) ||
-                !string.IsNullOrWhiteSpace(catalog?.Index.PublicKey);
-
-            switch (SourceId)
-            {
-                case BuiltInSourceId:
-                    var builtInKey = new DynamicLocaleKey(LocaleKey.ModPage_Verification_BuiltIn);
-                    return new ModVerificationInfo(
-                        TablerIconKind.RosetteDiscountCheck,
-                        builtInKey,
-                        builtInKey,
-                        IsTrusted: true,
-                        IsFirstPartyVerified: true);
-                case Modding.ModManager.OfficialSourceId when isSigned && Modding.ModManager.IsReservedSourceId(Id):
-                    return new ModVerificationInfo(
-                        TablerIconKind.RosetteDiscountCheck,
-                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_OfficialFirstParty),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_OfficialFirstParty),
-                        IsTrusted: true,
-                        IsFirstPartyVerified: true);
-                case Modding.ModManager.OfficialSourceId when isSigned:
-                    return new ModVerificationInfo(
-                        TablerIconKind.Users,
-                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
-                        IsTrusted: false,
-                        IsFirstPartyVerified: false);
-                case ModStateRecord.LocalZipSourceId:
-                    return new ModVerificationInfo(
-                        TablerIconKind.Package,
-                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_LocalArchive),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_LocalArchive));
-                case ModStateRecord.LocalDirectorySourceId:
-                    return new ModVerificationInfo(
-                        TablerIconKind.FolderCode,
-                        new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_LocalDirectory),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Verification_LocalDirectory));
-                default:
-                    return isSigned
-                        ? new ModVerificationInfo(
-                            TablerIconKind.ShieldCheck,
-                            new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CustomSigned, SourceDisplayNameKey),
-                            new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_CustomSigned, SourceDisplayNameKey),
-                            IsTrusted: false,
-                            IsFirstPartyVerified: false)
-                        : new ModVerificationInfo(
-                            TablerIconKind.ShieldExclamation,
-                            new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_UnsignedSource, SourceDisplayNameKey),
-                            new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_UnsignedSource, SourceDisplayNameKey),
-                            IsWarning: true);
-            }
         }
 
         private static string? ComputeAbuseReportUrl(
@@ -4110,8 +3287,78 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     : null;
         }
 
+        private static ModVerificationInfo ComputeVerification(
+            string modId,
+            string sourceId,
+            IDynamicLocaleKey sourceDisplayNameKey,
+            ResolvedCatalogItem? catalog,
+            ModSourceInfo? configuredSource,
+            ModRemoteSourceProbeResult? ephemeralProbe)
+        {
+            var effectiveSource = configuredSource ?? catalog?.Source;
+            var isSigned = ephemeralProbe?.IsSigned ??
+                effectiveSource?.IsSignatureRequired == true ||
+                !string.IsNullOrWhiteSpace(effectiveSource?.PublicKey) ||
+                !string.IsNullOrWhiteSpace(catalog?.Index.PublicKey);
+
+            if (ephemeralProbe is null)
+            {
+                switch (sourceId)
+                {
+                    case BuiltInSourceId:
+                        var builtInKey = new DynamicLocaleKey(LocaleKey.ModPage_Verification_BuiltIn);
+                        return new ModVerificationInfo(
+                            TablerIconKind.RosetteDiscountCheck,
+                            builtInKey,
+                            builtInKey,
+                            IsTrusted: true,
+                            IsFirstPartyVerified: true);
+                    case Modding.ModManager.OfficialSourceId when isSigned && Modding.ModManager.IsReservedSourceId(modId):
+                        return new ModVerificationInfo(
+                            TablerIconKind.RosetteDiscountCheck,
+                            new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_OfficialFirstParty),
+                            new DynamicLocaleKey(LocaleKey.ModPage_Verification_OfficialFirstParty),
+                            IsTrusted: true,
+                            IsFirstPartyVerified: true);
+                    case Modding.ModManager.OfficialSourceId when isSigned:
+                        return new ModVerificationInfo(
+                            TablerIconKind.Users,
+                            new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed),
+                            new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed));
+                    case ModStateRecord.LocalZipSourceId:
+                        return new ModVerificationInfo(
+                            TablerIconKind.Package,
+                            new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_LocalArchive),
+                            new DynamicLocaleKey(LocaleKey.ModPage_Verification_LocalArchive));
+                    case ModStateRecord.LocalDirectorySourceId:
+                        return new ModVerificationInfo(
+                            TablerIconKind.FolderCode,
+                            new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_LocalDirectory),
+                            new DynamicLocaleKey(LocaleKey.ModPage_Verification_LocalDirectory));
+                }
+            }
+
+            return isSigned
+                ? new ModVerificationInfo(
+                    TablerIconKind.ShieldCheck,
+                    new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CustomSigned, sourceDisplayNameKey),
+                    new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_CustomSigned, sourceDisplayNameKey))
+                : new ModVerificationInfo(
+                    TablerIconKind.ShieldExclamation,
+                    new FormattedDynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_UnsignedSource, sourceDisplayNameKey),
+                    new FormattedDynamicLocaleKey(LocaleKey.ModPage_Verification_UnsignedSource, sourceDisplayNameKey),
+                    IsWarning: true);
+        }
+
         private void RefreshToolTip()
         {
+            if (!IsInstalled)
+            {
+                _toolTipChips.Clear();
+                _toolTipNotes.Clear();
+                return;
+            }
+
             var chips = new List<ModHeaderMetaItem>
             {
                 new(
@@ -4149,38 +3396,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                         new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Category)));
             }
 
-            if (!IsInstalled && CatalogVersion?.Artifact.Size is > 0 and var artifactSize)
-            {
-                chips.Add(
-                    new ModHeaderMetaItem(
-                        TablerIconKind.Server2,
-                        new DirectLocaleKey(Humanizer.HumanizeBytes(artifactSize)),
-                        new DynamicLocaleKey(LocaleKey.ModPage_Metadata_PackageSize)));
-            }
-
-            if (CatalogEntry?.Metadata.SortValues is { Count: > 0 } sortValues)
-            {
-                foreach (var (metricKey, metricValue) in sortValues)
-                {
-                    if (!metricValue.HasValue) continue;
-
-                    var metricTitle = ResolveSortKeyTitle(metricKey);
-                    var formattedValue = Humanizer.HumanizeNumber(metricValue.Value, "0.#", CultureInfo.CurrentUICulture);
-                    var exactToolTip = new DirectLocaleKey($"{metricTitle}: {metricValue.Value.ToString("N0", CultureInfo.CurrentUICulture)}");
-                    if (IsDownloadsMetricKey(metricKey))
-                    {
-                        chips.Add(new ModHeaderMetaItem(TablerIconKind.Download, new DirectLocaleKey(formattedValue), exactToolTip));
-                    }
-                    else
-                    {
-                        chips.Add(
-                            new ModHeaderMetaItem(
-                                TablerIconKind.ChartHistogram,
-                                new DirectLocaleKey($"{metricTitle}: {formattedValue}"),
-                                exactToolTip));
-                    }
-                }
-            }
+            AppendSortMetricChips(chips, CatalogIndex, CatalogEntry);
 
             _toolTipChips.Reset(chips);
 
@@ -4325,8 +3541,23 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         private void RebuildNotices(ModSummary? installed, ResolvedCatalogItem? catalog, ModSourceInfo? configuredSource)
         {
             var next = new List<ModNoticeItem>();
-
-            if (installed is not null &&
+            if (EphemeralProbe is { } probe)
+            {
+                var summaryKey = probe.IsSigned
+                    ? new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_SignedSummary,
+                        new DirectLocaleKey(probe.NormalizedUrl))
+                    : new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary,
+                        new DirectLocaleKey(probe.NormalizedUrl));
+                next.Add(
+                    new ModNoticeItem(
+                        new DynamicLocaleKey(LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_Title),
+                        summaryKey,
+                        TechnicalDetail: null,
+                        IsError: false));
+            }
+            else if (installed is not null &&
                 configuredSource is null &&
                 !string.IsNullOrWhiteSpace(installed.SourceId) &&
                 installed.SourceId is not (BuiltInSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId))
