@@ -115,38 +115,35 @@
                   PlacementTarget="{Binding #BackgroundBorder}"
                   ShouldUseOverlayLayer="True" VerticalOffset="6"
                   WindowManagerAddShadowHint="False">
-                  <LayoutTransformControl
-                    x:Name="LayoutTransform" RenderTransformOrigin="50%, 0%">
-                    <shadui:SmoothBorder
-                      MinWidth="220"
-                      Margin="{DynamicResource PopupCompactShadowMargin}"
-                      Background="{DynamicResource PopupBackgroundColor}"
-                      BorderBrush="{DynamicResource BorderColor}"
-                      BorderThickness="{DynamicResource PopupBorderThickness}"
-                      BoxShadow="{DynamicResource Shadow}"
-                      CornerRadius="14">
-                      <DockPanel>
-                        <ContentPresenter
-                          DockPanel.Dock="Bottom"
-                          Content="{TemplateBinding shadui:ControlAssist.Footer}"/>
-                        <ScrollViewer
-                          HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
-                          VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
-                          <ItemsPresenter
-                            x:Name="PART_ItemsPresenter"
-                            ItemsPanel="{TemplateBinding ItemsPanel}">
-                            <ItemsPresenter.Styles>
-                              <Style Selector="ComboBoxItem">
-                                <Setter Property="FontSize" Value="13.5"/>
-                                <Setter Property="FontWeight" Value="Medium"/>
-                                <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-                              </Style>
-                            </ItemsPresenter.Styles>
-                          </ItemsPresenter>
-                        </ScrollViewer>
-                      </DockPanel>
-                    </shadui:SmoothBorder>
-                  </LayoutTransformControl>
+                  <shadui:SmoothBorder
+                    MinWidth="220"
+                    Margin="{DynamicResource PopupCompactShadowMargin}"
+                    Background="{DynamicResource PopupBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="{DynamicResource PopupBorderThickness}"
+                    BoxShadow="{DynamicResource Shadow}"
+                    CornerRadius="14">
+                    <DockPanel>
+                      <ContentPresenter
+                        DockPanel.Dock="Bottom"
+                        Content="{TemplateBinding shadui:ControlAssist.Footer}"/>
+                      <ScrollViewer
+                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                        <ItemsPresenter
+                          x:Name="PART_ItemsPresenter"
+                          ItemsPanel="{TemplateBinding ItemsPanel}">
+                          <ItemsPresenter.Styles>
+                            <Style Selector="ComboBoxItem">
+                              <Setter Property="FontSize" Value="13.5"/>
+                              <Setter Property="FontWeight" Value="Medium"/>
+                              <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+                            </Style>
+                          </ItemsPresenter.Styles>
+                        </ItemsPresenter>
+                      </ScrollViewer>
+                    </DockPanel>
+                  </shadui:SmoothBorder>
                 </Popup>
               </Grid>
             </Border>
@@ -180,22 +177,6 @@
       <Style Selector="^ /template/ TablerIcon#ChevronIcon">
         <Setter Property="RenderTransform" Value="rotate(180deg)"/>
         <Setter Property="Opacity" Value="1"/>
-      </Style>
-      <Style Selector="^ /template/ LayoutTransformControl#LayoutTransform">
-        <Style.Animations>
-          <Animation
-            Easing="CubicEaseOut" FillMode="Forward"
-            Duration="0:0:0.14">
-            <KeyFrame Cue="0%">
-              <Setter Property="TranslateTransform.Y" Value="-8"/>
-              <Setter Property="Opacity" Value="0"/>
-            </KeyFrame>
-            <KeyFrame Cue="100%">
-              <Setter Property="TranslateTransform.Y" Value="0"/>
-              <Setter Property="Opacity" Value="1"/>
-            </KeyFrame>
-          </Animation>
-        </Style.Animations>
       </Style>
     </Style>
 
@@ -318,25 +299,22 @@
                   PlacementTarget="{Binding #BackgroundBorder}"
                   ShouldUseOverlayLayer="True" VerticalOffset="6"
                   WindowManagerAddShadowHint="False">
-                  <LayoutTransformControl
-                    x:Name="LayoutTransform" RenderTransformOrigin="50%, 0%">
-                    <shadui:SmoothBorder
-                      MinWidth="{Binding #BackgroundBorder.Bounds.Width}"
-                      Margin="{DynamicResource PopupCompactShadowMargin}"
-                      Background="{DynamicResource PopupBackgroundColor}"
-                      BorderBrush="{DynamicResource BorderColor}"
-                      BorderThickness="{DynamicResource PopupBorderThickness}"
-                      BoxShadow="{DynamicResource Shadow}"
-                      CornerRadius="14" Grid.IsSharedSizeScope="True">
-                      <ScrollViewer
-                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
-                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
-                        <ItemsPresenter
-                          x:Name="PART_ItemsPresenter"
-                          ItemsPanel="{TemplateBinding ItemsPanel}"/>
-                      </ScrollViewer>
-                    </shadui:SmoothBorder>
-                  </LayoutTransformControl>
+                  <shadui:SmoothBorder
+                    MinWidth="{Binding #BackgroundBorder.Bounds.Width}"
+                    Margin="{DynamicResource PopupCompactShadowMargin}"
+                    Background="{DynamicResource PopupBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="{DynamicResource PopupBorderThickness}"
+                    BoxShadow="{DynamicResource Shadow}"
+                    CornerRadius="14" Grid.IsSharedSizeScope="True">
+                    <ScrollViewer
+                      HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                      VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                      <ItemsPresenter
+                        x:Name="PART_ItemsPresenter"
+                        ItemsPanel="{TemplateBinding ItemsPanel}"/>
+                    </ScrollViewer>
+                  </shadui:SmoothBorder>
                 </Popup>
               </Grid>
             </Border>
@@ -361,22 +339,6 @@
       <Style Selector="^ /template/ TablerIcon#ChevronIcon">
         <Setter Property="RenderTransform" Value="rotate(180deg)"/>
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-      </Style>
-      <Style Selector="^ /template/ LayoutTransformControl#LayoutTransform">
-        <Style.Animations>
-          <Animation
-            Easing="CubicEaseOut" FillMode="Forward"
-            Duration="0:0:0.14">
-            <KeyFrame Cue="0%">
-              <Setter Property="TranslateTransform.Y" Value="-8"/>
-              <Setter Property="Opacity" Value="0"/>
-            </KeyFrame>
-            <KeyFrame Cue="100%">
-              <Setter Property="TranslateTransform.Y" Value="0"/>
-              <Setter Property="Opacity" Value="1"/>
-            </KeyFrame>
-          </Animation>
-        </Style.Animations>
       </Style>
     </Style>
 

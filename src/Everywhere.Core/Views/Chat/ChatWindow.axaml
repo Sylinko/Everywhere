@@ -1197,23 +1197,6 @@
                         <Button.Styles>
                           <Style Selector="FlyoutPresenter">
                             <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
-                            <Style.Animations>
-                              <Animation
-                                Easing="CubicEaseInOut" FillMode="None"
-                                IterationCount="1" Duration="0:0:0.15">
-                                <KeyFrame Cue="0%">
-                                  <Setter Property="Opacity" Value="0"/>
-                                  <Setter Property="ScaleTransform.ScaleX" Value="0.8"/>
-                                  <Setter Property="ScaleTransform.ScaleY" Value="0.8"/>
-                                </KeyFrame>
-
-                                <KeyFrame Cue="100%">
-                                  <Setter Property="Opacity" Value="1"/>
-                                  <Setter Property="ScaleTransform.ScaleX" Value="1"/>
-                                  <Setter Property="ScaleTransform.ScaleY" Value="1"/>
-                                </KeyFrame>
-                              </Animation>
-                            </Style.Animations>
                           </Style>
                         </Button.Styles>
 
@@ -1485,26 +1468,6 @@
                     <DockPanel
                       HorizontalAlignment="Left" HorizontalSpacing="2"
                       LastChildFill="False">
-                      <DockPanel.Styles>
-                        <Style Selector="Button:flyout-open LayoutTransformControl">
-                          <Style.Animations>
-                            <Animation
-                              Easing="CubicEaseInOut" FillMode="Forward"
-                              Duration="0:0:0.15">
-                              <KeyFrame Cue="0%">
-                                <Setter Property="ScaleTransform.ScaleY" Value="0.90"/>
-                                <Setter Property="ScaleTransform.ScaleX" Value="0.90"/>
-                                <Setter Property="Opacity" Value="0"/>
-                              </KeyFrame>
-                              <KeyFrame Cue="100%">
-                                <Setter Property="ScaleTransform.ScaleY" Value="1"/>
-                                <Setter Property="ScaleTransform.ScaleX" Value="1"/>
-                                <Setter Property="Opacity" Value="1"/>
-                              </KeyFrame>
-                            </Animation>
-                          </Style.Animations>
-                        </Style>
-                      </DockPanel.Styles>
 
                       <Button
                         Classes="Ghost Rounded" DockPanel.Dock="Left"
