@@ -28,7 +28,6 @@ using Everywhere.Windows.ProcessIsolation;
 using Everywhere.Windows.ProcessIsolation.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Win32;
 using Serilog;
 
 namespace Everywhere.Windows;
@@ -198,12 +197,12 @@ public static class Program
                 .AddAsyncInitializer<ChatWindowInitializer>()
                 .AddAsyncInitializer<SoftwareUpdaterInitializer>()
                 .AddAsyncInitializer<ElevatedMainNotificationInitializer>()
+                .AddAsyncInitializer<UriSchemeInitializer>()
 
             #endregion
 
         );
 
-        RegisterUrlProtocol();
         return App.CreateBuilder(serviceProvider)
             .UsePlatformDetect()
             .With(new Win32PlatformOptions { UseCompositionSwapChain = true })
@@ -291,39 +290,4 @@ public static class Program
                     sp.GetRequiredService<ILogger<SoftwareUpdater>>(),
                     isScoop ? new ExternalUpdateGuidance("scoop update everywhere", "powershell") : null);
             });
-
-    /// <summary>
-    /// Register the "sylinko-everywhere" protocol handler in Registry
-    /// </summary>
-    private static void RegisterUrlProtocol()
-    {
-        try
-        {
-            var exePath = Environment.ProcessPath;
-            if (string.IsNullOrEmpty(exePath)) return;
-
-            const string CommandKeyPath = $@"Software\Classes\{UrlProtocolCallbackMessage.Scheme}";
-            const string CommandSubPath = @"shell\open\command";
-            var command = $"\"{exePath}\" \"%1\"";
-
-            using (var existingKey = Registry.CurrentUser.OpenSubKey($@"{CommandKeyPath}\{CommandSubPath}", writable: false))
-            {
-                if (existingKey?.GetValue(null) is string existingValue && existingValue == command)
-                {
-                    return;
-                }
-            }
-
-            using var registry = Registry.CurrentUser.CreateSubKey(CommandKeyPath);
-            registry.SetValue(null, "URL: Sylinko Everywhere Protocol");
-            registry.SetValue("URL Protocol", string.Empty);
-
-            using var commandKey = registry.CreateSubKey(CommandSubPath);
-            commandKey.SetValue(null, command);
-        }
-        catch (Exception ex)
-        {
-            Log.ForContext(typeof(Program)).Error(ex, "Failed to register URL protocol");
-        }
-    }
 }

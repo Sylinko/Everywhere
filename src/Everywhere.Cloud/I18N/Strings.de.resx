@@ -19,9 +19,6 @@
     <data name="OAuthCloudClient_BannedNotification_Title" xml:space="preserve">
         <value>Du wurdest aufgrund eines Verstoßes gegen unsere Nutzungsbedingungen gesperrt. Bitte kontaktiere den Support für weitere Informationen.</value>
     </data>
-    <data name="OAuthCloudClient_CallbackRegistrationFailed" xml:space="preserve">
-        <value>Der Everywhere-Anmelde-Callback konnte nicht registriert werden. Bitte versuchen Sie es erneut.</value>
-    </data>
     <data name="OAuthCloudClient_CreditsRunningLowNotification_Content" xml:space="preserve">
         <value>Du hast über 80 % deiner Credits verwendet. Du könntest in Erwägung ziehen, ein kostengünstigeres Modell zu verwenden.</value>
     </data>

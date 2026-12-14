@@ -19,9 +19,6 @@
     <data name="OAuthCloudClient_BannedNotification_Title" xml:space="preserve">
         <value>서비스 약관 위반으로 인해 차단되었습니다. 자세한 내용은 지원팀에 문의하세요.</value>
     </data>
-    <data name="OAuthCloudClient_CallbackRegistrationFailed" xml:space="preserve">
-        <value>Everywhere 로그인 콜백을 등록할 수 없습니다. 다시 시도해 주세요.</value>
-    </data>
     <data name="OAuthCloudClient_CreditsRunningLowNotification_Content" xml:space="preserve">
         <value>크레딧의 80% 이상을 사용했습니다. 더 경제적인 모델로 변경하는 것을 고려하세요.</value>
     </data>

@@ -10,7 +10,7 @@ namespace Everywhere.Linux.Platform;
 /// configured application without inheriting Everywhere's private XDG profile.
 /// Local file launches retain the platform fallback's association handling.
 /// </summary>
-public sealed partial class LinuxDesktopLauncher(ILauncher fallback) : ILauncher, IUriSchemeHandler
+public sealed class LinuxDesktopLauncher(ILauncher fallback) : ILauncher
 {
     private const string PortalService = "org.freedesktop.portal.Desktop";
     private const string PortalPath = "/org/freedesktop/portal/desktop";

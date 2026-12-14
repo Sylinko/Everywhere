@@ -19,9 +19,6 @@
     <data name="OAuthCloudClient_BannedNotification_Title" xml:space="preserve">
         <value>Sei stato bannato per violazione dei nostri termini di servizio, contatta il supporto per maggiori dettagli.</value>
     </data>
-    <data name="OAuthCloudClient_CallbackRegistrationFailed" xml:space="preserve">
-        <value>Impossibile registrare il callback di accesso di Everywhere. Riprova.</value>
-    </data>
     <data name="OAuthCloudClient_CreditsRunningLowNotification_Content" xml:space="preserve">
         <value>Hai utilizzato oltre l'80% dei crediti, considera di passare a un modello più economico.</value>
     </data>

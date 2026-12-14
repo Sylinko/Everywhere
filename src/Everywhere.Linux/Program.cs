@@ -163,6 +163,7 @@ public static class Program
 
                 .AddAsyncInitializer<ChatWindowInitializer>()
                 .AddAsyncInitializer<SoftwareUpdaterInitializer>()
+                .AddAsyncInitializer<LinuxUriSchemeInitializer>()
 
             #endregion
 

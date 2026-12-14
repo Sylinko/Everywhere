@@ -19,9 +19,6 @@
     <data name="OAuthCloudClient_BannedNotification_Title" xml:space="preserve">
         <value>由於違反我們的服務條款，你已被封禁，詳情請聯絡支持。</value>
     </data>
-    <data name="OAuthCloudClient_CallbackRegistrationFailed" xml:space="preserve">
-        <value>無法註冊 Everywhere 登入回呼，請重試。</value>
-    </data>
     <data name="OAuthCloudClient_CreditsRunningLowNotification_Content" xml:space="preserve">
         <value>你已使用超過 80% 的積分，可考慮換用更經濟的模型。</value>
     </data>

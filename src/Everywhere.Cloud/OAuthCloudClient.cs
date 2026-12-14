@@ -150,13 +150,6 @@ public sealed partial class OAuthCloudClient :
                 return;
             }
 
-            if (App.Launcher is IUriSchemeHandler callback && !await callback.EnsureUriSchemeHandlerAsync(new Uri(RedirectUri)))
-            {
-                throw new HandledException(
-                    new InvalidOperationException("The application URI callback could not be registered."),
-                    new DynamicLocaleKey(LocaleKey.OAuthCloudClient_CallbackRegistrationFailed));
-            }
-
             lifetime.Token.ThrowIfCancellationRequested();
             expected = _session.Snapshot.Lifetime;
             using var flow = new InteractiveOAuthFlow(lifetime.Token);
