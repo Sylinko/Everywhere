@@ -57,14 +57,9 @@ public enum OpenAIReasoningToggleFormat
     OpenRouterReasoning = 3,
 
     /// <summary>
-    /// Emits <c>reasoning_effort: "none"</c> when disabled and omits it otherwise.
-    /// </summary>
-    ReasoningEffortNone = 4,
-
-    /// <summary>
     /// Uses the user-supplied <c>ThinkingType</c> string directly.
     /// </summary>
-    Custom = 5,
+    Custom = 4,
 }
 
 /// <summary>

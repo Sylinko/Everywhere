@@ -157,7 +157,7 @@ public sealed partial class AnthropicModelSession : ModelSession
             {
                 thinkingConfigParam = new ThinkingConfigParam(new ThinkingConfigDisabled());
             }
-            else if (resolution.Mode != ReasoningMode.Default || !resolution.CanToggle)
+            else if (resolution.Mode != ReasoningMode.Default || !resolution.CanToggle || options.ThinkingConfig != AnthropicRequestThinkingConfig.Default)
             {
                 if (options.ThinkingConfig == AnthropicRequestThinkingConfig.Adaptive ||
                     (options.ThinkingConfig != AnthropicRequestThinkingConfig.Enabled && _isAdaptiveReasoningSupported))

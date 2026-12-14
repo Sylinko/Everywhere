@@ -125,28 +125,19 @@ public sealed class OpenAIResponsesModelSession : ModelSession
         {
             var options = owner._options;
             var resolution = options.ResolveReasoning(owner.Configuration);
-            ResponseReasoningOptions? reasoningOptions = null;
-
-            switch (resolution.Mode)
-            {
-                case ReasoningMode.Disabled:
-                    reasoningOptions = new ResponseReasoningOptions
-                    {
-                        ReasoningEffortLevel = new ResponseReasoningEffortLevel("none")
-                    };
-                    break;
-                case ReasoningMode.Enabled:
-                    var effort = resolution.EffectiveEffort ?? "medium";
-                    var summaryVerbosity = options.ReasoningSummary is { Length: > 0 } summary
-                        ? new ResponseReasoningSummaryVerbosity(summary)
-                        : (ResponseReasoningSummaryVerbosity?)null;
-                    reasoningOptions = new ResponseReasoningOptions
-                    {
-                        ReasoningEffortLevel = new ResponseReasoningEffortLevel(effort),
-                        ReasoningSummaryVerbosity = summaryVerbosity
-                    };
-                    break;
-            }
+            var reasoningEffortLevel = resolution.EffectiveEffort is { Length: > 0 } effort
+                ? new ResponseReasoningEffortLevel(effort)
+                : (ResponseReasoningEffortLevel?)null;
+            var reasoningSummaryVerbosity = options.ReasoningSummary is { Length: > 0 } summary
+                ? new ResponseReasoningSummaryVerbosity(summary)
+                : (ResponseReasoningSummaryVerbosity?)null;
+            var reasoningOptions = reasoningEffortLevel is not null || reasoningSummaryVerbosity is not null
+                ? new ResponseReasoningOptions
+                {
+                    ReasoningEffortLevel = reasoningEffortLevel,
+                    ReasoningSummaryVerbosity = reasoningSummaryVerbosity
+                }
+                : null;
 
             var createOptions = new CreateResponseOptions
             {
@@ -154,10 +145,7 @@ public sealed class OpenAIResponsesModelSession : ModelSession
                 TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null,
                 ReasoningOptions = reasoningOptions
             };
-            if (resolution.Mode != ReasoningMode.Disabled)
-            {
-                createOptions.IncludedProperties.Add(IncludedResponseProperty.ReasoningEncryptedContent);
-            }
+            createOptions.IncludedProperties.Add(IncludedResponseProperty.ReasoningEncryptedContent);
             return createOptions;
         }
     }

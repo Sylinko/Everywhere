@@ -19,11 +19,12 @@ public static class ReasoningEffortConverters
     {
         public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
         {
-            if (values.Count != 4 || values.AsValueEnumerable().Any(static value => value == AvaloniaProperty.UnsetValue))
+            if (values.Count != 6 || values.AsValueEnumerable().Any(static value => value == AvaloniaProperty.UnsetValue))
             {
                 return AvaloniaProperty.UnsetValue;
             }
 
+            var supportsProtocolToggle = values[2] is ReasoningToggleState;
             var toggleState = values[2] is ReasoningToggleState state ? state : ReasoningToggleState.Default;
             var capabilities = values[3] is ReasoningCapabilities caps ? caps : ReasoningCapabilities.None;
 
@@ -31,13 +32,14 @@ public static class ReasoningEffortConverters
                 values[0] as string,
                 values[1] as string,
                 toggleState,
-                capabilities);
+                capabilities,
+                supportsProtocolToggle);
 
             return resolution.Mode switch
             {
-                ReasoningMode.Disabled => LocaleKey.ReasoningToggleState_Off.I18N(),
+                ReasoningMode.Disabled => values[4] as string,
                 ReasoningMode.Enabled when resolution.EffectiveEffort is { Length: > 0 } effort => effort,
-                ReasoningMode.Enabled => LocaleKey.ReasoningToggleState_On.I18N(),
+                ReasoningMode.Enabled => values[5] as string,
                 _ => null
             };
         }

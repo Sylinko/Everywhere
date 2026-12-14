@@ -47,20 +47,34 @@ public sealed class PresetModelProviderGroup
 
         foreach (var variant in Variants)
         {
-            if (Contains(variant.Id, trimmed) ||
-                Contains(variant.DisplayNameKey.ToString(), trimmed) ||
-                Contains(variant.VariantDisplayNameKey?.ToString(), trimmed) ||
-                Contains(variant.Endpoint, trimmed))
-            {
-                return true;
-            }
+            if (MatchesVariant(variant, trimmed)) return true;
+        }
 
-            if (variant.SearchKeywords is { } keywords)
+        return false;
+    }
+
+    /// <summary>
+    /// Returns whether a single <paramref name="variant"/> matches the normalized <paramref name="query"/>
+    /// by ID, localized display or variant names, endpoint, or search keywords.
+    /// </summary>
+    public static bool MatchesVariant(ModelProviderTemplate variant, string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+
+        var trimmed = query.Trim();
+        if (Contains(variant.Id, trimmed) ||
+            Contains(variant.DisplayNameKey.ToString(), trimmed) ||
+            Contains(variant.VariantDisplayNameKey?.ToString(), trimmed) ||
+            Contains(variant.Endpoint, trimmed))
+        {
+            return true;
+        }
+
+        if (variant.SearchKeywords is { } keywords)
+        {
+            foreach (var keyword in keywords)
             {
-                foreach (var keyword in keywords)
-                {
-                    if (Contains(keyword, trimmed)) return true;
-                }
+                if (Contains(keyword, trimmed)) return true;
             }
         }
 

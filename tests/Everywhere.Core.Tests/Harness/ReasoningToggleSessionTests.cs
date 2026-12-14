@@ -29,8 +29,13 @@ public sealed class ReasoningToggleSessionTests
         "event: message_stop\n" +
         "data: {\"type\":\"message_stop\"}\n\n";
 
+    private const string GeminiInteractionsSse =
+        "data: {\"event_type\":\"step.start\",\"index\":0,\"step\":{\"type\":\"model_output\",\"content\":[{\"type\":\"text\",\"text\":\"ok\"}]}}\n\n" +
+        "data: {\"event_type\":\"step.stop\",\"index\":0}\n\n" +
+        "data: {\"event_type\":\"interaction.completed\",\"interaction\":{\"id\":\"int_1\",\"status\":\"completed\"}}\n\n";
+
     [Test]
-    public async Task OpenAIResponsesSession_ToggleStates_EmitExpectedReasoningPayload()
+    public async Task OpenAIResponsesSession_PreservesSummaryAndNeverEmitsHardcodedEffort()
     {
         var config = new PresetAssistantConfiguration
         {
@@ -40,45 +45,43 @@ public sealed class ReasoningToggleSessionTests
             DefaultReasoningCapabilities = new ReasoningCapabilities(true, default)
         };
 
-        // Off -> reasoning.effort = "none" and no encrypted reasoning include
+        // Even with Summary configured and no catalog efforts, Default omits effort while preserving summary & encrypted include.
         using (var handler = new ScriptedHttpHandler(OpenAIResponsesSse))
         using (var session = new OpenAIResponsesModelSession(
             config,
-            new OpenAIResponsesOptions { ReasoningToggle = ReasoningToggleState.Off },
+            new OpenAIResponsesOptions { ReasoningSummary = "detailed" },
             new ModelConnection(ModelProviderSchema.OpenAIResponses, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null, 0),
             NullLoggerFactory.Instance))
         {
             await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
             var req = handler.Requests.Single();
-            Assert.That(req.GetProperty("reasoning").GetProperty("effort").GetString(), Is.EqualTo("none"));
-            Assert.That(req.TryGetProperty("include", out _), Is.False);
+            var reasoning = req.GetProperty("reasoning");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(reasoning.TryGetProperty("effort", out _), Is.False);
+                Assert.That(reasoning.GetProperty("summary").GetString(), Is.EqualTo("detailed"));
+                Assert.That(req.GetProperty("include").EnumerateArray().Select(static e => e.GetString()), Does.Contain("reasoning.encrypted_content"));
+            }
         }
 
-        // Default -> omits reasoning.effort override
+        // Non-toggle protocol ignores ReasoningToggle and only emits catalog/user effort when present.
+        var effortConfig = new PresetAssistantConfiguration
+        {
+            ProviderId = "openai",
+            Schema = ModelProviderSchema.OpenAIResponses,
+            ModelId = "gpt-5.4",
+            DefaultReasoningCapabilities = new ReasoningCapabilities(false, ["low", "high"])
+        };
         using (var handler = new ScriptedHttpHandler(OpenAIResponsesSse))
         using (var session = new OpenAIResponsesModelSession(
-            config,
-            new OpenAIResponsesOptions { ReasoningToggle = ReasoningToggleState.Default },
+            effortConfig,
+            new OpenAIResponsesOptions { SelectedReasoningEffort = "high", ReasoningSummary = "auto" },
             new ModelConnection(ModelProviderSchema.OpenAIResponses, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null, 0),
             NullLoggerFactory.Instance))
         {
             await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
             var req = handler.Requests.Single();
-            Assert.That(req.TryGetProperty("reasoning", out _), Is.False);
-            Assert.That(req.GetProperty("include").EnumerateArray().Select(static e => e.GetString()), Does.Contain("reasoning.encrypted_content"));
-        }
-
-        // On (pure toggle) -> reasoning.effort = "medium"
-        using (var handler = new ScriptedHttpHandler(OpenAIResponsesSse))
-        using (var session = new OpenAIResponsesModelSession(
-            config,
-            new OpenAIResponsesOptions { ReasoningToggle = ReasoningToggleState.On },
-            new ModelConnection(ModelProviderSchema.OpenAIResponses, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null, 0),
-            NullLoggerFactory.Instance))
-        {
-            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
-            var req = handler.Requests.Single();
-            Assert.That(req.GetProperty("reasoning").GetProperty("effort").GetString(), Is.EqualTo("medium"));
+            Assert.That(req.GetProperty("reasoning").GetProperty("effort").GetString(), Is.EqualTo("high"));
         }
     }
 
@@ -140,21 +143,6 @@ public sealed class ReasoningToggleSessionTests
                 Assert.That(req.TryGetProperty("enable_thinking", out _), Is.False);
                 Assert.That(req.TryGetProperty("thinking", out _), Is.False);
             });
-
-        // Explicit ReasoningEffortNone format
-        await AssertOpenAIPayload(
-            new AdvancedAssistantConfiguration
-            {
-                Schema = ModelProviderSchema.OpenAI,
-                ModelId = "custom",
-                DefaultReasoningCapabilities = new ReasoningCapabilities(true, default)
-            },
-            new OpenAIOptions
-            {
-                ThinkingToggleFormat = OpenAIReasoningToggleFormat.ReasoningEffortNone,
-                ReasoningToggle = ReasoningToggleState.Off
-            },
-            req => Assert.That(req.GetProperty("reasoning_effort").GetString(), Is.EqualTo("none")));
 
         // Custom format preserves custom string when not Off
         await AssertOpenAIPayload(
@@ -221,74 +209,111 @@ public sealed class ReasoningToggleSessionTests
             Assert.That(req.GetProperty("thinking").GetProperty("type").GetString(), Is.EqualTo("adaptive"));
             Assert.That(req.GetProperty("output_config").GetProperty("effort").GetString(), Is.EqualTo("xhigh"));
         }
-    }
 
-    [Test]
-    public async Task GoogleSession_WhenToggleOff_SendsZeroThinkingBudgetAndDisablesThoughts()
-    {
-        using var handler = new ScriptedHttpHandler(
-            "data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}]}\n\n");
-        var config = new AdvancedAssistantConfiguration
+        // Default toggle + explicit Adaptive/Enabled ThinkingConfig still emits configured thinking block
+        using (var handler = new ScriptedHttpHandler(AnthropicSse))
+        using (var session = new AnthropicModelSession(
+            hybridClaude,
+            new AnthropicOptions
+            {
+                ReasoningToggle = ReasoningToggleState.Default,
+                ThinkingConfig = AnthropicRequestThinkingConfig.Adaptive
+            },
+            new ModelConnection(ModelProviderSchema.Anthropic, "https://fixture.invalid", "k", new HttpClient(handler, false), null, 0)))
         {
-            Schema = ModelProviderSchema.Google,
-            ModelId = "gemini-2.5-flash",
-            DefaultReasoningCapabilities = new ReasoningCapabilities(true, default)
-        };
-        using var session = new GoogleModelSession(
-            config,
-            new GoogleOptions { ReasoningToggle = ReasoningToggleState.Off, IncludeThoughts = true },
-            new ModelConnection(ModelProviderSchema.Google, "https://fixture.invalid/v1beta", "k", new HttpClient(handler, false), null));
+            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
+            var req = handler.Requests.Single();
+            Assert.That(req.GetProperty("thinking").GetProperty("type").GetString(), Is.EqualTo("adaptive"));
+        }
 
-        await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
-        var thinkingConfig = handler.Requests.Single().GetProperty("generationConfig").GetProperty("thinkingConfig");
-        using (Assert.EnterMultipleScope())
+        using (var handler = new ScriptedHttpHandler(AnthropicSse))
+        using (var session = new AnthropicModelSession(
+            hybridClaude,
+            new AnthropicOptions
+            {
+                ReasoningToggle = ReasoningToggleState.Default,
+                ThinkingConfig = AnthropicRequestThinkingConfig.Enabled,
+                BudgetTokens = 4096
+            },
+            new ModelConnection(ModelProviderSchema.Anthropic, "https://fixture.invalid", "k", new HttpClient(handler, false), null, 0)))
         {
-            Assert.That(thinkingConfig.GetProperty("thinkingBudget").GetInt32(), Is.Zero);
-            Assert.That(thinkingConfig.GetProperty("includeThoughts").GetBoolean(), Is.False);
+            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
+            var req = handler.Requests.Single();
+            Assert.That(req.GetProperty("thinking").GetProperty("type").GetString(), Is.EqualTo("enabled"));
+            Assert.That(req.GetProperty("thinking").GetProperty("budget_tokens").GetInt32(), Is.EqualTo(4096));
         }
     }
 
     [Test]
-    public async Task MistralSession_ToggleOffDefaultAndPureOn_EmitsExpectedReasoningEffort()
+    public async Task GoogleSessions_DoNotEmitHardcodedBudgetOrInvalidNoneThinkingLevel()
+    {
+        using (var handler = new ScriptedHttpHandler(
+            "data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"ok\"}]},\"finishReason\":\"STOP\"}]}\n\n"))
+        using (var session = new GoogleModelSession(
+            new AdvancedAssistantConfiguration
+            {
+                Schema = ModelProviderSchema.Google,
+                ModelId = "gemini-2.5-flash"
+            },
+            new GoogleOptions { IncludeThoughts = true },
+            new ModelConnection(ModelProviderSchema.Google, "https://fixture.invalid/v1beta", "k", new HttpClient(handler, false), null)))
+        {
+            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
+            var thinkingConfig = handler.Requests.Single().GetProperty("generationConfig").GetProperty("thinkingConfig");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(thinkingConfig.TryGetProperty("thinkingBudget", out _), Is.False);
+                Assert.That(thinkingConfig.GetProperty("includeThoughts").GetBoolean(), Is.True);
+            }
+        }
+
+        using (var handler = new ScriptedHttpHandler(GeminiInteractionsSse))
+        using (var session = new GoogleInteractionsModelSession(
+            new AdvancedAssistantConfiguration
+            {
+                Schema = ModelProviderSchema.GoogleInteractions,
+                ModelId = "gemini-3-flash-preview"
+            },
+            new GoogleInteractionsOptions { IncludeThoughts = false },
+            new ModelConnection(ModelProviderSchema.GoogleInteractions, "https://fixture.invalid/v1beta", "k", new HttpClient(handler, false), null)))
+        {
+            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
+            var generationConfig = handler.Requests.Single().GetProperty("generation_config");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(generationConfig.TryGetProperty("thinking_level", out _), Is.False);
+                Assert.That(generationConfig.GetProperty("thinking_summaries").GetString(), Is.EqualTo("none"));
+            }
+        }
+    }
+
+    [Test]
+    public async Task MistralSession_RespectsIncludeReasoningContentWithoutHardcodedEffort()
     {
         var config = new AdvancedAssistantConfiguration
         {
             Schema = ModelProviderSchema.Mistral,
-            ModelId = "mistral-large-latest",
-            DefaultReasoningCapabilities = new ReasoningCapabilities(true, default)
+            ModelId = "mistral-large-latest"
         };
 
-        // Off -> reasoning_effort = "none"
         using (var handler = new ScriptedHttpHandler(OpenAISse))
         using (var session = new MistralModelSession(
             config,
-            new MistralOptions { ReasoningToggle = ReasoningToggleState.Off },
+            new MistralOptions { IncludeReasoningContent = false },
             new ModelConnection(ModelProviderSchema.Mistral, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null)))
         {
             await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
             Assert.That(handler.Requests.Single().GetProperty("reasoning_effort").GetString(), Is.EqualTo("none"));
         }
 
-        // Default -> omits reasoning_effort
         using (var handler = new ScriptedHttpHandler(OpenAISse))
         using (var session = new MistralModelSession(
             config,
-            new MistralOptions { ReasoningToggle = ReasoningToggleState.Default },
+            new MistralOptions { IncludeReasoningContent = true },
             new ModelConnection(ModelProviderSchema.Mistral, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null)))
         {
             await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
             Assert.That(handler.Requests.Single().TryGetProperty("reasoning_effort", out _), Is.False);
-        }
-
-        // On (pure toggle) -> reasoning_effort = "high"
-        using (var handler = new ScriptedHttpHandler(OpenAISse))
-        using (var session = new MistralModelSession(
-            config,
-            new MistralOptions { ReasoningToggle = ReasoningToggleState.On },
-            new ModelConnection(ModelProviderSchema.Mistral, "https://fixture.invalid/v1", "k", new HttpClient(handler, false), null)))
-        {
-            await session.ChatClient.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hi")]).ToListAsync();
-            Assert.That(handler.Requests.Single().GetProperty("reasoning_effort").GetString(), Is.EqualTo("high"));
         }
     }
 

@@ -23,7 +23,7 @@ public enum AnthropicRequestCacheControl
 }
 
 [GeneratedSettingsItems]
-public sealed partial class AnthropicOptions : ReasoningModelSchemaOptions
+public sealed partial class AnthropicOptions : ToggleableReasoningModelSchemaOptions
 {
     [JsonIgnore]
     [SettingsItemIgnore]

@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Globalization;
+using System.Text.Json.Nodes;
 using Everywhere.AI;
 using Everywhere.Common;
 
@@ -9,7 +10,7 @@ namespace Everywhere.Configuration.Migrations;
 /// <c>AnthropicOptions.ThinkingConfig = Disabled</c>) into the unified <c>ReasoningToggle</c>
 /// and <c>ThinkingToggleFormat</c> fields without creating absent options sections.
 /// </summary>
-public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration, ISettingsMigrationMetadata
+public sealed class _20261214180000_1_0_0_canary_20261215_41 : SettingsMigration, ISettingsMigrationMetadata
 {
     private static readonly string[] SystemAssistantKeys =
     [
@@ -19,18 +20,8 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
         "ImageUnderstanding"
     ];
 
-    private static readonly string[] ReasoningOptionKeys =
-    [
-        nameof(Assistant.OpenAIOptions),
-        nameof(Assistant.OpenAIResponsesOptions),
-        nameof(Assistant.AnthropicOptions),
-        nameof(Assistant.GoogleOptions),
-        nameof(Assistant.GoogleInteractionsOptions),
-        nameof(Assistant.MistralOptions)
-    ];
-
     /// <inheritdoc />
-    public static SemanticVersion Version { get; } = new(0, 9, 1, 0, "canary.20261214.33");
+    public static SemanticVersion Version { get; } = new(1, 0, 0, 0, "canary.20261215.41");
 
     /// <inheritdoc />
     protected override IEnumerable<Func<JsonObject, bool>> MigrationTasks => [MigrateReasoningToggleSettings];
@@ -83,19 +74,13 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
         if (assistant[nameof(Assistant.OpenAIOptions)] is JsonObject openAIOptions)
         {
             hasChanged |= MigrateOpenAIOptions(openAIOptions);
+            hasChanged |= PreserveExplicitEffortToggle(openAIOptions, nameof(OpenAIOptions.ReasoningEffort));
         }
 
         if (assistant[nameof(Assistant.AnthropicOptions)] is JsonObject anthropicOptions)
         {
             hasChanged |= MigrateAnthropicOptions(anthropicOptions);
-        }
-
-        foreach (var optionKey in ReasoningOptionKeys)
-        {
-            if (assistant[optionKey] is JsonObject options)
-            {
-                hasChanged |= PreserveExplicitEffortToggle(options);
-            }
+            hasChanged |= PreserveExplicitEffortToggle(anthropicOptions, nameof(AnthropicOptions.ThinkingEffort));
         }
 
         return hasChanged;
@@ -115,9 +100,9 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
 
         if (string.Equals(trimmed, "enabled", StringComparison.OrdinalIgnoreCase))
         {
-            if (openAIOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] is null)
+            if (openAIOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] is null)
             {
-                openAIOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.On);
+                openAIOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.On);
             }
             if (openAIOptions[nameof(OpenAIOptions.ThinkingToggleFormat)] is null)
             {
@@ -128,9 +113,9 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
         }
         else if (string.Equals(trimmed, "disabled", StringComparison.OrdinalIgnoreCase))
         {
-            if (openAIOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] is null)
+            if (openAIOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] is null)
             {
-                openAIOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.Off);
+                openAIOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.Off);
             }
             if (openAIOptions[nameof(OpenAIOptions.ThinkingToggleFormat)] is null)
             {
@@ -157,7 +142,8 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
 
         var isDisabled =
             (thinkingConfigNode.TryGetValue<string>(out var configName) &&
-                string.Equals(configName, "Disabled", StringComparison.OrdinalIgnoreCase)) ||
+                (string.Equals(configName.Trim(), "Disabled", StringComparison.OrdinalIgnoreCase) ||
+                    (int.TryParse(configName.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var configNameNumber) && configNameNumber == 1))) ||
             (thinkingConfigNode.TryGetValue<int>(out var configNumber) && configNumber == 1);
 
         if (!isDisabled)
@@ -165,30 +151,34 @@ public sealed class _20261214180000_0_9_1_canary_20261214_33 : SettingsMigration
             return false;
         }
 
-        if (anthropicOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] is null)
+        if (anthropicOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] is null)
         {
-            anthropicOptions[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.Off);
+            anthropicOptions[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.Off);
         }
 
         anthropicOptions[nameof(AnthropicOptions.ThinkingConfig)] = nameof(AnthropicRequestThinkingConfig.Default);
         return true;
     }
 
-    private static bool PreserveExplicitEffortToggle(JsonObject options)
+    private static bool PreserveExplicitEffortToggle(JsonObject options, string effortPropertyName)
     {
-        if (options[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] is not null)
+        if (options[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] is not null)
         {
             return false;
         }
 
-        if (options[nameof(ReasoningModelSchemaOptions.SelectedReasoningEffort)] is JsonValue selectedValue &&
-            selectedValue.TryGetValue<string>(out var effort) &&
-            !string.IsNullOrWhiteSpace(effort))
+        if (HasNonWhiteSpaceString(options, nameof(ReasoningModelSchemaOptions.SelectedReasoningEffort)) ||
+            HasNonWhiteSpaceString(options, effortPropertyName))
         {
-            options[nameof(ReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.On);
+            options[nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle)] = nameof(ReasoningToggleState.On);
             return true;
         }
 
         return false;
     }
+
+    private static bool HasNonWhiteSpaceString(JsonObject options, string propertyName) =>
+        options[propertyName] is JsonValue value &&
+        value.TryGetValue<string>(out var text) &&
+        !string.IsNullOrWhiteSpace(text);
 }

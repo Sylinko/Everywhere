@@ -180,7 +180,7 @@ public sealed partial class ReasoningEffortSlider : Slider
     {
         base.OnPointerPressed(e);
 
-        if (_hasVirtualOffSlot && Options is { ReasoningToggle: ReasoningToggleState.Default } options && SlotCount > 0)
+        if (_hasVirtualOffSlot && Options is ToggleableReasoningModelSchemaOptions { ReasoningToggle: ReasoningToggleState.Default } options && SlotCount > 0)
         {
             var index = Math.Clamp((int)Math.Round(Value), 0, SlotCount - 1);
             if (index == 0)
@@ -221,25 +221,25 @@ public sealed partial class ReasoningEffortSlider : Slider
             if (Options is { } options && SlotCount > 0)
             {
                 var index = Math.Clamp((int)Math.Round(Value), 0, SlotCount - 1);
-                if (_hasVirtualOffSlot)
+                if (_hasVirtualOffSlot && options is ToggleableReasoningModelSchemaOptions toggleOptions)
                 {
                     if (index == 0)
                     {
                         // Preserve SelectedReasoningEffort so re-enabling later restores the user's chosen effort.
-                        options.ReasoningToggle = ReasoningToggleState.Off;
+                        toggleOptions.ReasoningToggle = ReasoningToggleState.Off;
                     }
                     else
                     {
                         options.SelectedReasoningEffort = _choices[index - 1];
-                        options.ReasoningToggle = ReasoningToggleState.On;
+                        toggleOptions.ReasoningToggle = ReasoningToggleState.On;
                     }
                 }
                 else
                 {
                     options.SelectedReasoningEffort = _choices[index];
-                    if (options.ReasoningToggle == ReasoningToggleState.Off)
+                    if (options is ToggleableReasoningModelSchemaOptions { ReasoningToggle: ReasoningToggleState.Off } disabledToggle)
                     {
-                        options.ReasoningToggle = ReasoningToggleState.Default;
+                        disabledToggle.ReasoningToggle = ReasoningToggleState.Default;
                     }
                 }
             }
@@ -286,7 +286,7 @@ public sealed partial class ReasoningEffortSlider : Slider
         if (e.PropertyName is
             nameof(ReasoningModelSchemaOptions.ReasoningEffort) or
             nameof(ReasoningModelSchemaOptions.SelectedReasoningEffort) or
-            nameof(ReasoningModelSchemaOptions.ReasoningToggle))
+            nameof(ToggleableReasoningModelSchemaOptions.ReasoningToggle))
         {
             if (_isAttached && !_isSynchronizing) RefreshChoices();
         }
@@ -306,11 +306,13 @@ public sealed partial class ReasoningEffortSlider : Slider
             return;
         }
 
+        var toggleOptions = options as ToggleableReasoningModelSchemaOptions;
         var resolution = ReasoningEffortResolver.Resolve(
             options.ReasoningEffort,
             options.SelectedReasoningEffort,
-            options.ReasoningToggle,
-            DefaultReasoningCapabilities);
+            toggleOptions?.ReasoningToggle ?? ReasoningToggleState.Default,
+            DefaultReasoningCapabilities,
+            supportsProtocolToggle: toggleOptions is not null);
         var choices = resolution.EffortValues.ToArray();
         var hasVirtualOffSlot = resolution.CanToggle && choices.Length > 1;
         var changed = _hasVirtualOffSlot != hasVirtualOffSlot || !_choices.SequenceEqual(choices);
@@ -324,7 +326,7 @@ public sealed partial class ReasoningEffortSlider : Slider
             HasMultipleValues = choices.Length > 1;
             IsSliderVisible = choices.Length > 1;
             HasReasoning = IsToggleOnly || IsSliderVisible;
-            IsToggleDefault = hasVirtualOffSlot && options.ReasoningToggle == ReasoningToggleState.Default;
+            IsToggleDefault = hasVirtualOffSlot && toggleOptions?.ReasoningToggle == ReasoningToggleState.Default;
             PseudoClasses.Set(":default", IsToggleDefault);
             Maximum = Math.Max(0, SlotCount - 1);
             EffectiveReasoningEffortKey = resolution.Mode switch

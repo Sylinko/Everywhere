@@ -29,6 +29,7 @@ public partial class Assistant : ObservableValidator
             OnPropertyChanged();
             OnPropertyChanged(nameof(EffectiveSchemaOptions));
             OnPropertyChanged(nameof(EffectiveReasoningOptions));
+            OnPropertyChanged(nameof(EffectiveReasoningToggleOptions));
             OnConfigurationPropertyChanged(null);
         }
     }
@@ -150,6 +151,11 @@ public partial class Assistant : ObservableValidator
     public ReasoningModelSchemaOptions? EffectiveReasoningOptions =>
         EffectiveSchemaOptions as ReasoningModelSchemaOptions;
 
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public ToggleableReasoningModelSchemaOptions? EffectiveReasoningToggleOptions =>
+        EffectiveSchemaOptions as ToggleableReasoningModelSchemaOptions;
+
     private AssistantConfiguration _configuration = new OfficialAssistantConfiguration();
 
     public Assistant()
@@ -165,6 +171,7 @@ public partial class Assistant : ObservableValidator
         {
             OnPropertyChanged(nameof(EffectiveSchemaOptions));
             OnPropertyChanged(nameof(EffectiveReasoningOptions));
+            OnPropertyChanged(nameof(EffectiveReasoningToggleOptions));
         }
 
         OnConfigurationPropertyChanged(e.PropertyName);

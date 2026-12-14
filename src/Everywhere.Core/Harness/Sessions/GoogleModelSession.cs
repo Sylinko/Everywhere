@@ -41,14 +41,9 @@ public sealed class GoogleModelSession : ModelSession
             model,
             connection.ApiKey)
         {
-            ThinkingLevel = resolution.Mode == ReasoningMode.Disabled ? null : resolution.EffectiveEffort,
-            ThinkingBudget = resolution.Mode switch
-            {
-                ReasoningMode.Disabled => 0,
-                ReasoningMode.Enabled when resolution.EffectiveEffort is null => parsedBudget ?? -1,
-                _ => parsedBudget
-            },
-            IncludeThoughts = resolution.Mode != ReasoningMode.Disabled && options.IncludeThoughts,
+            ThinkingLevel = resolution.EffectiveEffort,
+            ThinkingBudget = parsedBudget,
+            IncludeThoughts = options.IncludeThoughts,
             Temperature = float.TryParse(options.Temperature, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature) ? temperature : null,
             TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null,
             TopK = int.TryParse(options.TopK, NumberStyles.Integer, CultureInfo.InvariantCulture, out var topK) ? topK : null

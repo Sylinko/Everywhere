@@ -43,14 +43,30 @@ public static class ReasoningEffortResolver
         string? userValues,
         string? selectedValue,
         ReasoningToggleState toggleState,
-        ReasoningCapabilities capabilities)
+        ReasoningCapabilities capabilities,
+        bool supportsProtocolToggle = true)
     {
         var parsedUserValues = userValues?.Split(['|', '｜'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var effortValues = parsedUserValues is { Length: > 0 }
             ? (IReadOnlyList<string>)parsedUserValues
             : capabilities.EffortValues;
-        var canToggle = capabilities.SupportsToggle &&
+        var canToggle = supportsProtocolToggle &&
+            capabilities.SupportsToggle &&
             !effortValues.Contains("none", StringComparer.OrdinalIgnoreCase);
+
+        if (!supportsProtocolToggle)
+        {
+            if (effortValues.Count == 0)
+            {
+                return new ReasoningResolution(false, effortValues, ReasoningMode.Default, null);
+            }
+
+            return new ReasoningResolution(
+                false,
+                effortValues,
+                ReasoningMode.Enabled,
+                SelectEffortValue(effortValues, selectedValue));
+        }
 
         if (canToggle)
         {
