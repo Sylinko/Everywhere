@@ -72,6 +72,8 @@ internal sealed partial class OfficialModelCatalogClient(IHttpClientFactory http
     {
         public OfficialModelDefinition ToOfficialModelDefinition()
         {
+            var reasoningCapabilities = ReasoningCapabilitiesParser.Parse(
+                ReasoningOptions?.Select(static option => (option.Type, (IEnumerable<string?>?)option.Values)));
             var model = new ModelDefinitionTemplate
             {
                 ModelId = ModelId,
@@ -89,7 +91,8 @@ internal sealed partial class OfficialModelCatalogClient(IHttpClientFactory http
                 DescriptionKey = DescriptionKey,
                 Pricing = ConvertPricing(Pricing),
                 IsQuotaLimited = IsQuotaLimited,
-                ReasoningEffortValues = [.. ConvertReasoningEffortValues(ReasoningOptions)]
+                SupportsReasoningToggle = reasoningCapabilities.SupportsToggle,
+                ReasoningEffortValues = reasoningCapabilities.EffortValues
             };
             return new OfficialModelDefinition(model, ConvertSchema(Schema, ModelId));
         }
@@ -98,30 +101,6 @@ internal sealed partial class OfficialModelCatalogClient(IHttpClientFactory http
         {
             if (string.IsNullOrWhiteSpace(value)) return null;
             return DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
-        }
-
-        private static string[] ConvertReasoningEffortValues(IReadOnlyList<CloudReasoningOption>? options)
-        {
-            if (options is null) return [];
-
-            string[]? result = null;
-            foreach (var option in options)
-            {
-                if (!string.Equals(option.Type, "effort", StringComparison.Ordinal) || option.Values is null) continue;
-
-                var values = option.Values
-                    .AsValueEnumerable()
-                    .Where(static value => !string.IsNullOrWhiteSpace(value))
-                    .Select(static value => value.Trim())
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
-                if (values.Length == 0) continue;
-
-                if (result is null) result = values;
-                else if (!result.SequenceEqual(values, StringComparer.Ordinal)) return [];
-            }
-
-            return result ?? [];
         }
 
         private static Modalities ConvertModalities(IReadOnlyList<string> modalityStrings) =>

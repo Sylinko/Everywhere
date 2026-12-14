@@ -30,15 +30,25 @@ public sealed class GoogleModelSession : ModelSession
             throw new ArgumentException("Missing Gemini model.", nameof(configuration));
         }
 
+        var resolution = options.ResolveReasoning(configuration);
+        var parsedBudget = int.TryParse(options.ThinkingBudget, NumberStyles.Integer, CultureInfo.InvariantCulture, out var budget)
+            ? budget
+            : (int?)null;
+
         ChatClient = new GeminiGenerateContentClient(
             connection.HttpClient,
             new Uri(connection.Endpoint, UriKind.Absolute),
             model,
             connection.ApiKey)
         {
-            ThinkingLevel = options.ResolveReasoningEffort(configuration),
-            ThinkingBudget = int.TryParse(options.ThinkingBudget, NumberStyles.Integer, CultureInfo.InvariantCulture, out var budget) ? budget : null,
-            IncludeThoughts = options.IncludeThoughts,
+            ThinkingLevel = resolution.Mode == ReasoningMode.Disabled ? null : resolution.EffectiveEffort,
+            ThinkingBudget = resolution.Mode switch
+            {
+                ReasoningMode.Disabled => 0,
+                ReasoningMode.Enabled when resolution.EffectiveEffort is null => parsedBudget ?? -1,
+                _ => parsedBudget
+            },
+            IncludeThoughts = resolution.Mode != ReasoningMode.Disabled && options.IncludeThoughts,
             Temperature = float.TryParse(options.Temperature, NumberStyles.Float, CultureInfo.InvariantCulture, out var temperature) ? temperature : null,
             TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null,
             TopK = int.TryParse(options.TopK, NumberStyles.Integer, CultureInfo.InvariantCulture, out var topK) ? topK : null

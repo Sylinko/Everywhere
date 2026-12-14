@@ -88,4 +88,6 @@ public static partial class AssistantSnapshotMapper
     public static partial GoogleInteractionsOptions Copy(GoogleInteractionsOptions source);
 
     public static partial MistralOptions Copy(MistralOptions source);
+
+    private static ReasoningCapabilities Copy(ReasoningCapabilities source) => source;
 }

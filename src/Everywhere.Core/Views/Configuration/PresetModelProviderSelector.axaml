@@ -1,43 +1,435 @@
-<ComboBox
-  x:Class="Everywhere.Views.PresetModelProviderSelector" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:aai="clr-namespace:Everywhere.AI;assembly=Everywhere.Abstractions"
+<ResourceDictionary
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia" xmlns:mdSkia="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia.Svg.Skia"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" MinWidth="240"
-  HorizontalAlignment="Left" shadui:ControlAssist.MinHeight="40"
-  MaxDropDownHeight="480">
-  <ComboBox.ItemTemplate>
-    <DataTemplate x:DataType="aai:ModelProviderTemplate">
-      <StackPanel
-        VerticalAlignment="Center" Orientation="Horizontal"
-        Spacing="8">
-        <shadui:ThemeToggleBlock>
-          <shadui:ThemeToggleBlock.DarkContent>
-            <ControlTemplate>
-              <Image
-                Width="{DynamicResource FontSizeXl}"
-                Height="{DynamicResource FontSizeXl}"
-                md:AsyncImageLoader.SizeToContent="Manual"
-                md:AsyncImageLoader.Source="{Binding DarkIconUrl}"
-                mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
-            </ControlTemplate>
-          </shadui:ThemeToggleBlock.DarkContent>
-          <shadui:ThemeToggleBlock.LightContent>
-            <ControlTemplate>
-              <Image
-                Width="{DynamicResource FontSizeXl}"
-                Height="{DynamicResource FontSizeXl}"
-                md:AsyncImageLoader.SizeToContent="Manual"
-                md:AsyncImageLoader.Source="{Binding LightIconUrl}"
-                mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
-            </ControlTemplate>
-          </shadui:ThemeToggleBlock.LightContent>
-        </shadui:ThemeToggleBlock>
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
+  <ControlTheme
+    x:Key="{x:Type v:PresetModelProviderSelector}"
+    TargetType="v:PresetModelProviderSelector">
+    <Setter Property="MinWidth" Value="240"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeM}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Background" Value="{DynamicResource InputBackgroundColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+    <Setter Property="Padding" Value="12,4"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+    <Setter Property="Focusable" Value="True"/>
+    <Setter Property="shadui:ControlAssist.MinHeight" Value="36"/>
+    <Setter Property="PlaceholderText" Value="{I18N {x:Static LocaleKey.CustomAssistant_ModelProviderTemplate_Header}}"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <shadui:SmoothBorder
+            x:Name="PART_Trigger"
+            MinWidth="{TemplateBinding MinWidth}"
+            MinHeight="{TemplateBinding shadui:ControlAssist.MinHeight}"
+            Padding="{TemplateBinding Padding}"
+            Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}"
+            BorderThickness="{TemplateBinding BorderThickness}"
+            CornerRadius="{TemplateBinding CornerRadius}">
+            <shadui:SmoothBorder.Transitions>
+              <Transitions>
+                <BrushTransition
+                  Property="Background" Duration="0:0:0.15"/>
+                <BrushTransition
+                  Property="BorderBrush" Duration="0:0:0.15"/>
+              </Transitions>
+            </shadui:SmoothBorder.Transitions>
 
-        <TextBlock
-          VerticalAlignment="Center"
-          Text="{Binding DisplayNameKey^}"
-          TextTrimming="CharacterEllipsis"/>
-      </StackPanel>
-    </DataTemplate>
-  </ComboBox.ItemTemplate>
-</ComboBox>
+            <Grid
+              Background="Transparent" ColumnDefinitions="*,Auto"
+              ColumnSpacing="6">
+              <StackPanel
+                x:Name="PART_PlaceholderPanel" Grid.Column="0"
+                VerticalAlignment="Center"
+                IsVisible="{Binding SelectedProvider, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNull}}"
+                Orientation="Horizontal" Spacing="8">
+                <TablerIcon
+                  x:Name="PART_PlaceholderIcon" VerticalAlignment="Center"
+                  IsVisible="False" Kind="Packages"
+                  Opacity="0.72" Size="16"/>
+                <TextBlock
+                  VerticalAlignment="Center"
+                  Foreground="{DynamicResource MutedColor}"
+                  Text="{TemplateBinding PlaceholderText}"
+                  TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+
+              <DockPanel
+                x:Name="PART_SelectedPanel" Grid.Column="0"
+                VerticalAlignment="Center" HorizontalSpacing="6"
+                IsVisible="{Binding SelectedProvider, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <shadui:ThemeToggleBlock
+                  DockPanel.Dock="Left" Width="18"
+                  Height="18" VerticalAlignment="Center">
+                  <shadui:ThemeToggleBlock.DarkContent>
+                    <ControlTemplate>
+                      <Image
+                        Width="18" Height="18"
+                        md:AsyncImageLoader.SizeToContent="Manual"
+                        md:AsyncImageLoader.Source="{Binding $parent[v:PresetModelProviderSelector].SelectedProvider?.DarkIconUrl}"
+                        mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+                    </ControlTemplate>
+                  </shadui:ThemeToggleBlock.DarkContent>
+                  <shadui:ThemeToggleBlock.LightContent>
+                    <ControlTemplate>
+                      <Image
+                        Width="18" Height="18"
+                        md:AsyncImageLoader.SizeToContent="Manual"
+                        md:AsyncImageLoader.Source="{Binding $parent[v:PresetModelProviderSelector].SelectedProvider?.LightIconUrl}"
+                        mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+                    </ControlTemplate>
+                  </shadui:ThemeToggleBlock.LightContent>
+                </shadui:ThemeToggleBlock>
+
+                <TextBlock
+                  Classes="Muted Caption" DockPanel.Dock="Right"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding SelectedProvider?.VariantDisplayNameKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue={x:False}}"
+                  Text="{Binding SelectedProvider?.VariantDisplayNameKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"/>
+
+                <TextBlock
+                  VerticalAlignment="Center"
+                  Foreground="{DynamicResource ForegroundColor}"
+                  Text="{Binding SelectedProvider?.EffectiveGroupDisplayNameKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
+                  TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+
+              <Path
+                x:Name="PART_ChevronUpDown" Grid.Column="1"
+                Width="8" HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="{x:Static shadui:Icons.ChevronUpDown}"
+                Fill="{DynamicResource MutedColor}"
+                Stretch="Uniform">
+                <Path.Transitions>
+                  <Transitions>
+                    <BrushTransition
+                      Property="Fill" Duration="0:0:0.15"/>
+                  </Transitions>
+                </Path.Transitions>
+              </Path>
+
+              <TablerIcon
+                x:Name="PART_OobeChevron" Grid.Column="1"
+                VerticalAlignment="Center"
+                Foreground="{TemplateBinding Foreground}"
+                IsVisible="False" Kind="ChevronDown"
+                Opacity="0.68" RenderTransform="rotate(0deg)"
+                RenderTransformOrigin="50%,50%" Size="15">
+                <TablerIcon.Transitions>
+                  <Transitions>
+                    <TransformOperationsTransition
+                      Easing="CubicEaseOut" Property="RenderTransform"
+                      Duration="0:0:0.16"/>
+                  </Transitions>
+                </TablerIcon.Transitions>
+              </TablerIcon>
+
+              <Popup
+                x:Name="PART_Popup" Grid.Column="0"
+                MinWidth="{Binding #PART_Trigger.Bounds.Width}"
+                IsLightDismissEnabled="True"
+                IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                Placement="BottomEdgeAlignedLeft"
+                PlacementTarget="{Binding #PART_Trigger}"
+                VerticalOffset="5" WindowManagerAddShadowHint="False">
+                <shadui:SmoothBorder
+                  x:Name="PART_PopupShell" MinWidth="300"
+                  MaxWidth="380"
+                  Margin="{DynamicResource PopupCompactShadowMargin}"
+                  HorizontalAlignment="Stretch"
+                  Background="{DynamicResource PopupBackgroundColor}"
+                  BorderBrush="{DynamicResource BorderColor}"
+                  BorderThickness="{DynamicResource PopupBorderThickness}"
+                  BoxShadow="{DynamicResource Shadow}"
+                  ClipToBounds="True"
+                  CornerRadius="{DynamicResource 2XlCornerRadius}">
+                  <DockPanel LastChildFill="True">
+                    <TextBox
+                      x:Name="PART_SearchTextBox" Classes="Clearable ProviderSearchInput"
+                      DockPanel.Dock="Top" Margin="4,4,4,2"
+                      Padding="8,4" shadui:ControlAssist.MinHeight="32"
+                      Background="Transparent" BorderThickness="0"
+                      CornerRadius="{DynamicResource XlCornerRadius}"
+                      FontSize="{DynamicResource FontSizeS}"
+                      PlaceholderText="{I18N {x:Static LocaleKey.PresetModelProviderSelector_SearchPlaceholder}}"
+                      Text="{Binding SearchQuery, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                      <TextBox.Styles>
+                        <Style Selector="TextBox.ProviderSearchInput /template/ shadui|SmoothBorder#RootBorder">
+                          <Setter Property="Background" Value="{DynamicResource SecondaryColor50}"/>
+                          <Setter Property="BorderBrush" Value="Transparent"/>
+                        </Style>
+                        <Style Selector="TextBox.ProviderSearchInput:pointerover /template/ shadui|SmoothBorder#RootBorder">
+                          <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+                          <Setter Property="BorderBrush" Value="Transparent"/>
+                        </Style>
+                        <Style Selector="TextBox.ProviderSearchInput:focus /template/ shadui|SmoothBorder#RootBorder">
+                          <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+                          <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+                        </Style>
+                      </TextBox.Styles>
+                      <TextBox.InnerLeftContent>
+                        <TablerIcon
+                          Margin="4,0,-2,0" Kind="Search"
+                          Opacity="0.58" Size="14"/>
+                      </TextBox.InnerLeftContent>
+                    </TextBox>
+
+                    <TextBlock
+                      Classes="Muted Caption" Margin="12,18"
+                      HorizontalAlignment="Center"
+                      IsVisible="{Binding !HasFilteredGroups, RelativeSource={RelativeSource TemplatedParent}}"
+                      Text="{I18N {x:Static LocaleKey.PresetModelProviderSelector_NoResults}}"/>
+
+                    <ScrollViewer
+                      MaxHeight="360" Margin="0,0,-4,0"
+                      Padding="4,2,4,4" HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding HasFilteredGroups, RelativeSource={RelativeSource TemplatedParent}}">
+                      <ItemsControl
+                        x:Name="PART_GroupsItemsControl" Margin="0,0,4,0"
+                        ItemsSource="{Binding FilteredGroups, RelativeSource={RelativeSource TemplatedParent}}">
+                        <ItemsControl.Styles>
+                          <Style Selector="Button.ProviderRow">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="10,8"/>
+                            <Setter Property="Margin" Value="0"/>
+                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="FontSize" Value="{DynamicResource FontSizeM}"/>
+                            <Setter Property="FontWeight" Value="Medium"/>
+                            <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
+                            <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource GhostColor}"/>
+                            <Setter Property="shadui:ButtonAssist.PressedBackground" Value="{DynamicResource GhostHoverColor}"/>
+                          </Style>
+                          <Style Selector="Button.ProviderRow.Selected">
+                            <Setter Property="Background" Value="{DynamicResource PrimaryColor25}"/>
+                            <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource PrimaryColor50}"/>
+                            <Setter Property="shadui:ButtonAssist.PressedBackground" Value="{DynamicResource PrimaryColor10}"/>
+                          </Style>
+                          <Style Selector="Button.VariantRow">
+                            <Setter Property="Padding" Value="10,6"/>
+                            <Setter Property="FontSize" Value="{DynamicResource FontSizeS}"/>
+                          </Style>
+                          <Style Selector="TablerIcon.GroupChevron">
+                            <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+                            <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+                            <Setter Property="Transitions">
+                              <Transitions>
+                                <TransformOperationsTransition
+                                  Easing="CubicEaseOut" Property="RenderTransform"
+                                  Duration="0:0:0.18"/>
+                              </Transitions>
+                            </Setter>
+                          </Style>
+                          <Style Selector="TablerIcon.GroupChevron.Expanded">
+                            <Setter Property="RenderTransform" Value="rotate(180deg)"/>
+                          </Style>
+                          <Style Selector="shadui|ExpandableDecorator.AccordionBranch">
+                            <Setter Property="Transitions">
+                              <Transitions>
+                                <DoubleTransition
+                                  Easing="CubicEaseOut" Property="Progress"
+                                  Duration="0:0:0.18"/>
+                              </Transitions>
+                            </Setter>
+                          </Style>
+                        </ItemsControl.Styles>
+
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Spacing="2"/>
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="v:PresetModelProviderSelector+PresetModelProviderGroupItem">
+                            <StackPanel Spacing="2">
+                              <Button
+                                Classes="Ghost NoScale ProviderRow"
+                                Classes.Selected="{Binding IsSelectedSingle}"
+                                Command="{Binding $parent[v:PresetModelProviderSelector].SelectGroupCommand}"
+                                CommandParameter="{Binding}">
+                                <DockPanel
+                                  Background="Transparent" HorizontalSpacing="8"
+                                  LastChildFill="True">
+                                  <shadui:ThemeToggleBlock
+                                    DockPanel.Dock="Left" Width="18"
+                                    Height="18" VerticalAlignment="Center">
+                                    <shadui:ThemeToggleBlock.DarkContent>
+                                      <ControlTemplate>
+                                        <Image
+                                          Width="18" Height="18"
+                                          md:AsyncImageLoader.SizeToContent="Manual"
+                                          md:AsyncImageLoader.Source="{Binding Group.DarkIconUrl}"
+                                          mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+                                      </ControlTemplate>
+                                    </shadui:ThemeToggleBlock.DarkContent>
+                                    <shadui:ThemeToggleBlock.LightContent>
+                                      <ControlTemplate>
+                                        <Image
+                                          Width="18" Height="18"
+                                          md:AsyncImageLoader.SizeToContent="Manual"
+                                          md:AsyncImageLoader.Source="{Binding Group.LightIconUrl}"
+                                          mdSkia:SvgImageExtension.Css=":nth-child(0) { font-size: 1px }"/>
+                                      </ControlTemplate>
+                                    </shadui:ThemeToggleBlock.LightContent>
+                                  </shadui:ThemeToggleBlock>
+
+                                  <TablerIcon
+                                    DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource PrimaryColor}"
+                                    IsVisible="{Binding IsSelectedSingle}"
+                                    Kind="Check" Size="14"/>
+
+                                  <StackPanel
+                                    DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    IsVisible="{Binding HasMultipleVariants}"
+                                    Orientation="Horizontal" Spacing="6">
+                                    <TextBlock
+                                      Classes="Muted Caption" VerticalAlignment="Center"
+                                      IsVisible="{Binding ShowCollapsedVariantHint}"
+                                      Text="{Binding SelectedVariantDisplayNameKey^, FallbackValue={x:Null}}"/>
+
+                                    <TablerIcon
+                                      Classes="GroupChevron" VerticalAlignment="Center"
+                                      Classes.Expanded="{Binding IsExpanded}"
+                                      Foreground="{DynamicResource MutedColor}"
+                                      Kind="ChevronDown" Size="14"/>
+                                  </StackPanel>
+
+                                  <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Group.DisplayNameKey^}"
+                                    TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                              </Button>
+
+                              <shadui:ExpandableDecorator
+                                Classes="AccordionBranch"
+                                IsExpanded="{Binding IsExpanded}"
+                                IsVisible="{Binding HasMultipleVariants}"
+                                Orientation="Vertical">
+                                <Grid Margin="0,0,0,2">
+                                  <Border
+                                    Width="1" Margin="18,4,0,4"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource BorderColor}"/>
+                                  <ItemsControl
+                                    Margin="28,0,0,0"
+                                    ItemsSource="{Binding Variants}">
+                                    <ItemsControl.ItemsPanel>
+                                      <ItemsPanelTemplate>
+                                        <StackPanel Spacing="2"/>
+                                      </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                      <DataTemplate x:DataType="v:PresetModelProviderSelector+PresetModelProviderVariantItem">
+                                        <Button
+                                          Classes="Ghost NoScale ProviderRow VariantRow"
+                                          Classes.Selected="{Binding IsSelected}"
+                                          Command="{Binding $parent[v:PresetModelProviderSelector].SelectVariantCommand}"
+                                          CommandParameter="{Binding}">
+                                          <DockPanel
+                                            Background="Transparent" HorizontalSpacing="8"
+                                            LastChildFill="True">
+                                            <TablerIcon
+                                              DockPanel.Dock="Right" VerticalAlignment="Center"
+                                              Foreground="{DynamicResource PrimaryColor}"
+                                              IsVisible="{Binding IsSelected}"
+                                              Kind="Check" Size="14"/>
+
+                                            <TextBlock
+                                              VerticalAlignment="Center"
+                                              IsVisible="{Binding Template.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                              Text="{Binding Template.VariantDisplayNameKey^, FallbackValue={x:Null}}"
+                                              TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock
+                                              VerticalAlignment="Center"
+                                              IsVisible="{Binding Template.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNull}}"
+                                              Text="{Binding Template.DisplayNameKey^}"
+                                              TextTrimming="CharacterEllipsis"/>
+                                          </DockPanel>
+                                        </Button>
+                                      </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                  </ItemsControl>
+                                </Grid>
+                              </shadui:ExpandableDecorator>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </DockPanel>
+                </shadui:SmoothBorder>
+              </Popup>
+            </Grid>
+          </shadui:SmoothBorder>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:pointerover /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="^:dropdownopen /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.50"/>
+    </Style>
+
+    <Style Selector="^.OobePill">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Margin" Value="-8,0,0,0"/>
+      <Setter Property="Padding" Value="8,5,10,5"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="shadui:ControlAssist.MinHeight" Value="32"/>
+      <Style Selector="^ /template/ TablerIcon#PART_PlaceholderIcon">
+        <Setter Property="IsVisible" Value="True"/>
+      </Style>
+      <Style Selector="^ /template/ Path#PART_ChevronUpDown">
+        <Setter Property="IsVisible" Value="False"/>
+      </Style>
+      <Style Selector="^ /template/ TablerIcon#PART_OobeChevron">
+        <Setter Property="IsVisible" Value="True"/>
+      </Style>
+      <Style Selector="^ /template/ Popup#PART_Popup">
+        <Setter Property="ShouldUseOverlayLayer" Value="True"/>
+        <Setter Property="VerticalOffset" Value="6"/>
+      </Style>
+      <Style Selector="^ /template/ shadui|SmoothBorder#PART_PopupShell">
+        <Setter Property="CornerRadius" Value="14"/>
+      </Style>
+      <Style Selector="^:pointerover /template/ shadui|SmoothBorder#PART_Trigger">
+        <Setter Property="Background" Value="{DynamicResource StudioWellBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+      </Style>
+      <Style Selector="^:dropdownopen">
+        <Style Selector="^ /template/ shadui|SmoothBorder#PART_Trigger">
+          <Setter Property="Background" Value="{DynamicResource StudioElevatedSurfaceBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor75}"/>
+        </Style>
+        <Style Selector="^ /template/ TablerIcon#PART_OobeChevron">
+          <Setter Property="RenderTransform" Value="rotate(180deg)"/>
+          <Setter Property="Opacity" Value="1"/>
+        </Style>
+      </Style>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

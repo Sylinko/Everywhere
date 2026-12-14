@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 using Avalonia.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -8,12 +9,38 @@ using Riok.Mapperly.Abstractions;
 namespace Everywhere.AI;
 
 /// <summary>
-/// Base class for protocol options that expose a provider-specific reasoning effort value.
-/// It owns the user-defined choices and the selected choice. Catalog choices belong to the model
+/// Specifies the user's three-state preference for reasoning toggle on models or endpoints that support it.
+/// </summary>
+[TypeConverter(typeof(FallbackEnumConverter))]
+public enum ReasoningToggleState
+{
+    [DynamicLocaleKey(LocaleKey.ReasoningToggleState_Default)]
+    Default = 0,
+
+    [DynamicLocaleKey(LocaleKey.ReasoningToggleState_Off)]
+    Off = 1,
+
+    [DynamicLocaleKey(LocaleKey.ReasoningToggleState_On)]
+    On = 2
+}
+
+/// <summary>
+/// Base class for protocol options that expose a provider-specific reasoning toggle and effort value.
+/// It owns the user-defined choices and selections. Catalog capabilities belong to the model
 /// configuration and are supplied when an effective value is resolved.
 /// </summary>
 public abstract partial class ReasoningModelSchemaOptions : ModelSchemaOptions
 {
+    /// <summary>
+    /// Gets or sets the user's three-state reasoning toggle preference.
+    /// </summary>
+    [ObservableProperty]
+    [DynamicLocaleKey(
+        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Header,
+        LocaleKey.ReasoningModelSchemaOptions_ReasoningToggle_Description)]
+    [SettingsItem(Group = "_", Classes = ["Segmented"], Index = -1)]
+    public partial ReasoningToggleState ReasoningToggle { get; set; } = ReasoningToggleState.Default;
+
     /// <summary>
     /// Gets or sets the protocol value entered by the user. A pipe separates multiple ordered choices.
     /// </summary>
@@ -35,10 +62,20 @@ public abstract partial class ReasoningModelSchemaOptions : ModelSchemaOptions
     private SettingsStringItem? _reasoningEffortSettingsItem;
 
     /// <summary>
+    /// Resolves the effective reasoning mode and effort value based on user overrides, toggle state, and model capabilities.
+    /// </summary>
+    public ReasoningResolution ResolveReasoning(AssistantConfiguration configuration) =>
+        ReasoningEffortResolver.Resolve(
+            ReasoningEffort,
+            SelectedReasoningEffort,
+            ReasoningToggle,
+            configuration.DefaultReasoningCapabilities);
+
+    /// <summary>
     /// Resolves the effective reasoning effort value based on the user's input and the default values.
     /// </summary>
     public string? ResolveReasoningEffort(AssistantConfiguration configuration) =>
-        ReasoningEffortResolver.Resolve(ReasoningEffort, SelectedReasoningEffort, configuration.DefaultReasoningEffortValues).EffectiveValue;
+        ResolveReasoning(configuration).EffectiveEffort;
 
     /// <summary>
     /// Records the generated input so its catalog placeholder can be bound by the owning assistant.

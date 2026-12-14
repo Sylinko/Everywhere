@@ -81,24 +81,32 @@ public abstract partial class AssistantConfiguration
     public partial DateOnly? KnowledgeCutoff { get; set; }
 
     /// <summary>
-    /// Gets catalog-provided reasoning choices for the selected model. This runtime metadata is
-    /// copied into request snapshots but is not persisted with assistant configuration.
+    /// Gets catalog-provided reasoning capabilities for the selected model. This runtime metadata is
+    /// copied into request snapshots and is not persisted with assistant configuration.
     /// </summary>
     [JsonIgnore]
     [SettingsItemIgnore]
-    [MapperIgnore]
-    public IReadOnlyList<string>? DefaultReasoningEffortValues
+    public ReasoningCapabilities DefaultReasoningCapabilities
     {
         get;
         set
         {
-            var normalized = value is { Count: > 0 } ? value.ToArray() : null;
-            if (HaveSameReasoningEffortValues(field, normalized)) return;
+            if (field == value) return;
 
-            field = normalized;
+            field = value;
+            _defaultReasoningEffortValues = value.EffortValues.Count > 0 ? [.. value.EffortValues] : null;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DefaultReasoningEffortValues));
         }
     }
+
+    /// <summary>
+    /// Gets catalog-provided reasoning effort choices for the selected model.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public IReadOnlyList<string>? DefaultReasoningEffortValues => _defaultReasoningEffortValues;
 
     /// <summary>
     /// Gets whether the endpoint field is editable by the user for this configuration.
@@ -129,6 +137,8 @@ public abstract partial class AssistantConfiguration
     [MapperIgnore]
     public abstract SettingsItems SettingsItems { get; }
 
+    private string[]? _defaultReasoningEffortValues;
+
     /// <summary>Applies the selected model, or clears model metadata when the new provider has no models.</summary>
     /// <remarks>The caller must hold this configuration's synchronization lock.</remarks>
     public void Apply(ModelDefinitionTemplate? model)
@@ -144,7 +154,7 @@ public abstract partial class AssistantConfiguration
         DeprecationDate = model?.DeprecationDate;
         ReleaseDate = model?.ReleaseDate;
         KnowledgeCutoff = model?.KnowledgeCutoff;
-        DefaultReasoningEffortValues = model?.ReasoningEffortValues;
+        DefaultReasoningCapabilities = model?.ReasoningCapabilities ?? ReasoningCapabilities.None;
     }
 
     public ModelDefinitionTemplate ToTemplate() => new()
@@ -160,7 +170,8 @@ public abstract partial class AssistantConfiguration
         DeprecationDate = DeprecationDate,
         ReleaseDate = ReleaseDate,
         KnowledgeCutoff = KnowledgeCutoff,
-        ReasoningEffortValues = DefaultReasoningEffortValues is { } values ? [.. values] : []
+        SupportsReasoningToggle = DefaultReasoningCapabilities.SupportsToggle,
+        ReasoningEffortValues = DefaultReasoningCapabilities.EffortValues
     };
 
     public bool Validate()
@@ -203,10 +214,6 @@ public abstract partial class AssistantConfiguration
 
     partial void OnSchemaChanged(ModelProviderSchema oldValue, ModelProviderSchema newValue) =>
         OnSchemaModified(oldValue, newValue);
-
-    private static bool HaveSameReasoningEffortValues(IReadOnlyList<string>? current, IReadOnlyList<string>? next) =>
-        ReferenceEquals(current, next) ||
-        (current is not null && next is not null && current.SequenceEqual(next, StringComparer.Ordinal));
 }
 
 /// <summary>

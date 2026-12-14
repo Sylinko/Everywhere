@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Everywhere.AI;
@@ -10,7 +11,7 @@ using Everywhere.Utilities;
 namespace Everywhere.Views;
 
 /// <summary>
-/// Binds a discrete Slider to protocol options and the active model's catalog reasoning values.
+/// Binds a discrete Slider to protocol options and the active model's catalog reasoning capabilities.
 /// The template keeps native input separate from animated decoration; motion is implemented in the companion partial.
 /// </summary>
 public sealed partial class ReasoningEffortSlider : Slider
@@ -24,13 +25,31 @@ public sealed partial class ReasoningEffortSlider : Slider
         set => SetValue(OptionsProperty, value);
     }
 
-    public static readonly StyledProperty<IReadOnlyList<string>?> DefaultReasoningEffortValuesProperty =
-        AvaloniaProperty.Register<ReasoningEffortSlider, IReadOnlyList<string>?>(nameof(DefaultReasoningEffortValues));
+    public static readonly StyledProperty<ReasoningCapabilities> DefaultReasoningCapabilitiesProperty =
+        AvaloniaProperty.Register<ReasoningEffortSlider, ReasoningCapabilities>(nameof(DefaultReasoningCapabilities));
 
-    public IReadOnlyList<string>? DefaultReasoningEffortValues
+    public ReasoningCapabilities DefaultReasoningCapabilities
     {
-        get => GetValue(DefaultReasoningEffortValuesProperty);
-        set => SetValue(DefaultReasoningEffortValuesProperty, value);
+        get => GetValue(DefaultReasoningCapabilitiesProperty);
+        set => SetValue(DefaultReasoningCapabilitiesProperty, value);
+    }
+
+    public static readonly DirectProperty<ReasoningEffortSlider, bool> IsToggleOnlyProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, bool>(nameof(IsToggleOnly), x => x.IsToggleOnly);
+
+    public bool IsToggleOnly
+    {
+        get;
+        private set => SetAndRaise(IsToggleOnlyProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<ReasoningEffortSlider, bool> CanToggleProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, bool>(nameof(CanToggle), x => x.CanToggle);
+
+    public bool CanToggle
+    {
+        get;
+        private set => SetAndRaise(CanToggleProperty, ref field, value);
     }
 
     public static readonly DirectProperty<ReasoningEffortSlider, bool> HasMultipleValuesProperty =
@@ -42,15 +61,42 @@ public sealed partial class ReasoningEffortSlider : Slider
         private set => SetAndRaise(HasMultipleValuesProperty, ref field, value);
     }
 
-    public static readonly DirectProperty<ReasoningEffortSlider, string?> EffectiveReasoningEffortProperty =
-        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, string?>(
-            nameof(EffectiveReasoningEffort),
-            x => x.EffectiveReasoningEffort);
+    public static readonly DirectProperty<ReasoningEffortSlider, bool> HasReasoningProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, bool>(nameof(HasReasoning), x => x.HasReasoning);
 
-    public string? EffectiveReasoningEffort
+    public bool HasReasoning
     {
         get;
-        private set => SetAndRaise(EffectiveReasoningEffortProperty, ref field, value);
+        private set => SetAndRaise(HasReasoningProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<ReasoningEffortSlider, bool> IsSliderVisibleProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, bool>(nameof(IsSliderVisible), x => x.IsSliderVisible);
+
+    public bool IsSliderVisible
+    {
+        get;
+        private set => SetAndRaise(IsSliderVisibleProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<ReasoningEffortSlider, bool> IsToggleDefaultProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, bool>(nameof(IsToggleDefault), x => x.IsToggleDefault);
+
+    public bool IsToggleDefault
+    {
+        get;
+        private set => SetAndRaise(IsToggleDefaultProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<ReasoningEffortSlider, IDynamicLocaleKey?> EffectiveReasoningEffortKeyProperty =
+        AvaloniaProperty.RegisterDirect<ReasoningEffortSlider, IDynamicLocaleKey?>(
+            nameof(EffectiveReasoningEffortKey),
+            x => x.EffectiveReasoningEffortKey);
+
+    public IDynamicLocaleKey? EffectiveReasoningEffortKey
+    {
+        get;
+        private set => SetAndRaise(EffectiveReasoningEffortKeyProperty, ref field, value);
     }
 
     protected override Type StyleKeyOverride => typeof(ReasoningEffortSlider);
@@ -60,11 +106,14 @@ public sealed partial class ReasoningEffortSlider : Slider
     private ReasoningModelSchemaOptions? _subscribedOptions;
     private IDisposable? _thumbSubscription;
     private string[] _choices = [];
+    private bool _hasVirtualOffSlot;
     private Canvas? _nodes;
     private Control? _indicator;
     private Control? _line;
     private bool _isAttached;
     private bool _isSynchronizing;
+
+    private int SlotCount => _choices.Length + (_hasVirtualOffSlot ? 1 : 0);
 
     public ReasoningEffortSlider()
     {
@@ -127,6 +176,25 @@ public sealed partial class ReasoningEffortSlider : Slider
         base.OnDetachedFromVisualTree(e);
     }
 
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+
+        if (_hasVirtualOffSlot && Options is { ReasoningToggle: ReasoningToggleState.Default } options && SlotCount > 0)
+        {
+            var index = Math.Clamp((int)Math.Round(Value), 0, SlotCount - 1);
+            if (index == 0)
+            {
+                options.ReasoningToggle = ReasoningToggleState.Off;
+            }
+            else
+            {
+                options.SelectedReasoningEffort = _choices[index - 1];
+                options.ReasoningToggle = ReasoningToggleState.On;
+            }
+        }
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         var result = base.ArrangeOverride(finalSize);
@@ -144,16 +212,36 @@ public sealed partial class ReasoningEffortSlider : Slider
             ResetMotion();
             Subscribe();
         }
-        else if (change.Property == DefaultReasoningEffortValuesProperty)
+        else if (change.Property == DefaultReasoningCapabilitiesProperty)
         {
             RefreshChoices();
         }
         else if (change.Property == ValueProperty && !_isSynchronizing)
         {
-            if (Options is { } options && _choices.Length > 0)
+            if (Options is { } options && SlotCount > 0)
             {
-                var index = Math.Clamp((int)Math.Round(Value), 0, _choices.Length - 1);
-                options.SelectedReasoningEffort = _choices[index];
+                var index = Math.Clamp((int)Math.Round(Value), 0, SlotCount - 1);
+                if (_hasVirtualOffSlot)
+                {
+                    if (index == 0)
+                    {
+                        // Preserve SelectedReasoningEffort so re-enabling later restores the user's chosen effort.
+                        options.ReasoningToggle = ReasoningToggleState.Off;
+                    }
+                    else
+                    {
+                        options.SelectedReasoningEffort = _choices[index - 1];
+                        options.ReasoningToggle = ReasoningToggleState.On;
+                    }
+                }
+                else
+                {
+                    options.SelectedReasoningEffort = _choices[index];
+                    if (options.ReasoningToggle == ReasoningToggleState.Off)
+                    {
+                        options.ReasoningToggle = ReasoningToggleState.Default;
+                    }
+                }
             }
             MoveIndicator(animate: true);
         }
@@ -197,7 +285,8 @@ public sealed partial class ReasoningEffortSlider : Slider
     {
         if (e.PropertyName is
             nameof(ReasoningModelSchemaOptions.ReasoningEffort) or
-            nameof(ReasoningModelSchemaOptions.SelectedReasoningEffort))
+            nameof(ReasoningModelSchemaOptions.SelectedReasoningEffort) or
+            nameof(ReasoningModelSchemaOptions.ReasoningToggle))
         {
             if (_isAttached && !_isSynchronizing) RefreshChoices();
         }
@@ -205,19 +294,56 @@ public sealed partial class ReasoningEffortSlider : Slider
 
     private void RefreshChoices()
     {
-        if (Options is not { } options) return;
+        if (Options is not { } options)
+        {
+            IsToggleOnly = false;
+            CanToggle = false;
+            HasMultipleValues = false;
+            HasReasoning = false;
+            IsSliderVisible = false;
+            IsToggleDefault = false;
+            EffectiveReasoningEffortKey = null;
+            return;
+        }
 
-        var resolution = ReasoningEffortResolver.Resolve(options.ReasoningEffort, options.SelectedReasoningEffort, DefaultReasoningEffortValues);
-        var choices = resolution.Values.ToArray();
-        var changed = !_choices.SequenceEqual(choices);
+        var resolution = ReasoningEffortResolver.Resolve(
+            options.ReasoningEffort,
+            options.SelectedReasoningEffort,
+            options.ReasoningToggle,
+            DefaultReasoningCapabilities);
+        var choices = resolution.EffortValues.ToArray();
+        var hasVirtualOffSlot = resolution.CanToggle && choices.Length > 1;
+        var changed = _hasVirtualOffSlot != hasVirtualOffSlot || !_choices.SequenceEqual(choices);
         _isSynchronizing = true;
         try
         {
             _choices = choices;
+            _hasVirtualOffSlot = hasVirtualOffSlot;
+            CanToggle = resolution.CanToggle;
+            IsToggleOnly = resolution.CanToggle && choices.Length <= 1;
             HasMultipleValues = choices.Length > 1;
-            Maximum = Math.Max(0, choices.Length - 1);
-            EffectiveReasoningEffort = resolution.EffectiveValue;
-            SetCurrentValue(ValueProperty, Math.Max(0, Array.IndexOf(choices, resolution.EffectiveValue)));
+            IsSliderVisible = choices.Length > 1;
+            HasReasoning = IsToggleOnly || IsSliderVisible;
+            IsToggleDefault = hasVirtualOffSlot && options.ReasoningToggle == ReasoningToggleState.Default;
+            PseudoClasses.Set(":default", IsToggleDefault);
+            Maximum = Math.Max(0, SlotCount - 1);
+            EffectiveReasoningEffortKey = resolution.Mode switch
+            {
+                ReasoningMode.Disabled => new DynamicLocaleKey(LocaleKey.ReasoningToggleState_Off),
+                ReasoningMode.Default when IsSliderVisible => new DynamicLocaleKey(LocaleKey.ReasoningToggleState_Default),
+                ReasoningMode.Enabled when resolution.EffectiveEffort is { Length: > 0 } effort => new DirectLocaleKey(effort),
+                _ => null
+            };
+
+            var effortIndex = resolution.EffectiveEffort is { } effective
+                ? Array.IndexOf(choices, effective)
+                : options.SelectedReasoningEffort is { } selected && Array.IndexOf(choices, selected) is var selectedIndex and >= 0
+                    ? selectedIndex
+                    : choices.Length / 2;
+            var previewIndex = hasVirtualOffSlot
+                ? resolution.Mode == ReasoningMode.Disabled ? 0 : 1 + Math.Max(0, effortIndex)
+                : Math.Max(0, effortIndex);
+            SetCurrentValue(ValueProperty, previewIndex);
             if (changed)
             {
                 ResetMotion();
@@ -235,8 +361,9 @@ public sealed partial class ReasoningEffortSlider : Slider
     {
         if (_nodes is null) return;
         // Selection and animation never rebuild nodes. Even edits can reuse them when the count is unchanged.
-        while (_nodes.Children.Count > _choices.Length) _nodes.Children.RemoveAt(_nodes.Children.Count - 1);
-        while (_nodes.Children.Count < _choices.Length)
+        var targetCount = SlotCount;
+        while (_nodes.Children.Count > targetCount) _nodes.Children.RemoveAt(_nodes.Children.Count - 1);
+        while (_nodes.Children.Count < targetCount)
         {
             _nodes.Children.Add(
                 new Ellipse

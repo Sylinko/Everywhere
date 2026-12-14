@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Configuration;
+using Riok.Mapperly.Abstractions;
 
 namespace Everywhere.AI;
 
@@ -20,12 +21,25 @@ public sealed partial class OpenAIOptions : ReasoningModelSchemaOptions
     [SettingsItem(Group = "_")]
     public partial bool IncludeReasoningContent { get; set; } = true;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomThinkingToggleFormat))]
+    [DynamicLocaleKey(
+        LocaleKey.OpenAIOptions_ThinkingToggleFormat_Header,
+        LocaleKey.OpenAIOptions_ThinkingToggleFormat_Description)]
+    [SettingsItem(Group = "_")]
+    public partial OpenAIReasoningToggleFormat ThinkingToggleFormat { get; set; } = OpenAIReasoningToggleFormat.Auto;
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public bool IsCustomThinkingToggleFormat => ThinkingToggleFormat == OpenAIReasoningToggleFormat.Custom;
+
     // Non-standard OpenAI-compatible request body used by several reasoning model providers.
     [ObservableProperty]
     [DynamicLocaleKey(
         LocaleKey.OpenAIOptions_ThinkingType_Header,
         LocaleKey.OpenAIOptions_ThinkingType_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", IsVisibleBindingPath = nameof(IsCustomThinkingToggleFormat))]
     public partial string? ThinkingType { get; set; }
 
     [ObservableProperty]

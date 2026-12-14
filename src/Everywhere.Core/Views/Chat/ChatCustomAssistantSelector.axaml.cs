@@ -43,6 +43,15 @@ public sealed partial class ChatCustomAssistantSelector : TemplatedControl
         private set => SetAndRaise(SelectedSettingsItemProperty, ref field, value);
     }
 
+    public static IReadOnlyList<ReasoningToggleChoice> ReasoningToggleChoices { get; } =
+    [
+        new(ReasoningToggleState.Off, new DynamicLocaleKey(LocaleKey.ReasoningToggleState_Off)),
+        new(ReasoningToggleState.Default, new DynamicLocaleKey(LocaleKey.ReasoningToggleState_Default)),
+        new(ReasoningToggleState.On, new DynamicLocaleKey(LocaleKey.ReasoningToggleState_On))
+    ];
+
+    public sealed record ReasoningToggleChoice(ReasoningToggleState Value, DynamicLocaleKey LabelKey);
+
     private Button? _selectionButton;
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

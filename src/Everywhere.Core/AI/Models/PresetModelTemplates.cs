@@ -16,6 +16,7 @@ public static class PresetModelTemplates
         {
             Id = "openai",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenAI),
+            SearchKeywords = ["gpt", "o4", "chatgpt", "openai"],
             Endpoint = "https://api.openai.com/v1",
             OfficialWebsiteUrl = "https://openai.com",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openai-dark.svg",
@@ -175,6 +176,7 @@ public static class PresetModelTemplates
         {
             Id = "anthropic",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Anthropic),
+            SearchKeywords = ["claude", "anthropic"],
             Endpoint = "https://api.anthropic.com",
             OfficialWebsiteUrl = "https://www.anthropic.com",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/anthropic-dark.svg",
@@ -276,6 +278,7 @@ public static class PresetModelTemplates
         {
             Id = "google",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Google),
+            SearchKeywords = ["gemini", "google", "gemma"],
             OfficialWebsiteUrl = "https://gemini.google.com",
             Endpoint = "https://generativelanguage.googleapis.com/v1",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/google-color.svg",
@@ -363,8 +366,70 @@ public static class PresetModelTemplates
         },
         new()
         {
+            Id = "xai",
+            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XAI),
+            SearchKeywords = ["grok", "xai", "x.ai"],
+            OfficialWebsiteUrl = "https://x.ai",
+            DocumentationUrl = "https://docs.x.ai/docs/models",
+            Endpoint = "https://api.x.ai/v1",
+            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-dark.svg",
+            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-light.svg",
+            Schema = ModelProviderSchema.OpenAIResponses,
+            ModelDefinitions =
+            [
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "grok-4.7",
+                    Name = "Grok 4.7",
+                    SupportsToolCall = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 500_000,
+                    OutputLimit = 500_000,
+                    ReasoningEffortValues = ["low", "medium", "high", "xhigh"],
+                    IsDefault = true
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "grok-4.6",
+                    Name = "Grok 4.6",
+                    SupportsToolCall = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 500_000,
+                    OutputLimit = 500_000,
+                    ReasoningEffortValues = ["low", "medium", "high", "xhigh"]
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "grok-4.5",
+                    Name = "Grok 4.5",
+                    SupportsToolCall = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 500_000,
+                    OutputLimit = 500_000,
+                    ReasoningEffortValues = ["low", "medium", "high", "xhigh"]
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "grok-4.3",
+                    Name = "Grok 4.3",
+                    SupportsToolCall = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_000_000,
+                    OutputLimit = 30_000,
+                    ReasoningEffortValues = ["none", "low", "medium", "high", "xhigh"],
+                    Specializations = ModelSpecializations.TitleGeneration
+                }
+            ]
+        },
+        new()
+        {
             Id = "mistral",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Mistral),
+            SearchKeywords = ["mistral", "magistral"],
             OfficialWebsiteUrl = "https://mistral.ai",
             Endpoint = "https://api.mistral.ai/v1",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/mistral-color.svg",
@@ -411,11 +476,13 @@ public static class PresetModelTemplates
         {
             Id = "deepseek",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_DeepSeek),
+            SearchKeywords = ["deepseek", "深度求索"],
             Endpoint = "https://api.deepseek.com",
             OfficialWebsiteUrl = "https://www.deepseek.com",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
             ModelDefinitions =
             [
                 new ModelDefinitionTemplate
@@ -447,9 +514,14 @@ public static class PresetModelTemplates
         new()
         {
             Id = "moonshotai",
+            GroupId = "moonshot",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotInternational),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+            SearchKeywords = ["kimi", "moonshot", "月之暗面"],
             Endpoint = "https://api.moonshot.ai/v1",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
             DocumentationUrl = "https://platform.moonshot.ai/docs/api/chat",
@@ -495,12 +567,17 @@ public static class PresetModelTemplates
         new()
         {
             Id = "moonshotai-cn",
+            GroupId = "moonshot",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotChina),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+            SearchKeywords = ["kimi", "moonshot", "月之暗面"],
             Endpoint = "https://api.moonshot.cn/v1",
             OfficialWebsiteUrl = "https://www.moonshot.cn",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
             ModelDefinitions =
             [
                 new ModelDefinitionTemplate
@@ -519,7 +596,11 @@ public static class PresetModelTemplates
         new()
         {
             Id = "minimax",
+            GroupId = "minimax",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxInternational),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+            SearchKeywords = ["minimax", "海螺"],
             Endpoint = "https://api.minimax.io/anthropic",
             Schema = ModelProviderSchema.Anthropic,
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
@@ -567,7 +648,11 @@ public static class PresetModelTemplates
         new()
         {
             Id = "minimax-cn",
+            GroupId = "minimax",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxChina),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+            SearchKeywords = ["minimax", "海螺"],
             Endpoint = "https://api.minimaxi.com/anthropic",
             OfficialWebsiteUrl = "https://minimaxi.com",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
@@ -653,11 +738,13 @@ public static class PresetModelTemplates
         {
             Id = "openrouter",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenRouter),
+            SearchKeywords = ["openrouter", "router"],
             OfficialWebsiteUrl = "https://openrouter.ai",
             Endpoint = "https://openrouter.ai/api/v1",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-dark.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-light.svg",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.OpenRouterReasoning,
             ModelDefinitions =
             [
                 // According to 2026/03/31 Rankings
@@ -782,9 +869,14 @@ public static class PresetModelTemplates
         new()
         {
             Id = "siliconflow",
+            GroupId = "siliconflow",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowInternational),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+            SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
             Endpoint = "https://api.siliconflow.com/v1",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.EnableThinking,
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
             DocumentationUrl = "https://cloud.siliconflow.com/models",
@@ -830,12 +922,17 @@ public static class PresetModelTemplates
         new()
         {
             Id = "siliconflow-cn",
+            GroupId = "siliconflow",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowChina),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+            SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
             OfficialWebsiteUrl = "https://www.siliconflow.cn",
             Endpoint = "https://api.siliconflow.cn/v1",
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.EnableThinking,
             ModelDefinitions =
             [
                 // According to 2026/03/31 Models
@@ -906,9 +1003,14 @@ public static class PresetModelTemplates
         new()
         {
             Id = "zai",
+            GroupId = "zhipu",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuInternational),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+            SearchKeywords = ["glm", "zhipu", "zai", "z.ai", "智谱"],
             Endpoint = "https://api.z.ai/api/paas/v4",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
             DocumentationUrl = "https://docs.z.ai/guides/overview/pricing",
@@ -954,9 +1056,14 @@ public static class PresetModelTemplates
         new()
         {
             Id = "zhipuai",
+            GroupId = "zhipu",
             DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuChina),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+            SearchKeywords = ["glm", "zhipu", "bigmodel", "智谱"],
             Endpoint = "https://open.bigmodel.cn/api/paas/v4",
             Schema = ModelProviderSchema.OpenAI,
+            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
             DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
             LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
             DocumentationUrl = "https://docs.z.ai/guides/overview/pricing",
@@ -998,6 +1105,142 @@ public static class PresetModelTemplates
                     Specializations = ModelSpecializations.ImageUnderstanding
                 },
             ]
+        },
+        new()
+        {
+            Id = "xiaomi",
+            GroupId = "xiaomi",
+            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_Standard),
+            SearchKeywords = ["mimo", "xiaomi", "小米"],
+            Endpoint = "https://api.xiaomimimo.com/v1",
+            OfficialWebsiteUrl = "https://mimo.mi.com",
+            DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/api/chat/responses-post",
+            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+            Schema = ModelProviderSchema.OpenAIResponses,
+            ModelDefinitions =
+            [
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-pro",
+                    Name = "MiMo-V2.6-Pro",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072,
+                    IsDefault = true
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-flash",
+                    Name = "MiMo-V2.6-Flash",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072,
+                    Specializations = ModelSpecializations.TitleGeneration
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-pro-ultraspeed",
+                    Name = "MiMo-V2.6-Pro-UltraSpeed",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072
+                }
+            ]
+        },
+        new()
+        {
+            Id = "xiaomi-token-plan-cn",
+            GroupId = "xiaomi",
+            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMoTokenPlanChina),
+            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_TokenPlanChina),
+            SearchKeywords = ["mimo", "xiaomi", "token", "plan", "小米"],
+            Endpoint = "https://token-plan-cn.xiaomimimo.com/v1",
+            OfficialWebsiteUrl = "https://mimo.mi.com",
+            DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/quick-access",
+            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+            Schema = ModelProviderSchema.OpenAIResponses,
+            ModelDefinitions =
+            [
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-pro",
+                    Name = "MiMo-V2.6-Pro",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072,
+                    IsDefault = true
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-flash",
+                    Name = "MiMo-V2.6-Flash",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072,
+                    Specializations = ModelSpecializations.TitleGeneration
+                },
+                new ModelDefinitionTemplate
+                {
+                    ModelId = "mimo-v2.6-pro-ultraspeed",
+                    Name = "MiMo-V2.6-Pro-UltraSpeed",
+                    SupportsToolCall = true,
+                    SupportsReasoningToggle = true,
+                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Audio | Modalities.Video,
+                    OutputModalities = Modalities.Text,
+                    ContextLimit = 1_048_576,
+                    OutputLimit = 131_072
+                }
+            ]
         }
     ];
+
+    /// <summary>
+    /// Gets the ordered brand-level groupings derived from <see cref="Providers"/>.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public static IReadOnlyList<PresetModelProviderGroup> ProviderGroups { get; } = BuildProviderGroups();
+
+    private static PresetModelProviderGroup[] BuildProviderGroups()
+    {
+        var groupOrder = new List<string>();
+        var grouped = new Dictionary<string, List<ModelProviderTemplate>>(StringComparer.Ordinal);
+
+        foreach (var provider in Providers)
+        {
+            var groupId = provider.EffectiveGroupId;
+            if (!grouped.TryGetValue(groupId, out var variants))
+            {
+                variants = [];
+                grouped[groupId] = variants;
+                groupOrder.Add(groupId);
+            }
+
+            variants.Add(provider);
+        }
+
+        return groupOrder
+            .Select(groupId => new PresetModelProviderGroup(grouped[groupId]))
+            .ToArray();
+    }
 }

@@ -36,7 +36,10 @@
                     Path="SelectedItem?.EffectiveReasoningOptions?.SelectedReasoningEffort"
                     RelativeSource="{RelativeSource TemplatedParent}"/>
                   <Binding
-                    Path="SelectedItem?.Configuration.DefaultReasoningEffortValues"
+                    Path="SelectedItem?.EffectiveReasoningOptions?.ReasoningToggle"
+                    RelativeSource="{RelativeSource TemplatedParent}"/>
+                  <Binding
+                    Path="SelectedItem?.Configuration.DefaultReasoningCapabilities"
                     RelativeSource="{RelativeSource TemplatedParent}"/>
                 </MultiBinding>
               </TextBlock.Text>
@@ -234,7 +237,8 @@
                                           <MultiBinding Converter="{x:Static vc:ReasoningEffortConverters.EffectiveValue}">
                                             <Binding Path="EffectiveReasoningOptions?.ReasoningEffort"/>
                                             <Binding Path="EffectiveReasoningOptions?.SelectedReasoningEffort"/>
-                                            <Binding Path="Configuration.DefaultReasoningEffortValues"/>
+                                            <Binding Path="EffectiveReasoningOptions?.ReasoningToggle"/>
+                                            <Binding Path="Configuration.DefaultReasoningCapabilities"/>
                                           </MultiBinding>
                                         </TextBlock.Text>
                                       </TextBlock>
@@ -389,7 +393,7 @@
 
                       <Grid
                         Margin="6,0" ColumnSpacing="12"
-                        IsVisible="{Binding #ReasoningSlider.HasMultipleValues}"
+                        IsVisible="{Binding #ReasoningSlider.HasReasoning}"
                         RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition
@@ -410,12 +414,57 @@
                           Grid.Row="0" Grid.Column="2"
                           VerticalAlignment="Center"
                           Foreground="{DynamicResource PrimaryColor}"
-                          Text="{Binding #ReasoningSlider.EffectiveReasoningEffort}"/>
+                          IsVisible="{Binding #ReasoningSlider.IsSliderVisible}"
+                          Text="{Binding #ReasoningSlider.EffectiveReasoningEffortKey^, FallbackValue={x:Null}}"/>
+                        <ListBox
+                          Grid.Row="0" Grid.Column="2"
+                          Padding="2" HorizontalAlignment="Right"
+                          VerticalAlignment="Center"
+                          Background="{DynamicResource CardBackgroundColor}"
+                          BorderBrush="{DynamicResource BorderColor}"
+                          BorderThickness="1"
+                          CornerRadius="{DynamicResource FullCornerRadius}"
+                          IsVisible="{Binding #ReasoningSlider.IsToggleOnly}"
+                          ItemsSource="{x:Static v:ChatCustomAssistantSelector.ReasoningToggleChoices}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                          SelectedValue="{Binding EffectiveReasoningOptions.ReasoningToggle, Mode=TwoWay}"
+                          SelectedValueBinding="{Binding Value, x:DataType=v:ChatCustomAssistantSelector+ReasoningToggleChoice}">
+                          <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel
+                                Orientation="Horizontal" Spacing="2"/>
+                            </ItemsPanelTemplate>
+                          </ListBox.ItemsPanel>
+                          <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="v:ChatCustomAssistantSelector+ReasoningToggleChoice">
+                              <TextBlock
+                                FontSize="{DynamicResource FontSizeS}"
+                                Text="{Binding LabelKey^}"/>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                          <ListBox.ItemContainerTheme>
+                            <ControlTheme
+                              BasedOn="{StaticResource TabListBoxItemTheme}"
+                              TargetType="ListBoxItem">
+                              <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}"/>
+                              <Setter Property="Padding" Value="8,2"/>
+                              <Setter Property="Margin" Value="0"/>
+                              <Setter Property="MinHeight" Value="22"/>
+                              <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                              <Setter Property="VerticalContentAlignment" Value="Center"/>
+                              <Setter Property="FontWeight" Value="Medium"/>
+                              <Style Selector="^:selected">
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+                              </Style>
+                            </ControlTheme>
+                          </ListBox.ItemContainerTheme>
+                        </ListBox>
                         <v:ReasoningEffortSlider
                           x:Name="ReasoningSlider" Grid.Row="1"
                           Grid.Column="0" Grid.ColumnSpan="3"
                           ClipToBounds="False"
-                          DefaultReasoningEffortValues="{Binding Configuration.DefaultReasoningEffortValues}"
+                          DefaultReasoningCapabilities="{Binding Configuration.DefaultReasoningCapabilities}"
+                          IsVisible="{Binding #ReasoningSlider.IsSliderVisible}"
                           Options="{Binding EffectiveReasoningOptions}">
                           <v:ReasoningEffortSlider.Margin>
                             <exp:ExpressionBinding Expression="thickness(A / 2 - 11, 0, 0, 0)">
@@ -621,7 +670,8 @@
                 <MultiBinding Converter="{x:Static vc:ReasoningEffortConverters.EffectiveValue}">
                   <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.ReasoningEffort"/>
                   <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.SelectedReasoningEffort"/>
-                  <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.Configuration.DefaultReasoningEffortValues"/>
+                  <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.EffectiveReasoningOptions?.ReasoningToggle"/>
+                  <Binding Path="$parent[v:ChatCustomAssistantSelector].SelectedItem?.Configuration.DefaultReasoningCapabilities"/>
                 </MultiBinding>
               </TextBlock.Text>
             </TextBlock>

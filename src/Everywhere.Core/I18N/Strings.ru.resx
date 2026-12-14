@@ -65,7 +65,7 @@
         <value>Кэширование промптов</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
-        <value>Выберите отключение мышления, принудительное адаптивное мышление или использование стандартного режима восприятия модели Everywhere.</value>
+        <value>Выберите режим по умолчанию с учётом модели Everywhere, адаптивное мышление (adaptive) или мышление с фиксированным бюджетом (enabled). Чтобы отключить мышление, используйте «Переключатель размышления».</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Header" xml:space="preserve">
         <value>Режим размышлений</value>
@@ -88,8 +88,8 @@
     <data name="AnthropicRequestThinkingConfig_Default" xml:space="preserve">
         <value>По умолчанию</value>
     </data>
-    <data name="AnthropicRequestThinkingConfig_Disabled" xml:space="preserve">
-        <value>Отключить мышление</value>
+    <data name="AnthropicRequestThinkingConfig_Enabled" xml:space="preserve">
+        <value>Бюджет (Включено)</value>
     </data>
     <data name="ApiKeyComboBox_AddApiKey" xml:space="preserve">
         <value>Добавить API-ключ</value>
@@ -4748,11 +4748,35 @@
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>Уровень усилия размышлений (reasoning_effort)</value>
     </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Description" xml:space="preserve">
+        <value>Формат поля запроса для переключения размышления на OpenAI-совместимых точках. Auto соответствует выбранному провайдеру.</value>
+    </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Header" xml:space="preserve">
+        <value>Формат переключателя размышления</value>
+    </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>Необязательный нестандартный переключатель совместимости OpenAI, например, enabled или disabled. По умолчанию оставьте пустым.</value>
+        <value>Необязательный нестандартный переключатель совместимости OpenAI, например enabled или disabled. Используется, если для «Формат переключателя размышления» выбрано «Пользовательский»; по умолчанию оставьте пустым.</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>Тип размышлений (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Auto" xml:space="preserve">
+        <value>Авто</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Custom" xml:space="preserve">
+        <value>Пользовательский (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_EnableThinking" xml:space="preserve">
+        <value>enable_thinking (SiliconFlow / Qwen)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
+        <value>reasoning.enabled (OpenRouter)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
+        <value>reasoning_effort = none</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
+        <value>thinking.type (DeepSeek / Zhipu / Moonshot)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Укажите, сколько усилий вложить в размышления модели Responses. Поддерживаемые значения зависят от модели, по умолчанию оставьте пустым. Разделите значения символом |, например low|medium|high. В чате их можно переключать в указанном порядке.</value>
@@ -4778,6 +4802,12 @@
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>Применимо только к некоторым моделям, если возникла ошибка, восстановите значение по умолчанию.</value>
     </data>
+    <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
+        <value>Подходящие провайдеры не найдены</value>
+    </data>
+    <data name="PresetModelProviderSelector_SearchPlaceholder" xml:space="preserve">
+        <value>Поиск провайдеров моделей...</value>
+    </data>
     <data name="PresetModelProvider_Anthropic" xml:space="preserve">
         <value>Anthropic</value>
     </data>
@@ -4787,6 +4817,9 @@
     <data name="PresetModelProvider_Google" xml:space="preserve">
         <value>Google</value>
     </data>
+    <data name="PresetModelProvider_MiniMax" xml:space="preserve">
+        <value>MiniMax</value>
+    </data>
     <data name="PresetModelProvider_MiniMaxChina" xml:space="preserve">
         <value>MiniMax (Китай)</value>
     </data>
@@ -4795,6 +4828,9 @@
     </data>
     <data name="PresetModelProvider_Mistral" xml:space="preserve">
         <value>Mistral AI</value>
+    </data>
+    <data name="PresetModelProvider_Moonshot" xml:space="preserve">
+        <value>Moonshot AI</value>
     </data>
     <data name="PresetModelProvider_MoonshotChina" xml:space="preserve">
         <value>Moonshot AI (China)</value>
@@ -4811,11 +4847,38 @@
     <data name="PresetModelProvider_OpenRouter" xml:space="preserve">
         <value>OpenRouter</value>
     </data>
+    <data name="PresetModelProvider_SiliconFlow" xml:space="preserve">
+        <value>SiliconFlow</value>
+    </data>
     <data name="PresetModelProvider_SiliconFlowChina" xml:space="preserve">
         <value>SiliconFlow (Китай)</value>
     </data>
     <data name="PresetModelProvider_SiliconFlowInternational" xml:space="preserve">
         <value>SiliconFlow</value>
+    </data>
+    <data name="PresetModelProvider_Variant_China" xml:space="preserve">
+        <value>Китай</value>
+    </data>
+    <data name="PresetModelProvider_Variant_International" xml:space="preserve">
+        <value>Глобальный</value>
+    </data>
+    <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
+        <value>Стандартный</value>
+    </data>
+    <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
+        <value>Token Plan (Китай)</value>
+    </data>
+    <data name="PresetModelProvider_XAI" xml:space="preserve">
+        <value>xAI</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMo" xml:space="preserve">
+        <value>Xiaomi MiMo</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMoTokenPlanChina" xml:space="preserve">
+        <value>Xiaomi MiMo Token Plan (Китай)</value>
+    </data>
+    <data name="PresetModelProvider_Zhipu" xml:space="preserve">
+        <value>Zhipu / Z.AI</value>
     </data>
     <data name="PresetModelProvider_ZhipuChina" xml:space="preserve">
         <value>Zhipu AI (Китай)</value>
@@ -5245,7 +5308,22 @@
         <value>Минимум</value>
     </data>
     <data name="ReasoningEffortSlider_Header" xml:space="preserve">
-        <value>Глубина рассуждений</value>
+        <value>Рассуждения</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Description" xml:space="preserve">
+        <value>Управляет тем, отключено ли размышление, оставлено по умолчанию или включено явно.</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Header" xml:space="preserve">
+        <value>Переключатель размышления</value>
+    </data>
+    <data name="ReasoningToggleState_Default" xml:space="preserve">
+        <value>По умолч.</value>
+    </data>
+    <data name="ReasoningToggleState_Off" xml:space="preserve">
+        <value>Выкл</value>
+    </data>
+    <data name="ReasoningToggleState_On" xml:space="preserve">
+        <value>Вкл</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>Не удалось установить {0}.</value>

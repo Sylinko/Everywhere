@@ -19,6 +19,37 @@ public sealed record ModelProviderTemplate
     public DynamicLocaleKey DisplayNameKey { get; init; } = DirectLocaleKey.Empty;
 
     /// <summary>
+    /// Optional brand group identifier used by provider selectors to group regional or plan variants together.
+    /// Defaults to <see cref="Id"/> when omitted.
+    /// </summary>
+    public string? GroupId { get; init; }
+
+    /// <summary>
+    /// Optional localized display name for the brand group. Defaults to <see cref="DisplayNameKey"/> when omitted.
+    /// </summary>
+    public DynamicLocaleKey? GroupDisplayNameKey { get; init; }
+
+    /// <summary>
+    /// Optional localized short label distinguishing variants within a brand group (e.g., China, International, Token Plan).
+    /// </summary>
+    public DynamicLocaleKey? VariantDisplayNameKey { get; init; }
+
+    /// <summary>
+    /// Optional additional search keywords for filtering in the provider selector.
+    /// </summary>
+    public string[]? SearchKeywords { get; init; }
+
+    /// <summary>
+    /// Gets the effective brand group identifier.
+    /// </summary>
+    public string EffectiveGroupId => GroupId ?? Id;
+
+    /// <summary>
+    /// Gets the effective brand group display name key.
+    /// </summary>
+    public DynamicLocaleKey EffectiveGroupDisplayNameKey => GroupDisplayNameKey ?? DisplayNameKey;
+
+    /// <summary>
     /// This icon is displayed next to the provider's name in the UI.
     /// </summary>
     public string? LightIconUrl { get; set; }
@@ -54,6 +85,11 @@ public sealed record ModelProviderTemplate
     /// This schema defines the structure of the data exchanged with the provider.
     /// </summary>
     public ModelProviderSchema Schema { get; set; }
+
+    /// <summary>
+    /// Default wire format used to toggle reasoning for <see cref="ModelProviderSchema.OpenAI"/> endpoints.
+    /// </summary>
+    public OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat { get; init; }
 
     /// <summary>
     /// Timeout for each request to the model, in seconds.

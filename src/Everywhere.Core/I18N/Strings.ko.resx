@@ -65,7 +65,7 @@
         <value>프롬프트 캐시</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
-        <value>생각을 비활성화하거나, 적응형 생각을 강제하거나, Everywhere의 모델 인식 기본 모드를 사용하세요.</value>
+        <value>Everywhere의 모델 인식 기본 모드, 적응형 생각(adaptive), 또는 고정 예산 생각(enabled) 중에서 선택하세요. 생각을 끄려면 '추론 토글'을 사용하세요.</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Header" xml:space="preserve">
         <value>사고 모드</value>
@@ -88,8 +88,8 @@
     <data name="AnthropicRequestThinkingConfig_Default" xml:space="preserve">
         <value>기본값</value>
     </data>
-    <data name="AnthropicRequestThinkingConfig_Disabled" xml:space="preserve">
-        <value>생각 비활성화</value>
+    <data name="AnthropicRequestThinkingConfig_Enabled" xml:space="preserve">
+        <value>예산(활성화)</value>
     </data>
     <data name="ApiKeyComboBox_AddApiKey" xml:space="preserve">
         <value>API 키 추가</value>
@@ -4748,11 +4748,35 @@
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>추론 강도 (reasoning_effort)</value>
     </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Description" xml:space="preserve">
+        <value>OpenAI 호환 엔드포인트에서 추론을 전환할 때 사용하는 요청 필드 형식입니다. Auto는 선택한 사전 설정 공급자를 따릅니다.</value>
+    </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Header" xml:space="preserve">
+        <value>추론 토글 형식</value>
+    </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>선택적 OpenAI 호환 비표준 스위치, 예: enabled 또는 disabled. 기본값은 비워 두세요.</value>
+        <value>선택적 OpenAI 호환 비표준 스위치(예: enabled 또는 disabled). '추론 토글 형식'이 '사용자 지정'으로 설정된 경우 사용되며, 기본값은 비워 두세요.</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>사고 유형 (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Auto" xml:space="preserve">
+        <value>자동</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Custom" xml:space="preserve">
+        <value>사용자 지정 (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_EnableThinking" xml:space="preserve">
+        <value>enable_thinking (SiliconFlow / Qwen)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
+        <value>reasoning.enabled (OpenRouter)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
+        <value>reasoning_effort = none</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
+        <value>thinking.type (DeepSeek / Zhipu / Moonshot)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Responses 추론 모델이 얼마나 많은 사고를 할지 안내합니다. 지원되는 값은 모델에 따라 다르며, 기본값은 비워 두세요. low|medium|high처럼 여러 값을 |로 구분하세요. 채팅에서 입력한 순서대로 전환할 수 있습니다.</value>
@@ -4778,6 +4802,12 @@
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>일부 모델에만 적용되며, 오류가 발생하면 기본값으로 복원하세요.</value>
     </data>
+    <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
+        <value>일치하는 공급자가 없습니다</value>
+    </data>
+    <data name="PresetModelProviderSelector_SearchPlaceholder" xml:space="preserve">
+        <value>모델 공급자 검색...</value>
+    </data>
     <data name="PresetModelProvider_Anthropic" xml:space="preserve">
         <value>Anthropic</value>
     </data>
@@ -4787,6 +4817,9 @@
     <data name="PresetModelProvider_Google" xml:space="preserve">
         <value>Google</value>
     </data>
+    <data name="PresetModelProvider_MiniMax" xml:space="preserve">
+        <value>MiniMax</value>
+    </data>
     <data name="PresetModelProvider_MiniMaxChina" xml:space="preserve">
         <value>MiniMax (중국)</value>
     </data>
@@ -4795,6 +4828,9 @@
     </data>
     <data name="PresetModelProvider_Mistral" xml:space="preserve">
         <value>Mistral AI</value>
+    </data>
+    <data name="PresetModelProvider_Moonshot" xml:space="preserve">
+        <value>Moonshot AI</value>
     </data>
     <data name="PresetModelProvider_MoonshotChina" xml:space="preserve">
         <value>Moonshot AI (China)</value>
@@ -4811,11 +4847,38 @@
     <data name="PresetModelProvider_OpenRouter" xml:space="preserve">
         <value>OpenRouter</value>
     </data>
+    <data name="PresetModelProvider_SiliconFlow" xml:space="preserve">
+        <value>SiliconFlow</value>
+    </data>
     <data name="PresetModelProvider_SiliconFlowChina" xml:space="preserve">
         <value>SiliconFlow (중국)</value>
     </data>
     <data name="PresetModelProvider_SiliconFlowInternational" xml:space="preserve">
         <value>SiliconFlow</value>
+    </data>
+    <data name="PresetModelProvider_Variant_China" xml:space="preserve">
+        <value>중국</value>
+    </data>
+    <data name="PresetModelProvider_Variant_International" xml:space="preserve">
+        <value>글로벌</value>
+    </data>
+    <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
+        <value>표준</value>
+    </data>
+    <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
+        <value>Token Plan (중국)</value>
+    </data>
+    <data name="PresetModelProvider_XAI" xml:space="preserve">
+        <value>xAI</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMo" xml:space="preserve">
+        <value>Xiaomi MiMo</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMoTokenPlanChina" xml:space="preserve">
+        <value>Xiaomi MiMo Token Plan (중국)</value>
+    </data>
+    <data name="PresetModelProvider_Zhipu" xml:space="preserve">
+        <value>Zhipu / Z.AI</value>
     </data>
     <data name="PresetModelProvider_ZhipuChina" xml:space="preserve">
         <value>Zhipu AI (중국)</value>
@@ -5245,7 +5308,22 @@
         <value>최소</value>
     </data>
     <data name="ReasoningEffortSlider_Header" xml:space="preserve">
-        <value>추론 수준</value>
+        <value>추론</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Description" xml:space="preserve">
+        <value>추론을 끄거나 공급자 기본값으로 두거나 명시적으로 켤지 제어합니다.</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Header" xml:space="preserve">
+        <value>추론 토글</value>
+    </data>
+    <data name="ReasoningToggleState_Default" xml:space="preserve">
+        <value>기본값</value>
+    </data>
+    <data name="ReasoningToggleState_Off" xml:space="preserve">
+        <value>끔</value>
+    </data>
+    <data name="ReasoningToggleState_On" xml:space="preserve">
+        <value>켬</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>{0} 설치에 실패했습니다.</value>

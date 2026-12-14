@@ -65,7 +65,7 @@
         <value>プロンプトキャッシュ</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Description" xml:space="preserve">
-        <value>思考を無効にする、adaptive 思考を強制する、または Everywhere のモデル感知デフォルトモードを使用します。</value>
+        <value>Everywhere のモデル認識デフォルトモード、adaptive 思考、または固定予算思考 (enabled) から選択します。思考をオフにするには「推論の切り替え」を使用してください。</value>
     </data>
     <data name="AnthropicOptions_ThinkingConfig_Header" xml:space="preserve">
         <value>思考モード</value>
@@ -88,8 +88,8 @@
     <data name="AnthropicRequestThinkingConfig_Default" xml:space="preserve">
         <value>デフォルト</value>
     </data>
-    <data name="AnthropicRequestThinkingConfig_Disabled" xml:space="preserve">
-        <value>思考無効 (Disabled)</value>
+    <data name="AnthropicRequestThinkingConfig_Enabled" xml:space="preserve">
+        <value>予算（有効）</value>
     </data>
     <data name="ApiKeyComboBox_AddApiKey" xml:space="preserve">
         <value>APIキーを追加</value>
@@ -4748,11 +4748,35 @@ Mods ページからこの Mod を無効化または確認できます。</value
     <data name="OpenAIOptions_ReasoningEffort_Header" xml:space="preserve">
         <value>推論強度 (reasoning_effort)</value>
     </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Description" xml:space="preserve">
+        <value>OpenAI 互換エンドポイントで推論を切り替える際のリクエスト形式です。Auto は選択中のプリセットプロバイダーに合わせます。</value>
+    </data>
+    <data name="OpenAIOptions_ThinkingToggleFormat_Header" xml:space="preserve">
+        <value>推論切り替え形式</value>
+    </data>
     <data name="OpenAIOptions_ThinkingType_Description" xml:space="preserve">
-        <value>オプションの OpenAI 互換非標準スイッチ、例えば enabled または disabled。デフォルトは空白のままにしてください。</value>
+        <value>オプションの OpenAI 互換非標準スイッチ（enabled や disabled など）。「推論切り替え形式」が「カスタム」のときに使用されます。デフォルトは空白のままにしてください。</value>
     </data>
     <data name="OpenAIOptions_ThinkingType_Header" xml:space="preserve">
         <value>思考タイプ (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Auto" xml:space="preserve">
+        <value>自動</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_Custom" xml:space="preserve">
+        <value>カスタム (thinking.type)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_EnableThinking" xml:space="preserve">
+        <value>enable_thinking (SiliconFlow / Qwen)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_OpenRouterReasoning" xml:space="preserve">
+        <value>reasoning.enabled (OpenRouter)</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ReasoningEffortNone" xml:space="preserve">
+        <value>reasoning_effort = none</value>
+    </data>
+    <data name="OpenAIReasoningToggleFormat_ThinkingType" xml:space="preserve">
+        <value>thinking.type (DeepSeek / Zhipu / Moonshot)</value>
     </data>
     <data name="OpenAIResponsesOptions_ReasoningEffort_Description" xml:space="preserve">
         <value>Responses 推論モデルにどれだけ思考を投入するかを指示します。サポートされる値はモデルによって異なり、デフォルトは空白のままにしてください。 low|medium|high のように、複数の値を | で区切って入力します。チャットでは入力した順序で切り替えられます。</value>
@@ -4778,6 +4802,12 @@ Mods ページからこの Mod を無効化または確認できます。</value
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>一部のモデルにのみ有効です。エラーが発生した場合は、デフォルト値に戻してください。</value>
     </data>
+    <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
+        <value>一致するプロバイダーがありません</value>
+    </data>
+    <data name="PresetModelProviderSelector_SearchPlaceholder" xml:space="preserve">
+        <value>モデルプロバイダーを検索...</value>
+    </data>
     <data name="PresetModelProvider_Anthropic" xml:space="preserve">
         <value>Anthropic</value>
     </data>
@@ -4787,6 +4817,9 @@ Mods ページからこの Mod を無効化または確認できます。</value
     <data name="PresetModelProvider_Google" xml:space="preserve">
         <value>Google</value>
     </data>
+    <data name="PresetModelProvider_MiniMax" xml:space="preserve">
+        <value>MiniMax</value>
+    </data>
     <data name="PresetModelProvider_MiniMaxChina" xml:space="preserve">
         <value>MiniMax（中国）</value>
     </data>
@@ -4795,6 +4828,9 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="PresetModelProvider_Mistral" xml:space="preserve">
         <value>Mistral AI</value>
+    </data>
+    <data name="PresetModelProvider_Moonshot" xml:space="preserve">
+        <value>Moonshot AI</value>
     </data>
     <data name="PresetModelProvider_MoonshotChina" xml:space="preserve">
         <value>Moonshot AI (China)</value>
@@ -4811,11 +4847,38 @@ Mods ページからこの Mod を無効化または確認できます。</value
     <data name="PresetModelProvider_OpenRouter" xml:space="preserve">
         <value>OpenRouter</value>
     </data>
+    <data name="PresetModelProvider_SiliconFlow" xml:space="preserve">
+        <value>SiliconFlow</value>
+    </data>
     <data name="PresetModelProvider_SiliconFlowChina" xml:space="preserve">
         <value>SiliconFlow (中国)</value>
     </data>
     <data name="PresetModelProvider_SiliconFlowInternational" xml:space="preserve">
         <value>SiliconFlow</value>
+    </data>
+    <data name="PresetModelProvider_Variant_China" xml:space="preserve">
+        <value>中国</value>
+    </data>
+    <data name="PresetModelProvider_Variant_International" xml:space="preserve">
+        <value>グローバル</value>
+    </data>
+    <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
+        <value>標準</value>
+    </data>
+    <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
+        <value>Token Plan (中国)</value>
+    </data>
+    <data name="PresetModelProvider_XAI" xml:space="preserve">
+        <value>xAI</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMo" xml:space="preserve">
+        <value>Xiaomi MiMo</value>
+    </data>
+    <data name="PresetModelProvider_XiaomiMiMoTokenPlanChina" xml:space="preserve">
+        <value>Xiaomi MiMo Token Plan (中国)</value>
+    </data>
+    <data name="PresetModelProvider_Zhipu" xml:space="preserve">
+        <value>Zhipu / Z.AI</value>
     </data>
     <data name="PresetModelProvider_ZhipuChina" xml:space="preserve">
         <value>Zhipu AI (中国)</value>
@@ -5245,7 +5308,22 @@ Mods ページからこの Mod を無効化または確認できます。</value
         <value>最小</value>
     </data>
     <data name="ReasoningEffortSlider_Header" xml:space="preserve">
-        <value>思考の深さ</value>
+        <value>思考</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Description" xml:space="preserve">
+        <value>推論をオフ、プロバイダーの既定値、または明示的にオンにするかを制御します。</value>
+    </data>
+    <data name="ReasoningModelSchemaOptions_ReasoningToggle_Header" xml:space="preserve">
+        <value>推論の切り替え</value>
+    </data>
+    <data name="ReasoningToggleState_Default" xml:space="preserve">
+        <value>既定</value>
+    </data>
+    <data name="ReasoningToggleState_Off" xml:space="preserve">
+        <value>オフ</value>
+    </data>
+    <data name="ReasoningToggleState_On" xml:space="preserve">
+        <value>オン</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>{0} をインストールできませんでした。</value>

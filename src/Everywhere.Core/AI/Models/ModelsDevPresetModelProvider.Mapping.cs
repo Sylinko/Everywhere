@@ -65,6 +65,8 @@ partial class ModelsDevPresetModelProvider
         }
 
         var policy = local.ModelDefinitions.FirstOrDefault(model => model.ModelId == id);
+        var reasoningCapabilities = ReasoningCapabilitiesParser.Parse(
+            value.ReasoningOptions.Select(static option => (option.Type, (IEnumerable<string?>?)option.Values)));
         return new ModelDefinitionTemplate
         {
             ModelId = id,
@@ -81,31 +83,9 @@ partial class ModelsDevPresetModelProvider
             IsDefault = policy?.IsDefault ?? false,
             DescriptionKey = value.Description is { } description ? new DirectLocaleKey(description) : null,
             Pricing = ReadPricing(value.Cost),
-            ReasoningEffortValues = new(ReadReasoningEffortValues(value.ReasoningOptions))
+            SupportsReasoningToggle = reasoningCapabilities.SupportsToggle,
+            ReasoningEffortValues = reasoningCapabilities.EffortValues
         };
-    }
-
-    private static string[]? ReadReasoningEffortValues(ValueArray<ModelsDevReasoningOption> options)
-    {
-        string[]? result = null;
-        foreach (var option in options)
-        {
-            if (option.Type != "effort") continue;
-
-            var values = option.Values
-                .AsValueEnumerable()
-                .OfType<string>()
-                .Select(value => value.Trim())
-                .Where(value => !string.IsNullOrEmpty(value))
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-            if (values.Length == 0) continue;
-
-            if (result is null) result = values;
-            else if (!result.SequenceEqual(values, StringComparer.Ordinal)) return null;
-        }
-
-        return result;
     }
 
     private static ModelPricing? ReadPricing(ModelsDevCost? cost)

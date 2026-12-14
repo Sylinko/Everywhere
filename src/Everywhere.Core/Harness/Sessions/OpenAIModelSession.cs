@@ -167,13 +167,51 @@ public sealed class OpenAIModelSession : ModelSession
         private ChatCompletionOptions RawRepresentationFactory(IChatClient _)
         {
             var options = owner._options;
+            var resolution = options.ResolveReasoning(owner.Configuration);
+            var toggleFormat = ResolveToggleFormat(options, owner.Configuration);
 
             var thinkingPatch = new JsonPatch();
-            if (options.ThinkingType is { Length: > 0 })
+            ChatReasoningEffortLevel? reasoningEffortLevel = resolution.EffectiveEffort is { Length: > 0 } effort
+                ? new ChatReasoningEffortLevel(effort)
+                : (ChatReasoningEffortLevel?)null;
+
+            if (toggleFormat == OpenAIReasoningToggleFormat.Custom)
             {
-                thinkingPatch.Set(
-                    "$.thinking"u8,
-                    Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = options.ThinkingType })));
+                if (resolution.Mode == ReasoningMode.Disabled)
+                {
+                    thinkingPatch.Set("$.thinking"u8, Encoding.UTF8.GetBytes("""{"type":"disabled"}"""));
+                }
+                else if (options.ThinkingType is { Length: > 0 } customType)
+                {
+                    thinkingPatch.Set(
+                        "$.thinking"u8,
+                        Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = customType })));
+                }
+            }
+            else if (resolution.Mode is ReasoningMode.Enabled or ReasoningMode.Disabled)
+            {
+                var isEnabled = resolution.Mode == ReasoningMode.Enabled;
+                switch (toggleFormat)
+                {
+                    case OpenAIReasoningToggleFormat.ThinkingType:
+                        thinkingPatch.Set(
+                            "$.thinking"u8,
+                            Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { type = isEnabled ? "enabled" : "disabled" })));
+                        break;
+                    case OpenAIReasoningToggleFormat.EnableThinking:
+                        thinkingPatch.Set(
+                            "$.enable_thinking"u8,
+                            isEnabled ? "true"u8.ToArray() : "false"u8.ToArray());
+                        break;
+                    case OpenAIReasoningToggleFormat.OpenRouterReasoning:
+                        thinkingPatch.Set(
+                            "$.reasoning"u8,
+                            Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { enabled = isEnabled })));
+                        break;
+                    case OpenAIReasoningToggleFormat.ReasoningEffortNone when !isEnabled:
+                        reasoningEffortLevel = new ChatReasoningEffortLevel("none");
+                        break;
+                }
             }
 
             return new ChatCompletionOptions
@@ -182,13 +220,21 @@ public sealed class OpenAIModelSession : ModelSession
                 TopP = float.TryParse(options.TopP, NumberStyles.Float, CultureInfo.InvariantCulture, out var topP) ? topP : null,
                 PresencePenalty = float.TryParse(options.PresencePenalty, NumberStyles.Float, CultureInfo.InvariantCulture, out var presencePenalty) ? presencePenalty : null,
                 FrequencyPenalty = float.TryParse(options.FrequencyPenalty, NumberStyles.Float, CultureInfo.InvariantCulture, out var frequencyPenalty) ? frequencyPenalty : null,
-                ReasoningEffortLevel = options.ResolveReasoningEffort(owner.Configuration) switch
-                {
-                    { Length: > 0 } reasoningEffort => new ChatReasoningEffortLevel?(reasoningEffort),
-                    _ => null
-                },
+                ReasoningEffortLevel = reasoningEffortLevel,
                 Patch = thinkingPatch,
             };
+        }
+
+        private static OpenAIReasoningToggleFormat ResolveToggleFormat(OpenAIOptions options, AssistantConfiguration configuration)
+        {
+            if (options.ThinkingToggleFormat != OpenAIReasoningToggleFormat.Auto)
+            {
+                return options.ThinkingToggleFormat;
+            }
+
+            return configuration is PresetAssistantConfiguration preset
+                ? preset.ModelProviderTemplate?.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto
+                : OpenAIReasoningToggleFormat.Auto;
         }
     }
 
