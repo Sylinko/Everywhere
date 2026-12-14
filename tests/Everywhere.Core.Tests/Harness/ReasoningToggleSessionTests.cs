@@ -226,9 +226,16 @@ public sealed class ReasoningToggleSessionTests
             Assert.That(req.GetProperty("thinking").GetProperty("type").GetString(), Is.EqualTo("adaptive"));
         }
 
+        var manualClaude = new PresetAssistantConfiguration
+        {
+            ProviderId = "anthropic",
+            Schema = ModelProviderSchema.Anthropic,
+            ModelId = "claude-sonnet-4-5",
+            DefaultReasoningCapabilities = new ReasoningCapabilities(true, default)
+        };
         using (var handler = new ScriptedHttpHandler(AnthropicSse))
         using (var session = new AnthropicModelSession(
-            hybridClaude,
+            manualClaude,
             new AnthropicOptions
             {
                 ReasoningToggle = ReasoningToggleState.Default,
