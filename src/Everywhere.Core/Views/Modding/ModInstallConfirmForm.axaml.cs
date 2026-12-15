@@ -22,8 +22,8 @@ public sealed partial class ModInstallConfirmForm : UserControl
     /// <summary>
     /// Defines the <see cref="ExpandedLicense"/> direct property.
     /// </summary>
-    public static readonly DirectProperty<ModInstallConfirmForm, ModPageViewModel.ModInstallLicenseEntry?> ExpandedLicenseProperty =
-        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, ModPageViewModel.ModInstallLicenseEntry?>(
+    public static readonly DirectProperty<ModInstallConfirmForm, ModInstallLicenseEntry?> ExpandedLicenseProperty =
+        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, ModInstallLicenseEntry?>(
             nameof(ExpandedLicense),
             owner => owner.ExpandedLicense);
 
@@ -46,7 +46,7 @@ public sealed partial class ModInstallConfirmForm : UserControl
     /// <summary>
     /// Gets the planned hero package, dependency changes, and pending license summaries.
     /// </summary>
-    public ModPageViewModel.ModInstallPlanPreview Preview { get; }
+    public ModInstallPlanPreview Preview { get; }
 
     /// <summary>
     /// Gets the context-sensitive dialog title matching the planned operation kind.
@@ -70,7 +70,7 @@ public sealed partial class ModInstallConfirmForm : UserControl
     /// <summary>
     /// Gets the currently expanded license entry, or <see langword="null"/> when collapsed.
     /// </summary>
-    public ModPageViewModel.ModInstallLicenseEntry? ExpandedLicense
+    public ModInstallLicenseEntry? ExpandedLicense
     {
         get;
         private set => SetAndRaise(ExpandedLicenseProperty, ref field, value);
@@ -99,7 +99,7 @@ public sealed partial class ModInstallConfirmForm : UserControl
     /// <summary>
     /// Initializes a new <see cref="ModInstallConfirmForm"/> for <paramref name="preview"/>.
     /// </summary>
-    public ModInstallConfirmForm(ModPageViewModel.ModInstallPlanPreview preview, IModManager modManager)
+    public ModInstallConfirmForm(ModInstallPlanPreview preview, IModManager modManager)
     {
         Preview = preview;
         _modManager = modManager;
@@ -107,18 +107,18 @@ public sealed partial class ModInstallConfirmForm : UserControl
             ? LocaleKey.ModPage_ConfirmInstall_DialogTitle.I18N()
             : preview.Kind switch
             {
-                ModPageViewModel.ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_Title_Update.I18N(),
-                ModPageViewModel.ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_Title_Downgrade.I18N(),
-                ModPageViewModel.ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_Title_SwitchSource.I18N(),
+                ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_Title_Update.I18N(),
+                ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_Title_Downgrade.I18N(),
+                ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_Title_SwitchSource.I18N(),
                 _ => LocaleKey.ModPage_ConfirmInstall_Title_Install.I18N()
             };
         PrimaryButtonText = !preview.HasPackages
             ? LocaleKey.Common_Yes.I18N()
             : preview.Kind switch
             {
-                ModPageViewModel.ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_UpdateButton.I18N(),
-                ModPageViewModel.ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_DowngradeButton.I18N(),
-                ModPageViewModel.ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
+                ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_UpdateButton.I18N(),
+                ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_DowngradeButton.I18N(),
+                ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
                 _ => LocaleKey.ModPage_InstallButton_Content.I18N()
             };
 
@@ -144,7 +144,7 @@ public sealed partial class ModInstallConfirmForm : UserControl
         return accepted;
     }
 
-    private void SetExpandedLicense(ModPageViewModel.ModInstallLicenseEntry? entry)
+    private void SetExpandedLicense(ModInstallLicenseEntry? entry)
     {
         ExpandedLicense = entry;
         var isHero = entry is not null && string.Equals(entry.ModId, Preview.HeroPackage?.Id, StringComparison.Ordinal);
@@ -153,7 +153,7 @@ public sealed partial class ModInstallConfirmForm : UserControl
     }
 
     [RelayCommand]
-    private async Task ToggleLicenseAsync(ModPageViewModel.ModInstallLicenseEntry? entry, CancellationToken cancellationToken)
+    private async Task ToggleLicenseAsync(ModInstallLicenseEntry? entry, CancellationToken cancellationToken)
     {
         if (entry is not { DocumentReference: { Length: > 0 } docRef }) return;
 

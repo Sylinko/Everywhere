@@ -22,7 +22,7 @@ public sealed partial class ModUninstallConfirmForm : UserControl
     /// <summary>
     /// Gets the precomputed dependent and orphan summary for the mod being uninstalled.
     /// </summary>
-    public ModPageViewModel.ModUninstallPreview Preview { get; }
+    public ModUninstallPreview Preview { get; }
 
     /// <summary>
     /// Gets or sets whether the mod's persisted user data directory should be deleted.
@@ -45,7 +45,7 @@ public sealed partial class ModUninstallConfirmForm : UserControl
     /// <summary>
     /// Initializes a new <see cref="ModUninstallConfirmForm"/> for <paramref name="preview"/>.
     /// </summary>
-    public ModUninstallConfirmForm(ModPageViewModel.ModUninstallPreview preview)
+    public ModUninstallConfirmForm(ModUninstallPreview preview)
     {
         Preview = preview;
         ShouldRemoveOrphans = preview.HasOrphans;

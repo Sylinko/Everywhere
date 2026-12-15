@@ -22,7 +22,7 @@
           </ItemsControl.ItemsPanel>
 
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ModPageViewModel+ModDependencyIssueEntry">
+            <DataTemplate x:DataType="vm:ModDependencyIssueEntry">
               <DockPanel HorizontalSpacing="8">
                 <TablerIcon
                   DockPanel.Dock="Left" Margin="0,2,0,0"

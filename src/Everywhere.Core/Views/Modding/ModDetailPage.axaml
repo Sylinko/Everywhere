@@ -127,7 +127,7 @@
     <!--  Polymorphic Detail Body: Loading Skeleton / Error State / Loaded Detail  -->
     <ContentControl Content="{Binding #Self.ViewModel.ActiveDetail}">
       <ContentControl.DataTemplates>
-        <DataTemplate DataType="vm:ModPageViewModel+LoadingModDetailState">
+        <DataTemplate DataType="vm:LoadingModDetailState">
           <Grid
             ColumnDefinitions="Auto,*" IsHitTestVisible="False"
             RowDefinitions="Auto,*" RowSpacing="18">
@@ -203,7 +203,7 @@
           </Grid>
         </DataTemplate>
 
-        <DataTemplate DataType="vm:ModPageViewModel+FailedModDetailState">
+        <DataTemplate DataType="vm:FailedModDetailState">
           <StackPanel
             MaxWidth="480" Margin="0,0,0,32"
             HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -301,7 +301,7 @@
           </StackPanel>
         </DataTemplate>
 
-        <DataTemplate DataType="vm:ModPageViewModel+LoadedModDetailState">
+        <DataTemplate DataType="vm:LoadedModDetailState">
           <Grid
             ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,*"
             RowSpacing="10">
@@ -351,9 +351,10 @@
 
                 <shadui:AsyncToggleSwitch
                   VerticalAlignment="Center"
-                  Command="{Binding Mod.SetEnabledCommand}"
+                  Command="{Binding #Self.ViewModel.SetActiveDetailModEnabledCommand}"
                   IsBusy="{Binding #Self.ViewModel.IsBusy}"
                   IsChecked="{Binding Mod.IsEnabled, Mode=OneWay}"
+                  IsEnabled="{Binding Mod.CanToggleEnabled}"
                   IsVisible="{Binding Mod.CanShowEnableSwitch}"
                   ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}"/>
 
@@ -440,7 +441,7 @@
                 </Style>
               </ItemsControl.Styles>
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ModPageViewModel+ModNoticeItem">
+                <DataTemplate x:DataType="vm:ModNoticeItem">
                   <Border
                     Classes="ModNoticeCard" Padding="12,10"
                     BorderThickness="1"
@@ -472,7 +473,8 @@
                         <Button
                           Classes="Secondary Compact" Grid.Column="2"
                           VerticalAlignment="Center"
-                          Command="{Binding ActionCommand}"
+                          Command="{Binding #Self.ViewModel.SwitchActiveModSourceCommand}"
+                          CommandParameter="{Binding TargetSourceId}"
                           Content="{Binding ActionLabelKey^, FallbackValue={x:Null}, TargetNullValue={x:Null}}"
                           IsVisible="{Binding HasAction}"/>
                       </Grid>
@@ -579,7 +581,7 @@
                         PageTransition="{x:Null}"
                         TrueContent="{StaticResource ReadmeSkeletonTemplate}">
                         <v:ConditionalContentControl.FalseContent>
-                          <DataTemplate x:DataType="vm:ModPageViewModel+LoadedModDetailState">
+                          <DataTemplate x:DataType="vm:LoadedModDetailState">
                             <Panel>
                               <modding:ModReadmeMarkdownRenderer
                                 IsVisible="{Binding ReadmeMarkdown, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -610,7 +612,7 @@
                             Grid.IsSharedSizeScope="True"
                             ItemsSource="{Binding MetadataFields}">
                             <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:ModPageViewModel+ModMetadataField">
+                              <DataTemplate x:DataType="vm:ModMetadataField">
                                 <Grid
                                   Margin="0,3" ColumnSpacing="12">
                                   <Grid.ColumnDefinitions>
@@ -664,12 +666,14 @@
                                                 </ItemsPanelTemplate>
                                               </ItemsControl.ItemsPanel>
                                               <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ModPageViewModel+ModSourceSwitchOption">
+                                                <DataTemplate x:DataType="vm:ModSourceSwitchOption">
                                                   <Button
                                                     Classes="Ghost Compact" Padding="10,6"
                                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                                     Click="HandleSourceOptionButtonClick"
-                                                    Command="{Binding SelectCommand}">
+                                                    Command="{Binding #Self.ViewModel.SelectActiveModSourceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding CanSelect}">
                                                     <DockPanel HorizontalSpacing="10">
                                                       <TablerIcon
                                                         DockPanel.Dock="Left" VerticalAlignment="Center"
@@ -776,7 +780,7 @@
                               </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:ModPageViewModel+ModDependencyDisplayItem">
+                              <DataTemplate x:DataType="vm:ModDependencyDisplayItem">
                                 <DockPanel HorizontalSpacing="8">
                                   <shadui:Badge
                                     DockPanel.Dock="Right" VerticalAlignment="Center"

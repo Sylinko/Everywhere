@@ -3,7 +3,6 @@ using Everywhere.Core.I18N;
 using Everywhere.I18N;
 using Everywhere.Modding;
 using Everywhere.Modding.Abstractions;
-using Everywhere.Modding.Hosting;
 using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Packaging;
 using Everywhere.Modding.Testing;
@@ -216,7 +215,7 @@ public sealed class ModSourceDeepLinkTests
                 Substitute.For<INavigationService>());
             await host.DrainUIAsync();
 
-            var item = viewModel.InstalledSection.Items.Single();
+            var item = viewModel.Discover.InstalledSection.Items.Single();
             var expectedTitle = new DynamicLocaleKey(LocaleKey.ModPage_Notice_MissingSource_Title).ToString();
 
             using (Assert.EnterMultipleScope())
@@ -231,8 +230,8 @@ public sealed class ModSourceDeepLinkTests
 
     /// <summary>
     /// Verifies that opening an unsubscribed remote deep link immediately clears any prior detail view,
-    /// enters <see cref="ModPageViewModel.LoadingModDetailState"/>, survives background catalog rebuilds,
-    /// and transitions to <see cref="ModPageViewModel.LoadedModDetailState"/> with remote README and preview notice.
+    /// enters <see cref="LoadingModDetailState"/>, survives background catalog rebuilds,
+    /// and transitions to <see cref="LoadedModDetailState"/> with remote README and preview notice.
     /// </summary>
     [Test]
     public async Task OpenDeepLink_UnsubscribedSource_ShowsSkeletonClearsPriorDetailSurvivesRebuildAndLoadsRemotePreview()
@@ -259,7 +258,7 @@ public sealed class ModSourceDeepLinkTests
             await host.DrainUIAsync();
 
             viewModel.ActiveDetailMod = viewModel.FindItem(existingModId);
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadedModDetailState>());
 
             var context = NavigationContext.Create(
                 $"ModPage/open/{remoteModId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
@@ -271,21 +270,21 @@ public sealed class ModSourceDeepLinkTests
 
             var navigationTask = viewModel.OnNavigatedToAsync(context, CancellationToken.None);
 
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadingModDetailState>());
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadingModDetailState>());
             Assert.That(viewModel.ActiveDetail!.TargetModId, Is.EqualTo(remoteModId));
             Assert.That(viewModel.ActiveDetailMod, Is.Null);
 
             // Background catalog/state updates must not wipe the in-flight loading state.
             mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
             await host.DrainUIAsync();
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadingModDetailState>());
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadingModDetailState>());
 
             probeTcs.SetResult(CreateSuccessProbeResult(sourceUrl, remoteModId, isSigned: false, expectedReadme));
             await navigationTask;
             await host.DrainUIAsync();
 
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
-            var loaded = (ModPageViewModel.LoadedModDetailState)viewModel.ActiveDetail!;
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadedModDetailState>());
+            var loaded = (LoadedModDetailState)viewModel.ActiveDetail!;
 
             // Subsequent tracked catalog rebuilds must preserve the active ephemeral remote preview.
             mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
@@ -363,8 +362,8 @@ public sealed class ModSourceDeepLinkTests
     }
 
     /// <summary>
-    /// Verifies that a failed remote preview probe enters <see cref="ModPageViewModel.FailedModDetailState"/>
-    /// with technical details and recovers into <see cref="ModPageViewModel.LoadedModDetailState"/> when retried.
+    /// Verifies that a failed remote preview probe enters <see cref="FailedModDetailState"/>
+    /// with technical details and recovers into <see cref="LoadedModDetailState"/> when retried.
     /// </summary>
     [Test]
     public async Task OpenDeepLink_UnsubscribedSource_TransitionsToFailedStateAndRecoversOnRetry()
@@ -411,8 +410,8 @@ public sealed class ModSourceDeepLinkTests
             await viewModel.OnNavigatedToAsync(context, CancellationToken.None);
             await host.DrainUIAsync();
 
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.FailedModDetailState>());
-            var failed = (ModPageViewModel.FailedModDetailState)viewModel.ActiveDetail!;
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<FailedModDetailState>());
+            var failed = (FailedModDetailState)viewModel.ActiveDetail!;
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(failed.CanRetry, Is.True);
@@ -423,8 +422,8 @@ public sealed class ModSourceDeepLinkTests
             await failed.RetryCommand!.ExecuteAsync(null);
             await host.DrainUIAsync();
 
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
-            var loaded = (ModPageViewModel.LoadedModDetailState)viewModel.ActiveDetail!;
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadedModDetailState>());
+            var loaded = (LoadedModDetailState)viewModel.ActiveDetail!;
             Assert.That(loaded.Mod.Id, Is.EqualTo(remoteModId));
             Assert.That(loaded.ReadmeMarkdown, Is.EqualTo("# Flaky Mod"));
         });
@@ -467,7 +466,7 @@ public sealed class ModSourceDeepLinkTests
             await host.DrainUIAsync();
 
             await mockModManager.Received(1).ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>());
-            if (viewModel.ActiveDetail is not ModPageViewModel.LoadedModDetailState loaded)
+            if (viewModel.ActiveDetail is not LoadedModDetailState loaded)
             {
                 Assert.Fail("Expected LoadedModDetailState for remote preview.");
                 return;
@@ -586,7 +585,7 @@ public sealed class ModSourceDeepLinkTests
 
     /// <summary>
     /// Verifies that mods listed across multiple subscribed sources stay visible under every matching source filter,
-    /// expose selectable options on <see cref="ModPageViewModel.LoadedModDetailState"/>, and keep Option A invariants
+    /// expose selectable options on <see cref="LoadedModDetailState"/>, and keep Option A invariants
     /// for locally imported archives (detail-only Info adoption banner without polluting list update counts or corner warnings).
     /// </summary>
     [Test]
@@ -657,24 +656,25 @@ public sealed class ModSourceDeepLinkTests
 
                 // Option A: LocalZip gets detail-only Info guidance, NOT HasUpdate or Warning corner badge.
                 Assert.That(localZipItem.HasUpdate, Is.False);
-                Assert.That(localZipItem.CornerBadge?.Kind, Is.EqualTo(ModPageViewModel.ModCornerBadgeKind.Active));
+                Assert.That(localZipItem.CornerBadge?.Kind, Is.EqualTo(ModCornerBadgeKind.Active));
                 Assert.That(localZipItem.Notices, Has.Count.EqualTo(1));
                 Assert.That(localZipItem.Notices[0].IsInfo, Is.True);
                 Assert.That(localZipItem.Notices[0].HasAction, Is.True);
+                Assert.That(localZipItem.Notices[0].TargetSourceId, Is.EqualTo(sourceA.Id));
             }
 
             // Mod present in both sources remains visible when filtering by either source.
-            viewModel.SelectedSourceFilter = viewModel.SourceFilterItems.Single(o => o.Key == sourceA.Id);
+            viewModel.Discover.SelectedSourceFilter = viewModel.Discover.SourceFilterItems.Single(o => o.Key == sourceA.Id);
             await host.DrainUIAsync();
-            Assert.That(viewModel.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
+            Assert.That(viewModel.Discover.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
 
-            viewModel.SelectedSourceFilter = viewModel.SourceFilterItems.Single(o => o.Key == sourceB.Id);
+            viewModel.Discover.SelectedSourceFilter = viewModel.Discover.SourceFilterItems.Single(o => o.Key == sourceB.Id);
             await host.DrainUIAsync();
-            Assert.That(viewModel.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
+            Assert.That(viewModel.Discover.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
 
             viewModel.ActiveDetailMod = sharedItem;
             await host.DrainUIAsync();
-            if (viewModel.ActiveDetail is not ModPageViewModel.LoadedModDetailState loaded)
+            if (viewModel.ActiveDetail is not LoadedModDetailState loaded)
             {
                 Assert.Fail("Expected LoadedModDetailState for shared item.");
                 return;
@@ -723,11 +723,106 @@ public sealed class ModSourceDeepLinkTests
 
             Assert.That(viewModel.ActiveDetailMod, Is.Not.Null);
             Assert.That(viewModel.ActiveDetailMod!.Id, Is.EqualTo(installedModId));
-            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadedModDetailState>());
 
             catalogTcs.SetResult([]);
             await host.DrainUIAsync();
             Assert.That(viewModel.IsInitialCatalogLoading, Is.False);
+        });
+    }
+
+    // Protects the unified non-blocking mod-open contract: opening an unknown mod during initial catalog loading
+    // (or cold-start deep link without sourceUrl) must immediately enter LoadingModDetailState (detail skeleton),
+    // transition to FailedModDetailState with Retry when catalog fetch fails offline, and recover on Retry.
+    [Test]
+    public async Task OpenModDetail_WhenUnknownDuringInitialSkeleton_EntersLoadingThenFailedWithRetryAndRecovers()
+    {
+        const string installedModId = "acme.installed";
+        const string catalogModId = "everywhere.live2d";
+        var officialSource = new ModSourceInfo
+        {
+            Id = ModManager.OfficialSourceId,
+            Url = "https://official.example.com/index.json",
+            IsEnabled = true
+        };
+
+        var initialCatalogTcs = new TaskCompletionSource<IReadOnlyList<ModSourceCatalogSnapshot>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var fetchCallCount = 0;
+        var mockModManager = CreateMockModManager(installedModId);
+        mockModManager.Sources.Returns([officialSource]);
+        mockModManager
+            .FetchCatalogsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                var call = Interlocked.Increment(ref fetchCallCount);
+                if (call == 1)
+                {
+                    return initialCatalogTcs.Task;
+                }
+
+                var index = CreateSimpleCatalogIndex(officialSource.Id, "Everywhere Official", catalogModId, "1.3.0");
+                return Task.FromResult<IReadOnlyList<ModSourceCatalogSnapshot>>(
+                [
+                    new ModSourceCatalogSnapshot(officialSource, index, Error: null)
+                ]);
+            });
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            await viewModel.ViewLoaded(CancellationToken.None);
+            Assert.That(viewModel.IsInitialCatalogLoading, Is.True);
+
+            var plainRouteContext = NavigationContext.Create(
+                $"ModPage/{catalogModId}",
+                [catalogModId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase));
+            var navTask = viewModel.OnNavigatedToAsync(plainRouteContext, CancellationToken.None);
+
+            // Must enter LoadingModDetailState immediately without waiting for initialCatalogTcs.
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<LoadingModDetailState>());
+            Assert.That(viewModel.ActiveDetail!.TargetModId, Is.EqualTo(catalogModId));
+
+            // Simulate offline failure on initial catalog fetch.
+            initialCatalogTcs.SetResult(
+            [
+                new ModSourceCatalogSnapshot(officialSource, Index: null, Error: "Network unreachable")
+            ]);
+            await navTask;
+            await host.DrainUIAsync();
+
+            if (viewModel.ActiveDetail is not FailedModDetailState failed)
+            {
+                Assert.Fail("Expected FailedModDetailState when initial catalog fetch fails offline.");
+                return;
+            }
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(failed.CanRetry, Is.True);
+                Assert.That(failed.TechnicalDetail, Does.Contain("Network unreachable"));
+            }
+
+            // Clicking Retry forces a catalog refresh and resolves into LoadedModDetailState.
+            await failed.RetryCommand!.ExecuteAsync(null);
+            await host.DrainUIAsync();
+
+            if (viewModel.ActiveDetail is not LoadedModDetailState loaded)
+            {
+                Assert.Fail("Expected LoadedModDetailState after Retry succeeds.");
+                return;
+            }
+
+            Assert.That(loaded.Mod.Id, Is.EqualTo(catalogModId));
+            Assert.That(loaded.Mod.Version, Is.EqualTo("1.3.0"));
         });
     }
 

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using Everywhere.Modding;
 using Everywhere.Modding.Packaging;
 using Everywhere.Views.Modding;
@@ -45,6 +46,11 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
         private set => SetAndRaise(ActiveDetailViewProperty, ref field, value);
     }
 
+    /// <summary>
+    /// Gets the command invoked by the enable toggle inside the active card action flyout.
+    /// </summary>
+    public IAsyncRelayCommand<bool> SetFlyoutModEnabledCommand { get; }
+
     private readonly ModPageDragDropHandler _dragDropHandler;
     private FlyoutBase? _activeModActionFlyout;
     private IDisposable? _dragDropRegistration;
@@ -55,6 +61,10 @@ public sealed partial class ModPage : ReactiveUserControl<ModPageViewModel>, IMa
     public ModPage(IServiceProvider serviceProvider) : base(serviceProvider, disposeOnUnloaded: false)
     {
         _dragDropHandler = new ModPageDragDropHandler(this);
+        SetFlyoutModEnabledCommand = new AsyncRelayCommand<bool>(
+            (isEnabled, token) => _activeModActionFlyout?.Target?.DataContext is ModItemPresentation mod
+                ? ViewModel.SetModEnabledAsync(mod, isEnabled, token)
+                : Task.CompletedTask);
         InitializeComponent();
     }
 

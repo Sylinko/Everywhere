@@ -10,12 +10,12 @@ public sealed partial class ModRestartDetailsDialog : UserControl
     /// <summary>
     /// Gets the pending restart entries and formatted diagnostic snapshot.
     /// </summary>
-    public ModPageViewModel.ModRestartDetailsSnapshot Snapshot { get; }
+    public ModRestartDetailsSnapshot Snapshot { get; }
 
     /// <summary>
     /// Initializes a new <see cref="ModRestartDetailsDialog"/> for <paramref name="snapshot"/>.
     /// </summary>
-    public ModRestartDetailsDialog(ModPageViewModel.ModRestartDetailsSnapshot snapshot)
+    public ModRestartDetailsDialog(ModRestartDetailsSnapshot snapshot)
     {
         Snapshot = snapshot;
         InitializeComponent();

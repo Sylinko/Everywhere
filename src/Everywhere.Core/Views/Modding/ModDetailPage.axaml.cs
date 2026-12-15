@@ -35,8 +35,8 @@ public sealed partial class ModDetailPage : UserControl
         private set => SetAndRaise(ActiveSettingsControlProperty, ref field, value);
     }
 
-    private ModPageViewModel.LoadedModDetailState? _attachedLoadedState;
-    private ModPageViewModel.ModItemPresentation? _attachedMod;
+    private LoadedModDetailState? _attachedLoadedState;
+    private ModItemPresentation? _attachedMod;
     private bool _isAttached;
 
     /// <summary>
@@ -88,7 +88,7 @@ public sealed partial class ModDetailPage : UserControl
 
     private void AttachDetailSubscriptions()
     {
-        var nextState = ViewModel.ActiveDetail as ModPageViewModel.LoadedModDetailState;
+        var nextState = ViewModel.ActiveDetail as LoadedModDetailState;
         if (!ReferenceEquals(_attachedLoadedState, nextState))
         {
             if (_attachedLoadedState is not null)
@@ -106,7 +106,7 @@ public sealed partial class ModDetailPage : UserControl
         AttachModSubscription(_attachedLoadedState?.Mod);
     }
 
-    private void AttachModSubscription(ModPageViewModel.ModItemPresentation? nextMod)
+    private void AttachModSubscription(ModItemPresentation? nextMod)
     {
         if (ReferenceEquals(_attachedMod, nextMod)) return;
 
@@ -137,10 +137,10 @@ public sealed partial class ModDetailPage : UserControl
     {
         switch (e.PropertyName)
         {
-            case nameof(ModPageViewModel.LoadedModDetailState.SelectedTabIndex):
+            case nameof(LoadedModDetailState.SelectedTabIndex):
                 SyncSettingsControl();
                 return;
-            case nameof(ModPageViewModel.LoadedModDetailState.Mod):
+            case nameof(LoadedModDetailState.Mod):
             {
                 AttachModSubscription(_attachedLoadedState?.Mod);
                 if (_attachedLoadedState is { Mod.HasSettings: false, SelectedTabIndex: not 0 })
@@ -156,7 +156,7 @@ public sealed partial class ModDetailPage : UserControl
 
     private void HandleModPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ModPageViewModel.ModItemPresentation.HasSettings) or nameof(ModPageViewModel.ModItemPresentation.IsInstalled))
+        if (e.PropertyName is nameof(ModItemPresentation.HasSettings) or nameof(ModItemPresentation.IsInstalled))
         {
             if (_attachedLoadedState is { Mod.HasSettings: false, SelectedTabIndex: not 0 })
             {

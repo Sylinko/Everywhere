@@ -7,7 +7,7 @@
   x:DataType="vm:ModPageViewModel" ClipToBounds="False">
   <UserControl.Resources>
     <DataTemplate
-      x:Key="ModCardTemplate" x:DataType="vm:ModPageViewModel+ModItemPresentation">
+      x:Key="ModCardTemplate" x:DataType="vm:ModItemPresentation">
       <shadui:SmoothBorder
         x:Name="ModCardContainer" MinHeight="84"
         BorderThickness="1" ClipToBounds="True"
@@ -40,7 +40,7 @@
               DataContext="{Binding CornerBadge}">
               <Border
                 x:Name="ModCornerBadge" Padding="10,3,14,4"
-                x:DataType="vm:ModPageViewModel+ModCornerBadge"
+                x:DataType="vm:ModCornerBadge"
                 Classes.Active="{Binding IsActive}"
                 Classes.Error="{Binding IsError}"
                 Classes.PendingRestart="{Binding IsPendingRestart}"
@@ -220,7 +220,7 @@
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModToolTipNote">
+                            <DataTemplate x:DataType="vm:ModToolTipNote">
                               <DockPanel HorizontalSpacing="4">
                                 <TablerIcon
                                   DockPanel.Dock="Left" VerticalAlignment="Top"
@@ -256,9 +256,10 @@
                           IsVisible="{Binding CanShowEnableSwitch}">
                           <shadui:AsyncToggleSwitch
                             DockPanel.Dock="Right" VerticalAlignment="Center"
-                            Command="{Binding SetEnabledCommand}"
+                            Command="{Binding #Self.SetFlyoutModEnabledCommand}"
                             IsBusy="{Binding #Self.ViewModel.IsBusy}"
                             IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                            IsEnabled="{Binding CanToggleEnabled}"
                             ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_EnableSwitch_ToolTip}}"/>
 
                           <shadui:ButtonContentPresenter
@@ -414,7 +415,7 @@
             <Button
               Classes="Secondary" Height="34"
               Padding="10,0"
-              IsVisible="{Binding HasFilterMenu}"
+              IsVisible="{Binding Discover.HasFilterMenu}"
               ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_FilterButton_ToolTip}}">
               <StackPanel
                 VerticalAlignment="Center" Orientation="Horizontal"
@@ -425,9 +426,9 @@
                 <shadui:Badge
                   VerticalAlignment="Center"
                   Background="{DynamicResource PrimaryColor}"
-                  Content="{Binding ActiveFilterChips.Count}"
+                  Content="{Binding Discover.ActiveFilterChips.Count}"
                   Foreground="{DynamicResource PrimaryForegroundColor}"
-                  IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+                  IsVisible="{Binding Discover.ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
               </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight">
@@ -438,18 +439,19 @@
                       Width="230" Margin="6"
                       Spacing="8">
                       <StackPanel
-                        IsVisible="{Binding HasCategoryFilters}"
+                        IsVisible="{Binding Discover.HasCategoryFilters}"
                         Spacing="4">
                         <TextBlock
                           Classes="Muted Caption" Margin="4,2,8,0"
                           Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Category}}"/>
-                        <ItemsControl ItemsSource="{Binding CategoryFilterItems}">
+                        <ItemsControl ItemsSource="{Binding Discover.CategoryFilterItems}">
                           <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
+                            <DataTemplate x:DataType="vm:ModFilterOption">
                               <Button
                                 Classes="Ghost Compact" Padding="8,5"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Command="{Binding SelectCommand}">
+                                Command="{Binding #Self.ViewModel.Discover.ToggleCategoryFilterCommand}"
+                                CommandParameter="{Binding}">
                                 <DockPanel HorizontalSpacing="8">
                                   <TablerIcon
                                     DockPanel.Dock="Right" VerticalAlignment="Center"
@@ -469,18 +471,19 @@
                       </StackPanel>
 
                       <StackPanel
-                        IsVisible="{Binding HasMultipleSources}"
+                        IsVisible="{Binding Discover.HasMultipleSources}"
                         Spacing="4">
                         <TextBlock
                           Classes="Muted Caption" Margin="4,2,8,0"
                           Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Source}}"/>
-                        <ItemsControl ItemsSource="{Binding SourceFilterItems}">
+                        <ItemsControl ItemsSource="{Binding Discover.SourceFilterItems}">
                           <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModFilterOption">
+                            <DataTemplate x:DataType="vm:ModFilterOption">
                               <Button
                                 Classes="Ghost Compact" Padding="8,5"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Command="{Binding SelectCommand}">
+                                Command="{Binding #Self.ViewModel.Discover.SelectSourceFilterCommand}"
+                                CommandParameter="{Binding}">
                                 <DockPanel HorizontalSpacing="8">
                                   <TablerIcon
                                     DockPanel.Dock="Right" VerticalAlignment="Center"
@@ -499,18 +502,19 @@
                       </StackPanel>
 
                       <StackPanel
-                        IsVisible="{Binding HasSortOptions}"
+                        IsVisible="{Binding Discover.HasSortOptions}"
                         Spacing="4">
                         <TextBlock
                           Classes="Muted Caption" Margin="4,2,8,0"
                           Text="{I18N {x:Static LocaleKey.ModPage_FilterMenu_SortHeader}}"/>
-                        <ItemsControl ItemsSource="{Binding SortOptionItems}">
+                        <ItemsControl ItemsSource="{Binding Discover.SortOptionItems}">
                           <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModPageViewModel+ModSortOption">
+                            <DataTemplate x:DataType="vm:ModSortOption">
                               <Button
                                 Classes="Ghost Compact" Padding="8,5"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Command="{Binding SelectCommand}">
+                                Command="{Binding #Self.ViewModel.Discover.SelectSortOptionCommand}"
+                                CommandParameter="{Binding}">
                                 <DockPanel HorizontalSpacing="8">
                                   <TablerIcon
                                     DockPanel.Dock="Right" VerticalAlignment="Center"
@@ -528,13 +532,13 @@
                         </ItemsControl>
                       </StackPanel>
 
-                      <Separator IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+                      <Separator IsVisible="{Binding Discover.ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
 
                       <Button
                         Classes="Secondary Compact" HorizontalAlignment="Stretch"
-                        Command="{Binding ResetFiltersCommand}"
+                        Command="{Binding Discover.ResetFiltersCommand}"
                         Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"
-                        IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
+                        IsVisible="{Binding Discover.ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"/>
                     </StackPanel>
                   </ScrollViewer>
                 </Flyout>
@@ -603,7 +607,7 @@
           Classes="Clearable" CornerRadius="999"
           FontWeight="Normal"
           PlaceholderText="{I18N {x:Static LocaleKey.ModPage_SearchBox_PlaceholderText}}"
-          Text="{Binding SearchText, Mode=TwoWay, Delay=200}">
+          Text="{Binding Discover.SearchText, Mode=TwoWay, Delay=200}">
           <TextBox.InnerLeftContent>
             <TablerIcon
               Margin="10,0,-2,0"
@@ -615,10 +619,10 @@
 
         <!--  Active Filter Chips  -->
         <WrapPanel
-          IsVisible="{Binding ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+          IsVisible="{Binding Discover.ActiveFilterChips.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
           ItemSpacing="6" LineSpacing="6"
           Orientation="Horizontal">
-          <ItemsControl ItemsSource="{Binding ActiveFilterChips}">
+          <ItemsControl ItemsSource="{Binding Discover.ActiveFilterChips}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <WrapPanel
@@ -627,7 +631,7 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModPageViewModel+ModActiveFilterChip">
+              <DataTemplate x:DataType="vm:ModActiveFilterChip">
                 <Border
                   Padding="10,4,6,4"
                   Background="{DynamicResource SecondaryColor}"
@@ -643,7 +647,8 @@
                     <Button
                       Classes="Ghost Compact" Width="18"
                       Height="18" Padding="0"
-                      Command="{Binding RemoveCommand}"
+                      Command="{Binding #Self.ViewModel.Discover.RemoveFilterChipCommand}"
+                      CommandParameter="{Binding}"
                       CornerRadius="9">
                       <TablerIcon
                         Kind="X" Size="12"/>
@@ -656,7 +661,7 @@
 
           <Button
             Classes="Ghost Compact" VerticalAlignment="Center"
-            Command="{Binding ResetFiltersCommand}"
+            Command="{Binding Discover.ResetFiltersCommand}"
             Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"/>
         </WrapPanel>
 
@@ -726,9 +731,9 @@
           MaxWidth="1000" Margin="0,0,16,24"
           Spacing="24">
           <!--  Topmost Section: Installed Mods (Always Shown)  -->
-          <Panel DataContext="{Binding InstalledSection}">
+          <Panel DataContext="{Binding Discover.InstalledSection}">
             <StackPanel
-              x:DataType="vm:ModPageViewModel+ModSectionPresentation" Spacing="12">
+              x:DataType="vm:ModSectionPresentation" Spacing="12">
               <Button
                 Margin="-4,0,0,0" Padding="4"
                 HorizontalAlignment="Left"
@@ -839,7 +844,7 @@
             <v:ConditionalContentControl.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.Or}">
                 <Binding Path="IsInitialCatalogLoading"/>
-                <Binding Path="HasCategorySections"/>
+                <Binding Path="Discover.HasCategorySections"/>
               </MultiBinding>
             </v:ConditionalContentControl.IsVisible>
             <v:ConditionalContentControl.TrueContent>
@@ -1063,8 +1068,8 @@
             <v:ConditionalContentControl.FalseContent>
               <DataTemplate x:DataType="vm:ModPageViewModel">
                 <ItemsControl
-                  IsVisible="{Binding HasCategorySections}"
-                  ItemsSource="{Binding CategorySections}">
+                  IsVisible="{Binding Discover.HasCategorySections}"
+                  ItemsSource="{Binding Discover.CategorySections}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                       <StackPanel Spacing="24"/>
@@ -1072,7 +1077,7 @@
                   </ItemsControl.ItemsPanel>
 
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ModPageViewModel+ModSectionPresentation">
+                    <DataTemplate x:DataType="vm:ModSectionPresentation">
                       <StackPanel Spacing="12">
                         <StackPanel
                           VerticalAlignment="Center" Orientation="Horizontal"
@@ -1127,7 +1132,7 @@
             BorderBrush="{DynamicResource BorderColor30}"
             BorderThickness="1"
             CornerRadius="{DynamicResource 3XlCornerRadius}"
-            IsVisible="{Binding IsNoSearchResults}">
+            IsVisible="{Binding Discover.IsNoSearchResults}">
             <StackPanel
               HorizontalAlignment="Center" Spacing="10">
               <TablerIcon
@@ -1145,7 +1150,7 @@
               <Button
                 Classes="Secondary Compact" Margin="0,4,0,0"
                 HorizontalAlignment="Center"
-                Command="{Binding ResetSearchAndFiltersCommand}"
+                Command="{Binding Discover.ResetSearchAndFiltersCommand}"
                 Content="{I18N {x:Static LocaleKey.ModPage_FilterMenu_Reset}}"/>
             </StackPanel>
           </Border>

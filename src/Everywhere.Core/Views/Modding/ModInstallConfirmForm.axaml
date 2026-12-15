@@ -1,9 +1,9 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModInstallConfirmForm" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:Name="Self"
-  x:DataType="modding:ModInstallConfirmForm" xmlns:modding="clr-namespace:Everywhere.Views.Modding">
+  xmlns:modding="clr-namespace:Everywhere.Views.Modding" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self"
+  x:DataType="modding:ModInstallConfirmForm">
   <UserControl.Styles>
     <Style Selector="StackPanel#HeroPanel">
       <Setter Property="Orientation" Value="Horizontal"/>
@@ -68,10 +68,10 @@
     Spacing="16">
     <!--  1. Hero: Target Mod Identity & Single Trust Pill  -->
     <StackPanel
-      x:Name="HeroPanel"
+      x:Name="HeroPanel" x:DataType="vm:ModInstallPackageEntry"
       DataContext="{Binding #Self.Preview.HeroPackage}"
       IsVisible="{Binding #Self.Preview.HasHeroPackage}"
-      Spacing="14" x:DataType="vm:ModPageViewModel+ModInstallPackageEntry">
+      Spacing="14">
       <Panel
         Width="56" Height="56"
         HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -135,14 +135,13 @@
 
     <!--  2. Changes Card: What Changes (Version, Source, New Source, Size, License)  -->
     <shadui:SmoothBorder
-      Padding="14,12"
+      Padding="14,12" x:DataType="vm:ModInstallPackageEntry"
       Background="{DynamicResource LightCardBackgroundColor}"
       BorderBrush="{DynamicResource BorderColor30}"
       BorderThickness="1"
       CornerRadius="{DynamicResource XlCornerRadius}"
       DataContext="{Binding #Self.Preview.HeroPackage}"
-      IsVisible="{Binding #Self.Preview.HasHeroPackage}"
-      x:DataType="vm:ModPageViewModel+ModInstallPackageEntry">
+      IsVisible="{Binding #Self.Preview.HasHeroPackage}">
       <StackPanel Spacing="8">
         <DockPanel HorizontalSpacing="16">
           <TextBlock
@@ -342,7 +341,7 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModPageViewModel+ModInstallDependencyEntry">
+              <DataTemplate x:DataType="vm:ModInstallDependencyEntry">
                 <Grid
                   ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10"
                   RowDefinitions="Auto,Auto" RowSpacing="1">

@@ -35,7 +35,7 @@
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModPageViewModel+ModRestartPendingEntry">
+              <DataTemplate x:DataType="vm:ModRestartPendingEntry">
                 <DockPanel HorizontalSpacing="8">
                   <shadui:Badge
                     DockPanel.Dock="Right" VerticalAlignment="Center"

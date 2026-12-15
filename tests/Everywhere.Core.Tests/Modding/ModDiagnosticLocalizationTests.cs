@@ -110,7 +110,7 @@ public sealed class ModDiagnosticLocalizationTests
                     Substitute.For<INavigationService>());
                 await host.DrainUIAsync();
 
-                var item = viewModel.InstalledSection.Items.Single();
+                var item = viewModel.Discover.InstalledSection.Items.Single();
                 viewModel.ActiveDetailMod = item;
                 Assert.That(viewModel.ActiveDetailMod, Is.Not.Null);
                 Assert.That(viewModel.ActiveDetailMod!.Notices, Has.Count.EqualTo(6));
@@ -118,20 +118,20 @@ public sealed class ModDiagnosticLocalizationTests
                 var noticesControl = new ItemsControl
                 {
                     DataContext = viewModel.ActiveDetailMod,
-                    [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(ModPageViewModel.ModItemPresentation.Notices)),
-                    ItemTemplate = new FuncDataTemplate<ModPageViewModel.ModNoticeItem>((_, _) =>
+                    [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(ModItemPresentation.Notices)),
+                    ItemTemplate = new FuncDataTemplate<ModNoticeItem>((_, _) =>
                     {
                         var title = new TextBlock { Name = "NoticeTitle", [!TextBlock.TextProperty] = new Binding("TitleKey^") };
                         var summary = new TextBlock { Name = "NoticeSummary", [!TextBlock.TextProperty] = new Binding("SummaryKey^") };
                         var technicalText = new SelectableTextBlock
                         {
                             Name = "NoticeTechnicalDetail",
-                            [!TextBlock.TextProperty] = new Binding(nameof(ModPageViewModel.ModNoticeItem.TechnicalDetail))
+                            [!TextBlock.TextProperty] = new Binding(nameof(ModNoticeItem.TechnicalDetail))
                         };
                         var expander = new Expander
                         {
                             Name = "NoticeTechnicalExpander",
-                            [!Visual.IsVisibleProperty] = new Binding(nameof(ModPageViewModel.ModNoticeItem.TechnicalDetail))
+                            [!Visual.IsVisibleProperty] = new Binding(nameof(ModNoticeItem.TechnicalDetail))
                             {
                                 Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty
                             },
@@ -351,7 +351,7 @@ public sealed class ModDiagnosticLocalizationTests
             Substitute.For<INavigationService>());
         Dispatcher.UIThread.RunJobs();
 
-        var item = viewModel.InstalledSection.Items.Single();
+        var item = viewModel.Discover.InstalledSection.Items.Single();
         var snapshot = viewModel.CreateRestartDetailsSnapshot();
         using (Assert.EnterMultipleScope())
         {
@@ -394,9 +394,9 @@ public sealed class ModDiagnosticLocalizationTests
             Assert.That(item.CanUninstall, Is.False);
             Assert.That(item.HasCancellablePendingOperation, Is.True);
             Assert.That(item.CanRestartToApply, Is.True);
-            Assert.That(item.StatusBadge?.Kind, Is.EqualTo(ModPageViewModel.ModStatusBadgeKind.PendingRestart));
+            Assert.That(item.StatusBadge?.Kind, Is.EqualTo(ModStatusBadgeKind.PendingRestart));
             Assert.That(item.StatusBadge?.TextKey.ToString(), Is.EqualTo(LocaleKey.ModPage_PendingRestart_Uninstall.I18N()));
-            Assert.That(item.CornerBadge?.Kind, Is.EqualTo(ModPageViewModel.ModCornerBadgeKind.PendingRestart));
+            Assert.That(item.CornerBadge?.Kind, Is.EqualTo(ModCornerBadgeKind.PendingRestart));
             Assert.That(item.CornerBadge?.Icon, Is.EqualTo(Tabler.Avalonia.TablerIconKind.Clock));
             Assert.That(
                 item.CancelPendingOperationLabelKey?.ToString(),

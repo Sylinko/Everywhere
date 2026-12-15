@@ -126,7 +126,7 @@
   </DataTemplate>
 
   <DataTemplate
-    x:Key="ModHeaderMetaItemTemplate" x:DataType="vm:ModPageViewModel+ModHeaderMetaItem">
+    x:Key="ModHeaderMetaItemTemplate" x:DataType="vm:ModHeaderMetaItem">
     <StackPanel
       Background="Transparent" Orientation="Horizontal"
       Spacing="4"

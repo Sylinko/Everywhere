@@ -423,8 +423,8 @@ public sealed class ModPagePresentationTests
 
             // Verify install confirmation UI.
             var confirmForm = new ModInstallConfirmForm(
-                new ModPageViewModel.ModInstallPlanPreview(
-                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                new ModInstallPlanPreview(
+                    HeroPackage: new ModInstallPackageEntry(
                         Id: communityItem.Id,
                         DisplayName: communityItem.DisplayName,
                         Version: "1.0.8",
@@ -432,7 +432,7 @@ public sealed class ModPagePresentationTests
                         IconSource: communityItem.IconSource,
                         Size: 512_000,
                         LicenseSpdx: "MIT",
-                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        SourceBadge: ModTrustPresentation.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
                         PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed),
                         TrustIcon: TablerIconKind.Users,
                         TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed)),
@@ -705,7 +705,7 @@ public sealed class ModPagePresentationTests
                 return;
             }
 
-            if (viewModel.ActiveDetail is ModPageViewModel.LoadedModDetailState loadedState)
+            if (viewModel.ActiveDetail is LoadedModDetailState loadedState)
             {
                 Assert.That(loadedState.SourceOptions.Count, Is.GreaterThanOrEqualTo(3));
                 Assert.That(loadedState.SourceOptions[0].IsCurrent, Is.True);
@@ -732,7 +732,7 @@ public sealed class ModPagePresentationTests
 
             // 3. Render install confirmation dialogs in dialog chrome across scenarios and narrow width.
             async Task RenderConfirmDialogAsync(
-                ModPageViewModel.ModInstallPlanPreview preview,
+                ModInstallPlanPreview preview,
                 string? expectedText,
                 string expectedPrimaryButtonText,
                 string outputFileName,
@@ -833,14 +833,14 @@ public sealed class ModPagePresentationTests
                 }
             }
 
-            var unsignedSourceChangePreview = new ModPageViewModel.ModInstallPlanPreview(
-                HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+            var unsignedSourceChangePreview = new ModInstallPlanPreview(
+                HeroPackage: new ModInstallPackageEntry(
                     Id: "luoning.grok-oauth",
                     DisplayName: "Grok OAuth 认证",
                     Version: "26.12.11+46dd16f",
                     SourceNameKey: new DirectLocaleKey("Luoning77 个人源"),
                     Size: 884_000,
-                    SourceBadge: ModPageViewModel.ComputeSourceBadge("luoning.custom", isSigned: false),
+                    SourceBadge: ModTrustPresentation.ComputeSourceBadge("luoning.custom", isSigned: false),
                     PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty),
                     TrustIcon: TablerIconKind.ShieldExclamation,
                     TrustToolTipKey: new FormattedDynamicLocaleKey(
@@ -852,7 +852,7 @@ public sealed class ModPagePresentationTests
                 Dependencies: [],
                 PendingLicenses: [],
                 HasUnsignedPackages: true,
-                NewSourceNotice: new ModPageViewModel.ModInstallNewSourceNotice(
+                NewSourceNotice: new ModInstallNewSourceNotice(
                     $"{server.BaseUrl}/custom/index.json",
                     IsSigned: false));
 
@@ -863,14 +863,14 @@ public sealed class ModPagePresentationTests
                 outputFileName: "mod-confirm-source-change.png");
 
             await RenderConfirmDialogAsync(
-                new ModPageViewModel.ModInstallPlanPreview(
-                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                new ModInstallPlanPreview(
+                    HeroPackage: new ModInstallPackageEntry(
                         Id: "luoning.grok-oauth",
                         DisplayName: "Grok OAuth 认证",
                         Version: "26.12.10",
                         SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                         Size: 842_000,
-                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        SourceBadge: ModTrustPresentation.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
                         PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
                         TrustIcon: TablerIconKind.Users,
                         TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
@@ -884,13 +884,13 @@ public sealed class ModPagePresentationTests
                 outputFileName: "mod-confirm-subscribed-switch.png",
                 expectUnsignedRiskHidden: true);
 
-            var heroMitLicense = new ModPageViewModel.ModInstallLicenseEntry(
+            var heroMitLicense = new ModInstallLicenseEntry(
                 "luoning.grok-oauth",
                 "MIT",
                 "Grok OAuth 认证 v26.12.12（MIT）",
                 ModManager.OfficialSourceId,
                 "license.txt");
-            var depApacheLicense = new ModPageViewModel.ModInstallLicenseEntry(
+            var depApacheLicense = new ModInstallLicenseEntry(
                 "everywhere.oauth-core",
                 "Apache-2.0",
                 "Everywhere OAuth Core v1.4.0（Apache-2.0）",
@@ -898,49 +898,49 @@ public sealed class ModPagePresentationTests
                 "apache-license.txt");
 
             await RenderConfirmDialogAsync(
-                new ModPageViewModel.ModInstallPlanPreview(
-                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                new ModInstallPlanPreview(
+                    HeroPackage: new ModInstallPackageEntry(
                         Id: "luoning.grok-oauth",
                         DisplayName: "Grok OAuth 认证",
                         Version: "26.12.12",
                         SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                         Size: 912_000,
                         LicenseSpdx: "MIT",
-                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        SourceBadge: ModTrustPresentation.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
                         PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
                         TrustIcon: TablerIconKind.Users,
                         TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
                         PreviousVersion: "26.12.10"),
                     Dependencies:
                     [
-                        new ModPageViewModel.ModInstallDependencyEntry(
+                        new ModInstallDependencyEntry(
                             Id: "everywhere.oauth-core",
                             DisplayName: "Everywhere OAuth Core",
                             IconSource: null,
                             SourceNameKey: new DirectLocaleKey("Luoning77 个人源"),
                             VersionLabel: "v1.4.0",
                             PreviousVersionLabel: null,
-                            Action: ModPageViewModel.ModInstallDependencyAction.Install,
+                            Action: ModInstallDependencyAction.Install,
                             IsTrustWarning: true,
                             License: depApacheLicense),
-                        new ModPageViewModel.ModInstallDependencyEntry(
+                        new ModInstallDependencyEntry(
                             Id: "everywhere.http-toolkit",
                             DisplayName: "Everywhere HTTP Toolkit",
                             IconSource: null,
                             SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                             VersionLabel: "v2.1.0",
                             PreviousVersionLabel: "v2.0.1",
-                            Action: ModPageViewModel.ModInstallDependencyAction.Update,
+                            Action: ModInstallDependencyAction.Update,
                             IsTrustWarning: false,
                             License: null),
-                        new ModPageViewModel.ModInstallDependencyEntry(
+                        new ModInstallDependencyEntry(
                             Id: "everywhere.token-store",
                             DisplayName: "Everywhere Token Store",
                             IconSource: null,
                             SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                             VersionLabel: "v1.0.2",
                             PreviousVersionLabel: null,
-                            Action: ModPageViewModel.ModInstallDependencyAction.Enable,
+                            Action: ModInstallDependencyAction.Enable,
                             IsTrustWarning: false,
                             License: null)
                     ],
@@ -968,27 +968,27 @@ public sealed class ModPagePresentationTests
                 windowHeight: 580);
 
             var manyDeps = Enumerable.Range(1, 9)
-                .Select(static i => new ModPageViewModel.ModInstallDependencyEntry(
+                .Select(static i => new ModInstallDependencyEntry(
                     Id: $"everywhere.dep.{i}",
                     DisplayName: $"Everywhere Dependency Module {i}",
                     IconSource: null,
                     SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                     VersionLabel: $"v1.{i}.0",
                     PreviousVersionLabel: null,
-                    Action: ModPageViewModel.ModInstallDependencyAction.Install,
+                    Action: ModInstallDependencyAction.Install,
                     IsTrustWarning: false,
                     License: null))
                 .ToArray();
 
             await RenderConfirmDialogAsync(
-                new ModPageViewModel.ModInstallPlanPreview(
-                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                new ModInstallPlanPreview(
+                    HeroPackage: new ModInstallPackageEntry(
                         Id: "luoning.grok-oauth",
                         DisplayName: "Grok OAuth 认证",
                         Version: "26.12.12",
                         SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
                         Size: 912_000,
-                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        SourceBadge: ModTrustPresentation.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
                         PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
                         TrustIcon: TablerIconKind.Users,
                         TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed)),
@@ -1117,12 +1117,12 @@ public sealed class ModPagePresentationTests
         }
     }
 
-    private static ModPageViewModel.ModItemPresentation FindPresentation(ModPageViewModel viewModel, string modId)
+    private static ModItemPresentation FindPresentation(ModPageViewModel viewModel, string modId)
     {
-        var installed = viewModel.InstalledSection.Items.FirstOrDefault(item => string.Equals(item.Id, modId, StringComparison.Ordinal));
+        var installed = viewModel.Discover.InstalledSection.Items.FirstOrDefault(item => string.Equals(item.Id, modId, StringComparison.Ordinal));
         if (installed is not null) return installed;
 
-        foreach (var section in viewModel.CategorySections)
+        foreach (var section in viewModel.Discover.CategorySections)
         {
             var found = section.Items.FirstOrDefault(item => string.Equals(item.Id, modId, StringComparison.Ordinal));
             if (found is not null) return found;

@@ -860,8 +860,13 @@ public static class ModDependencySolver
                     hadAnyListedVersion = true;
                     if (!SemanticVersion.TryParse(version.Version, out var parsedVersion)) continue;
 
-                    var selectedEntry = ModPlatformSelector.Select(version.Entry, host.RuntimeIdentifier);
-                    if (selectedEntry is null || !IsEntryHostCompatible(selectedEntry))
+                    if (!ModHostCompatibility.TrySelectCompatibleEntry(
+                            version.Entry,
+                            host.RuntimeIdentifier,
+                            hostVersion,
+                            modApiVersion,
+                            host.HostFramework,
+                            out var selectedEntry))
                     {
                         hadHostIncompatible = true;
                         continue;
@@ -912,21 +917,8 @@ public static class ModDependencySolver
             return new DomainBuildResult(ordered, string.Empty);
         }
 
-        private bool IsEntryHostCompatible(UniversalModEntry entry)
-        {
-            if (!SemanticVersionRange.TryParse(entry.ModApiVersion, out var apiRange) || !apiRange.Contains(modApiVersion))
-            {
-                return false;
-            }
-
-            if (entry.HostVersion is { } hv &&
-                (!SemanticVersionRange.TryParse(hv, out var hostRange) || !hostRange.Contains(hostVersion)))
-            {
-                return false;
-            }
-
-            return ModCompatibility.IsFrameworkCompatible(host.HostFramework, entry.Framework);
-        }
+        private bool IsEntryHostCompatible(UniversalModEntry entry) =>
+            ModHostCompatibility.IsEntryCompatible(entry, hostVersion, modApiVersion, host.HostFramework);
 
         private static bool TryCreateCandidate(
             string modId,
