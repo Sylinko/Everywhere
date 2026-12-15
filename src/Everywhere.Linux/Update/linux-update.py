@@ -1003,6 +1003,8 @@ def lock():
 
 NIX_FLAKE = 'github:pasical/Everywhere-mirror'
 NIX = ['nix', '--extra-experimental-features', 'nix-command flakes']
+NIX_PROFILES = Path('/nix/var/nix/profiles')
+NIXOS_CURRENT_SYSTEM = Path('/run/current-system')
 NIX_PACKAGE = re.compile(r'^[a-z0-9]{32}-everywhere(?:-bin)?-(\d[\w.+-]*)$', re.IGNORECASE)
 NIX_LOCATIONS = {'profile': COPY['nix_profile'], 'nixos': COPY['nix_system'], 'home-manager': COPY['nix_home']}
 
@@ -1031,17 +1033,17 @@ def nix_contents(path, kind):
     manifest = path / 'manifest.json'
     if kind == 'profile' and manifest.is_file():
         elements = json.loads(manifest.read_text())['elements']
-        # Older manifests identify packages by index instead of name.
-        items = enumerate(elements) if isinstance(elements, list) else elements.items()
+        if not isinstance(elements, dict):
+            return (), ()
         versions = set()
         entries = []
-        for name, element in items:
+        for name, element in elements.items():
             if not element.get('active', True):
                 continue
             found = nix_versions(element.get('storePaths', []))
             versions.update(found)
             if found and (element.get('originalUrl') or element.get('originalUri')):
-                entries.append(str(name))
+                entries.append(name)
         return tuple(sorted(versions)), tuple(entries)
 
     if kind == 'nixos':
@@ -1073,9 +1075,10 @@ def nix_profile_link(path):
 def nix_profile_locations(custom_profile):
     state = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state')
     user = pwd.getpwuid(os.getuid()).pw_name
-    legacy = Path('/nix/var/nix/profiles/per-user') / user
+    legacy = NIX_PROFILES / 'per-user' / user
     modern = state / 'nix/profiles'
-    yield 'nixos', Path('/nix/var/nix/profiles/system'), Path('/run/current-system')
+    system = NIX_PROFILES / 'system'
+    yield 'nixos', system, NIXOS_CURRENT_SYSTEM
 
     # A Home Manager module may have only a GC root, without a standalone profile.
     home = state / 'home-manager'
@@ -1098,7 +1101,7 @@ def nix_profile_locations(custom_profile):
         if alias is not None and alias.is_symlink():
             profiles.add(nix_profile_link(alias))
     for profile in sorted(profiles):
-        if profile.name == 'home-manager' or profile == Path('/nix/var/nix/profiles/system'):
+        if profile.name == 'home-manager' or profile == system:
             continue
         if profile.is_symlink() and profile.lstat().st_uid == os.getuid():
             yield 'profile', profile, profile

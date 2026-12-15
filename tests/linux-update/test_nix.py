@@ -28,6 +28,8 @@ class NixTests(unittest.TestCase):
         self.output = io.StringIO()
         for mock in (
             patch.dict(os.environ, HOME=str(self.home), XDG_STATE_HOME=str(self.home / 'state')),
+            patch.object(u, 'NIX_PROFILES', self.home / 'nix/var/nix/profiles'),
+            patch.object(u, 'NIXOS_CURRENT_SYSTEM', self.home / 'run/current-system'),
             patch.object(u.platform, 'system', return_value='Linux'),
             patch.object(u.platform, 'machine', return_value='x86_64'),
             patch.object(u, 'distro_info', return_value={'ID': 'nixos'}),
@@ -76,6 +78,18 @@ class NixTests(unittest.TestCase):
         self.assertEqual(inventory.count('Generation 1'), 1)
         self.assertRegex(inventory, r'0\.9\.0 +Generation 1\n')
         self.assertIn('1.0.0-canary.20261211.38  Generation 2  [active]', inventory)
+
+    def test_inventory_skips_unnamed_entries_in_older_generations(self):
+        self.generation(1, '0.9.0')
+        manifest = self.profile / 'manifest.json'
+        elements = json.loads(manifest.read_text())['elements']
+        manifest.write_text(json.dumps({'elements': list(elements.values())}))
+        self.generation(2, '1.0.0')
+
+        u.main(['update', '--nix-action', 'list', '--nix-mode', 'profile'])
+        self.assertNotIn('Generation 1', self.output.getvalue())
+        self.assertIn('Generation 2', self.output.getvalue())
+        self.execute.assert_not_called()
 
     def test_upgrade_targets_the_actual_manifest_name(self):
         self.generation(1, '0.9.0')
