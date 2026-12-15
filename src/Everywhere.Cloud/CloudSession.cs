@@ -26,7 +26,7 @@ internal sealed partial class CloudSession(IProtectedStorage storage, IHttpClien
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = attempt.RedirectUri.AbsoluteUri,
+                ["redirect_uri"] = attempt.RedirectUri.OriginalString,
                 ["client_id"] = CloudConstants.ClientId,
                 ["code_verifier"] = attempt.Verifier
             },

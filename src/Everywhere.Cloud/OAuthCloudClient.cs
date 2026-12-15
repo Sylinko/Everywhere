@@ -642,7 +642,7 @@ public sealed partial class OAuthCloudClient :
                 {
                     ["response_type"] = "code",
                     ["client_id"] = CloudConstants.ClientId,
-                    ["redirect_uri"] = RedirectUri,
+                    ["redirect_uri"] = Attempt.RedirectUri.OriginalString,
                     ["state"] = Attempt.State,
                     ["scope"] = Scopes,
                     ["code_challenge"] = Attempt.Challenge,

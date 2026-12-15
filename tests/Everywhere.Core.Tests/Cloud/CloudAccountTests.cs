@@ -5,6 +5,7 @@ using System.Threading.Channels;
 using Avalonia.Headless.NUnit;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Everywhere.Authentication;
 using Everywhere.Cloud;
 using Everywhere.Core.Tests.Configuration;
 using Everywhere.Interop;
@@ -247,6 +248,59 @@ public sealed class CloudAccountTests
         {
             BetterBclLauncher.Shared = previousLauncher;
         }
+    }
+
+    [Test]
+    public async Task ExchangeCode_WhenRedirectUriHasCustomSchemeWithoutPath_SendsOriginalUriWithoutTrailingSlash()
+    {
+        using var secrets = new SecretStoreScope();
+        string? capturedBody = null;
+        using var network = new AccountServer
+        {
+            OnToken = request =>
+            {
+                if (request.Content is { } content)
+                {
+                    capturedBody = content.ReadAsStringAsync(CancellationToken.None).GetAwaiter().GetResult();
+                }
+
+                return TokenSuccess("refresh-1", "access-1", "id-1");
+            }
+        };
+        using var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
+        var session = Field(cloud, "_session");
+        var redirectUriConstant = (string)(typeof(OAuthCloudClient)
+            .GetField("RedirectUri", BindingFlags.Static | BindingFlags.NonPublic)?
+            .GetValue(null) ?? throw new AssertionException("Missing OAuthCloudClient.RedirectUri."));
+        var attempt = new AuthorizationAttempt(new Uri(redirectUriConstant));
+
+        var exchangeMethod = session.GetType().GetMethod("ExchangeCodeAsync", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing CloudSession.ExchangeCodeAsync.");
+        if (exchangeMethod.Invoke(session, ["auth-code", attempt, CancellationToken.None]) is not Task exchangeTask)
+        {
+            throw new AssertionException("ExchangeCodeAsync did not return a Task.");
+        }
+
+        await exchangeTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        if (capturedBody is null)
+        {
+            throw new AssertionException("Token endpoint did not receive form content.");
+        }
+
+        var form = capturedBody
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(static pair => pair.Split('=', 2))
+            .ToDictionary(
+                static parts => Uri.UnescapeDataString(parts[0].Replace('+', ' ')),
+                static parts => parts.Length == 2 ? Uri.UnescapeDataString(parts[1].Replace('+', ' ')) : string.Empty,
+                StringComparer.Ordinal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(redirectUriConstant, Is.EqualTo("sylinko-everywhere://callback"));
+            Assert.That(form.GetValueOrDefault("redirect_uri"), Is.EqualTo("sylinko-everywhere://callback"));
+        });
     }
 
     // Use a fresh in-memory token only: Initialize/SetToken/Logout would access the real OS vault.
