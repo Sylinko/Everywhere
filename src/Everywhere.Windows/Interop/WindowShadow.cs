@@ -8,6 +8,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.Win32.Interop;
 using Everywhere.Utilities;
@@ -32,6 +33,7 @@ internal sealed partial class WindowShadow
     private IDisposable? _borderThicknessOverride;
     private bool _stateUpdateQueued;
     private bool _isActive;
+    private bool _isDarkTheme;
     private bool _isDisposed;
 
     private WindowShadow(
@@ -45,6 +47,8 @@ internal sealed partial class WindowShadow
         _compositionFeature = compositionFeature;
         _renderer = renderer;
         _isActive = PInvoke.GetForegroundWindow() == ownerHWnd;
+        _isDarkTheme = IsDarkTheme(owner.ActualThemeVariant);
+        _renderer.SetAppearance(_isActive, _isDarkTheme);
     }
 
     public static bool Attach(Window window, double radius)
@@ -92,6 +96,7 @@ internal sealed partial class WindowShadow
     private void Attach()
     {
         ConfigureDwmFrame();
+        _owner.ActualThemeVariantChanged += HandleActualThemeVariantChanged;
         Win32Properties.AddWindowStylesCallback(_owner, WindowStylesCallback);
         Win32Properties.AddWndProcHookCallback(_owner, WndProcHookCallback);
         _compositionFeature.SetCustomRenderer(_renderer);
@@ -174,6 +179,7 @@ internal sealed partial class WindowShadow
                 if (_isActive != isActive)
                 {
                     _isActive = isActive;
+                    _renderer.SetAppearance(_isActive, _isDarkTheme);
                     Update();
                     _compositionFeature.RequestCompositionFrame();
                 }
@@ -226,7 +232,7 @@ internal sealed partial class WindowShadow
 
         // Leave the owner's WINDOWPOS and default processing untouched. The changed notification
         // still corrects the prediction if Windows clamps the proposed size or changes window state.
-        if (!_renderer.Position(new RECT(x, y, x + width, y + height), _owner.RenderScaling, _isActive))
+        if (!_renderer.Position(new RECT(x, y, x + width, y + height), _owner.RenderScaling))
         {
             _renderer.Hide();
         }
@@ -239,8 +245,37 @@ internal sealed partial class WindowShadow
             placement.showCmd == SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED;
     }
 
+    private void HandleActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        if (_isDisposed) return;
+        if (TryUpdateTheme())
+        {
+            _compositionFeature.RequestCompositionFrame();
+        }
+    }
+
+    private bool TryUpdateTheme()
+    {
+        var isDarkTheme = IsDarkTheme(_owner.ActualThemeVariant);
+        if (_isDarkTheme == isDarkTheme) return false;
+
+        _isDarkTheme = isDarkTheme;
+        _renderer.SetAppearance(_isActive, _isDarkTheme);
+        return true;
+    }
+
+    private static bool IsDarkTheme(ThemeVariant variant)
+    {
+        return variant == ThemeVariant.Dark || variant.InheritVariant == ThemeVariant.Dark;
+    }
+
     private void Update()
     {
+        if (TryUpdateTheme())
+        {
+            _compositionFeature.RequestCompositionFrame();
+        }
+
         var presentation = GetFramePresentation();
         ApplyFramePresentation(presentation);
 
@@ -257,10 +292,7 @@ internal sealed partial class WindowShadow
 
         if (!presentation.ShowShadow ||
             !TryGetClientBounds(out var frame) ||
-            !_renderer.Position(
-                frame,
-                _owner.RenderScaling,
-                _isActive))
+            !_renderer.Position(frame, _owner.RenderScaling))
         {
             _renderer.Hide();
         }
@@ -405,6 +437,7 @@ internal sealed partial class WindowShadow
             Shadows.Remove(_owner);
         }
 
+        _owner.ActualThemeVariantChanged -= HandleActualThemeVariantChanged;
         Win32Properties.RemoveWndProcHookCallback(_owner, WndProcHookCallback);
         Win32Properties.RemoveWindowStylesCallback(_owner, WindowStylesCallback);
         DisposeHelper.DisposeToDefault(ref _cornerRadiusOverride);

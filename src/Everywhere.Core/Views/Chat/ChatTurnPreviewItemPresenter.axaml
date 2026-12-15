@@ -12,8 +12,8 @@
       </DataTemplate>
       <DataTemplate x:DataType="v:ChatTurnNavigationIndex+DateHeader">
         <TextBlock
-          Classes="Muted"
           FontSize="{DynamicResource FontSizeS}"
+          Foreground="#A1A1AA"
           Text="{Binding Text}"/>
       </DataTemplate>
     </ContentControl.DataTemplates>

@@ -27,8 +27,10 @@ internal sealed partial class WindowShadow
     {
         private const float ShadowPadding = 24;
         private const float ShadowBlurRadius = 24;
-        private const float ActiveShadowOpacity = 200f / 255;
-        private const float InactiveShadowOpacity = 100f / 255;
+        private const float DarkActiveShadowOpacity = 200f / 255;
+        private const float DarkInactiveShadowOpacity = 100f / 255;
+        private const float LightActiveShadowOpacity = 80f / 255;
+        private const float LightInactiveShadowOpacity = 40f / 255;
 
         private readonly SpriteVisual?[] _slices = new SpriteVisual?[9];
         private readonly CompositionVisualSurface?[] _sliceSurfaces = new CompositionVisualSurface?[9];
@@ -36,7 +38,8 @@ internal sealed partial class WindowShadow
 
         private HWND _hWnd;
         private bool _isVisible;
-        private bool _isActive;
+        // Written on the UI thread via SetAppearance and read on Avalonia's compositor thread in Update.
+        private volatile float _shadowOpacity = DarkInactiveShadowOpacity;
         private bool _hasCompositionFailed;
         private double _scaling;
         private float _radius = float.NaN;
@@ -257,7 +260,7 @@ internal sealed partial class WindowShadow
                     _radius = radius;
                 }
 
-                _shadow.Opacity = Volatile.Read(ref _isActive) ? ActiveShadowOpacity : InactiveShadowOpacity;
+                _shadow.Opacity = _shadowOpacity;
             }
             catch (Exception exception)
             {
@@ -267,11 +270,20 @@ internal sealed partial class WindowShadow
             }
         }
 
-        public bool Position(RECT frame, double scaling, bool isActive)
+        public void SetAppearance(bool isActive, bool isDarkTheme)
+        {
+            _shadowOpacity = (isActive, isDarkTheme) switch
+            {
+                (true, true) => DarkActiveShadowOpacity,
+                (false, true) => DarkInactiveShadowOpacity,
+                (true, false) => LightActiveShadowOpacity,
+                (false, false) => LightInactiveShadowOpacity
+            };
+        }
+
+        public bool Position(RECT frame, double scaling)
         {
             if (_hWnd.IsNull) return false;
-
-            Volatile.Write(ref _isActive, isActive);
             var padding = (int)Math.Ceiling(ShadowPadding * scaling);
             var width = frame.Width + padding * 2;
             var height = frame.Height + padding * 2;
