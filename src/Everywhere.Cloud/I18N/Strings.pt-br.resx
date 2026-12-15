@@ -38,16 +38,16 @@
         <value>Falha na autorização ({0}): você pode ter cancelado a operação ou o servidor rejeitou a solicitação. {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>O serviço de login está temporariamente indisponível. Por favor, tente novamente mais tarde. O servidor retornou: {0} - {1}</value>
+        <value>O serviço de login está temporariamente indisponível. Por favor, tente novamente mais tarde. O servidor retornou: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>O serviço de login rejeitou a configuração do cliente OAuth deste aplicativo. Por favor, atualize o aplicativo ou entre em contato com o suporte. O servidor retornou: {0} - {1}</value>
+        <value>O serviço de login rejeitou a configuração do cliente OAuth deste aplicativo. Por favor, atualize o aplicativo ou entre em contato com o suporte. O servidor retornou: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>As credenciais salvas localmente não são mais válidas ou foram alteradas em outro local. Por favor, faça login novamente. O servidor retornou: {0} - {1}</value>
+        <value>As credenciais salvas localmente não são mais válidas ou foram alteradas em outro local. Por favor, faça login novamente. O servidor retornou: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>O serviço de login rejeitou a solicitação de token. Por favor, tente fazer login novamente. O servidor retornou: {0} - {1}</value>
+        <value>O serviço de login rejeitou a solicitação de token. Por favor, tente fazer login novamente. O servidor retornou: {0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>Há um pagamento pendente. Por favor, regularize-o o quanto antes.</value>

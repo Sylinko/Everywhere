@@ -38,16 +38,16 @@
         <value>授權失敗 ({0}): 您可能取消了操作，或伺服器拒絕了請求。{1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>登錄服務暫時不可用，請稍後重試。伺服器返回：{0} - {1}</value>
+        <value>登錄服務暫時不可用，請稍後重試。伺服器返回：{0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>登錄服務拒絕了此應用的 OAuth 客戶端配置。請更新應用或聯絡支援。伺服器返回：{0} - {1}</value>
+        <value>登錄服務拒絕了此應用的 OAuth 客戶端配置。請更新應用或聯絡支援。伺服器返回：{0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>本地保存的登錄憑據已失效，或已在其他位置被刷新。請重新登錄。伺服器返回：{0} - {1}</value>
+        <value>本地保存的登錄憑據已失效，或已在其他位置被刷新。請重新登錄。伺服器返回：{0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>登錄服務拒絕了令牌請求。請嘗試重新登錄。伺服器返回：{0} - {1}</value>
+        <value>登錄服務拒絕了令牌請求。請嘗試重新登錄。伺服器返回：{0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>有未完成的支付，請盡快處理</value>

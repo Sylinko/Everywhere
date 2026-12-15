@@ -38,16 +38,16 @@
         <value>Authorization failed ({0}): You may have canceled the operation, or the server denied the request. {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>The login service is temporarily unavailable. Please try again later. Server response: {0} - {1}</value>
+        <value>The login service is temporarily unavailable. Please try again later. Server response: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>The login service rejected this app's OAuth client configuration. Please update the app or contact support. Server response: {0} - {1}</value>
+        <value>The login service rejected this app's OAuth client configuration. Please update the app or contact support. Server response: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>Your saved login has expired or was refreshed elsewhere. Please sign in again. Server response: {0} - {1}</value>
+        <value>Your saved login has expired or was refreshed elsewhere. Please sign in again. Server response: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>The login service rejected the token request. Please try signing in again. Server response: {0} - {1}</value>
+        <value>The login service rejected the token request. Please try signing in again. Server response: {0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>You have pending payments, please address them soon</value>

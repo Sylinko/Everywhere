@@ -38,16 +38,16 @@
         <value>Error de autorización ({0}): Puede que haya cancelado la operación o que el servidor haya rechazado la solicitud. {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>El servicio de inicio de sesión no está disponible temporalmente, por favor intenta de nuevo más tarde. El servidor respondió: {0} - {1}</value>
+        <value>El servicio de inicio de sesión no está disponible temporalmente, por favor intenta de nuevo más tarde. El servidor respondió: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>El servicio de inicio de sesión rechazó la configuración del cliente OAuth de esta aplicación. Actualiza la aplicación o contacta con soporte. El servidor respondió: {0} - {1}</value>
+        <value>El servicio de inicio de sesión rechazó la configuración del cliente OAuth de esta aplicación. Actualiza la aplicación o contacta con soporte. El servidor respondió: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>Las credenciales de inicio de sesión guardadas localmente han expirado o se han actualizado en otro lugar. Por favor, vuelve a iniciar sesión. El servidor respondió: {0} - {1}</value>
+        <value>Las credenciales de inicio de sesión guardadas localmente han expirado o se han actualizado en otro lugar. Por favor, vuelve a iniciar sesión. El servidor respondió: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>El servicio de inicio de sesión rechazó la solicitud de token. Intenta volver a iniciar sesión. El servidor respondió: {0} - {1}</value>
+        <value>El servicio de inicio de sesión rechazó la solicitud de token. Intenta volver a iniciar sesión. El servidor respondió: {0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>Tienes un pago pendiente, por favor, resuélvelo pronto</value>

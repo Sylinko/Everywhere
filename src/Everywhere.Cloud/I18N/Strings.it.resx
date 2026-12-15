@@ -38,16 +38,16 @@
         <value>Autorizzazione fallita ({0}): potresti aver annullato l'operazione o il server ha rifiutato la richiesta. {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>Il servizio di login non è disponibile al momento, riprova più tardi. Server restituito: {0} - {1}</value>
+        <value>Il servizio di login non è disponibile al momento, riprova più tardi. Server restituito: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>Il servizio di login ha rifiutato la configurazione del client OAuth di questa applicazione. Aggiorna l'app o contatta il supporto. Server restituito: {0} - {1}</value>
+        <value>Il servizio di login ha rifiutato la configurazione del client OAuth di questa applicazione. Aggiorna l'app o contatta il supporto. Server restituito: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>Le credenziali di accesso salvate localmente sono scadute o sono state aggiornate altrove. Effettua nuovamente il login. Server restituito: {0} - {1}</value>
+        <value>Le credenziali di accesso salvate localmente sono scadute o sono state aggiornate altrove. Effettua nuovamente il login. Server restituito: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>Il servizio di login ha rifiutato la richiesta del token. Prova a effettuare nuovamente il login. Server restituito: {0} - {1}</value>
+        <value>Il servizio di login ha rifiutato la richiesta del token. Prova a effettuare nuovamente il login. Server restituito: {0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>Hai un pagamento in sospeso, per favore gestiscilo al più presto</value>

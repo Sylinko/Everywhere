@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Everywhere.Authentication;
 using Everywhere.Cloud;
 using Everywhere.Core.Tests.Configuration;
+using Everywhere.I18N;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -300,6 +301,53 @@ public sealed class CloudAccountTests
         {
             Assert.That(redirectUriConstant, Is.EqualTo("sylinko-everywhere://callback"));
             Assert.That(form.GetValueOrDefault("redirect_uri"), Is.EqualTo("sylinko-everywhere://callback"));
+        });
+    }
+
+    [Test]
+    public async Task FriendlyError_WhenTokenEndpointReturnsInvalidGrant_OmitsTrailingHyphen()
+    {
+        using var secrets = new SecretStoreScope();
+        using var network = new AccountServer
+        {
+            OnToken = _ => new HttpResponseMessage(HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent(
+                    """{"error":"invalid_grant"}""",
+                    Encoding.UTF8,
+                    "application/json")
+            }
+        };
+        using var cloud = new OAuthCloudClient(network, NullLogger<OAuthCloudClient>.Instance);
+        var session = Field(cloud, "_session");
+        var attempt = new AuthorizationAttempt(new Uri("sylinko-everywhere://callback"));
+
+        var exchangeMethod = session.GetType().GetMethod("ExchangeCodeAsync", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing CloudSession.ExchangeCodeAsync.");
+
+        var ex = await Assert.ThrowsAsync<AuthenticationException>(async () =>
+        {
+            if (exchangeMethod.Invoke(session, ["auth-code", attempt, CancellationToken.None]) is not Task exchangeTask)
+            {
+                throw new AssertionException("ExchangeCodeAsync did not return a Task.");
+            }
+
+            await exchangeTask.WaitAsync(TimeSpan.FromSeconds(5));
+        }) ?? throw new AssertionException("Expected AuthenticationException.");
+
+        var friendlyErrorMethod = typeof(OAuthCloudClient).GetMethod("FriendlyError", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing OAuthCloudClient.FriendlyError.");
+        if (friendlyErrorMethod.Invoke(null, [ex]) is not IDynamicLocaleKey messageKey)
+        {
+            throw new AssertionException("FriendlyError did not return an IDynamicLocaleKey.");
+        }
+
+        var message = messageKey.ToString() ?? string.Empty;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(message, Does.Contain("invalid_grant"));
+            Assert.That(message.TrimEnd(), Does.Not.EndWith("-"));
         });
     }
 

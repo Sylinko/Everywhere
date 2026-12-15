@@ -505,7 +505,7 @@ public sealed partial class OAuthCloudClient :
                 AuthenticationRecovery.RetryLater => LocaleKey.OAuthCloudClient_TokenEndpointUnavailable,
                 _ => LocaleKey.OAuthCloudClient_TokenRejected
             };
-        return new FormattedDynamicLocaleKey(key, new DirectLocaleKey(auth.Failure.Code), new DirectLocaleKey(string.Empty));
+        return new FormattedDynamicLocaleKey(key, new DirectLocaleKey(auth.Failure.Code));
     }
 
     /// <inheritdoc />
@@ -596,10 +596,9 @@ public sealed partial class OAuthCloudClient :
                 _ => LocaleKey.OAuthCloudClient_TokenRejected
             };
 
-            return new FormattedDynamicLocaleKey(
-                key,
-                new DirectLocaleKey(error),
-                new DirectLocaleKey(string.IsNullOrWhiteSpace(errorUri) ? errorDescription : $"{errorDescription} ({errorUri})"));
+            var detail = string.IsNullOrWhiteSpace(errorUri) ? errorDescription : $"{errorDescription} ({errorUri})";
+            var summary = string.IsNullOrWhiteSpace(detail) ? error : $"{error} - {detail}";
+            return new FormattedDynamicLocaleKey(key, new DirectLocaleKey(summary));
         }
 
         private static string FormatExceptionMessage(

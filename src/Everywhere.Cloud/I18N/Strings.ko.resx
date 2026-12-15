@@ -38,16 +38,16 @@
         <value>인증 실패 ({0}): 작업을 취소했거나 서버가 요청을 거부했습니다. {1}</value>
     </data>
     <data name="OAuthCloudClient_TokenEndpointUnavailable" xml:space="preserve">
-        <value>로그인 서비스가 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요. 서버 응답: {0} - {1}</value>
+        <value>로그인 서비스가 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요. 서버 응답: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidClient" xml:space="preserve">
-        <value>로그인 서비스가 이 애플리케이션의 OAuth 클라이언트 구성을 거부했습니다. 애플리케이션을 업데이트하거나 지원팀에 문의해 주세요. 서버 응답: {0} - {1}</value>
+        <value>로그인 서비스가 이 애플리케이션의 OAuth 클라이언트 구성을 거부했습니다. 애플리케이션을 업데이트하거나 지원팀에 문의해 주세요. 서버 응답: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenInvalidGrant" xml:space="preserve">
-        <value>로컬에 저장된 로그인 자격 증명이 만료되었거나 다른 곳에서 새로 고쳐졌습니다. 다시 로그인해 주세요. 서버 응답: {0} - {1}</value>
+        <value>로컬에 저장된 로그인 자격 증명이 만료되었거나 다른 곳에서 새로 고쳐졌습니다. 다시 로그인해 주세요. 서버 응답: {0}</value>
     </data>
     <data name="OAuthCloudClient_TokenRejected" xml:space="preserve">
-        <value>로그인 서비스가 토큰 요청을 거부했습니다. 다시 로그인해 보세요. 서버 응답: {0} - {1}</value>
+        <value>로그인 서비스가 토큰 요청을 거부했습니다. 다시 로그인해 보세요. 서버 응답: {0}</value>
     </data>
     <data name="OAuthCloudClient_UnpaidNotification_Title" xml:space="preserve">
         <value>미결제 내역이 있습니다. 가능한 빨리 처리하세요.</value>
