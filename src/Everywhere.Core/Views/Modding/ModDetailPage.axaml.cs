@@ -1,6 +1,9 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Everywhere.Views.Modding;
 
@@ -73,6 +76,14 @@ public sealed partial class ModDetailPage : UserControl
 
         AttachDetailSubscriptions();
         SyncSettingsControl();
+    }
+
+    private void HandleSourceOptionButtonClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Visual visual && visual.FindAncestorOfType<Popup>() is { } popup)
+        {
+            popup.Close();
+        }
     }
 
     private void AttachDetailSubscriptions()

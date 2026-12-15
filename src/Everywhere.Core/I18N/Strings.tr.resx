@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Turkish (Turkey) -->
 <root>
     <resheader name="resmimetype">
@@ -3493,35 +3493,14 @@ Bu işlem geri alınamaz.</value>
 
 Devam ederseniz bunlar da etkinleştirilecektir.</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>Kabul Et ve Yükle</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>Topluluk veya üçüncü taraf modları içerir. Bunlar bağımsız olarak geliştirilir ve Everywhere işlemi içinde çalışır; yalnızca güvendiğiniz geliştiricilerin modlarını yükleyin.</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Mod Yüklemesini Onayla</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>Devre dışı bırakılmış aşağıdaki bağımlılıklar da etkinleştirilecektir:</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>Devam ederek yukarıdaki lisansları kabul etmiş olursunuz.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>Lisans onayı gerekiyor:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>Bu işlem aynı zamanda yeni bir mod kaynağına abone olacaktır:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>Kriptografik olarak imzalanmış kaynak. Gelecekteki güncellemeler sabitlenmiş genel anahtarına göre doğrulanacaktır.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>İmzasız kaynak. Bütünlüğü ve yayıncı kimliği bir depo imzasıyla doğrulanamaz.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>Aşağıdaki paketler yüklenecek veya güncellenecektir:</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Topluluk</value>
@@ -3532,11 +3511,54 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Üçüncü Taraf</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>Güven ve Yükle</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>Kaynağı Değiştir</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>İmzalanmamış veya doğrulanmamış kaynaklardan gelen modlar içerir. Bütünlükleri ve yayıncı kimlikleri depo imzasıyla doğrulanmamıştır.</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Modu yükle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Modu güncelle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>Mod sürümünü düşür</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>Mod kaynağını değiştir</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Güncelle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Bağımlılıklar</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Yükle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Güncelle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Sürüm düşür</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Kaynağı değiştir</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Etkinleştir</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Sürümü düşür</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Yeni bir kaynağa abone olur</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>Bu kaynak imzasız olduğu için yayıncı doğrulanamıyor. Yalnızca yazara güveniyorsanız devam edin.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Kaynağı değiştir</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Modu Geri Al</value>
@@ -3563,12 +3585,20 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0} zaten yüklü.</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0} zaten güncel (v{1}).</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>'{0}' modu etkinleştirilmiş kaynaklarınızda bulunamadı.</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>'{0}' mod kaynağı şu anda devre dışı. Bu modu görüntülemek veya yüklemek için Kaynakları Yönet bölümünden etkinleştirin.</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>Mod kaynağını değiştir</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod veya derleme çakışması</value>
     </data>
@@ -3887,12 +3917,35 @@ Devam ederseniz bunlar da etkinleştirilecektir.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Diğer işlemler</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>Bu mod "{0}" kaynağında da mevcut (v{1}). Depo güncellemelerini almak için kaynağa geçin.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>Yerel olarak içe aktarılan mod</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>"{0}" kaynağında v{1} mevcut (yerel v{2}). Güncellemek için bu kaynağa geçin.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>Abone olunan kaynakta yeni sürüm mevcut</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>İlk olarak artık yapılandırılmamış olan '{0}' kaynağından yüklendi. Güncellemeleri denetlemek için kaynağı yeniden ekleyin.</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>Orijinal mod kaynağı kaldırıldı</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>Geç ve Güncelle</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>{0} kaynağına geç</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>Kaynağı İzle</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Teknik ayrıntılar</value>
     </data>

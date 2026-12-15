@@ -3493,35 +3493,14 @@ This action cannot be undone.</value>
 
 Continuing will also enable them.</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>Accept &amp; Install</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>Includes community or third-party mods. They are independently maintained and run inside Everywhere's process — install only mods from authors you trust.</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirm Mod Installation</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>The following disabled dependencies will also be enabled:</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>By continuing, you agree to the licenses above.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>License acceptance required:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>This will also subscribe to a new mod source:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>Cryptographically signed source. Future updates will be verified against its pinned public key.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>Unsigned source. Its integrity and publisher identity cannot be verified by a repository signature.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>The following packages will be installed or updated:</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Community</value>
@@ -3532,11 +3511,54 @@ Continuing will also enable them.</value>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Third-Party</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>Trust &amp; Install</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>Switch Source</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>Includes mods from unsigned or unverified sources. Their integrity and publisher identity have not been verified by a repository signature.</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Install mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Update mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>Downgrade mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>Switch mod source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Update</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Dependencies</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Install</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Update</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Downgrade</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Switch source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Enable</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Downgrade</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Subscribes to a new source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>This source is unsigned, so the publisher can't be verified. Continue only if you trust the author.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Switch source</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Rollback Mod</value>
@@ -3563,12 +3585,20 @@ Continuing will also enable them.</value>
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0} is already installed.</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0} is already up to date (v{1}).</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>Mod '{0}' could not be found in your enabled sources.</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>Mod source '{0}' is currently disabled. Enable it in Manage Sources to view or install this mod.</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>Switch mod source</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod or assembly conflict</value>
     </data>
@@ -3887,12 +3917,35 @@ Continuing will also enable them.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>More actions</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>This mod is also available in "{0}" (v{1}). Switch to receive repository updates.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>Locally imported mod</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>"{0}" has v{1} available (local v{2}). Switch to track updates from this source.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>Newer version available in subscribed source</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>Originally installed from source '{0}', which is no longer configured. Re-add the source to check for updates.</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>Original mod source removed</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>Switch &amp; Update</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>Switch to {0}</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>Track Source</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Technical details</value>
     </data>

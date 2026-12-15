@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Korean (한국어) -->
 <root>
     <resheader name="resmimetype">
@@ -3493,35 +3493,14 @@
 
 계속하면 해당 모드도 함께 활성화됩니다.</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>동의 및 설치</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>커뮤니티 또는 서드파티 모드가 포함되어 있습니다. 이러한 모드는 독립 개발자가 유지 관리하며 Everywhere 프로세스 내부에서 실행되므로 신뢰할 수 있는 작성자의 모드만 설치하세요.</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>모드 설치 확인</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>비활성화된 다음 종속 모드도 함께 활성화됩니다:</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>계속하면 위 라이선스에 동의하는 것으로 간주됩니다.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>다음 라이선스 동의가 필요합니다:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>이 작업을 진행하면 새 모드 소스도 구독됩니다:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>암호화 서명된 소스입니다. 향후 업데이트는 고정된 공개 키로 검증됩니다.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>서명되지 않은 소스입니다. 저장소 서명으로 무결성과 게시자 신원을 확인할 수 없습니다.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>다음 패키지가 설치되거나 업데이트됩니다:</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>커뮤니티</value>
@@ -3532,11 +3511,54 @@
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>서드파티</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>신뢰 및 설치</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>소스 전환</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>서명되지 않았거나 검증되지 않은 소스의 모드가 포함되어 있습니다. 저장소 서명으로 무결성과 게시자 신원이 확인되지 않았습니다.</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>모드 설치</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>모드 업데이트</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>모드 다운그레이드</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>모드 소스 전환</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>업데이트</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>종속성</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>설치</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>업데이트</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>다운그레이드</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>소스 전환</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>사용</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>다운그레이드</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>새 소스 구독</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>이 소스는 서명되지 않아 게시자를 확인할 수 없습니다. 작성자를 신뢰하는 경우에만 계속하세요.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>소스 전환</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>모드 롤백</value>
@@ -3563,12 +3585,20 @@
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0}이(가) 이미 설치되어 있습니다.</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0}은(는) 이미 최신 버전입니다(v{1}).</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>활성화된 소스에서 모드 '{0}'을(를) 찾을 수 없습니다.</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>모드 소스 '{0}'이(가) 현재 비활성화되어 있습니다. 이 모드를 보거나 설치하려면 소스 관리에서 활성화하세요.</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>모드 소스 전환</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>모드 또는 어셈블리 충돌</value>
     </data>
@@ -3887,12 +3917,35 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>더 많은 작업</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>이 모드는 '{0}'(v{1})에서도 제공됩니다. 전환하면 저장소 업데이트를 받을 수 있습니다.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>로컬에서 가져온 모드</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>'{0}'에 v{1} 버전이 있습니다(로컬 v{2}). 소스를 전환하여 업데이트할 수 있습니다.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>구독 중인 소스에 새 버전이 있습니다</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>원래 '{0}' 소스에서 설치되었지만 해당 소스가 더 이상 구성되어 있지 않습니다. 업데이트를 확인하려면 소스를 다시 추가하세요.</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>원본 모드 소스가 제거됨</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>전환 및 업데이트</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>{0}(으)로 전환</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>소스로 전환</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>기술 세부 정보</value>
     </data>

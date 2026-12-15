@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -15,6 +16,7 @@ using Everywhere.Modding.Hosting.Management;
 using Everywhere.Modding.Hosting.Resolution;
 using Everywhere.Modding.Packaging;
 using Everywhere.Navigation;
+using Everywhere.Utilities;
 using Everywhere.Views.Modding;
 using ShadUI;
 using Tabler.Avalonia;
@@ -314,6 +316,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
     private ModDetailState? _activeDetail;
     private IReadOnlyList<ModSourceCatalogSnapshot> _catalogs = [];
+    // Initial catalogs load in the background so ViewLoaded never blocks navigation to already-installed mods;
+    // only catalog-dependent routes (deep links or unknown mod IDs) await this in-flight task.
+    private Task? _initialCatalogFetchTask;
     private int _updateAvailableCount;
     private bool _hasAnyCatalogMods;
     private bool _hasFetchedCatalogs;
@@ -380,12 +385,22 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             loaded.SyncFromMod(forceReloadReadme: true);
         }
 
-        if (!_hasFetchedCatalogs)
+        if (!_hasFetchedCatalogs && _initialCatalogFetchTask is not { IsCompleted: false })
         {
-            await FetchCatalogsCoreAsync(shouldForceRefresh: false, showErrorToast: false, cancellationToken);
+            _initialCatalogFetchTask = FetchCatalogsCoreAsync(
+                shouldForceRefresh: false,
+                showErrorToast: false,
+                CancellationToken.None);
         }
 
         await ShowIntroductionIfNeededAsync(cancellationToken);
+    }
+
+    private Task WaitForInitialCatalogsAsync(CancellationToken cancellationToken)
+    {
+        return _initialCatalogFetchTask is { IsCompleted: false } task
+            ? task.WaitAsync(cancellationToken)
+            : Task.CompletedTask;
     }
 
     private async Task ShowIntroductionIfNeededAsync(CancellationToken cancellationToken)
@@ -667,6 +682,13 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     {
         if (item is null) return;
 
+        if (item is { IsInstalled: false, IsEphemeral: false } &&
+            SelectedSourceFilter is { Key: not AllFilterKey } filter &&
+            item.HasCatalogFromSource(filter.Key))
+        {
+            item.SelectPreviewCatalog(filter.Key);
+        }
+
         _navigationService.Navigate(MainViewNavigateMessage.ToMod(item.Id), ensureMainWindow: false);
     }
 
@@ -726,6 +748,28 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 token),
             ToastExceptionHandler,
             cancellationToken);
+    }
+
+    internal Task SwitchModSourceAsync(
+        ModItemPresentation? item,
+        string targetSourceId,
+        CancellationToken cancellationToken = default)
+    {
+        if (item is null ||
+            !CanMutateMods ||
+            string.IsNullOrWhiteSpace(targetSourceId) ||
+            string.Equals(item.SourceId, targetSourceId, StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        return InstallItemAsync(
+            item,
+            requestedVersion: null,
+            forceConfirmation: true,
+            cancellationToken,
+            preferredSourceId: targetSourceId,
+            requestedChannel: "stable");
     }
 
     [RelayCommand(CanExecute = nameof(CanMutateMods))]
@@ -996,7 +1040,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         var preview = BuildInstallPlanPreview(plan, targetModId);
         var form = new ModInstallConfirmForm(preview, ModManager);
         var dialogResult = await dialogHost
-            .CreateDialog(form, LocaleKey.ModPage_ConfirmInstall_DialogTitle.I18N())
+            .CreateDialog(form, form.TitleText)
             .WithPrimaryButton(form.PrimaryButtonText)
             .WithCancelButton(LocaleKey.Common_Cancel.I18N())
             .ShowAsync(cancellationToken);
@@ -1061,6 +1105,12 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         foreach (var item in _mods.Values)
         {
             item.NotifyCanToggleChanged();
+            item.NotifyNoticeCommandsCanExecuteChanged();
+        }
+
+        if (_activeDetail is LoadedModDetailState loaded)
+        {
+            loaded.NotifySourceOptionsCanExecuteChanged();
         }
     }
 
@@ -1172,15 +1222,17 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     /// </summary>
     public ModInstallPlanPreview BuildInstallPlanPreview(ModOperationResult plan, string targetModId)
     {
-        var packagesToApply = plan.SolveResult?.Packages.AsValueEnumerable().Where(static pkg => !pkg.IsAlreadyInstalledVersion).ToArray() ?? [];
+        var packagesToApply = (plan.SolveResult?.Packages ?? [])
+            .Where(static pkg => !pkg.IsAlreadyInstalledVersion)
+            .ToArray();
         var packageEntries = new List<ModInstallPackageEntry>(packagesToApply.Length);
         var sourcesById = ModManager.Sources.ToDictionary(static s => s.Id, StringComparer.Ordinal);
-        var hasCommunityOrThirdParty = false;
         var hasUnsigned = false;
 
         foreach (var pkg in packagesToApply)
         {
-            var displayName = FindItem(pkg.Id)?.DisplayName ?? pkg.Id;
+            var item = FindItem(pkg.Id);
+            var displayName = item?.DisplayName ?? pkg.Id;
             var sourceNameKey = CreateSourceNameKey(pkg.SourceId);
             var catalogSnapshot = _catalogs.FirstOrDefault(c => string.Equals(c.Source.Id, pkg.SourceId, StringComparison.Ordinal));
             var configuredSource = sourcesById.GetValueOrDefault(pkg.SourceId);
@@ -1196,37 +1248,47 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             else if (string.Equals(pkg.SourceId, Modding.ModManager.OfficialSourceId, StringComparison.Ordinal))
             {
                 publisherBadgeKey = new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community);
-                hasCommunityOrThirdParty = true;
             }
             else
             {
                 publisherBadgeKey = new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty);
-                hasCommunityOrThirdParty = true;
                 if (!isSigned && !string.Equals(pkg.SourceId, Modding.ModManager.BuiltInSourceId, StringComparison.Ordinal))
                 {
                     hasUnsigned = true;
                 }
             }
 
-            packageEntries.Add(new ModInstallPackageEntry(displayName, pkg.Version, sourceNameKey, publisherBadgeKey));
+            var verification = ModItemPresentation.ComputeVerification(
+                pkg.Id,
+                pkg.SourceId,
+                sourceNameKey,
+                item?.FindCatalogFromSource(pkg.SourceId),
+                configuredSource,
+                ephemeralProbe: null);
+            var prevInstalled = item?.InstalledSummary;
+            var prevSourceNameKey = prevInstalled is not null &&
+                !string.Equals(prevInstalled.SourceId, pkg.SourceId, StringComparison.Ordinal)
+                    ? CreateSourceNameKey(prevInstalled.SourceId)
+                    : null;
+            long? artifactSize = pkg.IndexVersion?.Artifact.Size is > 0 and var size ? size : null;
+            packageEntries.Add(
+                new ModInstallPackageEntry(
+                    Id: pkg.Id,
+                    DisplayName: displayName,
+                    Version: pkg.Version,
+                    SourceNameKey: sourceNameKey,
+                    IconSource: item?.IconSource,
+                    Size: artifactSize,
+                    LicenseSpdx: pkg.IndexEntry?.License?.Spdx ?? item?.LicenseSpdx,
+                    SourceBadge: ComputeSourceBadge(pkg.SourceId, isSigned),
+                    PublisherBadgeKey: publisherBadgeKey,
+                    TrustIcon: verification.Icon,
+                    TrustToolTipKey: verification.TextKey,
+                    IsTrusted: verification.IsTrusted,
+                    IsTrustWarning: verification.IsWarning,
+                    PreviousVersion: prevInstalled?.Version,
+                    PreviousSourceNameKey: prevSourceNameKey));
         }
-
-        var disabledDependencies = plan.AffectedDependencies.Count > 0
-            ? plan.AffectedDependencies
-            : (plan.SolveResult?.Packages ?? [])
-            .AsValueEnumerable()
-            .Select(static pkg => pkg.Id)
-            .Where(id =>
-                !string.Equals(id, targetModId, StringComparison.Ordinal) &&
-                FindItem(id) is { IsInstalled: true, IsEnabled: false })
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-        var dependenciesToEnable = disabledDependencies
-            .AsValueEnumerable()
-            .Select(depId => FindItem(depId) is { } existing && !string.Equals(existing.DisplayName, depId, StringComparison.Ordinal)
-                ? $"{existing.DisplayName} ({depId})"
-                : depId)
-            .ToArray();
 
         var licenseEntries = plan.PendingLicenses
             .AsValueEnumerable()
@@ -1244,13 +1306,94 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     requirement.LicenseDocumentReference);
             })
             .ToArray();
+        var licensesByModId = new Dictionary<string, ModInstallLicenseEntry>(StringComparer.Ordinal);
+        foreach (var license in licenseEntries)
+        {
+            licensesByModId.TryAdd(license.ModId, license);
+        }
+
+        ModInstallPackageEntry? heroPackage = null;
+        var dependencies = new List<ModInstallDependencyEntry>(packageEntries.Count);
+        var addedDependencyIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in packageEntries)
+        {
+            if (heroPackage is null && string.Equals(entry.Id, targetModId, StringComparison.Ordinal))
+            {
+                heroPackage = entry;
+                continue;
+            }
+
+            addedDependencyIds.Add(entry.Id);
+            dependencies.Add(
+                new ModInstallDependencyEntry(
+                    Id: entry.Id,
+                    DisplayName: entry.DisplayName,
+                    IconSource: entry.IconSource,
+                    SourceNameKey: entry.SourceNameKey,
+                    VersionLabel: entry.VersionLabel,
+                    PreviousVersionLabel: entry.HasVersionChange ? entry.PreviousVersionLabel : null,
+                    Action: MapDependencyAction(entry.Kind),
+                    IsTrustWarning: entry.IsTrustWarning,
+                    License: licensesByModId.GetValueOrDefault(entry.Id)));
+        }
+
+        var disabledDependencies = plan.AffectedDependencies.Count > 0
+            ? plan.AffectedDependencies
+            : (plan.SolveResult?.Packages ?? [])
+            .AsValueEnumerable()
+            .Select(static pkg => pkg.Id)
+            .Where(id =>
+                !string.Equals(id, targetModId, StringComparison.Ordinal) &&
+                FindItem(id) is { IsInstalled: true, IsEnabled: false })
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var depId in disabledDependencies)
+        {
+            if (!addedDependencyIds.Add(depId)) continue;
+
+            var existing = FindItem(depId);
+            dependencies.Add(
+                new ModInstallDependencyEntry(
+                    Id: depId,
+                    DisplayName: existing?.DisplayName ?? depId,
+                    IconSource: existing?.IconSource,
+                    SourceNameKey: existing?.SourceDisplayNameKey ?? DirectLocaleKey.Empty,
+                    VersionLabel: existing is not null ? $"v{ModInstallPackageEntry.StripBuildMetadata(existing.Version)}" : string.Empty,
+                    PreviousVersionLabel: null,
+                    Action: ModInstallDependencyAction.Enable,
+                    IsTrustWarning: existing?.Verification.IsWarning ?? false,
+                    License: licensesByModId.GetValueOrDefault(depId)));
+        }
 
         return new ModInstallPlanPreview(
-            packageEntries,
-            dependenciesToEnable,
+            heroPackage,
+            dependencies,
             licenseEntries,
-            hasCommunityOrThirdParty,
             hasUnsigned);
+    }
+
+    private static ModInstallDependencyAction MapDependencyAction(ModInstallPlanKind kind)
+    {
+        return kind switch
+        {
+            ModInstallPlanKind.Update => ModInstallDependencyAction.Update,
+            ModInstallPlanKind.Downgrade => ModInstallDependencyAction.Downgrade,
+            ModInstallPlanKind.SwitchSource => ModInstallDependencyAction.SwitchSource,
+            _ => ModInstallDependencyAction.Install
+        };
+    }
+
+    internal static ModSourceBadge? ComputeSourceBadge(string sourceId, bool isSigned)
+    {
+        return sourceId switch
+        {
+            BuiltInSourceId => new ModSourceBadge(TablerIconKind.RosetteDiscountCheck, IsTrusted: true, IsWarning: false),
+            Modding.ModManager.OfficialSourceId when isSigned =>
+                new ModSourceBadge(TablerIconKind.RosetteDiscountCheck, IsTrusted: true, IsWarning: false),
+            ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId => null,
+            _ when isSigned => new ModSourceBadge(TablerIconKind.ShieldCheck, IsTrusted: false, IsWarning: false),
+            _ => new ModSourceBadge(TablerIconKind.ShieldExclamation, IsTrusted: false, IsWarning: true)
+        };
     }
 
     /// <summary>
@@ -1573,13 +1716,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         foreach (var id in allIds)
         {
             installedById.TryGetValue(id, out var installed);
-            catalogById.TryGetValue(id, out var catalog);
-            var owningSourceId = installed?.SourceId ?? catalog?.Source.Id;
-            ModSourceInfo? configuredSource = null;
-            if (owningSourceId is not null)
-            {
-                sourcesById.TryGetValue(owningSourceId, out configuredSource);
-            }
+            IReadOnlyList<ResolvedCatalogItem> availableCatalogs = catalogById.TryGetValue(id, out var list)
+                ? list
+                : [];
 
             if (!_mods.TryGetValue(id, out var presentation))
             {
@@ -1587,10 +1726,19 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 _mods[id] = presentation;
             }
 
+            var catalog = SelectPrimaryCatalog(installed, availableCatalogs, presentation.SelectedPreviewSourceId);
+            var owningSourceId = installed?.SourceId ?? catalog?.Source.Id;
+            ModSourceInfo? configuredSource = null;
+            if (owningSourceId is not null)
+            {
+                sourcesById.TryGetValue(owningSourceId, out configuredSource);
+            }
+
             var updateVersion = ResolveAvailableUpdateVersion(installed, catalog, host);
             presentation.Update(
                 installed,
                 catalog,
+                availableCatalogs,
                 configuredSource,
                 updateVersion,
                 IsPersistenceReconciliationRequired);
@@ -1640,9 +1788,32 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         }
     }
 
-    private Dictionary<string, ResolvedCatalogItem> BuildCatalogLookup(ModHostEnvironment? host)
+    private static ResolvedCatalogItem? SelectPrimaryCatalog(
+        ModSummary? installed,
+        IReadOnlyList<ResolvedCatalogItem> availableCatalogs,
+        string? selectedPreviewSourceId)
     {
-        var result = new Dictionary<string, ResolvedCatalogItem>(StringComparer.Ordinal);
+        if (availableCatalogs.Count == 0) return null;
+
+        if (installed is not null)
+        {
+            return availableCatalogs.FirstOrDefault(c => string.Equals(c.Source.Id, installed.SourceId, StringComparison.Ordinal))
+                ?? availableCatalogs.FirstOrDefault(static c => c.CompatibleVersion is not null)
+                ?? availableCatalogs[0];
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedPreviewSourceId) &&
+            availableCatalogs.FirstOrDefault(c => string.Equals(c.Source.Id, selectedPreviewSourceId, StringComparison.Ordinal)) is { } previewMatch)
+        {
+            return previewMatch;
+        }
+
+        return availableCatalogs.FirstOrDefault(static c => c.CompatibleVersion is not null) ?? availableCatalogs[0];
+    }
+
+    private Dictionary<string, List<ResolvedCatalogItem>> BuildCatalogLookup(ModHostEnvironment? host)
+    {
+        var result = new Dictionary<string, List<ResolvedCatalogItem>>(StringComparer.Ordinal);
 
         for (var sourceOrder = 0; sourceOrder < _catalogs.Count; sourceOrder++)
         {
@@ -1652,16 +1823,25 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             for (var modOrder = 0; modOrder < catalog.Index.Mods.Length; modOrder++)
             {
                 var entry = catalog.Index.Mods[modOrder];
-                if (result.ContainsKey(entry.Id)) continue;
+                if (!result.TryGetValue(entry.Id, out var bucket))
+                {
+                    bucket = [];
+                    result[entry.Id] = bucket;
+                }
+                else if (bucket.Any(existing => string.Equals(existing.Source.Id, catalog.Source.Id, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
 
-                result[entry.Id] = CreateResolvedCatalogItem(
-                    catalog.Source,
-                    catalog.Index,
-                    entry,
-                    host,
-                    sourceOrder,
-                    modOrder,
-                    catalog.ActiveIndexUri);
+                bucket.Add(
+                    CreateResolvedCatalogItem(
+                        catalog.Source,
+                        catalog.Index,
+                        entry,
+                        host,
+                        sourceOrder,
+                        modOrder,
+                        catalog.ActiveIndexUri));
             }
         }
 
@@ -1672,7 +1852,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         ModIndexEntry entry,
         ModHostEnvironment? host,
         out IDynamicLocaleKey? incompatibilityReason,
-        string? exactVersion = null
+        string? exactVersion = null,
+        string? preferredChannel = null
     )
     {
         incompatibilityReason = null;
@@ -1684,8 +1865,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
         if (!string.IsNullOrWhiteSpace(exactVersion))
         {
-            var matched = entry.Versions.FirstOrDefault(v =>
-                string.Equals(v.Version, exactVersion, StringComparison.OrdinalIgnoreCase));
+            var matched = entry.Versions.FirstOrDefault(v => AreVersionsEquivalent(v.Version, exactVersion));
             if (matched is null)
             {
                 incompatibilityReason = new DynamicLocaleKey(LocaleKey.ModPage_Incompatible_NoPackagedVersions);
@@ -1705,22 +1885,25 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
             return null;
         }
 
+        var targetChannel = string.IsNullOrWhiteSpace(preferredChannel) ? "stable" : preferredChannel;
+        entry.Channels.TryGetValue(targetChannel, out var preferredChannelVersion);
+
         if (host is null)
         {
             return entry.Versions
                 .AsValueEnumerable()
-                .OrderByDescending(static v => ParseVersionSafe(v.Version))
+                .OrderByDescending(v => preferredChannelVersion is not null && AreVersionsEquivalent(v.Version, preferredChannelVersion))
+                .ThenByDescending(static v => ParseVersionSafe(v.Version))
                 .FirstOrDefault();
         }
 
         var hostVersion = ModCompatibility.ParseVersion(host.HostVersion);
         var modApiVersion = ModCompatibility.ParseVersion(host.ModApiVersion);
-        entry.Channels.TryGetValue("stable", out var stableVersion);
 
         var compatible = entry.Versions
             .AsValueEnumerable()
             .Where(version => IsVersionHostCompatible(version, host.RuntimeIdentifier, hostVersion, modApiVersion, host.HostFramework))
-            .OrderByDescending(version => stableVersion is not null && string.Equals(version.Version, stableVersion, StringComparison.Ordinal))
+            .OrderByDescending(version => preferredChannelVersion is not null && AreVersionsEquivalent(version.Version, preferredChannelVersion))
             .ThenByDescending(static version => ParseVersionSafe(version.Version))
             .FirstOrDefault();
 
@@ -1728,6 +1911,18 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
         incompatibilityReason = DescribeIncompatibility(entry, host);
         return null;
+    }
+
+    private static bool AreVersionsEquivalent(string? left, string? right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right)) return false;
+
+        if (SemanticVersion.TryParse(left, out var parsedLeft) && SemanticVersion.TryParse(right, out var parsedRight))
+        {
+            return parsedLeft.Equals(parsedRight);
+        }
+
+        return string.Equals(left.Trim(), right.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     private string? ResolveAvailableUpdateVersion(
@@ -1978,7 +2173,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
 
             if (item.HasCatalogEntry &&
                 MatchesSearch(item, query) &&
-                (!hasExplicitSourceFilter || string.Equals(item.CatalogSource?.Id, sourceKey, StringComparison.Ordinal)))
+                (!hasExplicitSourceFilter || (sourceKey is not null && item.HasCatalogFromSource(sourceKey))))
             {
                 var categoryKey = !string.IsNullOrWhiteSpace(item.CategoryId)
                     ? item.CategoryId
@@ -2220,8 +2415,8 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                 new DirectLocaleKey(host.RuntimeIdentifier));
     }
 
-    private static SemanticVersion ParseVersionSafe(string value) =>
-        SemanticVersion.TryParse(value, out var parsed) ? parsed : new SemanticVersion(0);
+    private static SemanticVersion ParseVersionSafe(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && SemanticVersion.TryParse(value, out var parsed) ? parsed : new SemanticVersion(0);
 
     /// <summary>
     /// Represents a filter item in the Discover source or category menu.
@@ -2413,19 +2608,229 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     }
 
     /// <summary>
+    /// Classifies the primary intent of a mod installation confirmation dialog.
+    /// </summary>
+    public enum ModInstallPlanKind
+    {
+        /// <summary>
+        /// Installing a mod that is not yet installed (or reinstalling an identical version).
+        /// </summary>
+        Install,
+
+        /// <summary>
+        /// Updating an already-installed mod to a newer version from its current source.
+        /// </summary>
+        Update,
+
+        /// <summary>
+        /// Downgrading an already-installed mod to an older version from its current source.
+        /// </summary>
+        Downgrade,
+
+        /// <summary>
+        /// Migrating an already-installed mod to a different repository source.
+        /// </summary>
+        SwitchSource
+    }
+
+    /// <summary>
+    /// Describes the verification icon badge displayed next to a source name inside the install confirmation dialog.
+    /// </summary>
+    public sealed record ModSourceBadge(TablerIconKind Icon, bool IsTrusted, bool IsWarning);
+
+    /// <summary>
+    /// Classifies the action taken on an affected dependency inside the install confirmation dialog.
+    /// </summary>
+    public enum ModInstallDependencyAction
+    {
+        /// <summary>
+        /// Installing a dependency package that is not currently installed.
+        /// </summary>
+        Install,
+
+        /// <summary>
+        /// Updating an already-installed dependency to a newer version.
+        /// </summary>
+        Update,
+
+        /// <summary>
+        /// Downgrading an already-installed dependency to an older version.
+        /// </summary>
+        Downgrade,
+
+        /// <summary>
+        /// Migrating an already-installed dependency to a different source.
+        /// </summary>
+        SwitchSource,
+
+        /// <summary>
+        /// Enabling an already-installed but currently disabled dependency.
+        /// </summary>
+        Enable
+    }
+
+    /// <summary>
     /// Represents one package entry to display inside the install/update confirmation dialog.
     /// </summary>
     public sealed record ModInstallPackageEntry(
+        string Id,
         string DisplayName,
         string Version,
         IDynamicLocaleKey SourceNameKey,
-        IDynamicLocaleKey? PublisherBadgeKey = null
+        string? IconSource = null,
+        long? Size = null,
+        string? LicenseSpdx = null,
+        ModSourceBadge? SourceBadge = null,
+        IDynamicLocaleKey? PublisherBadgeKey = null,
+        TablerIconKind TrustIcon = TablerIconKind.Shield,
+        IDynamicLocaleKey? TrustToolTipKey = null,
+        bool IsTrusted = false,
+        bool IsTrustWarning = false,
+        string? PreviousVersion = null,
+        IDynamicLocaleKey? PreviousSourceNameKey = null
     )
     {
         /// <summary>
-        /// Gets the formatted version badge label.
+        /// Gets the formatted target version label (with build metadata stripped unless only metadata changed).
         /// </summary>
-        public string VersionBadge => $"v{Version}";
+        public string VersionLabel => $"v{(IsMetadataOnlyChange ? Version : StripBuildMetadata(Version))}";
+
+        /// <summary>
+        /// Gets the formatted previous version label when upgrading or switching versions.
+        /// </summary>
+        public string? PreviousVersionLabel
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(PreviousVersion)) return null;
+
+                return $"v{(IsMetadataOnlyChange ? PreviousVersion : StripBuildMetadata(PreviousVersion))}";
+            }
+        }
+
+        /// <summary>
+        /// Gets the full version string including build metadata for tooltip inspection, or <see langword="null"/>.
+        /// </summary>
+        public string? FullVersionToolTip => Version.Contains('+') ? $"v{Version}" : null;
+
+        /// <summary>
+        /// Gets the human-readable package artifact size when available.
+        /// </summary>
+        public string? SizeLabel => Size is > 0 and var bytes ? Humanizer.HumanizeBytes(bytes) : null;
+
+        /// <summary>
+        /// Gets whether a positive package artifact size is available.
+        /// </summary>
+        public bool HasSize => Size is > 0;
+
+        /// <summary>
+        /// Gets whether this operation changes the installed version of the package.
+        /// </summary>
+        public bool HasVersionChange =>
+            !string.IsNullOrWhiteSpace(PreviousVersion) &&
+            !string.Equals(PreviousVersion, Version, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Gets whether this operation migrates the package from a different source.
+        /// </summary>
+        public bool HasSourceChange => PreviousSourceNameKey is not null;
+
+        /// <summary>
+        /// Gets the primary intent kind derived from version and source transitions.
+        /// </summary>
+        public ModInstallPlanKind Kind
+        {
+            get
+            {
+                if (HasSourceChange) return ModInstallPlanKind.SwitchSource;
+                if (string.IsNullOrWhiteSpace(PreviousVersion)) return ModInstallPlanKind.Install;
+
+                var comparison = ParseVersionSafe(Version).CompareTo(ParseVersionSafe(PreviousVersion));
+                return comparison switch
+                {
+                    > 0 => ModInstallPlanKind.Update,
+                    < 0 => ModInstallPlanKind.Downgrade,
+                    _ => ModInstallPlanKind.Install
+                };
+            }
+        }
+
+        private bool IsMetadataOnlyChange
+        {
+            get
+            {
+                if (!HasVersionChange || string.IsNullOrWhiteSpace(PreviousVersion)) return false;
+
+                return string.Equals(
+                    StripBuildMetadata(PreviousVersion),
+                    StripBuildMetadata(Version),
+                    StringComparison.Ordinal);
+            }
+        }
+
+        internal static string StripBuildMetadata(string version)
+        {
+            var plusIndex = version.IndexOf('+');
+            return plusIndex >= 0 ? version[..plusIndex] : version;
+        }
+    }
+
+    /// <summary>
+    /// Represents one affected dependency row inside the install/update confirmation dialog.
+    /// </summary>
+    public sealed record ModInstallDependencyEntry(
+        string Id,
+        string DisplayName,
+        string? IconSource,
+        IDynamicLocaleKey SourceNameKey,
+        string VersionLabel,
+        string? PreviousVersionLabel,
+        ModInstallDependencyAction Action,
+        bool IsTrustWarning,
+        ModInstallLicenseEntry? License
+    )
+    {
+        /// <summary>
+        /// Gets the localized action label displayed ahead of the dependency version.
+        /// </summary>
+        public IDynamicLocaleKey ActionLabelKey
+        {
+            get
+            {
+                return Action switch
+                {
+                    ModInstallDependencyAction.Update =>
+                        new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_DependencyAction_Update),
+                    ModInstallDependencyAction.Downgrade =>
+                        new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_DependencyAction_Downgrade),
+                    ModInstallDependencyAction.SwitchSource =>
+                        new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_DependencyAction_SwitchSource),
+                    ModInstallDependencyAction.Enable =>
+                        new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_DependencyAction_Enable),
+                    _ => new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_DependencyAction_Install)
+                };
+            }
+        }
+
+        /// <summary>
+        /// Gets whether this dependency undergoes a version change.
+        /// </summary>
+        public bool HasVersionChange => PreviousVersionLabel is not null;
+
+        /// <summary>
+        /// Gets whether this dependency carries a license requiring explicit acceptance.
+        /// </summary>
+        public bool HasLicense => License is not null && !string.IsNullOrWhiteSpace(License.Spdx);
+
+        /// <summary>
+        /// Gets whether a previewable license document is attached to this dependency.
+        /// </summary>
+        public bool HasLicenseDocument => License?.HasDocument == true;
+
+        /// <summary>
+        /// Gets whether the dependency license should render as plain text without a preview link.
+        /// </summary>
+        public bool HasPlainLicense => HasLicense && !HasLicenseDocument;
     }
 
     /// <summary>
@@ -2457,27 +2862,36 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     }
 
     /// <summary>
-    /// Summarizes packages, dependencies to enable, and licenses pending user approval before installation or update.
+    /// Summarizes the hero package, affected dependencies, and licenses pending user approval before installation or update.
     /// </summary>
     public sealed record ModInstallPlanPreview(
-        IReadOnlyList<ModInstallPackageEntry> Packages,
-        IReadOnlyList<string> DependenciesToEnable,
+        ModInstallPackageEntry? HeroPackage,
+        IReadOnlyList<ModInstallDependencyEntry> Dependencies,
         IReadOnlyList<ModInstallLicenseEntry> PendingLicenses,
-        bool HasCommunityOrThirdPartyPackages = false,
         bool HasUnsignedPackages = false,
         ModInstallNewSourceNotice? NewSourceNotice = null,
         Func<string, CancellationToken, Task<string?>>? DocumentReader = null
     )
     {
         /// <summary>
-        /// Gets whether any new packages need to be downloaded or installed.
+        /// Gets whether any package needs to be downloaded or installed (the hero package or non-enable dependencies).
         /// </summary>
-        public bool HasPackages => Packages.Count > 0;
+        public bool HasPackages => HeroPackage is not null || Dependencies.Any(static d => d.Action != ModInstallDependencyAction.Enable);
 
         /// <summary>
-        /// Gets whether any currently installed dependencies must be enabled.
+        /// Gets whether a primary target package is shown in the hero section.
         /// </summary>
-        public bool HasDependenciesToEnable => DependenciesToEnable.Count > 0;
+        public bool HasHeroPackage => HeroPackage is not null;
+
+        /// <summary>
+        /// Gets whether any dependency packages are installed, updated, switched, or enabled by this plan.
+        /// </summary>
+        public bool HasDependencies => Dependencies.Count > 0;
+
+        /// <summary>
+        /// Gets the total count of affected dependencies shown in the dependencies card header.
+        /// </summary>
+        public int DependencyCount => Dependencies.Count;
 
         /// <summary>
         /// Gets whether any license terms require explicit user acceptance.
@@ -2488,6 +2902,38 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         /// Gets whether confirming this plan also subscribes to a new remote repository source.
         /// </summary>
         public bool HasNewSourceNotice => NewSourceNotice is not null;
+
+        /// <summary>
+        /// Gets the pending license acceptance entry matching <see cref="HeroPackage"/>, if any.
+        /// </summary>
+        public ModInstallLicenseEntry? HeroLicense =>
+            HeroPackage is { } hero ? PendingLicenses.FirstOrDefault(l => l.ModId == hero.Id) : null;
+
+        /// <summary>
+        /// Gets the SPDX label displayed for the hero package license row.
+        /// </summary>
+        public string? HeroLicenseLabel =>
+            !string.IsNullOrWhiteSpace(HeroPackage?.LicenseSpdx) ? HeroPackage.LicenseSpdx : HeroLicense?.Spdx;
+
+        /// <summary>
+        /// Gets whether the hero package has a license label to display.
+        /// </summary>
+        public bool HasHeroLicense => !string.IsNullOrWhiteSpace(HeroLicenseLabel);
+
+        /// <summary>
+        /// Gets whether the hero package license has an attached previewable document requiring user consent.
+        /// </summary>
+        public bool HasHeroLicenseDocument => HeroLicense?.HasDocument == true;
+
+        /// <summary>
+        /// Gets whether the hero package license should be rendered as plain text without a preview link.
+        /// </summary>
+        public bool HasHeroPlainLicense => HasHeroLicense && !HasHeroLicenseDocument;
+
+        /// <summary>
+        /// Gets the primary intent kind of this confirmation dialog derived from <see cref="HeroPackage"/>.
+        /// </summary>
+        public ModInstallPlanKind Kind => HeroPackage?.Kind ?? ModInstallPlanKind.Install;
     }
 
     /// <summary>
@@ -3086,6 +3532,38 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         public ModSourceInfo? CatalogSource { get; private set; }
 
         /// <summary>
+        /// Gets all enabled subscribed catalog entries available for this mod ID in source priority order.
+        /// </summary>
+        internal IReadOnlyList<ResolvedCatalogItem> AvailableCatalogs { get; private set; } = [];
+
+        /// <summary>
+        /// Gets the explicitly chosen preview source identifier while the mod is uninstalled.
+        /// </summary>
+        internal string? SelectedPreviewSourceId { get; private set; }
+
+        /// <summary>
+        /// Gets whether <paramref name="sourceId"/> offers this mod in <see cref="AvailableCatalogs"/>.
+        /// </summary>
+        internal bool HasCatalogFromSource(string sourceId) => FindCatalogFromSource(sourceId) is not null;
+
+        /// <summary>
+        /// Finds the catalog entry from <paramref name="sourceId"/> in <see cref="AvailableCatalogs"/>, if present.
+        /// </summary>
+        internal ResolvedCatalogItem? FindCatalogFromSource(string sourceId) =>
+            AvailableCatalogs.FirstOrDefault(c => string.Equals(c.Source.Id, sourceId, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Gets the best compatible catalog entry from a different source than <see cref="SourceId"/>,
+        /// preferring the newest compatible version and breaking ties by source priority order.
+        /// </summary>
+        internal ResolvedCatalogItem? PrimaryAdoptionCatalog =>
+            AvailableCatalogs
+                .Where(c => c.CompatibleVersion is not null && !string.Equals(c.Source.Id, SourceId, StringComparison.Ordinal))
+                .OrderByDescending(static c => c.CompatibleVersion is { } compat ? ParseVersionSafe(compat.Version) : new SemanticVersion(0))
+                .ThenBy(static c => c.SourceOrder)
+                .FirstOrDefault();
+
+        /// <summary>
         /// Gets the source priority order in the merged catalog.
         /// </summary>
         internal int CatalogSourceOrder { get; private set; }
@@ -3138,6 +3616,41 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         internal void NotifyCanToggleChanged() => SetEnabledCommand.NotifyCanExecuteChanged();
 
         /// <summary>
+        /// Notifies actionable notice buttons when busy or persistence locks change.
+        /// </summary>
+        internal void NotifyNoticeCommandsCanExecuteChanged()
+        {
+            foreach (var notice in _notices)
+            {
+                if (notice.ActionCommand is IRelayCommand relay)
+                {
+                    relay.NotifyCanExecuteChanged();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Switches the active catalog preview to <paramref name="sourceId"/> while uninstalled.
+        /// </summary>
+        internal bool SelectPreviewCatalog(string sourceId)
+        {
+            if (IsInstalled || IsEphemeral) return false;
+
+            var matched = FindCatalogFromSource(sourceId);
+            if (matched is null) return false;
+
+            SelectedPreviewSourceId = sourceId;
+            Update(
+                installed: null,
+                matched,
+                AvailableCatalogs,
+                configuredSource: matched.Source,
+                availableUpdateVersion: null,
+                _isHostMutationBlocked);
+            return true;
+        }
+
+        /// <summary>
         /// Updates the resolved icon URI asynchronously after loading an embedded or relative asset.
         /// </summary>
         internal void SetResolvedIconSource(string iconSource) => IconSource = iconSource;
@@ -3148,12 +3661,18 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         internal void Update(
             ModSummary? installed,
             ResolvedCatalogItem? catalog,
+            IReadOnlyList<ResolvedCatalogItem> availableCatalogs,
             ModSourceInfo? configuredSource,
             string? availableUpdateVersion,
             bool isHostMutationBlocked
         )
         {
             InstalledSummary = installed;
+            AvailableCatalogs = availableCatalogs;
+            if (installed is not null)
+            {
+                SelectedPreviewSourceId = null;
+            }
             CatalogEntry = catalog?.Entry;
             CatalogIndex = catalog?.Index;
             CatalogVersion = catalog?.DisplayVersion;
@@ -3184,7 +3703,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     : new DirectLocaleKey(probe.NormalizedUrl)
                 : string.IsNullOrEmpty(SourceId)
                     ? DirectLocaleKey.Empty
-                    : ModLocalizedText.CreateSourceDisplayNameKey(SourceId);
+                    : _owner.CreateSourceNameKey(SourceId);
             var resolvedIcon = ModLocalizedText.ResolveIconSource(
                 installed,
                 catalog?.Entry,
@@ -3287,7 +3806,7 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     : null;
         }
 
-        private static ModVerificationInfo ComputeVerification(
+        internal static ModVerificationInfo ComputeVerification(
             string modId,
             string sourceId,
             IDynamicLocaleKey sourceDisplayNameKey,
@@ -3435,9 +3954,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                         CreatePendingRestartLabelKey(pendingSummary),
                         IsWarning: false));
             }
-            else if (_notices.Count > 0)
+            else if (_notices.FirstOrDefault(static n => !n.IsInfo) is { } warningOrErrorNotice)
             {
-                notes.Add(new ModToolTipNote(_notices[0].IconKind, _notices[0].SummaryKey, IsWarning: true));
+                notes.Add(new ModToolTipNote(warningOrErrorNotice.IconKind, warningOrErrorNotice.SummaryKey, IsWarning: true));
             }
 
             _toolTipNotes.Reset(notes);
@@ -3496,20 +4015,21 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                     StatusBadge.TextKey);
             }
 
+            var firstAlertNotice = _notices.FirstOrDefault(static n => !n.IsInfo);
             if (StatusBadge?.Kind == ModStatusBadgeKind.Error)
             {
                 return new ModCornerBadge(
                     ModCornerBadgeKind.Error,
                     IsRevoked ? TablerIconKind.ShieldOff : TablerIconKind.AlertCircle,
-                    _notices.Count > 0 ? _notices[0].TitleKey : StatusBadge.TextKey);
+                    firstAlertNotice?.TitleKey ?? StatusBadge.TextKey);
             }
 
-            if (StatusBadge?.Kind == ModStatusBadgeKind.Warning || _notices.Count > 0)
+            if (StatusBadge?.Kind == ModStatusBadgeKind.Warning || firstAlertNotice is not null)
             {
                 return new ModCornerBadge(
                     ModCornerBadgeKind.Warning,
                     TablerIconKind.AlertTriangle,
-                    _notices.Count > 0 ? _notices[0].TitleKey : StatusBadge?.TextKey);
+                    firstAlertNotice?.TitleKey ?? StatusBadge?.TextKey);
             }
 
             if (HasUpdate)
@@ -3541,15 +4061,15 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
         private void RebuildNotices(ModSummary? installed, ResolvedCatalogItem? catalog, ModSourceInfo? configuredSource)
         {
             var next = new List<ModNoticeItem>();
-            if (EphemeralProbe is { } probe)
+            if (EphemeralProbe != null)
             {
-                var summaryKey = probe.IsSigned
+                var summaryKey = EphemeralProbe.IsSigned
                     ? new FormattedDynamicLocaleKey(
                         LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_SignedSummary,
-                        new DirectLocaleKey(probe.NormalizedUrl))
+                        new DirectLocaleKey(EphemeralProbe.NormalizedUrl))
                     : new FormattedDynamicLocaleKey(
                         LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_UnsignedSummary,
-                        new DirectLocaleKey(probe.NormalizedUrl));
+                        new DirectLocaleKey(EphemeralProbe.NormalizedUrl));
                 next.Add(
                     new ModNoticeItem(
                         new DynamicLocaleKey(LocaleKey.ModPage_RemotePreview_UnsubscribedNotice_Title),
@@ -3557,11 +4077,66 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                         TechnicalDetail: null,
                         IsError: false));
             }
-            else if (installed is not null &&
-                configuredSource is null &&
-                !string.IsNullOrWhiteSpace(installed.SourceId) &&
-                installed.SourceId is not (BuiltInSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId))
+            else if (installed is { SourceId: ModStateRecord.LocalZipSourceId, IsPendingRestart: false } &&
+                     PrimaryAdoptionCatalog is { CompatibleVersion: { } adoptVersion } zipAdoption)
             {
+                var targetSourceId = zipAdoption.Source.Id;
+                var targetSourceNameKey = _owner.CreateSourceNameKey(targetSourceId);
+                var isNewer = ParseVersionSafe(adoptVersion.Version) > ParseVersionSafe(installed.Version);
+                var adoptCommand = new AsyncRelayCommand(
+                    token => _owner.SwitchModSourceAsync(this, targetSourceId, token),
+                    () => _owner.CanMutateMods);
+
+                if (isNewer)
+                {
+                    next.Add(
+                        new ModNoticeItem(
+                            new DynamicLocaleKey(LocaleKey.ModPage_Notice_LocalZipUpdateAvailable_Title),
+                            new FormattedDynamicLocaleKey(
+                                LocaleKey.ModPage_Notice_LocalZipUpdateAvailable_Summary,
+                                targetSourceNameKey,
+                                new DirectLocaleKey(adoptVersion.Version),
+                                new DirectLocaleKey(installed.Version)),
+                            TechnicalDetail: null,
+                            IsError: false,
+                            SeverityOverride: ModNoticeSeverity.Info,
+                            ActionLabelKey: new DynamicLocaleKey(LocaleKey.ModPage_Notice_SwitchAndUpdate_Button),
+                            ActionCommand: adoptCommand));
+                }
+                else
+                {
+                    next.Add(
+                        new ModNoticeItem(
+                            new DynamicLocaleKey(LocaleKey.ModPage_Notice_LocalZipAdoptable_Title),
+                            new FormattedDynamicLocaleKey(
+                                LocaleKey.ModPage_Notice_LocalZipAdoptable_Summary,
+                                targetSourceNameKey,
+                                new DirectLocaleKey(adoptVersion.Version)),
+                            TechnicalDetail: null,
+                            IsError: false,
+                            SeverityOverride: ModNoticeSeverity.Info,
+                            ActionLabelKey: new DynamicLocaleKey(LocaleKey.ModPage_Notice_SwitchToManaged_Button),
+                            ActionCommand: adoptCommand));
+                }
+            }
+            else if (installed is not null &&
+                     configuredSource is null &&
+                     !string.IsNullOrWhiteSpace(installed.SourceId) &&
+                     installed.SourceId is not (BuiltInSourceId or ModStateRecord.LocalZipSourceId or ModStateRecord.LocalDirectorySourceId))
+            {
+                IDynamicLocaleKey? switchLabelKey = null;
+                ICommand? switchCommand = null;
+                if (!installed.IsPendingRestart && PrimaryAdoptionCatalog is { CompatibleVersion: not null } missingAdoption)
+                {
+                    var targetSourceId = missingAdoption.Source.Id;
+                    switchLabelKey = new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Notice_SwitchSourceTo_Button,
+                        _owner.CreateSourceNameKey(targetSourceId));
+                    switchCommand = new AsyncRelayCommand(
+                        token => _owner.SwitchModSourceAsync(this, targetSourceId, token),
+                        () => _owner.CanMutateMods);
+                }
+
                 next.Add(
                     new ModNoticeItem(
                         new DynamicLocaleKey(LocaleKey.ModPage_Notice_MissingSource_Title),
@@ -3569,7 +4144,9 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
                             LocaleKey.ModPage_Notice_MissingSource_Summary,
                             new DirectLocaleKey(installed.SourceId)),
                         TechnicalDetail: null,
-                        IsError: false));
+                        IsError: false,
+                        ActionLabelKey: switchLabelKey,
+                        ActionCommand: switchCommand));
             }
 
             if (installed?.ActiveRevocation is { } activeRevocation)
@@ -3658,20 +4235,68 @@ public sealed partial class ModPageViewModel : BusyViewModelBase
     }
 
     /// <summary>
-    /// Represents a warning or error banner displayed above a mod's detail tabs.
+    /// Classifies the severity level of a detail-pane notice banner.
+    /// </summary>
+    public enum ModNoticeSeverity
+    {
+        Info,
+        Warning,
+        Error
+    }
+
+    /// <summary>
+    /// Represents a warning, error, or informational guidance banner displayed above a mod's detail tabs.
     /// </summary>
     public sealed record ModNoticeItem(
         IDynamicLocaleKey TitleKey,
         IDynamicLocaleKey SummaryKey,
         string? TechnicalDetail,
-        bool IsError
+        bool IsError,
+        ModNoticeSeverity? SeverityOverride = null,
+        IDynamicLocaleKey? ActionLabelKey = null,
+        ICommand? ActionCommand = null
     )
     {
         /// <summary>
+        /// Gets the effective severity of this notice.
+        /// </summary>
+        public ModNoticeSeverity Severity => SeverityOverride ?? (IsError ? ModNoticeSeverity.Error : ModNoticeSeverity.Warning);
+
+        /// <summary>
+        /// Gets whether this notice is informational only and should not mark list cards with warnings.
+        /// </summary>
+        public bool IsInfo => Severity == ModNoticeSeverity.Info;
+
+        /// <summary>
+        /// Gets whether an inline action button should be displayed alongside the notice text.
+        /// </summary>
+        public bool HasAction => ActionCommand is not null && ActionLabelKey is not null;
+
+        /// <summary>
         /// Gets the Tabler icon matching the notice severity.
         /// </summary>
-        public TablerIconKind IconKind => IsError ? TablerIconKind.AlertCircle : TablerIconKind.AlertTriangle;
+        public TablerIconKind IconKind => Severity switch
+        {
+            ModNoticeSeverity.Error => TablerIconKind.AlertCircle,
+            ModNoticeSeverity.Info => TablerIconKind.InfoCircle,
+            _ => TablerIconKind.AlertTriangle
+        };
     }
+
+    /// <summary>
+    /// Represents one selectable repository source entry in the detail-pane source switcher flyout.
+    /// </summary>
+    public sealed record ModSourceSwitchOption(
+        string SourceId,
+        IDynamicLocaleKey SourceNameKey,
+        IDynamicLocaleKey VersionLabelKey,
+        TablerIconKind VerificationIcon,
+        bool IsTrusted,
+        bool IsWarning,
+        bool IsCurrent,
+        bool IsCompatible,
+        ICommand SelectCommand
+    );
 
     internal sealed record ResolvedCatalogItem(
         ModSourceInfo Source,

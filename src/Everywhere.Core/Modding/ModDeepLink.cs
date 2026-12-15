@@ -73,7 +73,11 @@ public sealed record ModOpenDeepLinkRequest(
         $"{MainViewNavigateMessage.ModPageRoute}/{ModDeepLink.OpenAction}/{Uri.EscapeDataString(ModId)}" +
         BuildSourceQuerySuffix(SourceUrl, Mirrors, version: null);
 
-    internal static string BuildSourceQuerySuffix(string? sourceUrl, string[]? mirrors, string? version)
+    internal static string BuildSourceQuerySuffix(
+        string? sourceUrl,
+        string[]? mirrors,
+        string? version,
+        string? channel = null)
     {
         var parameters = new List<(string Key, string Value)>();
         if (!string.IsNullOrWhiteSpace(sourceUrl))
@@ -93,6 +97,11 @@ public sealed record ModOpenDeepLinkRequest(
             parameters.Add(("version", version));
         }
 
+        if (!string.IsNullOrWhiteSpace(channel))
+        {
+            parameters.Add(("channel", channel));
+        }
+
         return BuildQuerySuffix(parameters);
     }
 }
@@ -104,13 +113,14 @@ public sealed record ModInstallDeepLinkRequest(
     string ModId,
     string? SourceUrl,
     string[]? Mirrors,
-    string? Version
+    string? Version,
+    string? Channel = null
 ) : ModDeepLinkRequest
 {
     /// <inheritdoc />
     public override string ToNavigationRoute() =>
         $"{MainViewNavigateMessage.ModPageRoute}/{ModDeepLink.InstallAction}/{Uri.EscapeDataString(ModId)}" +
-        ModOpenDeepLinkRequest.BuildSourceQuerySuffix(SourceUrl, Mirrors, Version);
+        ModOpenDeepLinkRequest.BuildSourceQuerySuffix(SourceUrl, Mirrors, Version, Channel);
 }
 
 /// <summary>
@@ -125,6 +135,7 @@ public static class ModDeepLink
     internal const string InstallAction = "install";
 
     private const int MaxMirrors = 8;
+    private const int MaxChannelLength = 32;
 
     /// <summary>
     /// Attempts to parse a <c>sylinko-everywhere://mods/...</c> protocol URI into a typed <see cref="ModDeepLinkRequest"/>.
@@ -193,24 +204,17 @@ public static class ModDeepLink
                     GetCombinedMirrorValues(query),
                     out var modId,
                     out var sourceUrl,
-                    out var mirrors))
+                    out var mirrors) ||
+                !TryParseInstallVersionAndChannel(
+                    query.Get("version"),
+                    query.Get("channel"),
+                    out var normalizedVersion,
+                    out var normalizedChannel))
             {
                 return false;
             }
 
-            string? normalizedVersion = null;
-            var rawVersion = query.Get("version")?.Trim();
-            if (!string.IsNullOrEmpty(rawVersion))
-            {
-                if (!SemanticVersion.TryParse(rawVersion, out var parsedVersion))
-                {
-                    return false;
-                }
-
-                normalizedVersion = parsedVersion.ToNormalizedString();
-            }
-
-            request = new ModInstallDeepLinkRequest(modId, sourceUrl, mirrors, normalizedVersion);
+            request = new ModInstallDeepLinkRequest(modId, sourceUrl, mirrors, normalizedVersion, normalizedChannel);
             return true;
         }
 
@@ -305,6 +309,68 @@ public static class ModDeepLink
 
         modId = normalizedId;
         mirrors = parsedMirrors.Length > 0 ? parsedMirrors : null;
+        return true;
+    }
+
+    /// <summary>
+    /// Validates an optional repository channel name (e.g. <c>stable</c> or <c>canary</c>).
+    /// </summary>
+    public static bool TryParseChannel(string? rawChannel, out string? normalizedChannel)
+    {
+        normalizedChannel = null;
+        var trimmed = rawChannel?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return true;
+        }
+
+        var candidate = trimmed.ToLowerInvariant();
+        if (candidate.Length > MaxChannelLength || !ModValidationRules.IsValidIdentifier(candidate))
+        {
+            return false;
+        }
+
+        normalizedChannel = candidate;
+        return true;
+    }
+
+    /// <summary>
+    /// Validates optional <c>version</c> and <c>channel</c> query arguments for an install deep link,
+    /// rejecting invalid syntax or simultaneous specification of both parameters.
+    /// </summary>
+    public static bool TryParseInstallVersionAndChannel(
+        string? rawVersion,
+        string? rawChannel,
+        out string? normalizedVersion,
+        out string? normalizedChannel)
+    {
+        normalizedVersion = null;
+        normalizedChannel = null;
+
+        var trimmedVersion = rawVersion?.Trim();
+        if (!string.IsNullOrEmpty(trimmedVersion))
+        {
+            if (!SemanticVersion.TryParse(trimmedVersion, out var parsedVersion))
+            {
+                return false;
+            }
+
+            normalizedVersion = parsedVersion.ToNormalizedString();
+        }
+
+        if (!TryParseChannel(rawChannel, out normalizedChannel))
+        {
+            normalizedVersion = null;
+            return false;
+        }
+
+        if (normalizedVersion is not null && normalizedChannel is not null)
+        {
+            normalizedVersion = null;
+            normalizedChannel = null;
+            return false;
+        }
+
         return true;
     }
 

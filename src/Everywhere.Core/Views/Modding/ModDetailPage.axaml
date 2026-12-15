@@ -421,14 +421,21 @@
                   <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
                   <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}"/>
                 </Style>
+                <Style Selector="Border.ModNoticeCard.Info">
+                  <Setter Property="Background" Value="{DynamicResource InfoColor20}"/>
+                  <Setter Property="BorderBrush" Value="{DynamicResource InfoColor60}"/>
+                </Style>
                 <Style Selector="Border.ModNoticeCard.Error">
                   <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
                   <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}"/>
                 </Style>
-                <Style Selector="Border.ModNoticeCard TablerIcon">
+                <Style Selector="Border.ModNoticeCard TablerIcon.ModNoticeIcon">
                   <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
                 </Style>
-                <Style Selector="Border.ModNoticeCard.Error TablerIcon">
+                <Style Selector="Border.ModNoticeCard.Info TablerIcon.ModNoticeIcon">
+                  <Setter Property="Foreground" Value="{DynamicResource InfoColor}"/>
+                </Style>
+                <Style Selector="Border.ModNoticeCard.Error TablerIcon.ModNoticeIcon">
                   <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
                 </Style>
               </ItemsControl.Styles>
@@ -438,13 +445,15 @@
                     Classes="ModNoticeCard" Padding="12,10"
                     BorderThickness="1"
                     Classes.Error="{Binding IsError}"
+                    Classes.Info="{Binding IsInfo}"
                     CornerRadius="{DynamicResource XlCornerRadius}">
                     <StackPanel Spacing="6">
                       <Grid
-                        ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <TablerIcon
-                          Grid.Column="0" Margin="0,2,0,0"
-                          VerticalAlignment="Top" IsFilled="True"
+                          Classes="ModNoticeIcon" Grid.Column="0"
+                          Margin="0,2,0,0" VerticalAlignment="Top"
+                          IsFilled="True"
                           Kind="{Binding IconKind}"
                           Size="{DynamicResource FontSizeL}"/>
 
@@ -459,6 +468,13 @@
                             Text="{Binding SummaryKey^}"
                             TextWrapping="Wrap"/>
                         </StackPanel>
+
+                        <Button
+                          Classes="Secondary Compact" Grid.Column="2"
+                          VerticalAlignment="Center"
+                          Command="{Binding ActionCommand}"
+                          Content="{Binding ActionLabelKey^, FallbackValue={x:Null}, TargetNullValue={x:Null}}"
+                          IsVisible="{Binding HasAction}"/>
                       </Grid>
 
                       <Expander
@@ -611,9 +627,96 @@
                                   <Panel Grid.Column="1">
                                     <TextBlock
                                       Classes="Caption" VerticalAlignment="Top"
-                                      IsVisible="{Binding LocalizedValueKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      IsVisible="{Binding HasStaticLocalizedValue}"
                                       Text="{Binding LocalizedValueKey^, FallbackValue={x:Null}}"
                                       TextTrimming="CharacterEllipsis"/>
+                                    <Button
+                                      x:Name="ModSourceSwitcherButton" Classes="Ghost Compact"
+                                      MinHeight="0" Margin="-6,-2,0,-2"
+                                      Padding="6,2" HorizontalAlignment="Left"
+                                      VerticalAlignment="Top"
+                                      IsVisible="{Binding HasSourceOptions}"
+                                      ToolTip.Tip="{I18N {x:Static LocaleKey.ModPage_Detail_SwitchSource_ToolTip}}">
+                                      <StackPanel
+                                        Orientation="Horizontal" Spacing="4">
+                                        <TextBlock
+                                          Classes="Caption" VerticalAlignment="Center"
+                                          Text="{Binding LocalizedValueKey^, FallbackValue={x:Null}}"
+                                          TextTrimming="CharacterEllipsis"/>
+                                        <TablerIcon
+                                          VerticalAlignment="Center"
+                                          Foreground="{DynamicResource MutedColor}"
+                                          Kind="ChevronDown" Size="12"/>
+                                      </StackPanel>
+                                      <Button.Flyout>
+                                        <Flyout
+                                          Placement="BottomEdgeAlignedRight" VerticalOffset="6">
+                                          <StackPanel
+                                            MinWidth="268" MaxWidth="360"
+                                            Margin="6,8,6,6" Spacing="6">
+                                            <TextBlock
+                                              Classes="Muted Caption" Margin="10,0,10,2"
+                                              Text="{I18N {x:Static LocaleKey.ModPage_Detail_SwitchSourceHeader}}"/>
+                                            <ItemsControl ItemsSource="{Binding SourceOptions}">
+                                              <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                  <StackPanel Spacing="2"/>
+                                                </ItemsPanelTemplate>
+                                              </ItemsControl.ItemsPanel>
+                                              <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ModPageViewModel+ModSourceSwitchOption">
+                                                  <Button
+                                                    Classes="Ghost Compact" Padding="10,6"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Click="HandleSourceOptionButtonClick"
+                                                    Command="{Binding SelectCommand}">
+                                                    <DockPanel HorizontalSpacing="10">
+                                                      <TablerIcon
+                                                        DockPanel.Dock="Left" VerticalAlignment="Center"
+                                                        Classes.Trusted="{Binding IsTrusted}"
+                                                        Classes.Warning="{Binding IsWarning}"
+                                                        IsFilled="{Binding IsTrusted}"
+                                                        Kind="{Binding VerificationIcon}"
+                                                        Size="14">
+                                                        <TablerIcon.Styles>
+                                                          <Style Selector="TablerIcon">
+                                                            <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                                                            <Style Selector="^.Trusted">
+                                                              <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+                                                            </Style>
+                                                            <Style Selector="^.Warning">
+                                                              <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                                                            </Style>
+                                                          </Style>
+                                                        </TablerIcon.Styles>
+                                                      </TablerIcon>
+
+                                                      <TablerIcon
+                                                        DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                        Foreground="{DynamicResource PrimaryColor}"
+                                                        IsVisible="{Binding IsCurrent}"
+                                                        Kind="Check" Size="14"/>
+
+                                                      <shadui:Badge
+                                                        DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                        Background="{DynamicResource SecondaryColor}"
+                                                        Content="{Binding VersionLabelKey^, FallbackValue={x:Null}}"
+                                                        FontFamily="{StaticResource MonospaceFontFamily}"
+                                                        Foreground="{DynamicResource SecondaryForegroundColor}"/>
+
+                                                      <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding SourceNameKey^}"
+                                                        TextTrimming="CharacterEllipsis"/>
+                                                    </DockPanel>
+                                                  </Button>
+                                                </DataTemplate>
+                                              </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                          </StackPanel>
+                                        </Flyout>
+                                      </Button.Flyout>
+                                    </Button>
                                     <SelectableTextBlock
                                       Classes="Caption" VerticalAlignment="Top"
                                       Classes.Monospace="{Binding IsMonospace}"

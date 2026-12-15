@@ -3493,35 +3493,14 @@
 
 继续操作将同时启用它们。</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>同意并安装</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>包含社区或第三方模组。这些模组由独立开发者维护并在 Everywhere 进程内运行，请仅安装来自可信作者的内容。</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>确认安装模组</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>以下已停用的依赖模组也将一并启用：</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>继续即表示同意上述许可证。</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1}（{2}）</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>需要同意以下许可证协议：</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>此操作还将订阅一个新的模组源：</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>已通过加密签名的源。后续更新将使用其固定的公钥进行校验。</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>未签名源。无法通过仓库签名验证其完整性与发布者身份。</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>将安装或更新以下模组包：</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>社区</value>
@@ -3532,11 +3511,54 @@
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>第三方</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>信任并安装</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>切换来源</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>包含来自未签名或未验证来源的模组，其完整性与发布者身份未经过仓库签名验证。</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>安装模组</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>更新模组</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>降级模组</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>切换模组来源</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>更新</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>依赖项</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>安装</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>更新</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>降级</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>切换来源</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>启用</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>降级</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>订阅新源</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>此来源未签名，无法验证发布者身份。请仅在信任作者时继续。</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>切换来源</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>回滚模组</value>
@@ -3563,12 +3585,20 @@
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0} 已安装。</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0} 已是最新版本（v{1}）。</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>在已启用的模组源中未找到模组“{0}”。</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>模组源“{0}”当前已停用。请在“管理源”中启用后再查看或安装此模组。</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>切换模组来源</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>模组或程序集冲突</value>
     </data>
@@ -3887,12 +3917,35 @@
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>更多操作</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>“{0}”也收录了此模组（v{1}），切换后可接收源自动更新。</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>当前为本地导入版本</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>“{0}”中已有新版本 v{1}（当前本地 v{2}），切换来源后即可升级并跟踪更新。</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>已订阅源中有新版本可用</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>最初从已不再配置的源“{0}”安装。请重新添加该源以检查更新。</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>原模组源已被移除</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>切换并更新</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>切换到 {0}</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>转为源托管</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>技术详情</value>
     </data>

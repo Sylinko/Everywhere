@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- French (Français) -->
 <root>
     <resheader name="resmimetype">
@@ -3493,35 +3493,14 @@ Cette action est irréversible.</value>
 
 Continuer les activera également.</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>Accepter et installer</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>Inclut des mods communautaires ou tiers. Ils sont maintenus indépendamment et s'exécutent dans le processus d'Everywhere — n'installez que des mods d'auteurs de confiance.</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirmer l'installation du mod</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>Les dépendances désactivées suivantes seront également activées :</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>En continuant, vous acceptez les licences ci-dessus.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>Acceptation de licence requise :</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>Cela vous abonnera également à une nouvelle source de mods :</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>Source signée cryptographiquement. Les futures mises à jour seront vérifiées à l'aide de sa clé publique épinglée.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>Source non signée. Son intégrité et l'identité de son éditeur ne peuvent pas être vérifiées par une signature de dépôt.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>Les paquets suivants seront installés ou mis à jour :</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Communauté</value>
@@ -3532,11 +3511,54 @@ Continuer les activera également.</value>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Tiers</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>Faire confiance et installer</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>Changer de source</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>Inclut des mods provenant de sources non signées ou non vérifiées. Leur intégrité et l'identité de l'éditeur n'ont pas été vérifiées par signature.</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Installer le mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Mettre à jour le mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>Rétrograder le mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>Changer la source du mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Mettre à jour</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Dépendances</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Installer</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Mettre à jour</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Rétrograder</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Changer la source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Activer</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Rétrograder</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Abonne à une nouvelle source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>Cette source n'est pas signée, l'éditeur ne peut donc pas être vérifié. Ne continuez que si vous faites confiance à l'auteur.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Changer de source</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Rétablir le mod</value>
@@ -3563,12 +3585,20 @@ Continuer les activera également.</value>
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0} est déjà installé.</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0} est déjà à jour (v{1}).</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>Le mod '{0}' est introuvable dans vos sources activées.</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>La source de mods '{0}' est actuellement désactivée. Activez-la dans Gérer les sources pour afficher ou installer ce mod.</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>Changer la source du mod</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Conflit de mod ou d'assembly</value>
     </data>
@@ -3887,12 +3917,35 @@ Continuer les activera également.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Plus d'actions</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>Ce mod est aussi disponible dans « {0} » (v{1}). Basculez vers cette source pour recevoir les mises à jour.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>Mod importé localement</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>« {0} » propose la v{1} (locale v{2}). Basculez vers cette source pour mettre à jour.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>Nouvelle version disponible dans une source suivie</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>Initialement installé depuis la source '{0}', qui n'est plus configurée. Rajoutez la source pour rechercher des mises à jour.</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>Source de mod d'origine supprimée</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>Basculer et mettre à jour</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>Passer à {0}</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>Suivre la source</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Détails techniques</value>
     </data>

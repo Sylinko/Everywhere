@@ -421,20 +421,23 @@ public sealed class ModPagePresentationTests
             Assert.That(revokedButtons.Any(b => Equals(b.CommandParameter, revokedItem.RevocationAdvisoryUrl)), Is.True);
             await SaveRenderAsync(window, "modpage-detail-revoked.png");
 
-            // Verify install confirmation community/third-party notice UI.
+            // Verify install confirmation UI.
             var confirmForm = new ModInstallConfirmForm(
                 new ModPageViewModel.ModInstallPlanPreview(
-                    Packages:
-                    [
-                        new ModPageViewModel.ModInstallPackageEntry(
-                            DisplayName: communityItem.DisplayName,
-                            Version: "1.0.8",
-                            SourceNameKey: ModLocalizedText.CreateSourceDisplayNameKey(ModManager.OfficialSourceId),
-                            PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed))
-                    ],
-                    DependenciesToEnable: [],
+                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                        Id: communityItem.Id,
+                        DisplayName: communityItem.DisplayName,
+                        Version: "1.0.8",
+                        SourceNameKey: ModLocalizedText.CreateSourceDisplayNameKey(ModManager.OfficialSourceId),
+                        IconSource: communityItem.IconSource,
+                        Size: 512_000,
+                        LicenseSpdx: "MIT",
+                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_VerificationBadge_CommunityOfficialFeed),
+                        TrustIcon: TablerIconKind.Users,
+                        TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed)),
+                    Dependencies: [],
                     PendingLicenses: [],
-                    HasCommunityOrThirdPartyPackages: true,
                     HasUnsignedPackages: false),
                 manager);
             var confirmWindow = new TestShadWindow
@@ -454,16 +457,548 @@ public sealed class ModPagePresentationTests
                 var visibleTexts = confirmForm
                     .GetVisualDescendants()
                     .OfType<TextBlock>()
-                    .Where(static tb => tb.IsVisible && !string.IsNullOrWhiteSpace(tb.Text))
+                    .Where(static tb => tb.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(tb.Text))
                     .Select(static tb => tb.Text!)
                     .ToArray();
-                Assert.That(visibleTexts, Does.Contain(LocaleKey.ModPage_ConfirmInstall_CommunityNotice.I18N()));
+                Assert.That(visibleTexts, Does.Contain(communityItem.DisplayName));
+                Assert.That(visibleTexts, Does.Contain(communityItem.Id));
                 await SaveRenderAsync(confirmWindow, "modpage-install-confirm.png");
             }
             finally
             {
                 confirmWindow.Close();
             }
+        }
+        finally
+        {
+            window.Close();
+            LocaleManager.CurrentLocale = oldLocale;
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task ModDetailPage_MultiSourceSwitcherLocalZipAdoptionAndSourceChangeConfirm_RendersExpectedViews()
+    {
+        EnsureApplicationResourcesLoaded();
+        var oldLocale = LocaleManager.CurrentLocale;
+        LocaleManager.CurrentLocale = LocaleName.ZhHans;
+
+        await using var harness = new PresentationHarness();
+        var (officialPriv, officialPub) = ModSignature.GenerateKeyPair();
+
+        var localZip100 = CreateFixtureZipBytes("luoning.grok-oauth", "26.12.6+94ef24e");
+        var remoteZip110 = CreateFixtureZipBytes("luoning.grok-oauth", "26.12.11+46dd16f");
+        var officialSharedZip = CreateFixtureZipBytes("luoning.grok-oauth", "26.12.10");
+
+        var iconSvg =
+            """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111827"/><circle cx="32" cy="32" r="14" stroke="#F472B6" stroke-width="5" fill="none"/></svg>""";
+
+        var indexMetadata = new ModIndexMetadata
+        {
+            Categories = new Dictionary<string, ModIndexDeclaration>(StringComparer.Ordinal)
+            {
+                ["integrations"] = new()
+                {
+                    Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["en"] = "Integrations",
+                        ["zh-Hans"] = "第三方集成"
+                    }
+                }
+            }
+        };
+
+        var officialUnsigned = new ModIndex
+        {
+            Format = 2,
+            Id = ModManager.OfficialSourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["en"] = "Official Registry",
+                ["zh-Hans"] = "Everywhere 官方源"
+            },
+            GeneratedAt = 1797200100,
+            PublicKey = officialPub,
+            Metadata = indexMetadata,
+            Mods =
+            [
+                new ModIndexEntry
+                {
+                    Id = "luoning.grok-oauth",
+                    Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["en"] = "Grok OAuth",
+                        ["zh-Hans"] = "Grok OAuth 认证"
+                    },
+                    Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["en"] = "Connect Grok OAuth provider in Everywhere.",
+                        ["zh-Hans"] = "通过 OAuth 方式连接 Grok 模型服务。"
+                    },
+                    Author = "Luoning77",
+                    Icon = "../luoning.grok-oauth/icon.svg",
+                    License = new ModIndexLicense { Spdx = "MIT", IsAcceptanceRequired = false },
+                    Metadata = new ModIndexItemMetadata { Category = "integrations" },
+                    Channels = new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "26.12.10" },
+                    TotalVersionCount = 1,
+                    Versions =
+                    [
+                        CreateSignedVersion(
+                            "luoning.grok-oauth",
+                            "26.12.10",
+                            "../luoning.grok-oauth/luoning.grok-oauth-26.12.10.zip",
+                            officialSharedZip,
+                            officialPriv,
+                            readmeRelativePath: "../luoning.grok-oauth/readme.md")
+                    ]
+                }
+            ]
+        };
+
+        var customIndex = new ModIndex
+        {
+            Format = 2,
+            Id = "luoning.mods",
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["en"] = "Luoning Mods",
+                ["zh-Hans"] = "Luoning77 个人源"
+            },
+            GeneratedAt = 1797200200,
+            Metadata = indexMetadata,
+            Mods =
+            [
+                new ModIndexEntry
+                {
+                    Id = "luoning.grok-oauth",
+                    Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["en"] = "Grok OAuth",
+                        ["zh-Hans"] = "Grok OAuth 认证"
+                    },
+                    Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["en"] = "Connect Grok OAuth provider in Everywhere.",
+                        ["zh-Hans"] = "通过 OAuth 方式连接 Grok 模型服务。"
+                    },
+                    Author = "Luoning77",
+                    Icon = "../luoning.grok-oauth/icon.svg",
+                    License = new ModIndexLicense { Spdx = "MIT", IsAcceptanceRequired = false },
+                    Metadata = new ModIndexItemMetadata { Category = "integrations" },
+                    Channels = new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = "26.12.11+46dd16f" },
+                    TotalVersionCount = 1,
+                    Versions =
+                    [
+                        new ModIndexVersion
+                        {
+                            Version = "26.12.11+46dd16f",
+                            PublishedAt = 1797200200,
+                            Readme = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "../luoning.grok-oauth/readme.md" },
+                            Entry = new UniversalModEntry
+                            {
+                                Assembly = Path.GetFileName(typeof(ModPagePresentationTests).Assembly.Location),
+                                Type = "Everywhere.Core.Tests.Modding.Fixtures.CollectibleLifecycleMod",
+                                Assemblies = [Path.GetFileName(typeof(ModPagePresentationTests).Assembly.Location)],
+                                Framework = "net11.0",
+                                ModApiVersion = "[1.0.0,2.0.0)"
+                            },
+                            Artifact = new ModArtifact
+                            {
+                                Url = "../luoning.grok-oauth/luoning.grok-oauth-26.12.11.zip",
+                                Size = remoteZip110.LongLength,
+                                Sha256 = Convert.ToHexStringLower(SHA256.HashData(remoteZip110))
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var officialBytes = SerializeIndexBytes(officialUnsigned with { Signature = ModSignature.SignIndex(officialUnsigned, officialPriv) });
+        var customBytes = SerializeIndexBytes(customIndex);
+
+        using var server = new LoopbackStaticServer(path => path switch
+        {
+            "/official/index.json" => ("application/json", officialBytes),
+            "/custom/index.json" => ("application/json", customBytes),
+            "/official/luoning.grok-oauth/icon.svg" or "/custom/luoning.grok-oauth/icon.svg" =>
+                ("image/svg+xml", Encoding.UTF8.GetBytes(iconSvg)),
+            "/official/luoning.grok-oauth/readme.md" or "/custom/luoning.grok-oauth/readme.md" =>
+                ("text/markdown; charset=utf-8",
+                    Encoding.UTF8.GetBytes("# Grok OAuth\n\n支持通过深链一键安装、自动跟踪更新以及在多个模组源之间自由切换。")),
+            "/official/luoning.grok-oauth/luoning.grok-oauth-26.12.10.zip" => ("application/zip", officialSharedZip),
+            "/custom/luoning.grok-oauth/luoning.grok-oauth-26.12.11.zip" => ("application/zip", remoteZip110),
+            _ => null
+        });
+
+        await using var manager = harness.CreateManager(
+            officialUrl: $"{server.BaseUrl}/official/index.json",
+            officialPublicKey: officialPub);
+        await manager.InitializeAsync(CancellationToken.None);
+
+        var addCustomResult = await manager.AddCustomSourceAsync(
+            $"{server.BaseUrl}/custom/index.json",
+            id: "luoning.mods",
+            mirrors: null,
+            isUntrustedConfirmed: true);
+        Assert.That(addCustomResult.Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        // 1. Import older local zip version (26.12.6+94ef24e).
+        var tempZipPath = Path.Combine(harness.Root, "luoning.grok-oauth-26.12.6.zip");
+        await File.WriteAllBytesAsync(tempZipPath, localZip100);
+        var importResult = await manager.ImportZipAsync(tempZipPath);
+        Assert.That(importResult.Status, Is.EqualTo(ModOperationStatus.Applied));
+
+        using var uiServices = new ServiceCollection()
+            .AddSingleton(manager)
+            .AddSingleton<IModManager>(manager)
+            .AddSingleton(Substitute.For<IModSettingsRegistry>())
+            .AddSingleton(new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true })
+            .AddSingleton(Substitute.For<INavigationService>())
+            .AddSingleton<ModPageViewModel>()
+            .BuildServiceProvider();
+
+        var modPage = new ModPage(uiServices);
+        var viewModel = modPage.ViewModel;
+        var window = new TestShadWindow
+        {
+            Width = 1120,
+            Height = 760,
+            RequestedThemeVariant = ThemeVariant.Dark,
+            Background = new SolidColorBrush(Color.Parse("#0D0F14")),
+            Content = modPage
+        };
+
+        try
+        {
+            window.Show();
+            await viewModel.RefreshCatalogsCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(250);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var localModItem = FindPresentation(viewModel, "luoning.grok-oauth");
+            viewModel.ActiveDetailMod = localModItem;
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(250);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.That(modPage.ActiveDetailView, Is.TypeOf<ModDetailPage>());
+            var detailPage = (ModDetailPage)modPage.ActiveDetailView!;
+            var visibleTexts = detailPage
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .Where(static tb => tb.IsVisible && !string.IsNullOrWhiteSpace(tb.Text))
+                .Select(static tb => tb.Text!)
+                .ToArray();
+            Assert.That(visibleTexts, Does.Contain(LocaleKey.ModPage_Notice_LocalZipUpdateAvailable_Title.I18N()));
+
+            var switcherButton = detailPage
+                .GetVisualDescendants()
+                .OfType<Button>()
+                .FirstOrDefault(static btn => btn.Name == "ModSourceSwitcherButton" && btn.IsVisible);
+            if (switcherButton?.Flyout is not { } flyout)
+            {
+                Assert.Fail("Expected visible ModSourceSwitcherButton with attached Flyout.");
+                return;
+            }
+
+            if (viewModel.ActiveDetail is ModPageViewModel.LoadedModDetailState loadedState)
+            {
+                Assert.That(loadedState.SourceOptions.Count, Is.GreaterThanOrEqualTo(3));
+                Assert.That(loadedState.SourceOptions[0].IsCurrent, Is.True);
+                Assert.That(loadedState.SourceOptions[0].SourceId, Is.EqualTo(ModStateRecord.LocalZipSourceId));
+            }
+            else
+            {
+                Assert.Fail("Expected LoadedModDetailState for localModItem.");
+                return;
+            }
+
+            await SaveRenderAsync(window, "mod-detail-local-zip-adoption.png");
+
+            // 2. Open the multi-source switcher flyout and capture the overlay.
+            flyout.ShowAt(switcherButton);
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(250);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            await SaveRenderAsync(window, "mod-detail-multi-source-flyout.png");
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+
+            // 3. Render install confirmation dialogs in dialog chrome across scenarios and narrow width.
+            async Task RenderConfirmDialogAsync(
+                ModPageViewModel.ModInstallPlanPreview preview,
+                string? expectedText,
+                string expectedPrimaryButtonText,
+                string outputFileName,
+                double windowWidth = 548,
+                double windowHeight = 520,
+                string? expectedTitleText = null,
+                bool expectUnsignedRiskHidden = false,
+                IReadOnlyList<string>? extraExpectedTexts = null)
+            {
+                var confirmForm = new ModInstallConfirmForm(preview, manager);
+                Assert.That(confirmForm.PrimaryButtonText, Is.EqualTo(expectedPrimaryButtonText));
+                if (expectedTitleText is not null)
+                {
+                    Assert.That(confirmForm.TitleText, Is.EqualTo(expectedTitleText));
+                }
+
+                var titleBlock = new TextBlock
+                {
+                    Text = confirmForm.TitleText,
+                    FontSize = 18,
+                    FontWeight = FontWeight.Bold
+                };
+                DockPanel.SetDock(titleBlock, Dock.Top);
+
+                var cancelButton = new Button
+                {
+                    MinWidth = 80,
+                    Content = LocaleKey.Common_Cancel.I18N()
+                };
+                cancelButton.Classes.Add("Outline");
+
+                var primaryButton = new Button
+                {
+                    MinWidth = 80,
+                    Content = confirmForm.PrimaryButtonText
+                };
+                primaryButton.Classes.Add("Primary");
+
+                var buttonRow = new StackPanel
+                {
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    Spacing = 8,
+                    Children = { cancelButton, primaryButton }
+                };
+                DockPanel.SetDock(buttonRow, Dock.Bottom);
+
+                var dialogShell = new DockPanel
+                {
+                    Margin = new Thickness(24),
+                    VerticalSpacing = 16,
+                    Children = { titleBlock, buttonRow, confirmForm }
+                };
+
+                var confirmWindow = new TestShadWindow
+                {
+                    Width = windowWidth,
+                    Height = windowHeight,
+                    RequestedThemeVariant = ThemeVariant.Dark,
+                    Background = new SolidColorBrush(Color.Parse("#0D0F14")),
+                    Content = dialogShell
+                };
+                try
+                {
+                    confirmWindow.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    confirmWindow.UpdateLayout();
+
+                    var confirmTexts = confirmForm
+                        .GetVisualDescendants()
+                        .OfType<TextBlock>()
+                        .Where(static tb => tb.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(tb.Text))
+                        .Select(static tb => tb.Text!)
+                        .ToArray();
+                    if (expectedText is not null)
+                    {
+                        Assert.That(confirmTexts, Does.Contain(expectedText));
+                    }
+
+                    if (extraExpectedTexts is not null)
+                    {
+                        foreach (var extra in extraExpectedTexts)
+                        {
+                            Assert.That(confirmTexts, Does.Contain(extra));
+                        }
+                    }
+
+                    if (expectUnsignedRiskHidden)
+                    {
+                        Assert.That(confirmTexts, Does.Not.Contain(LocaleKey.ModPage_ConfirmInstall_UnsignedRiskLine.I18N()));
+                    }
+
+                    await SaveRenderAsync(confirmWindow, outputFileName);
+                }
+                finally
+                {
+                    confirmWindow.Close();
+                }
+            }
+
+            var unsignedSourceChangePreview = new ModPageViewModel.ModInstallPlanPreview(
+                HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                    Id: "luoning.grok-oauth",
+                    DisplayName: "Grok OAuth 认证",
+                    Version: "26.12.11+46dd16f",
+                    SourceNameKey: new DirectLocaleKey("Luoning77 个人源"),
+                    Size: 884_000,
+                    SourceBadge: ModPageViewModel.ComputeSourceBadge("luoning.custom", isSigned: false),
+                    PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty),
+                    TrustIcon: TablerIconKind.ShieldExclamation,
+                    TrustToolTipKey: new FormattedDynamicLocaleKey(
+                        LocaleKey.ModPage_Verification_UnsignedSource,
+                        new DirectLocaleKey("Luoning77 个人源")),
+                    IsTrustWarning: true,
+                    PreviousVersion: "26.12.6+94ef24e",
+                    PreviousSourceNameKey: ModLocalizedText.CreateSourceDisplayNameKey(ModStateRecord.LocalZipSourceId)),
+                Dependencies: [],
+                PendingLicenses: [],
+                HasUnsignedPackages: true,
+                NewSourceNotice: new ModPageViewModel.ModInstallNewSourceNotice(
+                    $"{server.BaseUrl}/custom/index.json",
+                    IsSigned: false));
+
+            await RenderConfirmDialogAsync(
+                unsignedSourceChangePreview,
+                expectedText: LocaleKey.ModPage_ConfirmInstall_UnsignedRiskLine.I18N(),
+                expectedPrimaryButtonText: LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
+                outputFileName: "mod-confirm-source-change.png");
+
+            await RenderConfirmDialogAsync(
+                new ModPageViewModel.ModInstallPlanPreview(
+                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                        Id: "luoning.grok-oauth",
+                        DisplayName: "Grok OAuth 认证",
+                        Version: "26.12.10",
+                        SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                        Size: 842_000,
+                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
+                        TrustIcon: TablerIconKind.Users,
+                        TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
+                        PreviousVersion: "26.12.6+94ef24e",
+                        PreviousSourceNameKey: ModLocalizedText.CreateSourceDisplayNameKey(ModStateRecord.LocalZipSourceId)),
+                    Dependencies: [],
+                    PendingLicenses: [],
+                    HasUnsignedPackages: false),
+                expectedText: null,
+                expectedPrimaryButtonText: LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
+                outputFileName: "mod-confirm-subscribed-switch.png",
+                expectUnsignedRiskHidden: true);
+
+            var heroMitLicense = new ModPageViewModel.ModInstallLicenseEntry(
+                "luoning.grok-oauth",
+                "MIT",
+                "Grok OAuth 认证 v26.12.12（MIT）",
+                ModManager.OfficialSourceId,
+                "license.txt");
+            var depApacheLicense = new ModPageViewModel.ModInstallLicenseEntry(
+                "everywhere.oauth-core",
+                "Apache-2.0",
+                "Everywhere OAuth Core v1.4.0（Apache-2.0）",
+                "luoning.custom",
+                "apache-license.txt");
+
+            await RenderConfirmDialogAsync(
+                new ModPageViewModel.ModInstallPlanPreview(
+                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                        Id: "luoning.grok-oauth",
+                        DisplayName: "Grok OAuth 认证",
+                        Version: "26.12.12",
+                        SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                        Size: 912_000,
+                        LicenseSpdx: "MIT",
+                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
+                        TrustIcon: TablerIconKind.Users,
+                        TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed),
+                        PreviousVersion: "26.12.10"),
+                    Dependencies:
+                    [
+                        new ModPageViewModel.ModInstallDependencyEntry(
+                            Id: "everywhere.oauth-core",
+                            DisplayName: "Everywhere OAuth Core",
+                            IconSource: null,
+                            SourceNameKey: new DirectLocaleKey("Luoning77 个人源"),
+                            VersionLabel: "v1.4.0",
+                            PreviousVersionLabel: null,
+                            Action: ModPageViewModel.ModInstallDependencyAction.Install,
+                            IsTrustWarning: true,
+                            License: depApacheLicense),
+                        new ModPageViewModel.ModInstallDependencyEntry(
+                            Id: "everywhere.http-toolkit",
+                            DisplayName: "Everywhere HTTP Toolkit",
+                            IconSource: null,
+                            SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                            VersionLabel: "v2.1.0",
+                            PreviousVersionLabel: "v2.0.1",
+                            Action: ModPageViewModel.ModInstallDependencyAction.Update,
+                            IsTrustWarning: false,
+                            License: null),
+                        new ModPageViewModel.ModInstallDependencyEntry(
+                            Id: "everywhere.token-store",
+                            DisplayName: "Everywhere Token Store",
+                            IconSource: null,
+                            SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                            VersionLabel: "v1.0.2",
+                            PreviousVersionLabel: null,
+                            Action: ModPageViewModel.ModInstallDependencyAction.Enable,
+                            IsTrustWarning: false,
+                            License: null)
+                    ],
+                    PendingLicenses: [heroMitLicense, depApacheLicense],
+                    HasUnsignedPackages: false),
+                expectedText: LocaleKey.ModPage_ConfirmInstall_DependenciesLabel.I18N(),
+                expectedPrimaryButtonText: LocaleKey.ModPage_ConfirmInstall_UpdateButton.I18N(),
+                outputFileName: "mod-confirm-update-context.png",
+                windowHeight: 640,
+                expectedTitleText: LocaleKey.ModPage_ConfirmInstall_Title_Update.I18N(),
+                expectUnsignedRiskHidden: true,
+                extraExpectedTexts:
+                [
+                    "MIT",
+                    LocaleKey.ModPage_ConfirmInstall_LicenseConsentHint.I18N(),
+                    "Luoning77 个人源"
+                ]);
+
+            await RenderConfirmDialogAsync(
+                unsignedSourceChangePreview,
+                expectedText: LocaleKey.ModPage_ConfirmInstall_UnsignedRiskLine.I18N(),
+                expectedPrimaryButtonText: LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
+                outputFileName: "mod-confirm-narrow.png",
+                windowWidth: 380,
+                windowHeight: 580);
+
+            var manyDeps = Enumerable.Range(1, 9)
+                .Select(static i => new ModPageViewModel.ModInstallDependencyEntry(
+                    Id: $"everywhere.dep.{i}",
+                    DisplayName: $"Everywhere Dependency Module {i}",
+                    IconSource: null,
+                    SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                    VersionLabel: $"v1.{i}.0",
+                    PreviousVersionLabel: null,
+                    Action: ModPageViewModel.ModInstallDependencyAction.Install,
+                    IsTrustWarning: false,
+                    License: null))
+                .ToArray();
+
+            await RenderConfirmDialogAsync(
+                new ModPageViewModel.ModInstallPlanPreview(
+                    HeroPackage: new ModPageViewModel.ModInstallPackageEntry(
+                        Id: "luoning.grok-oauth",
+                        DisplayName: "Grok OAuth 认证",
+                        Version: "26.12.12",
+                        SourceNameKey: new DirectLocaleKey("Everywhere 官方源"),
+                        Size: 912_000,
+                        SourceBadge: ModPageViewModel.ComputeSourceBadge(ModManager.OfficialSourceId, isSigned: true),
+                        PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_Community),
+                        TrustIcon: TablerIconKind.Users,
+                        TrustToolTipKey: new DynamicLocaleKey(LocaleKey.ModPage_Verification_CommunityOfficialFeed)),
+                    Dependencies: manyDeps,
+                    PendingLicenses: [],
+                    HasUnsignedPackages: false),
+                expectedText: LocaleKey.ModPage_ConfirmInstall_DependenciesLabel.I18N(),
+                expectedPrimaryButtonText: LocaleKey.ModPage_InstallButton_Content.I18N(),
+                outputFileName: "mod-confirm-many-deps.png",
+                windowHeight: 620);
         }
         finally
         {

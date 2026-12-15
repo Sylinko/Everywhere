@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Windows.Input;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -172,11 +173,23 @@ public sealed partial class ModPageViewModel
         /// </summary>
         public IReadOnlyBindableList<ModDependencyDisplayItem> DependencyItems => _dependencyItems;
 
+        /// <summary>
+        /// Gets all enabled subscribed sources available for this mod in priority order.
+        /// </summary>
+        public IReadOnlyBindableList<ModSourceSwitchOption> SourceOptions => _sourceOptions;
+
+        /// <summary>
+        /// Gets whether a source selector flyout should be exposed on the metadata Source row.
+        /// </summary>
+        [ObservableProperty]
+        public partial bool CanSwitchSource { get; private set; }
+
         private readonly ModPageViewModel _owner;
         private readonly BindableList<ModHeaderMetaItem> _headerMetaItems = [];
         private readonly BindableList<ModMetadataField> _metadataFields = [];
         private readonly BindableList<string> _tags = [];
         private readonly BindableList<ModDependencyDisplayItem> _dependencyItems = [];
+        private readonly BindableList<ModSourceSwitchOption> _sourceOptions = [];
         private CancellationTokenSource? _readmeCts;
         private bool _isDisposed;
 
@@ -253,6 +266,30 @@ public sealed partial class ModPageViewModel
             IsLoadingReadme = false;
         }
 
+        /// <summary>
+        /// Notifies source switcher menu commands when host mutation availability changes.
+        /// </summary>
+        internal void NotifySourceOptionsCanExecuteChanged()
+        {
+            foreach (var option in _sourceOptions)
+            {
+                if (option.SelectCommand is IRelayCommand relay)
+                {
+                    relay.NotifyCanExecuteChanged();
+                }
+            }
+        }
+
+        private void SelectPreviewSource(string sourceId)
+        {
+            if (_isDisposed) return;
+
+            if (Mod.SelectPreviewCatalog(sourceId))
+            {
+                SyncFromMod(forceReloadReadme: true);
+            }
+        }
+
         private void RefreshHeaderMeta()
         {
             var items = new List<ModHeaderMetaItem>();
@@ -301,6 +338,81 @@ public sealed partial class ModPageViewModel
 
         private void RefreshMetadata()
         {
+            var nextSourceOptions = new List<ModSourceSwitchOption>(Mod.AvailableCatalogs.Count + 1);
+            foreach (var catalog in Mod.AvailableCatalogs)
+            {
+                var sourceId = catalog.Source.Id;
+                var sourceNameKey = _owner.CreateSourceNameKey(sourceId);
+                var verification = ModItemPresentation.ComputeVerification(
+                    Mod.Id,
+                    sourceId,
+                    sourceNameKey,
+                    catalog,
+                    catalog.Source,
+                    ephemeralProbe: null);
+                var isCurrent = string.Equals(Mod.SourceId, sourceId, StringComparison.Ordinal);
+                var isCompatible = catalog.CompatibleVersion is not null;
+                IDynamicLocaleKey versionLabelKey = catalog.CompatibleVersion is { } compat
+                    ? new DirectLocaleKey($"v{compat.Version}")
+                    : new DynamicLocaleKey(LocaleKey.ModPage_IncompatibleBadge);
+                ICommand selectCommand = Mod.IsInstalled
+                    ? new AsyncRelayCommand(
+                        token => _owner.SwitchModSourceAsync(Mod, sourceId, token),
+                        () => _owner.CanMutateMods && !isCurrent && isCompatible)
+                    : new RelayCommand(
+                        () => SelectPreviewSource(sourceId),
+                        () => !isCurrent);
+
+                nextSourceOptions.Add(
+                    new ModSourceSwitchOption(
+                        sourceId,
+                        sourceNameKey,
+                        versionLabelKey,
+                        verification.Icon,
+                        verification.IsTrusted,
+                        verification.IsWarning,
+                        isCurrent,
+                        isCompatible,
+                        selectCommand));
+            }
+
+            if (Mod.IsInstalled &&
+                !string.IsNullOrEmpty(Mod.SourceId) &&
+                !nextSourceOptions.Any(static o => o.IsCurrent))
+            {
+                var currentVerification = ModItemPresentation.ComputeVerification(
+                    Mod.Id,
+                    Mod.SourceId,
+                    Mod.SourceDisplayNameKey,
+                    catalog: null,
+                    configuredSource: null,
+                    ephemeralProbe: null);
+                var installedVersion = Mod.InstalledSummary?.Version ?? Mod.Version;
+                nextSourceOptions.Insert(
+                    0,
+                    new ModSourceSwitchOption(
+                        Mod.SourceId,
+                        Mod.SourceDisplayNameKey,
+                        new DirectLocaleKey($"v{installedVersion}"),
+                        currentVerification.Icon,
+                        currentVerification.IsTrusted,
+                        currentVerification.IsWarning,
+                        IsCurrent: true,
+                        IsCompatible: true,
+                        new RelayCommand(static () => { }, static () => false)));
+            }
+            else if (nextSourceOptions.FindIndex(static o => o.IsCurrent) is > 0 and var currentIndex)
+            {
+                var currentOption = nextSourceOptions[currentIndex];
+                nextSourceOptions.RemoveAt(currentIndex);
+                nextSourceOptions.Insert(0, currentOption);
+            }
+
+            _sourceOptions.Reset(nextSourceOptions);
+            CanSwitchSource = !Mod.IsEphemeral &&
+                (Mod.AvailableCatalogs.Count >= 2 ||
+                    (Mod.IsInstalled && _sourceOptions.AsValueEnumerable().Any(static o => o is { IsCurrent: false, IsCompatible: true })));
+
             var selectedEntry = ResolveSelectedEntry(
                 Mod.InstalledSummary,
                 Mod.CatalogVersion,
@@ -309,7 +421,11 @@ public sealed partial class ModPageViewModel
             {
                 new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Id), Mod.Id, IsMonospace: true),
                 new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Version), Mod.Version, IsMonospace: true),
-                new(new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Source), null, Mod.SourceDisplayNameKey)
+                new(
+                    new DynamicLocaleKey(LocaleKey.ModPage_Metadata_Source),
+                    Value: null,
+                    LocalizedValueKey: Mod.SourceDisplayNameKey,
+                    SourceOptions: CanSwitchSource ? SourceOptions : null)
             };
 
             if (Mod.CatalogVersion?.Artifact.Size is > 0 and var artifactSize)
@@ -478,7 +594,8 @@ public sealed partial class ModPageViewModel
         var presentation = new ModItemPresentation(owner, entry.Id, probe);
         presentation.Update(
             installed: null,
-            catalog: resolvedCatalog,
+            resolvedCatalog,
+            availableCatalogs: [resolvedCatalog],
             configuredSource: null,
             availableUpdateVersion: null,
             isHostMutationBlocked: owner.IsPersistenceReconciliationRequired);
@@ -552,15 +669,24 @@ public sealed partial class ModPageViewModel
         ModItemPresentation item,
         string? requestedVersion,
         bool forceConfirmation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? preferredSourceId = null,
+        string? requestedChannel = null)
     {
         if (item.EphemeralProbe is { } probe)
         {
-            await InstallFromProbedSourceAsync(probe, item, requestedVersion, cancellationToken);
+            await InstallFromProbedSourceAsync(
+                probe,
+                item,
+                requestedVersion,
+                requestedChannel,
+                cancellationToken);
             return;
         }
 
         var versionRange = string.IsNullOrWhiteSpace(requestedVersion) ? null : $"[{requestedVersion}]";
+        var effectiveSourceId = preferredSourceId ?? item.CatalogSource?.Id;
+        var effectiveChannel = requestedVersion is null ? requestedChannel : null;
         item.IsInstalling = true;
         try
         {
@@ -568,8 +694,8 @@ public sealed partial class ModPageViewModel
                 token => RunPlannedInstallOrUpdateAsync(
                     item,
                     isUpdate: false,
-                    preferredSourceId: item.CatalogSource?.Id,
-                    channel: null,
+                    preferredSourceId: effectiveSourceId,
+                    channel: effectiveChannel,
                     token,
                     versionRange: versionRange,
                     forceConfirmation: forceConfirmation),
@@ -655,8 +781,19 @@ public sealed partial class ModPageViewModel
         IDynamicLocaleKey LabelKey,
         string? Value,
         IDynamicLocaleKey? LocalizedValueKey = null,
-        bool IsMonospace = false
-    );
+        bool IsMonospace = false,
+        IReadOnlyBindableList<ModSourceSwitchOption>? SourceOptions = null)
+    {
+        /// <summary>
+        /// Gets whether this metadata row exposes selectable repository sources.
+        /// </summary>
+        public bool HasSourceOptions => SourceOptions is { Count: > 0 };
+
+        /// <summary>
+        /// Gets whether a non-interactive localized label should be displayed instead of a source switcher trigger.
+        /// </summary>
+        public bool HasStaticLocalizedValue => LocalizedValueKey is not null && !HasSourceOptions;
+    }
 
     /// <summary>
     /// Represents one icon-paired metadata or verification item displayed in the detail header subtitle row.

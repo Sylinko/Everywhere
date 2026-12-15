@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- German (Deutsch) -->
 <root>
     <resheader name="resmimetype">
@@ -3493,35 +3493,14 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 
 Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     </data>
-    <data name="ModPage_ConfirmInstall_AcceptButton" xml:space="preserve">
-        <value>Akzeptieren &amp; installieren</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_CommunityNotice" xml:space="preserve">
-        <value>Enthält Community- oder Drittanbieter-Mods. Sie werden unabhängig gepflegt und laufen im Prozess von Everywhere – installieren Sie nur Mods von vertrauenswürdigen Autoren.</value>
-    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Mod-Installation bestätigen</value>
     </data>
-    <data name="ModPage_ConfirmInstall_EnableDependenciesHeader" xml:space="preserve">
-        <value>Die folgenden deaktivierten Abhängigkeiten werden ebenfalls aktiviert:</value>
+    <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
+        <value>Wenn Sie fortfahren, stimmen Sie den oben genannten Lizenzen zu.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_LicensesHeader" xml:space="preserve">
-        <value>Zustimmung zur Lizenz erforderlich:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceHeader" xml:space="preserve">
-        <value>Dadurch wird auch eine neue Mod-Quelle abonniert:</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceSignedHint" xml:space="preserve">
-        <value>Kryptografisch signierte Quelle. Künftige Updates werden anhand ihres angehefteten öffentlichen Schlüssels verifiziert.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceUnsignedHint" xml:space="preserve">
-        <value>Unsignierte Quelle. Ihre Integrität und Herausgeberidentität können nicht durch eine Repository-Signatur verifiziert werden.</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_PackagesHeader" xml:space="preserve">
-        <value>Die folgenden Pakete werden installiert oder aktualisiert:</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Community</value>
@@ -3532,11 +3511,54 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_ConfirmInstall_Publisher_ThirdParty" xml:space="preserve">
         <value>Drittanbieter</value>
     </data>
-    <data name="ModPage_ConfirmInstall_TrustAndInstallButton" xml:space="preserve">
-        <value>Vertrauen &amp; Installieren</value>
+    <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
+        <value>Quelle wechseln</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UnsignedNotice" xml:space="preserve">
-        <value>Enthält Mods aus unsignierten oder nicht verifizierten Quellen. Integrität und Herausgeberidentität wurden nicht durch eine Repository-Signatur geprüft.</value>
+
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Mod installieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Mod aktualisieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
+        <value>Mod herabstufen</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
+        <value>Mod-Quelle wechseln</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Aktualisieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Abhängigkeiten</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Installieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Aktualisieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Herabstufen</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Quelle wechseln</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Aktivieren</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Herabstufen</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Abonniert eine neue Quelle</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
+        <value>Diese Quelle ist unsigniert, sodass der Herausgeber nicht überprüft werden kann. Fahren Sie nur fort, wenn Sie dem Autor vertrauen.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Quelle wechseln</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Mod zurücksetzen</value>
@@ -3563,12 +3585,20 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_DeepLink_AlreadyInstalled" xml:space="preserve">
         <value>{0} ist bereits installiert.</value>
     </data>
+    <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
+        <value>{0} ist bereits auf dem neuesten Stand (v{1}).</value>
+    </data>
+
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>Die Mod '{0}' wurde in Ihren aktivierten Quellen nicht gefunden.</value>
     </data>
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>Die Mod-Quelle '{0}' ist derzeit deaktiviert. Aktivieren Sie sie unter Quellen verwalten, um diese Mod anzuzeigen oder zu installieren.</value>
     </data>
+    <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
+        <value>Mod-Quelle wechseln</value>
+    </data>
+
     <data name="ModPage_Diagnostic_Conflict" xml:space="preserve">
         <value>Mod- oder Assembly-Konflikt</value>
     </data>
@@ -3887,12 +3917,35 @@ Beim Fortfahren werden diese ebenfalls aktiviert.</value>
     <data name="ModPage_MoreActions_ToolTip" xml:space="preserve">
         <value>Weitere Aktionen</value>
     </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Summary" xml:space="preserve">
+        <value>Dieser Mod ist auch in „{0}“ (v{1}) verfügbar. Wechseln Sie die Quelle, um Updates zu erhalten.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipAdoptable_Title" xml:space="preserve">
+        <value>Lokal importierter Mod</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Summary" xml:space="preserve">
+        <value>In „{0}“ ist v{1} verfügbar (lokal v{2}). Wechseln Sie die Quelle, um zu aktualisieren.</value>
+    </data>
+    <data name="ModPage_Notice_LocalZipUpdateAvailable_Title" xml:space="preserve">
+        <value>Neuere Version in abonnierter Quelle verfügbar</value>
+    </data>
+
     <data name="ModPage_Notice_MissingSource_Summary" xml:space="preserve">
         <value>Ursprünglich aus der Quelle '{0}' installiert, die nicht mehr konfiguriert ist. Fügen Sie die Quelle erneut hinzu, um nach Updates zu suchen.</value>
     </data>
     <data name="ModPage_Notice_MissingSource_Title" xml:space="preserve">
         <value>Ursprüngliche Mod-Quelle entfernt</value>
     </data>
+    <data name="ModPage_Notice_SwitchAndUpdate_Button" xml:space="preserve">
+        <value>Wechseln &amp; aktualisieren</value>
+    </data>
+    <data name="ModPage_Notice_SwitchSourceTo_Button" xml:space="preserve">
+        <value>Zu {0} wechseln</value>
+    </data>
+    <data name="ModPage_Notice_SwitchToManaged_Button" xml:space="preserve">
+        <value>Quelle verfolgen</value>
+    </data>
+
     <data name="ModPage_Notice_TechnicalDetails" xml:space="preserve">
         <value>Technische Details</value>
     </data>

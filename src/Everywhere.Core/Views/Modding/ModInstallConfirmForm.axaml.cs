@@ -6,8 +6,8 @@ using Everywhere.Modding.Hosting.Management;
 namespace Everywhere.Views.Modding;
 
 /// <summary>
-/// Displays resolved mod packages, dependency activations, and license terms awaiting user acceptance
-/// inside an installation or update confirmation dialog.
+/// Displays the target mod transition, affected dependencies, and license terms awaiting user confirmation
+/// inside an installation, update, downgrade, or source-switch dialog.
 /// </summary>
 public sealed partial class ModInstallConfirmForm : UserControl
 {
@@ -20,25 +20,46 @@ public sealed partial class ModInstallConfirmForm : UserControl
             owner => owner.LicenseViewerText);
 
     /// <summary>
-    /// Defines the <see cref="IsLicenseReaderVisible"/> direct property.
+    /// Defines the <see cref="ExpandedLicense"/> direct property.
     /// </summary>
-    public static readonly DirectProperty<ModInstallConfirmForm, bool> IsLicenseReaderVisibleProperty =
-        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, bool>(
-            nameof(IsLicenseReaderVisible),
-            owner => owner.IsLicenseReaderVisible);
+    public static readonly DirectProperty<ModInstallConfirmForm, ModPageViewModel.ModInstallLicenseEntry?> ExpandedLicenseProperty =
+        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, ModPageViewModel.ModInstallLicenseEntry?>(
+            nameof(ExpandedLicense),
+            owner => owner.ExpandedLicense);
 
     /// <summary>
-    /// Gets the planned packages, dependency activations, and pending license summaries.
+    /// Defines the <see cref="IsHeroLicenseExpanded"/> direct property.
+    /// </summary>
+    public static readonly DirectProperty<ModInstallConfirmForm, bool> IsHeroLicenseExpandedProperty =
+        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, bool>(
+            nameof(IsHeroLicenseExpanded),
+            owner => owner.IsHeroLicenseExpanded);
+
+    /// <summary>
+    /// Defines the <see cref="IsDependencyLicenseExpanded"/> direct property.
+    /// </summary>
+    public static readonly DirectProperty<ModInstallConfirmForm, bool> IsDependencyLicenseExpandedProperty =
+        AvaloniaProperty.RegisterDirect<ModInstallConfirmForm, bool>(
+            nameof(IsDependencyLicenseExpanded),
+            owner => owner.IsDependencyLicenseExpanded);
+
+    /// <summary>
+    /// Gets the planned hero package, dependency changes, and pending license summaries.
     /// </summary>
     public ModPageViewModel.ModInstallPlanPreview Preview { get; }
 
     /// <summary>
-    /// Gets the primary dialog confirmation label matching whether licenses or downloads are included.
+    /// Gets the context-sensitive dialog title matching the planned operation kind.
+    /// </summary>
+    public string TitleText { get; }
+
+    /// <summary>
+    /// Gets the primary dialog confirmation label mirroring the planned operation verb in <see cref="TitleText"/>.
     /// </summary>
     public string PrimaryButtonText { get; }
 
     /// <summary>
-    /// Gets the loaded inline license text shown below the pending license list.
+    /// Gets the loaded inline license text shown inside the currently expanded license reader.
     /// </summary>
     public string? LicenseViewerText
     {
@@ -47,12 +68,30 @@ public sealed partial class ModInstallConfirmForm : UserControl
     }
 
     /// <summary>
-    /// Gets whether the inline license reader panel is visible.
+    /// Gets the currently expanded license entry, or <see langword="null"/> when collapsed.
     /// </summary>
-    public bool IsLicenseReaderVisible
+    public ModPageViewModel.ModInstallLicenseEntry? ExpandedLicense
     {
         get;
-        private set => SetAndRaise(IsLicenseReaderVisibleProperty, ref field, value);
+        private set => SetAndRaise(ExpandedLicenseProperty, ref field, value);
+    }
+
+    /// <summary>
+    /// Gets whether the hero package's inline license reader is expanded inside the changes card.
+    /// </summary>
+    public bool IsHeroLicenseExpanded
+    {
+        get;
+        private set => SetAndRaise(IsHeroLicenseExpandedProperty, ref field, value);
+    }
+
+    /// <summary>
+    /// Gets whether a dependency's inline license reader is expanded inside the dependencies card.
+    /// </summary>
+    public bool IsDependencyLicenseExpanded
+    {
+        get;
+        private set => SetAndRaise(IsDependencyLicenseExpandedProperty, ref field, value);
     }
 
     private readonly IModManager _modManager;
@@ -64,13 +103,24 @@ public sealed partial class ModInstallConfirmForm : UserControl
     {
         Preview = preview;
         _modManager = modManager;
-        PrimaryButtonText = preview.HasNewSourceNotice
-            ? LocaleKey.ModPage_ConfirmInstall_TrustAndInstallButton.I18N()
-            : preview.HasLicenses
-                ? LocaleKey.ModPage_ConfirmInstall_AcceptButton.I18N()
-                : preview.HasPackages
-                    ? LocaleKey.ModPage_InstallButton_Content.I18N()
-                    : LocaleKey.Common_Yes.I18N();
+        TitleText = preview.HeroPackage is null
+            ? LocaleKey.ModPage_ConfirmInstall_DialogTitle.I18N()
+            : preview.Kind switch
+            {
+                ModPageViewModel.ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_Title_Update.I18N(),
+                ModPageViewModel.ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_Title_Downgrade.I18N(),
+                ModPageViewModel.ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_Title_SwitchSource.I18N(),
+                _ => LocaleKey.ModPage_ConfirmInstall_Title_Install.I18N()
+            };
+        PrimaryButtonText = !preview.HasPackages
+            ? LocaleKey.Common_Yes.I18N()
+            : preview.Kind switch
+            {
+                ModPageViewModel.ModInstallPlanKind.Update => LocaleKey.ModPage_ConfirmInstall_UpdateButton.I18N(),
+                ModPageViewModel.ModInstallPlanKind.Downgrade => LocaleKey.ModPage_ConfirmInstall_DowngradeButton.I18N(),
+                ModPageViewModel.ModInstallPlanKind.SwitchSource => LocaleKey.ModPage_ConfirmInstall_SwitchSourceButton.I18N(),
+                _ => LocaleKey.ModPage_InstallButton_Content.I18N()
+            };
 
         InitializeComponent();
     }
@@ -94,10 +144,24 @@ public sealed partial class ModInstallConfirmForm : UserControl
         return accepted;
     }
 
+    private void SetExpandedLicense(ModPageViewModel.ModInstallLicenseEntry? entry)
+    {
+        ExpandedLicense = entry;
+        var isHero = entry is not null && string.Equals(entry.ModId, Preview.HeroPackage?.Id, StringComparison.Ordinal);
+        IsHeroLicenseExpanded = isHero;
+        IsDependencyLicenseExpanded = entry is not null && !isHero;
+    }
+
     [RelayCommand]
-    private async Task ViewLicenseAsync(ModPageViewModel.ModInstallLicenseEntry? entry, CancellationToken cancellationToken)
+    private async Task ToggleLicenseAsync(ModPageViewModel.ModInstallLicenseEntry? entry, CancellationToken cancellationToken)
     {
         if (entry is not { DocumentReference: { Length: > 0 } docRef }) return;
+
+        if (Equals(entry, ExpandedLicense))
+        {
+            SetExpandedLicense(null);
+            return;
+        }
 
         try
         {
@@ -107,12 +171,12 @@ public sealed partial class ModInstallConfirmForm : UserControl
             LicenseViewerText = string.IsNullOrWhiteSpace(text)
                 ? LocaleKey.ModPage_LicenseDialog_Empty.I18N()
                 : text;
-            IsLicenseReaderVisible = true;
+            SetExpandedLicense(entry);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LicenseViewerText = exception.Message;
-            IsLicenseReaderVisible = true;
+            SetExpandedLicense(entry);
         }
     }
 }

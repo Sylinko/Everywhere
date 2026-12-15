@@ -1,238 +1,494 @@
 <UserControl
   x:Class="Everywhere.Views.Modding.ModInstallConfirmForm" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vm="clr-namespace:Everywhere.ViewModels"
-  x:Name="Self">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:md="clr-namespace:LiveMarkdown.Avalonia;assembly=LiveMarkdown.Avalonia"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:vm="clr-namespace:Everywhere.ViewModels"
+  x:Name="Self"
+  x:DataType="modding:ModInstallConfirmForm" xmlns:modding="clr-namespace:Everywhere.Views.Modding">
+  <UserControl.Styles>
+    <Style Selector="StackPanel#HeroPanel">
+      <Setter Property="Orientation" Value="Horizontal"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="StackPanel#HeroText">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="StackPanel#HeroText &gt; TextBlock">
+      <Setter Property="TextAlignment" Value="Left"/>
+    </Style>
+
+    <Style Selector="shadui|SmoothBorder#HeroTrustChip">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+      <Style Selector="^ TablerIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundColor}"/>
+      </Style>
+      <Style Selector="^ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundColor}"/>
+      </Style>
+      <Style Selector="^.Trusted">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor20}"/>
+        <Style Selector="^ TablerIcon">
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+        </Style>
+        <Style Selector="^ TextBlock">
+          <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+        </Style>
+      </Style>
+      <Style Selector="^.Warning">
+        <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
+        <Style Selector="^ TablerIcon">
+          <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+        </Style>
+        <Style Selector="^ TextBlock">
+          <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+        </Style>
+      </Style>
+    </Style>
+
+    <ContainerQuery
+      Name="ModInstallConfirmRoot" Query="max-width:380">
+      <Style Selector="StackPanel#HeroPanel">
+        <Setter Property="Orientation" Value="Vertical"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+      </Style>
+      <Style Selector="StackPanel#HeroText">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+      </Style>
+      <Style Selector="StackPanel#HeroText &gt; TextBlock">
+        <Setter Property="TextAlignment" Value="Center"/>
+      </Style>
+      <Style Selector="shadui|SmoothBorder#HeroTrustChip">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+
   <StackPanel
-    MaxWidth="560" Spacing="12">
+    Container.Name="ModInstallConfirmRoot" Container.Sizing="Width"
+    Spacing="16">
+    <!--  1. Hero: Target Mod Identity & Single Trust Pill  -->
+    <StackPanel
+      x:Name="HeroPanel"
+      DataContext="{Binding #Self.Preview.HeroPackage}"
+      IsVisible="{Binding #Self.Preview.HasHeroPackage}"
+      Spacing="14" x:DataType="vm:ModPageViewModel+ModInstallPackageEntry">
+      <Panel
+        Width="56" Height="56"
+        HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Image
+          x:Name="HeroModIconImage" Width="56"
+          Height="56" md:AsyncImageLoader.SizeToContent="Manual"
+          md:AsyncImageLoader.Source="{Binding IconSource}"
+          Stretch="UniformToFill"/>
+
+        <shadui:SmoothBorder
+          Width="56" Height="56"
+          Background="{DynamicResource CardBackgroundColor}"
+          BorderBrush="{DynamicResource BorderColor30}"
+          BorderThickness="1" ClipToBounds="True"
+          CornerRadius="{DynamicResource XlCornerRadius}"
+          IsHitTestVisible="False"
+          IsVisible="{Binding #HeroModIconImage.Source, Converter={x:Static ObjectConverters.IsNull}}">
+          <TablerIcon
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            Foreground="{DynamicResource MutedColor}"
+            Kind="Puzzle" Size="40"/>
+        </shadui:SmoothBorder>
+      </Panel>
+
+      <StackPanel
+        x:Name="HeroText" VerticalAlignment="Center"
+        Spacing="2">
+        <TextBlock
+          FontSize="18" FontWeight="SemiBold"
+          Text="{Binding DisplayName}"
+          TextWrapping="Wrap"/>
+
+        <SelectableTextBlock
+          Classes="Caption Muted"
+          FontFamily="{StaticResource MonospaceFontFamily}"
+          Text="{Binding Id}"/>
+
+        <shadui:SmoothBorder
+          x:Name="HeroTrustChip" Margin="0,4,0,0"
+          Padding="8,2"
+          Classes.Trusted="{Binding IsTrusted}"
+          Classes.Warning="{Binding IsTrustWarning}"
+          CornerRadius="{DynamicResource FullCornerRadius}"
+          IsVisible="{Binding PublisherBadgeKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+          ToolTip.Tip="{Binding TrustToolTipKey^, FallbackValue={x:Null}}">
+          <StackPanel
+            Orientation="Horizontal" Spacing="5">
+            <TablerIcon
+              VerticalAlignment="Center"
+              IsFilled="{Binding IsTrusted}"
+              Kind="{Binding TrustIcon}"
+              Size="12"/>
+            <TextBlock
+              Classes="Caption" VerticalAlignment="Center"
+              FontWeight="Medium"
+              Text="{Binding PublisherBadgeKey^, FallbackValue={x:Null}}"/>
+          </StackPanel>
+        </shadui:SmoothBorder>
+      </StackPanel>
+    </StackPanel>
+
+    <!--  2. Changes Card: What Changes (Version, Source, New Source, Size, License)  -->
     <shadui:SmoothBorder
-      Padding="10,8"
+      Padding="14,12"
       Background="{DynamicResource LightCardBackgroundColor}"
-      BorderBrush="{DynamicResource BorderColor}"
+      BorderBrush="{DynamicResource BorderColor30}"
       BorderThickness="1"
       CornerRadius="{DynamicResource XlCornerRadius}"
-      IsVisible="{Binding #Self.Preview.HasNewSourceNotice}">
-      <DockPanel HorizontalSpacing="8">
-        <TablerIcon
-          DockPanel.Dock="Left" Margin="0,2,0,0"
-          VerticalAlignment="Top"
-          Foreground="{DynamicResource PrimaryColor}"
-          IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsSigned}"
-          Kind="ShieldCheck" Size="16"/>
-        <TablerIcon
-          DockPanel.Dock="Left" Margin="0,2,0,0"
-          VerticalAlignment="Top"
-          Foreground="{DynamicResource WarningColor}"
-          IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsUnsigned}"
-          Kind="ShieldExclamation" Size="16"/>
-        <StackPanel Spacing="4">
+      DataContext="{Binding #Self.Preview.HeroPackage}"
+      IsVisible="{Binding #Self.Preview.HasHeroPackage}"
+      x:DataType="vm:ModPageViewModel+ModInstallPackageEntry">
+      <StackPanel Spacing="8">
+        <DockPanel HorizontalSpacing="16">
           <TextBlock
-            Classes="Strong"
-            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceHeader}}"
-            TextWrapping="Wrap"/>
+            Classes="Muted Caption" DockPanel.Dock="Left"
+            VerticalAlignment="Center"
+            Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Version}}"/>
+
+          <StackPanel
+            HorizontalAlignment="Right" VerticalAlignment="Center"
+            Background="Transparent" Orientation="Horizontal"
+            Spacing="6"
+            ToolTip.Tip="{Binding FullVersionToolTip}">
+            <TextBlock
+              Classes="Muted Caption" VerticalAlignment="Center"
+              FontFamily="{StaticResource MonospaceFontFamily}"
+              IsVisible="{Binding HasVersionChange}"
+              Text="{Binding PreviousVersionLabel}"/>
+            <TablerIcon
+              VerticalAlignment="Center"
+              Foreground="{DynamicResource MutedColor}"
+              IsVisible="{Binding HasVersionChange}"
+              Kind="ArrowRight" Size="12"/>
+            <TextBlock
+              Classes="Caption" VerticalAlignment="Center"
+              FontFamily="{StaticResource MonospaceFontFamily}"
+              FontWeight="Medium"
+              Text="{Binding VersionLabel}"/>
+          </StackPanel>
+        </DockPanel>
+
+        <DockPanel HorizontalSpacing="16">
+          <TextBlock
+            Classes="Muted Caption" DockPanel.Dock="Left"
+            VerticalAlignment="Center"
+            Text="{I18N {x:Static LocaleKey.ModPage_Metadata_Source}}"/>
+
+          <StackPanel
+            HorizontalAlignment="Right" VerticalAlignment="Center"
+            Orientation="Horizontal" Spacing="6">
+            <TextBlock
+              Classes="Muted Caption" VerticalAlignment="Center"
+              IsVisible="{Binding HasSourceChange}"
+              Text="{Binding PreviousSourceNameKey^, FallbackValue={x:Null}}"/>
+            <TablerIcon
+              VerticalAlignment="Center"
+              Foreground="{DynamicResource MutedColor}"
+              IsVisible="{Binding HasSourceChange}"
+              Kind="ArrowRight" Size="12"/>
+            <TablerIcon
+              VerticalAlignment="Center"
+              Classes.Trusted="{Binding SourceBadge?.IsTrusted, FallbackValue=False}"
+              Classes.Warning="{Binding SourceBadge?.IsWarning, FallbackValue=False}"
+              IsFilled="{Binding SourceBadge?.IsTrusted, FallbackValue=False}"
+              IsVisible="{Binding SourceBadge, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Kind="{Binding SourceBadge?.Icon, FallbackValue=Shield}"
+              Size="13">
+              <TablerIcon.Styles>
+                <Style Selector="TablerIcon">
+                  <Setter Property="Foreground" Value="{DynamicResource MutedColor}"/>
+                  <Style Selector="^.Trusted">
+                    <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+                  </Style>
+                  <Style Selector="^.Warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                  </Style>
+                </Style>
+              </TablerIcon.Styles>
+            </TablerIcon>
+            <TextBlock
+              Classes="Caption" VerticalAlignment="Center"
+              FontWeight="Medium"
+              Text="{Binding SourceNameKey^}"/>
+          </StackPanel>
+        </DockPanel>
+
+        <Grid
+          ColumnDefinitions="Auto,*" ColumnSpacing="16"
+          IsVisible="{Binding #Self.Preview.HasNewSourceNotice}">
+          <TextBlock
+            Classes="Muted Caption" Grid.Column="0"
+            VerticalAlignment="Top"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceLabel}}"/>
           <SelectableTextBlock
-            Classes="Caption"
+            Classes="Caption Muted" Grid.Column="1"
+            HorizontalAlignment="Right"
             FontFamily="{StaticResource MonospaceFontFamily}"
             Text="{Binding #Self.Preview.NewSourceNotice?.Url}"
-            TextWrapping="Wrap"/>
+            TextAlignment="Right" TextWrapping="Wrap"/>
+        </Grid>
+
+        <DockPanel
+          HorizontalSpacing="16"
+          IsVisible="{Binding HasSize}">
           <TextBlock
-            Classes="Caption Muted"
-            IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsSigned}"
-            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceSignedHint}}"
-            TextWrapping="Wrap"/>
+            Classes="Muted Caption" DockPanel.Dock="Left"
+            VerticalAlignment="Center"
+            Text="{I18N {x:Static LocaleKey.ModPage_Metadata_PackageSize}}"/>
+
           <TextBlock
-            Classes="Caption"
-            Foreground="{DynamicResource WarningColor}"
-            IsVisible="{Binding #Self.Preview.NewSourceNotice?.IsUnsigned}"
-            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_NewSourceUnsignedHint}}"
-            TextWrapping="Wrap"/>
-        </StackPanel>
-      </DockPanel>
+            Classes="Caption" HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            FontFamily="{StaticResource MonospaceFontFamily}"
+            FontWeight="Medium"
+            Text="{Binding SizeLabel}"/>
+        </DockPanel>
+
+        <DockPanel
+          HorizontalSpacing="16"
+          IsVisible="{Binding #Self.Preview.HasHeroLicense}">
+          <TextBlock
+            Classes="Muted Caption" DockPanel.Dock="Left"
+            VerticalAlignment="Center"
+            Text="{I18N {x:Static LocaleKey.ModPage_Metadata_License}}"/>
+
+          <Panel HorizontalAlignment="Right">
+            <HyperlinkButton
+              Padding="0" HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              Command="{Binding #Self.ToggleLicenseCommand}"
+              CommandParameter="{Binding #Self.Preview.HeroLicense}"
+              IsVisible="{Binding #Self.Preview.HasHeroLicenseDocument}">
+              <StackPanel
+                Orientation="Horizontal" Spacing="3">
+                <TextBlock
+                  Classes="Caption" VerticalAlignment="Center"
+                  FontFamily="{StaticResource MonospaceFontFamily}"
+                  FontWeight="Medium"
+                  Foreground="{DynamicResource PrimaryColor}"
+                  Text="{Binding #Self.Preview.HeroLicenseLabel}"/>
+                <TablerIcon
+                  VerticalAlignment="Center"
+                  Foreground="{DynamicResource PrimaryColor}"
+                  IsVisible="{Binding !#Self.IsHeroLicenseExpanded}"
+                  Kind="ChevronDown" Size="12"/>
+                <TablerIcon
+                  VerticalAlignment="Center"
+                  Foreground="{DynamicResource PrimaryColor}"
+                  IsVisible="{Binding #Self.IsHeroLicenseExpanded}"
+                  Kind="ChevronUp" Size="12"/>
+              </StackPanel>
+            </HyperlinkButton>
+
+            <TextBlock
+              Classes="Caption" HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              FontFamily="{StaticResource MonospaceFontFamily}"
+              FontWeight="Medium"
+              IsVisible="{Binding #Self.Preview.HasHeroPlainLicense}"
+              Text="{Binding #Self.Preview.HeroLicenseLabel}"/>
+          </Panel>
+        </DockPanel>
+
+        <Border
+          MaxHeight="200" Padding="10"
+          BorderBrush="{DynamicResource BorderColor}"
+          BorderThickness="1"
+          CornerRadius="{DynamicResource MdCornerRadius}"
+          IsVisible="{Binding #Self.IsHeroLicenseExpanded}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <SelectableTextBlock
+              FontFamily="{StaticResource MonospaceFontFamily}"
+              Text="{Binding #Self.LicenseViewerText}"
+              TextWrapping="Wrap"/>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
     </shadui:SmoothBorder>
 
-    <StackPanel
-      IsVisible="{Binding #Self.Preview.HasPackages}"
-      Spacing="6">
-      <TextBlock
-        Classes="Strong"
-        Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_PackagesHeader}}"
-        TextWrapping="Wrap"/>
-      <ScrollViewer
-        MaxHeight="140" HorizontalScrollBarVisibility="Disabled">
-        <shadui:SmoothBorder
-          Padding="10,8"
-          Background="{DynamicResource LightCardBackgroundColor}"
-          CornerRadius="{DynamicResource XlCornerRadius}">
-          <ItemsControl ItemsSource="{Binding #Self.Preview.Packages}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="8"/>
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ModPageViewModel+ModInstallPackageEntry">
-                <v:TrimmingStackPanel
-                  MinimumLeadingVisibleItems="2" MinimumTrailingVisibleItems="2"
-                  Orientation="Horizontal" Spacing="8">
-                  <TablerIcon
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource MutedColor}"
-                    Kind="Package" Size="14"/>
-                  <TextBlock
-                    VerticalAlignment="Center" FontWeight="SemiBold"
-                    Text="{Binding DisplayName}"
-                    TextTrimming="CharacterEllipsis"/>
-                  <shadui:Badge
-                    VerticalAlignment="Center"
-                    Background="{DynamicResource SecondaryColor}"
-                    Content="{Binding VersionBadge}"
-                    FontFamily="{StaticResource MonospaceFontFamily}"
-                    Foreground="{DynamicResource SecondaryForegroundColor}"/>
-                  <shadui:Badge
-                    VerticalAlignment="Center"
-                    Background="{DynamicResource SecondaryColor}"
-                    Content="{Binding PublisherBadgeKey^, FallbackValue={x:Null}}"
-                    Foreground="{DynamicResource SecondaryForegroundColor}"
-                    IsVisible="{Binding PublisherBadgeKey, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                  <TextBlock
-                    Classes="Muted Caption" VerticalAlignment="Center"
-                    Text="{Binding SourceNameKey^}"
-                    TextTrimming="CharacterEllipsis"/>
-                </v:TrimmingStackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </shadui:SmoothBorder>
-      </ScrollViewer>
-    </StackPanel>
-
-    <StackPanel
-      IsVisible="{Binding #Self.Preview.HasDependenciesToEnable}"
-      Spacing="6">
-      <TextBlock
-        Classes="Strong"
-        Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_EnableDependenciesHeader}}"
-        TextWrapping="Wrap"/>
-      <ScrollViewer
-        MaxHeight="120" HorizontalScrollBarVisibility="Disabled">
-        <shadui:SmoothBorder
-          Padding="10,8"
-          Background="{DynamicResource LightCardBackgroundColor}"
-          CornerRadius="{DynamicResource XlCornerRadius}">
-          <ItemsControl ItemsSource="{Binding #Self.Preview.DependenciesToEnable}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Spacing="6"/>
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <DockPanel HorizontalSpacing="8">
-                  <TablerIcon
-                    DockPanel.Dock="Left" VerticalAlignment="Center"
-                    Foreground="{DynamicResource PrimaryColor}"
-                    Kind="Power" Size="14"/>
-                  <TextBlock
-                    VerticalAlignment="Center"
-                    Text="{Binding}"
-                    TextWrapping="Wrap"/>
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </shadui:SmoothBorder>
-      </ScrollViewer>
-    </StackPanel>
-
-    <StackPanel
-      IsVisible="{Binding #Self.Preview.HasLicenses}"
-      Spacing="6">
-      <TextBlock
-        Classes="Strong"
-        Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_LicensesHeader}}"
-        TextWrapping="Wrap"/>
-      <shadui:SmoothBorder
-        Padding="10,8"
-        Background="{DynamicResource LightCardBackgroundColor}"
-        CornerRadius="{DynamicResource XlCornerRadius}">
-        <ItemsControl ItemsSource="{Binding #Self.Preview.PendingLicenses}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="6"/>
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:ModPageViewModel+ModInstallLicenseEntry">
-              <DockPanel
-                HorizontalSpacing="8" LastChildFill="True">
-                <Button
-                  Classes="Secondary Compact" DockPanel.Dock="Right"
-                  Command="{Binding #Self.ViewLicenseCommand}"
-                  CommandParameter="{Binding}"
-                  Content="{I18N {x:Static LocaleKey.ModPage_Metadata_ViewLicense}}"
-                  IsVisible="{Binding HasDocument}"/>
-                <TablerIcon
-                  DockPanel.Dock="Left" VerticalAlignment="Center"
-                  Foreground="{DynamicResource MutedColor}"
-                  Kind="Scale" Size="14"/>
-                <TextBlock
-                  VerticalAlignment="Center"
-                  Text="{Binding SummaryText}"
-                  TextWrapping="Wrap"/>
-              </DockPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </shadui:SmoothBorder>
-
-      <Border
-        MaxHeight="200" Padding="10"
-        BorderBrush="{DynamicResource BorderColor}"
-        BorderThickness="1"
-        CornerRadius="{DynamicResource MdCornerRadius}"
-        IsVisible="{Binding #Self.IsLicenseReaderVisible}">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <SelectableTextBlock
-            FontFamily="{StaticResource MonospaceFontFamily}"
-            Text="{Binding #Self.LicenseViewerText}"
-            TextWrapping="Wrap"/>
-        </ScrollViewer>
-      </Border>
-    </StackPanel>
-
+    <!--  3. Dependencies Card: Unified Affected Dependencies List  -->
     <shadui:SmoothBorder
-      Padding="10,8"
+      Padding="14,12"
       Background="{DynamicResource LightCardBackgroundColor}"
-      BorderBrush="{DynamicResource BorderColor}"
+      BorderBrush="{DynamicResource BorderColor30}"
       BorderThickness="1"
       CornerRadius="{DynamicResource XlCornerRadius}"
-      IsVisible="{Binding #Self.Preview.HasCommunityOrThirdPartyPackages}">
-      <DockPanel HorizontalSpacing="8">
+      IsVisible="{Binding #Self.Preview.HasDependencies}">
+      <StackPanel Spacing="8">
+        <StackPanel
+          Orientation="Horizontal" Spacing="6">
+          <TextBlock
+            Classes="Caption" FontWeight="Medium"
+            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_DependenciesLabel}}"/>
+          <TextBlock
+            Classes="Caption Muted"
+            Text="{Binding #Self.Preview.DependencyCount}"/>
+        </StackPanel>
+
+        <ScrollViewer
+          MaxHeight="240" Margin="0,0,-12,0"
+          HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl
+            Margin="0,0,12,0"
+            ItemsSource="{Binding #Self.Preview.Dependencies}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="10"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ModPageViewModel+ModInstallDependencyEntry">
+                <Grid
+                  ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10"
+                  RowDefinitions="Auto,Auto" RowSpacing="1">
+                  <Panel
+                    Grid.RowSpan="2" Grid.Column="0"
+                    Width="28" Height="28"
+                    VerticalAlignment="Center">
+                    <Image
+                      x:Name="DepModIconImage" Width="28"
+                      Height="28" md:AsyncImageLoader.SizeToContent="Manual"
+                      md:AsyncImageLoader.Source="{Binding IconSource}"
+                      Stretch="UniformToFill"/>
+
+                    <shadui:SmoothBorder
+                      Width="28" Height="28"
+                      Background="{DynamicResource CardBackgroundColor}"
+                      BorderBrush="{DynamicResource BorderColor30}"
+                      BorderThickness="1" ClipToBounds="True"
+                      CornerRadius="{DynamicResource MdCornerRadius}"
+                      IsHitTestVisible="False"
+                      IsVisible="{Binding #DepModIconImage.Source, Converter={x:Static ObjectConverters.IsNull}}">
+                      <TablerIcon
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Foreground="{DynamicResource MutedColor}"
+                        Kind="Puzzle" Size="18"/>
+                    </shadui:SmoothBorder>
+                  </Panel>
+
+                  <TextBlock
+                    Classes="Caption" Grid.Row="0"
+                    Grid.Column="1" VerticalAlignment="Center"
+                    FontWeight="Medium"
+                    Text="{Binding DisplayName}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip.Tip="{Binding Id}"/>
+
+                  <StackPanel
+                    Grid.Row="0" Grid.Column="2"
+                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="6">
+                    <TextBlock
+                      Classes="Caption Muted" VerticalAlignment="Center"
+                      Text="{Binding ActionLabelKey^}"/>
+                    <TextBlock
+                      Classes="Caption Muted" VerticalAlignment="Center"
+                      FontFamily="{StaticResource MonospaceFontFamily}"
+                      IsVisible="{Binding HasVersionChange}"
+                      Text="{Binding PreviousVersionLabel}"/>
+                    <TablerIcon
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource MutedColor}"
+                      IsVisible="{Binding HasVersionChange}"
+                      Kind="ArrowRight" Size="12"/>
+                    <TextBlock
+                      Classes="Caption" VerticalAlignment="Center"
+                      FontFamily="{StaticResource MonospaceFontFamily}"
+                      Text="{Binding VersionLabel}"/>
+                  </StackPanel>
+
+                  <StackPanel
+                    Grid.Row="1" Grid.Column="1"
+                    Grid.ColumnSpan="2" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="6">
+                    <TablerIcon
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource WarningColor}"
+                      IsVisible="{Binding IsTrustWarning}"
+                      Kind="ShieldExclamation" Size="12"/>
+                    <TextBlock
+                      Classes="Caption Muted" VerticalAlignment="Center"
+                      Text="{Binding SourceNameKey^}"
+                      TextTrimming="CharacterEllipsis"/>
+                    <HyperlinkButton
+                      Padding="0" VerticalAlignment="Center"
+                      Command="{Binding #Self.ToggleLicenseCommand}"
+                      CommandParameter="{Binding License}"
+                      IsVisible="{Binding HasLicenseDocument}">
+                      <TextBlock
+                        Classes="Caption" VerticalAlignment="Center"
+                        FontFamily="{StaticResource MonospaceFontFamily}"
+                        Foreground="{DynamicResource PrimaryColor}"
+                        Text="{Binding License?.Spdx}"/>
+                    </HyperlinkButton>
+                    <TextBlock
+                      Classes="Caption Muted" VerticalAlignment="Center"
+                      FontFamily="{StaticResource MonospaceFontFamily}"
+                      IsVisible="{Binding HasPlainLicense}"
+                      Text="{Binding License?.Spdx}"/>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock
+          Classes="Caption Muted"
+          IsVisible="{Binding #Self.IsDependencyLicenseExpanded}"
+          Text="{Binding #Self.ExpandedLicense?.SummaryText}"/>
+
+        <Border
+          MaxHeight="200" Padding="10"
+          BorderBrush="{DynamicResource BorderColor}"
+          BorderThickness="1"
+          CornerRadius="{DynamicResource MdCornerRadius}"
+          IsVisible="{Binding #Self.IsDependencyLicenseExpanded}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <SelectableTextBlock
+              FontFamily="{StaticResource MonospaceFontFamily}"
+              Text="{Binding #Self.LicenseViewerText}"
+              TextWrapping="Wrap"/>
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
+    </shadui:SmoothBorder>
+
+    <!--  4. Footer Lines (Unsigned Risk & License Consent)  -->
+    <StackPanel Spacing="6">
+      <Grid
+        ColumnDefinitions="Auto,*" ColumnSpacing="8"
+        IsVisible="{Binding #Self.Preview.HasUnsignedPackages}">
         <TablerIcon
-          DockPanel.Dock="Left" Margin="0,2,0,0"
-          VerticalAlignment="Top"
-          Foreground="{DynamicResource MutedColor}"
-          IsVisible="{Binding !#Self.Preview.HasUnsignedPackages}"
-          Kind="InfoCircle" Size="16"/>
-        <TablerIcon
-          DockPanel.Dock="Left" Margin="0,2,0,0"
+          Grid.Column="0" Margin="0,2,0,0"
           VerticalAlignment="Top"
           Foreground="{DynamicResource WarningColor}"
-          IsVisible="{Binding #Self.Preview.HasUnsignedPackages}"
-          Kind="ShieldExclamation" Size="16"/>
-        <StackPanel Spacing="4">
-          <TextBlock
-            Classes="Caption"
-            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_CommunityNotice}}"
-            TextWrapping="Wrap"/>
-          <TextBlock
-            Classes="Caption"
-            Foreground="{DynamicResource WarningColor}"
-            IsVisible="{Binding #Self.Preview.HasUnsignedPackages}"
-            Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_UnsignedNotice}}"
-            TextWrapping="Wrap"/>
-        </StackPanel>
-      </DockPanel>
-    </shadui:SmoothBorder>
+          Kind="ShieldExclamation" Size="14"/>
+        <TextBlock
+          Classes="Caption" Grid.Column="1"
+          Foreground="{DynamicResource WarningColor}"
+          Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_UnsignedRiskLine}}"
+          TextWrapping="Wrap"/>
+      </Grid>
+
+      <Grid
+        ColumnDefinitions="Auto,*" ColumnSpacing="8"
+        IsVisible="{Binding #Self.Preview.HasLicenses}">
+        <TablerIcon
+          Grid.Column="0" Margin="0,1,0,0"
+          VerticalAlignment="Top"
+          Foreground="{DynamicResource MutedColor}"
+          Kind="Scale" Size="14"/>
+        <TextBlock
+          Classes="Caption Muted" Grid.Column="1"
+          Text="{I18N {x:Static LocaleKey.ModPage_ConfirmInstall_LicenseConsentHint}}"
+          TextWrapping="Wrap"/>
+      </Grid>
+    </StackPanel>
   </StackPanel>
 </UserControl>

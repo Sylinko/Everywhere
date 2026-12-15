@@ -34,17 +34,26 @@ public sealed partial class ModPageViewModel
 
         if (segments.Count >= 2 && string.Equals(action, ModDeepLink.OpenAction, StringComparison.OrdinalIgnoreCase))
         {
+            await WaitForInitialCatalogsAsync(cancellationToken);
             await HandleOpenDeepLinkAsync(segments[1], context, cancellationToken);
             return;
         }
 
         if (segments.Count >= 2 && string.Equals(action, ModDeepLink.InstallAction, StringComparison.OrdinalIgnoreCase))
         {
+            await WaitForInitialCatalogsAsync(cancellationToken);
             await HandleInstallDeepLinkAsync(segments[1], context, cancellationToken);
             return;
         }
 
-        ActiveDetailMod = FindItem(action);
+        var item = FindItem(action);
+        if (item is null)
+        {
+            await WaitForInitialCatalogsAsync(cancellationToken);
+            item = FindItem(action);
+        }
+
+        ActiveDetailMod = item;
     }
 
     private async Task HandleAddSourceDeepLinkAsync(NavigationContext context, CancellationToken cancellationToken)
@@ -90,7 +99,7 @@ public sealed partial class ModPageViewModel
             return;
         }
 
-        await ResolveDeepLinkTargetAsync(
+        var targetItem = await ResolveDeepLinkTargetAsync(
             modId,
             sourceUrl,
             mirrors,
@@ -103,6 +112,16 @@ public sealed partial class ModPageViewModel
                 retryAction: null,
                 retryToken),
             cancellationToken);
+
+        if (targetItem is { IsInstalled: false, IsEphemeral: false } &&
+            !string.IsNullOrWhiteSpace(sourceUrl) &&
+            FindConfiguredSourceByUrl(sourceUrl) is { IsEnabled: true } configuredSource &&
+            targetItem.SelectPreviewCatalog(configuredSource.Id) &&
+            ActiveDetail is LoadedModDetailState loaded &&
+            ReferenceEquals(loaded.Mod, targetItem))
+        {
+            loaded.SyncFromMod(forceReloadReadme: true);
+        }
     }
 
     private async Task HandleInstallDeepLinkAsync(
@@ -116,35 +135,112 @@ public sealed partial class ModPageViewModel
                 ModDeepLink.GetMirrorsFromNavigationContext(context),
                 out var modId,
                 out var sourceUrl,
-                out var mirrors))
+                out var mirrors) ||
+            !ModDeepLink.TryParseInstallVersionAndChannel(
+                context.GetQueryValue("version"),
+                context.GetQueryValue("channel"),
+                out var requestedVersion,
+                out var requestedChannel))
         {
             return;
         }
 
-        string? requestedVersion = null;
-        var rawVersion = context.GetQueryValue("version")?.Trim();
-        if (!string.IsNullOrEmpty(rawVersion))
+        var configuredSource = !string.IsNullOrWhiteSpace(sourceUrl) ? FindConfiguredSourceByUrl(sourceUrl) : null;
+        if (configuredSource is { IsEnabled: false })
         {
-            if (!SemanticVersion.TryParse(rawVersion, out var parsedVersion))
-            {
-                return;
-            }
-
-            requestedVersion = parsedVersion.ToNormalizedString();
+            ActiveDetail = null;
+            ShowWarningToast(LocaleKey.ModPage_DeepLink_SourceDisabled.I18N().Format(configuredSource.Id));
+            return;
         }
 
         var existing = FindItem(modId);
-        if (existing is { IsInstalled: true })
+        var shouldProbeUnsubscribedSource = !string.IsNullOrWhiteSpace(sourceUrl) && configuredSource is null;
+        if (existing is { IsInstalled: true } && !shouldProbeUnsubscribedSource)
         {
-            ActiveDetailMod = existing;
-            if (requestedVersion is null ||
-                string.Equals(existing.InstalledSummary?.Version, requestedVersion, StringComparison.OrdinalIgnoreCase))
+            if (configuredSource is not null && !existing.HasCatalogFromSource(configuredSource.Id))
             {
-                ShowInfoToast(LocaleKey.ModPage_DeepLink_AlreadyInstalled.I18N().Format(existing.DisplayName));
+                await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
+                existing = FindItem(modId);
+                if (existing is null)
+                {
+                    return;
+                }
+            }
+
+            ActiveDetailMod = existing;
+            var resolved = ResolveInstalledDeepLinkInstallTarget(
+                existing,
+                configuredSource,
+                requestedVersion,
+                requestedChannel,
+                out var failureReason);
+
+            if (configuredSource is not null &&
+                resolved is { TargetCatalog: not null, IsAlreadyLatestOnTarget: true })
+            {
+                await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, cancellationToken);
+                existing = FindItem(modId);
+                if (existing is null)
+                {
+                    return;
+                }
+
+                ActiveDetailMod = existing;
+                resolved = ResolveInstalledDeepLinkInstallTarget(
+                    existing,
+                    configuredSource,
+                    requestedVersion,
+                    requestedChannel,
+                    out failureReason);
+            }
+
+            if (resolved is null)
+            {
+                if (configuredSource is not null)
+                {
+                    ShowWarningToast(
+                        LocaleKey.ModPage_RemotePreview_LoadFailed_Title.I18N(),
+                        LocaleKey.ModPage_RemotePreview_ModNotFoundInSource.I18N().Format(modId, configuredSource.Url));
+                }
+                else if (failureReason is not null)
+                {
+                    ShowWarningToast(LocaleKey.ModPage_IncompatibleBadge.I18N(), failureReason.ToString());
+                }
+                else
+                {
+                    ShowInfoToast(LocaleKey.ModPage_DeepLink_AlreadyInstalled.I18N().Format(existing.DisplayName));
+                }
+
                 return;
             }
 
-            await InstallItemAsync(existing, requestedVersion, forceConfirmation: true, cancellationToken);
+            if (resolved.TargetCatalog is null)
+            {
+                if (failureReason is not null)
+                {
+                    ShowWarningToast(LocaleKey.ModPage_IncompatibleBadge.I18N(), failureReason.ToString());
+                }
+                else
+                {
+                    ShowInfoToast(LocaleKey.ModPage_DeepLink_AlreadyInstalled.I18N().Format(existing.DisplayName));
+                }
+
+                return;
+            }
+
+            if (resolved.IsAlreadyLatestOnTarget)
+            {
+                ShowInfoToast(LocaleKey.ModPage_DeepLink_AlreadyLatest.I18N().Format(existing.DisplayName, existing.Version));
+                return;
+            }
+
+            await InstallItemAsync(
+                existing,
+                requestedVersion,
+                forceConfirmation: true,
+                cancellationToken,
+                preferredSourceId: resolved.TargetCatalog.Source.Id,
+                requestedChannel: requestedVersion is null ? (requestedChannel ?? "stable") : null);
             return;
         }
 
@@ -167,9 +263,66 @@ public sealed partial class ModPageViewModel
                 return;
             }
 
-            await InstallItemAsync(targetItem, requestedVersion, forceConfirmation: true, token);
+            if (configuredSource is not null &&
+                !targetItem.IsEphemeral &&
+                targetItem.SelectPreviewCatalog(configuredSource.Id) &&
+                ActiveDetail is LoadedModDetailState loaded &&
+                ReferenceEquals(loaded.Mod, targetItem))
+            {
+                loaded.SyncFromMod(forceReloadReadme: true);
+            }
+
+            await InstallItemAsync(
+                targetItem,
+                requestedVersion,
+                forceConfirmation: true,
+                token,
+                preferredSourceId: configuredSource?.Id ?? targetItem.CatalogSource?.Id,
+                requestedChannel: requestedChannel);
         }
     }
+
+    private InstalledDeepLinkInstallTarget? ResolveInstalledDeepLinkInstallTarget(
+        ModItemPresentation existing,
+        ModSourceInfo? configuredSource,
+        string? requestedVersion,
+        string? requestedChannel,
+        out IDynamicLocaleKey? incompatibilityReason)
+    {
+        incompatibilityReason = null;
+        var targetCatalog = configuredSource is not null
+            ? existing.FindCatalogFromSource(configuredSource.Id)
+            : existing.FindCatalogFromSource(existing.SourceId) ?? existing.PrimaryAdoptionCatalog;
+        if (targetCatalog is null)
+        {
+            return null;
+        }
+
+        var targetVersion = SelectCompatibleVersion(
+            targetCatalog.Entry,
+            ModManager.HostEnvironment,
+            out incompatibilityReason,
+            exactVersion: requestedVersion,
+            preferredChannel: requestedChannel);
+        if (targetVersion is null)
+        {
+            return new InstalledDeepLinkInstallTarget(TargetCatalog: null, IsAlreadyLatestOnTarget: false);
+        }
+
+        var installedVersionText = existing.InstalledSummary?.Version;
+        var isSameSource = string.Equals(existing.SourceId, targetCatalog.Source.Id, StringComparison.Ordinal);
+        var isSameVersion = AreVersionsEquivalent(installedVersionText, targetVersion.Version);
+        var isInstalledNewerThanTarget = ParseVersionSafe(installedVersionText) > ParseVersionSafe(targetVersion.Version);
+        var isAlreadyLatestOnTarget = isSameSource &&
+            (isSameVersion || (requestedVersion is null && requestedChannel is null && isInstalledNewerThanTarget));
+
+        return new InstalledDeepLinkInstallTarget(targetCatalog, isAlreadyLatestOnTarget);
+    }
+
+    private sealed record InstalledDeepLinkInstallTarget(
+        ResolvedCatalogItem? TargetCatalog,
+        bool IsAlreadyLatestOnTarget
+    );
 
     private async Task<ModItemPresentation?> ResolveDeepLinkTargetAsync(
         string modId,
@@ -325,6 +478,7 @@ public sealed partial class ModPageViewModel
         ModRemoteSourceProbeResult probe,
         ModItemPresentation previewItem,
         string? requestedVersion,
+        string? requestedChannel,
         CancellationToken cancellationToken)
     {
         var index = probe.Index;
@@ -340,7 +494,8 @@ public sealed partial class ModPageViewModel
             entry,
             ModManager.HostEnvironment,
             out var incompatibilityReason,
-            exactVersion: requestedVersion);
+            exactVersion: requestedVersion,
+            preferredChannel: requestedChannel);
         if (selectedVersion is null)
         {
             ShowWarningToast(
@@ -351,10 +506,16 @@ public sealed partial class ModPageViewModel
 
         if (TryGetDialogHost() is not { } dialogHost) return;
 
-        var preview = BuildRemoteProbeInstallPreview(probe, entry, selectedVersion);
+        var existingInstalled = FindItem(entry.Id)?.InstalledSummary;
+        var preview = BuildRemoteProbeInstallPreview(
+            probe,
+            entry,
+            selectedVersion,
+            existingInstalled,
+            previewItem.IconSource ?? FindItem(entry.Id)?.IconSource);
         var form = new ModInstallConfirmForm(preview, ModManager);
         var dialogResult = await dialogHost
-            .CreateDialog(form, LocaleKey.ModPage_ConfirmInstall_DialogTitle.I18N())
+            .CreateDialog(form, form.TitleText)
             .WithPrimaryButton(form.PrimaryButtonText)
             .WithCancelButton(LocaleKey.Common_Cancel.I18N())
             .ShowAsync(cancellationToken);
@@ -382,12 +543,13 @@ public sealed partial class ModPageViewModel
                     var addedSourceId = FindConfiguredSourceByUrl(probe.NormalizedUrl)?.Id ?? probe.SuggestedSourceId;
                     await FetchCatalogsCoreAsync(shouldForceRefresh: true, showErrorToast: false, token);
 
-                    var exactVersionRange = requestedVersion is not null ? $"[{requestedVersion}]" : null;
+                    var exactVersionRange = requestedVersion is not null ? $"[{selectedVersion.Version}]" : null;
+                    var effectiveChannel = requestedVersion is null ? (requestedChannel ?? "stable") : null;
                     var plan = await ModManager.PlanInstallAsync(
                         entry.Id,
                         preferredSourceId: addedSourceId,
                         versionRange: exactVersionRange,
-                        channel: null,
+                        channel: effectiveChannel,
                         cancellationToken: token);
                     if (plan.Status is not (ModOperationStatus.Applied or ModOperationStatus.ConfirmationRequired))
                     {
@@ -413,12 +575,12 @@ public sealed partial class ModPageViewModel
                     var displayName = ModLocalizedText.Resolve(entry.Name, entry.Id);
                     var installResult = await RunDownloadWithProgressAsync(
                         displayName,
-                        isUpdate: false,
+                        isUpdate: existingInstalled is not null,
                         progress => ModManager.InstallAsync(
                             entry.Id,
                             preferredSourceId: addedSourceId,
                             versionRange: exactVersionRange,
-                            channel: null,
+                            channel: effectiveChannel,
                             acceptedLicenses: mergedAccepted,
                             progress: progress,
                             cancellationToken: token));
@@ -433,20 +595,42 @@ public sealed partial class ModPageViewModel
         }
     }
 
-    private static ModInstallPlanPreview BuildRemoteProbeInstallPreview(
+    private ModInstallPlanPreview BuildRemoteProbeInstallPreview(
         ModRemoteSourceProbeResult probe,
         ModIndexEntry entry,
-        ModIndexVersion selectedVersion)
+        ModIndexVersion selectedVersion,
+        ModSummary? existingInstalled = null,
+        string? iconSource = null)
     {
         var displayName = ModLocalizedText.Resolve(entry.Name, entry.Id);
         var sourceLabel = probe.Index?.Title is { Count: > 0 } titleMap && ModLocalizedText.ResolveEntry(titleMap) is { } localizedTitle
             ? (IDynamicLocaleKey)new DirectLocaleKey(localizedTitle)
             : new DirectLocaleKey(probe.SuggestedSourceId ?? probe.NormalizedUrl);
-        var packageEntry = new ModInstallPackageEntry(
-            displayName,
-            selectedVersion.Version,
+        var verification = ModItemPresentation.ComputeVerification(
+            entry.Id,
+            probe.SuggestedSourceId ?? probe.NormalizedUrl,
             sourceLabel,
-            new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty));
+            catalog: null,
+            configuredSource: null,
+            ephemeralProbe: probe);
+        long? artifactSize = selectedVersion.Artifact.Size is > 0 and var size ? size : null;
+        var sourceId = probe.SuggestedSourceId ?? probe.NormalizedUrl;
+        var packageEntry = new ModInstallPackageEntry(
+            Id: entry.Id,
+            DisplayName: displayName,
+            Version: selectedVersion.Version,
+            SourceNameKey: sourceLabel,
+            IconSource: iconSource,
+            Size: artifactSize,
+            LicenseSpdx: entry.License?.Spdx,
+            SourceBadge: ComputeSourceBadge(sourceId, probe.IsSigned),
+            PublisherBadgeKey: new DynamicLocaleKey(LocaleKey.ModPage_ConfirmInstall_Publisher_ThirdParty),
+            TrustIcon: verification.Icon,
+            TrustToolTipKey: verification.TextKey,
+            IsTrusted: verification.IsTrusted,
+            IsTrustWarning: verification.IsWarning,
+            PreviousVersion: existingInstalled?.Version,
+            PreviousSourceNameKey: existingInstalled is not null ? CreateSourceNameKey(existingInstalled.SourceId) : null);
 
         var licenseEntries = new List<ModInstallLicenseEntry>();
         if (entry.License is { IsAcceptanceRequired: true, Spdx.Length: > 0 } license)
@@ -462,10 +646,9 @@ public sealed partial class ModPageViewModel
         }
 
         return new ModInstallPlanPreview(
-            [packageEntry],
+            packageEntry,
             [],
             licenseEntries,
-            HasCommunityOrThirdPartyPackages: true,
             HasUnsignedPackages: !probe.IsSigned,
             NewSourceNotice: new ModInstallNewSourceNotice(probe.NormalizedUrl, probe.IsSigned),
             DocumentReader: probe.DocumentReader);

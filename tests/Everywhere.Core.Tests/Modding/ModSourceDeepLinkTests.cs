@@ -78,15 +78,23 @@ public sealed class ModSourceDeepLinkTests
             "sylinko-everywhere://mods/install/Acme.Weather" +
             "?sourceUrl=https%3A%2F%2Fmods.example.com%2Findex.json" +
             "&version=1.2.0";
+        var channelUrl =
+            "sylinko-everywhere://mods/install/Acme.Weather" +
+            "?sourceUrl=https%3A%2F%2Fmods.example.com%2Findex.json" +
+            "&channel=Canary";
 
         var openOk = ModDeepLink.TryParse(openUrl, out var openRequest);
         var installOk = ModDeepLink.TryParse(installUrl, out var installRequest);
+        var channelOk = ModDeepLink.TryParse(channelUrl, out var channelRequest);
 
         Assert.That(openOk, Is.True);
         Assert.That(installOk, Is.True);
-        if (openRequest is not ModOpenDeepLinkRequest open || installRequest is not ModInstallDeepLinkRequest install)
+        Assert.That(channelOk, Is.True);
+        if (openRequest is not ModOpenDeepLinkRequest open ||
+            installRequest is not ModInstallDeepLinkRequest install ||
+            channelRequest is not ModInstallDeepLinkRequest channelInstall)
         {
-            Assert.Fail("Expected parsed ModOpenDeepLinkRequest and ModInstallDeepLinkRequest.");
+            Assert.Fail("Expected parsed ModOpenDeepLinkRequest and ModInstallDeepLinkRequest instances.");
             return;
         }
 
@@ -100,8 +108,14 @@ public sealed class ModSourceDeepLinkTests
             Assert.That(install.ModId, Is.EqualTo("acme.weather"));
             Assert.That(install.SourceUrl, Is.EqualTo("https://mods.example.com/index.json"));
             Assert.That(install.Version, Is.EqualTo("1.2.0"));
+            Assert.That(install.Channel, Is.Null);
             Assert.That(install.ToNavigationRoute(), Does.StartWith("ModPage/install/acme.weather?sourceUrl="));
             Assert.That(install.ToNavigationRoute(), Does.Contain("version=1.2.0"));
+
+            Assert.That(channelInstall.ModId, Is.EqualTo("acme.weather"));
+            Assert.That(channelInstall.Version, Is.Null);
+            Assert.That(channelInstall.Channel, Is.EqualTo("canary"));
+            Assert.That(channelInstall.ToNavigationRoute(), Does.Contain("channel=canary"));
         }
     }
 
@@ -129,6 +143,9 @@ public sealed class ModSourceDeepLinkTests
     [TestCase("sylinko-everywhere://mods/open/acme.mod?mirror=https%3A%2F%2Fmirror.example.com%2Findex.json")]
     [TestCase("sylinko-everywhere://mods/open/acme.mod?sourceUrl=http%3A%2F%2Fexample.com%2Findex.json")]
     [TestCase("sylinko-everywhere://mods/install/acme.mod?version=not-a-semver")]
+    [TestCase("sylinko-everywhere://mods/install/acme.mod?channel=bad%20channel!")]
+    [TestCase("sylinko-everywhere://mods/install/acme.mod?channel=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    [TestCase("sylinko-everywhere://mods/install/acme.mod?version=1.0.0&channel=canary")]
     [TestCase("sylinko-everywhere://mods/install/acme.mod?sourceUrl=https%3A%2F%2Fu%3Ap%40example.com%2Findex.json")]
     public void TryParse_InvalidOrUnsafeInputs_ReturnsFalse(string? rawUrl)
     {
@@ -413,7 +430,371 @@ public sealed class ModSourceDeepLinkTests
         });
     }
 
-    private static IModManager CreateMockModManager(string installedModId)
+    /// <summary>
+    /// Verifies that an install deep link targeting an unsubscribed <c>sourceUrl</c> still probes the remote source
+    /// even when the mod is already installed locally (regression check for Sylinko/Everywhere#567).
+    /// </summary>
+    [Test]
+    public async Task InstallDeepLink_LocalZipWithUnsubscribedSourceUrl_ProbesRemoteSourceInsteadOfShortCircuiting()
+    {
+        const string modId = "luoning.grok-oauth";
+        const string sourceUrl = "https://mods.example.com/custom-index.json";
+
+        var mockModManager = CreateMockModManager(modId, version: "26.12.6", sourceId: ModStateRecord.LocalZipSourceId);
+        mockModManager
+            .ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateSuccessProbeResult(sourceUrl, modId, isSigned: false, "# Grok OAuth")));
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            var context = NavigationContext.Create(
+                $"ModPage/install/{modId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
+                ["install", modId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl]
+                });
+
+            await viewModel.OnNavigatedToAsync(context, CancellationToken.None);
+            await host.DrainUIAsync();
+
+            await mockModManager.Received(1).ProbeRemoteSourceAsync(sourceUrl, Arg.Any<string[]?>(), Arg.Any<CancellationToken>());
+            if (viewModel.ActiveDetail is not ModPageViewModel.LoadedModDetailState loaded)
+            {
+                Assert.Fail("Expected LoadedModDetailState for remote preview.");
+                return;
+            }
+            Assert.That(loaded.Mod.IsEphemeral, Is.True);
+        });
+    }
+
+    /// <summary>
+    /// Verifies that an install deep link without a <c>version</c> parameter plans an upgrade when the subscribed
+    /// source offers a newer version, and skips planning when already at the equivalent normalized SemVer (ignoring build metadata).
+    /// </summary>
+    [Test]
+    public async Task InstallDeepLink_SubscribedSourceWithoutVersion_UpgradesWhenOutdatedAndSkipsWhenEquivalentWithBuildMetadata()
+    {
+        const string modId = "luoning.grok-oauth";
+        const string sourceId = "luoning.mods";
+        const string sourceUrl = "https://mods.example.com/luoning-index.json";
+
+        var index = CreateSimpleCatalogIndex(sourceId, "Luoning Mods", modId, "26.12.11+46dd16f");
+        var sourceInfo = new ModSourceInfo
+        {
+            Id = sourceId,
+            Url = sourceUrl,
+            IsEnabled = true
+        };
+
+        var installedSummary = new ModSummary
+        {
+            Id = modId,
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Grok OAuth" },
+            Version = "26.12.6+94ef24e",
+            SourceId = ModStateRecord.LocalZipSourceId,
+            IsEnabled = true,
+            State = ModState.Active
+        };
+
+        var mockModManager = CreateMockModManager(modId, "26.12.6+94ef24e", ModStateRecord.LocalZipSourceId);
+        mockModManager.Sources.Returns([sourceInfo]);
+        mockModManager.InstalledMods.Returns([installedSummary]);
+        mockModManager.FetchCatalogsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns([new ModSourceCatalogSnapshot(sourceInfo, index, Error: null)]);
+        mockModManager.PlanInstallAsync(
+                modId,
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new ModOperationResult { Status = ModOperationStatus.ConfirmationRequired, Message = "confirm-upgrade" });
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await viewModel.RefreshCatalogsCommand.ExecuteAsync(null);
+            await host.DrainUIAsync();
+
+            var installContext = NavigationContext.Create(
+                $"ModPage/install/{modId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}",
+                ["install", modId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl]
+                });
+
+            await viewModel.OnNavigatedToAsync(installContext, CancellationToken.None);
+            await host.DrainUIAsync();
+
+            await mockModManager.Received(1).PlanInstallAsync(
+                modId,
+                sourceId,
+                versionRange: null,
+                channel: "stable",
+                Arg.Any<CancellationToken>());
+
+            // Simulate already installed at 26.12.11+46dd16f from luoning.mods; normalized version=26.12.11 must short-circuit as latest.
+            mockModManager.ClearReceivedCalls();
+            mockModManager.InstalledMods.Returns(
+            [
+                new ModSummary
+                {
+                    Id = modId,
+                    Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Grok OAuth" },
+                    Version = "26.12.11+46dd16f",
+                    SourceId = sourceId,
+                    IsEnabled = true,
+                    State = ModState.Active
+                }
+            ]);
+            mockModManager.StateChanged += Raise.Event<EventHandler>(mockModManager, EventArgs.Empty);
+            await host.DrainUIAsync();
+
+            var exactNormalizedContext = NavigationContext.Create(
+                $"ModPage/install/{modId}?sourceUrl={Uri.EscapeDataString(sourceUrl)}&version=26.12.11",
+                ["install", modId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["sourceUrl"] = [sourceUrl],
+                    ["version"] = ["26.12.11"]
+                });
+            await viewModel.OnNavigatedToAsync(exactNormalizedContext, CancellationToken.None);
+            await host.DrainUIAsync();
+
+            await mockModManager.DidNotReceive().PlanInstallAsync(
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>());
+        });
+    }
+
+    /// <summary>
+    /// Verifies that mods listed across multiple subscribed sources stay visible under every matching source filter,
+    /// expose selectable options on <see cref="ModPageViewModel.LoadedModDetailState"/>, and keep Option A invariants
+    /// for locally imported archives (detail-only Info adoption banner without polluting list update counts or corner warnings).
+    /// </summary>
+    [Test]
+    public async Task MultiSourceCatalog_PreservesAllSourcesForFilteringSwitchingAndLocalZipInfoNotice()
+    {
+        const string sharedModId = "acme.shared";
+        const string localZipModId = "acme.sideloaded";
+
+        var sourceA = new ModSourceInfo { Id = "official", Url = "https://official.example.com/index.json", IsEnabled = true };
+        var sourceB = new ModSourceInfo { Id = "custom.feed", Url = "https://custom.example.com/index.json", IsEnabled = true };
+
+        var indexA = CreateSimpleCatalogIndex(sourceA.Id, "Official", sharedModId, "1.0.0", extraModId: localZipModId, extraVersion: "2.0.0");
+        var indexB = CreateSimpleCatalogIndex(sourceB.Id, "Custom Feed", sharedModId, "1.2.0");
+
+        var mockModManager = CreateMockModManager(sharedModId, "1.2.0", sourceB.Id);
+        mockModManager.Sources.Returns([sourceA, sourceB]);
+        mockModManager.InstalledMods.Returns(
+        [
+            new ModSummary
+            {
+                Id = sharedModId,
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Shared Mod" },
+                Version = "1.2.0",
+                SourceId = sourceB.Id,
+                IsEnabled = true,
+                State = ModState.Active
+            },
+            new ModSummary
+            {
+                Id = localZipModId,
+                Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Sideloaded Mod" },
+                Version = "1.0.0",
+                SourceId = ModStateRecord.LocalZipSourceId,
+                IsEnabled = true,
+                State = ModState.Active
+            }
+        ]);
+        mockModManager.FetchCatalogsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(
+            [
+                new ModSourceCatalogSnapshot(sourceA, indexA, Error: null),
+                new ModSourceCatalogSnapshot(sourceB, indexB, Error: null)
+            ]);
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await viewModel.RefreshCatalogsCommand.ExecuteAsync(null);
+            await host.DrainUIAsync();
+
+            if (viewModel.FindItem(sharedModId) is not { } sharedItem ||
+                viewModel.FindItem(localZipModId) is not { } localZipItem)
+            {
+                Assert.Fail("Expected sharedModId and localZipModId presentations.");
+                return;
+            }
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Installed from custom.feed must bind CatalogSource to custom.feed rather than first-seen official.
+                Assert.That(sharedItem.CatalogSource?.Id, Is.EqualTo(sourceB.Id));
+                Assert.That(sharedItem.CatalogVersion?.Version, Is.EqualTo("1.2.0"));
+
+                // Option A: LocalZip gets detail-only Info guidance, NOT HasUpdate or Warning corner badge.
+                Assert.That(localZipItem.HasUpdate, Is.False);
+                Assert.That(localZipItem.CornerBadge?.Kind, Is.EqualTo(ModPageViewModel.ModCornerBadgeKind.Active));
+                Assert.That(localZipItem.Notices, Has.Count.EqualTo(1));
+                Assert.That(localZipItem.Notices[0].IsInfo, Is.True);
+                Assert.That(localZipItem.Notices[0].HasAction, Is.True);
+            }
+
+            // Mod present in both sources remains visible when filtering by either source.
+            viewModel.SelectedSourceFilter = viewModel.SourceFilterItems.Single(o => o.Key == sourceA.Id);
+            await host.DrainUIAsync();
+            Assert.That(viewModel.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
+
+            viewModel.SelectedSourceFilter = viewModel.SourceFilterItems.Single(o => o.Key == sourceB.Id);
+            await host.DrainUIAsync();
+            Assert.That(viewModel.CategorySections.SelectMany(s => s.Items).Any(i => i.Id == sharedModId), Is.True);
+
+            viewModel.ActiveDetailMod = sharedItem;
+            await host.DrainUIAsync();
+            if (viewModel.ActiveDetail is not ModPageViewModel.LoadedModDetailState loaded)
+            {
+                Assert.Fail("Expected LoadedModDetailState for shared item.");
+                return;
+            }
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(loaded.CanSwitchSource, Is.True);
+                Assert.That(loaded.SourceOptions.Select(static o => o.SourceId), Is.EqualTo(new[] { sourceB.Id, sourceA.Id }));
+                Assert.That(loaded.SourceOptions[0].IsCurrent, Is.True);
+            }
+        });
+    }
+
+    // Reproduces the real bug where installed mods could not be opened while the initial catalog skeleton was shown.
+    [Test]
+    public async Task ViewLoaded_WhenInitialCatalogFetchPending_InstalledModDetailOpensImmediately()
+    {
+        const string installedModId = "acme.installed";
+        var catalogTcs = new TaskCompletionSource<IReadOnlyList<ModSourceCatalogSnapshot>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var mockModManager = CreateMockModManager(installedModId);
+        mockModManager
+            .FetchCatalogsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(_ => catalogTcs.Task);
+
+        await ModTestHost.RunAsync(async host =>
+        {
+            await host.DrainUIAsync();
+            using var viewModel = new ModPageViewModel(
+                mockModManager,
+                Substitute.For<IModSettingsRegistry>(),
+                new PersistentState(new InMemoryKeyValueStorage()) { HasShownModdingIntroduction = true },
+                Substitute.For<INavigationService>());
+            await host.DrainUIAsync();
+
+            var loadTask = viewModel.ViewLoaded(CancellationToken.None);
+            Assert.That(loadTask.IsCompleted, Is.True);
+            await loadTask;
+            Assert.That(viewModel.IsInitialCatalogLoading, Is.True);
+
+            var context = NavigationContext.Create(
+                $"ModPage/{installedModId}",
+                [installedModId],
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase));
+            await viewModel.OnNavigatedToAsync(context, CancellationToken.None);
+
+            Assert.That(viewModel.ActiveDetailMod, Is.Not.Null);
+            Assert.That(viewModel.ActiveDetailMod!.Id, Is.EqualTo(installedModId));
+            Assert.That(viewModel.ActiveDetail, Is.TypeOf<ModPageViewModel.LoadedModDetailState>());
+
+            catalogTcs.SetResult([]);
+            await host.DrainUIAsync();
+            Assert.That(viewModel.IsInitialCatalogLoading, Is.False);
+        });
+    }
+
+    private static ModIndex CreateSimpleCatalogIndex(
+        string sourceId,
+        string title,
+        string modId,
+        string version,
+        string? extraModId = null,
+        string? extraVersion = null)
+    {
+        ModIndexEntry BuildEntry(string id, string ver) => new()
+        {
+            Id = id,
+            Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = id },
+            Description = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Test mod." },
+            Author = "Tester",
+            Metadata = new ModIndexItemMetadata { Category = "tools" },
+            Channels = new Dictionary<string, string>(StringComparer.Ordinal) { ["stable"] = ver },
+            Versions =
+            [
+                new ModIndexVersion
+                {
+                    Version = ver,
+                    PublishedAt = 1797200000,
+                    Artifact = new ModArtifact
+                    {
+                        Url = $"https://mods.example.com/{id}-{ver}.zip",
+                        Size = 1024,
+                        Sha256 = "0123456789abcdef"
+                    },
+                    Entry = new UniversalModEntry
+                    {
+                        Assembly = "Acme.Test.dll",
+                        Type = "Acme.Test.Entry",
+                        Assemblies = ["Acme.Test.dll"],
+                        Framework = "net11.0",
+                        ModApiVersion = "[1.0.0,2.0.0)"
+                    }
+                }
+            ]
+        };
+
+        var mods = extraModId is not null && extraVersion is not null
+            ? new[] { BuildEntry(modId, version), BuildEntry(extraModId, extraVersion) }
+            : [BuildEntry(modId, version)];
+
+        return new ModIndex
+        {
+            Format = 2,
+            Id = sourceId,
+            Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = title },
+            Metadata = new ModIndexMetadata
+            {
+                Categories = new Dictionary<string, ModIndexDeclaration>(StringComparer.Ordinal)
+                {
+                    ["tools"] = new() { Title = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Tools" } }
+                }
+            },
+            Mods = mods
+        };
+    }
+
+    private static IModManager CreateMockModManager(
+        string installedModId,
+        string version = "1.0.0",
+        string sourceId = "builtin")
     {
         var mockModManager = Substitute.For<IModManager>();
         mockModManager.LaunchMode.Returns(ModLaunchMode.Normal);
@@ -429,8 +810,8 @@ public sealed class ModSourceDeepLinkTests
             {
                 Id = installedModId,
                 Name = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["en"] = "Installed Mod" },
-                Version = "1.0.0",
-                SourceId = "builtin",
+                Version = version,
+                SourceId = sourceId,
                 IsEnabled = true,
                 State = ModState.Active
             }
