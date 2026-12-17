@@ -32,6 +32,7 @@ internal sealed partial class WindowShadow
     private IDisposable? _cornerRadiusOverride;
     private IDisposable? _borderThicknessOverride;
     private bool _stateUpdateQueued;
+    private bool _isFrameArranged;
     private bool _isActive;
     private bool _isDarkTheme;
     private bool _isDisposed;
@@ -108,6 +109,33 @@ internal sealed partial class WindowShadow
 
     private unsafe void ConfigureDwmFrame()
     {
+        // A custom frame paints its own corners, border, and shadow; DWM non-client rendering
+        // would draw an unclipped square frame and shadow.
+        var renderingPolicy = DWMNCRENDERINGPOLICY.DWMNCRP_DISABLED;
+        var renderingResult = PInvoke.DwmSetWindowAttribute(
+            _ownerHWnd,
+            DWMWINDOWATTRIBUTE.DWMWA_NCRENDERING_POLICY,
+            &renderingPolicy,
+            sizeof(DWMNCRENDERINGPOLICY));
+        if (renderingResult.Failed)
+        {
+            Log.ForContext<WindowShadow>().Warning(
+                "Failed to disable DWM non-client rendering: {ErrorCode}",
+                renderingResult.Value);
+        }
+
+        // WS_CAPTION is kept for native behavior; with DWM non-client rendering disabled the
+        // themed caption region clips ~2px off the top corners when the corner clip is suppressed
+        // (arranged). The classic theme has no such region and nothing is painted in the invisible
+        // non-client area.
+        var themeResult = PInvoke.SetWindowTheme(_ownerHWnd, string.Empty, string.Empty);
+        if (themeResult.Failed)
+        {
+            Log.ForContext<WindowShadow>().Warning(
+                "Failed to clear the native window theme: {ErrorCode}",
+                themeResult.Value);
+        }
+
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
             return;
@@ -166,10 +194,13 @@ internal sealed partial class WindowShadow
         switch ((WINDOW_MESSAGE)msg)
         {
             case WINDOW_MESSAGE.WM_NCCALCSIZE:
-                if (!IsWindowMaximized((HWND)hWnd))
+                if (wParam != IntPtr.Zero &&
+                    !IsWindowMaximized((HWND)hWnd) &&
+                    PInvoke.IsWindowArranged((HWND)hWnd))
                 {
-                    // Keep WS_CAPTION for native composition behavior without allowing its
-                    // non-client metrics to shrink the restored or arranged client area.
+                    // Restored windows keep Avalonia's outer left, right, and bottom resize borders.
+                    // Arranged windows fill their snap area because Windows does not extend them by
+                    // the invisible border when DWM non-client rendering is disabled.
                     handled = true;
                 }
 
@@ -216,23 +247,30 @@ internal sealed partial class WindowShadow
             return;
         }
 
-        // Restored/arranged windows have no non-client inset under our WM_NCCALCSIZE policy.
-        // Do not predict transitional frame metrics: the final-state path handles those changes.
+        // WINDOWPOS specifies the window rectangle, which includes non-client insets. Predict the
+        // client bounds from the current insets; frame changes are skipped and handled by the
+        // final-state path.
         if (!GetFramePresentation().ShowShadow ||
             (position.flags & SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED) != 0) return;
         var hasMove = (position.flags & SET_WINDOW_POS_FLAGS.SWP_NOMOVE) == 0;
         var hasSize = (position.flags & SET_WINDOW_POS_FLAGS.SWP_NOSIZE) == 0;
         if (!hasMove && !hasSize) return;
-        if (!TryGetClientBounds(out var current)) return;
-        var x = hasMove ? position.x : current.left;
-        var y = hasMove ? position.y : current.top;
-        var width = hasSize ? position.cx : current.Width;
-        var height = hasSize ? position.cy : current.Height;
+        if (!TryGetClientBounds(out var client) || !PInvoke.GetWindowRect(_ownerHWnd, out var window)) return;
+        var x = hasMove ? position.x : window.left;
+        var y = hasMove ? position.y : window.top;
+        var width = hasSize ? position.cx : window.Width;
+        var height = hasSize ? position.cy : window.Height;
         if (width <= 0 || height <= 0) return;
+
+        var left = x + client.left - window.left;
+        var top = y + client.top - window.top;
+        var right = x + width - (window.right - client.right);
+        var bottom = y + height - (window.bottom - client.bottom);
+        if (right <= left || bottom <= top) return;
 
         // Leave the owner's WINDOWPOS and default processing untouched. The changed notification
         // still corrects the prediction if Windows clamps the proposed size or changes window state.
-        if (!_renderer.Position(new RECT(x, y, x + width, y + height), _owner.RenderScaling))
+        if (!_renderer.Position(new RECT(left, top, right, bottom), _owner.RenderScaling))
         {
             _renderer.Hide();
         }
@@ -278,6 +316,7 @@ internal sealed partial class WindowShadow
 
         var presentation = GetFramePresentation();
         ApplyFramePresentation(presentation);
+        SynchronizeArrangedFrame(presentation.IsArranged);
 
         try
         {
@@ -308,7 +347,35 @@ internal sealed partial class WindowShadow
         return new WindowFramePresentation(
             SuppressCornerRadius: isUnavailable || isFullScreen || isMaximized || isArranged,
             SuppressBorder: isFullScreen || isMaximized,
-            ShowShadow: !isUnavailable && !isFullScreen && !isMaximized);
+            ShowShadow: !isUnavailable && !isFullScreen && !isMaximized,
+            IsArranged: isArranged);
+    }
+
+    private void SynchronizeArrangedFrame(bool isArranged)
+    {
+        if (_isFrameArranged == isArranged)
+        {
+            return;
+        }
+
+        // WM_NCCALCSIZE reads the arranged state when the frame is recalculated;
+        // snapping does not always request a frame change.
+        _isFrameArranged = isArranged;
+        if (!PInvoke.SetWindowPos(
+                _ownerHWnd,
+                HWND.Null,
+                0,
+                0,
+                0,
+                0,
+                SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED |
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE |
+                SET_WINDOW_POS_FLAGS.SWP_NOSIZE |
+                SET_WINDOW_POS_FLAGS.SWP_NOZORDER |
+                SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE))
+        {
+            LogWin32Failure("recalculate the arranged window frame", _ownerHWnd);
+        }
     }
 
     private void ApplyFramePresentation(WindowFramePresentation presentation)
@@ -457,6 +524,7 @@ internal sealed partial class WindowShadow
     private readonly record struct WindowFramePresentation(
         bool SuppressCornerRadius,
         bool SuppressBorder,
-        bool ShowShadow
+        bool ShowShadow,
+        bool IsArranged
     );
 }

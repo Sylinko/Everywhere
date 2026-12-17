@@ -81,6 +81,8 @@ DeleteObject
 GetSystemMetrics
 DwmGetWindowAttribute
 DwmSetWindowAttribute
+SetWindowTheme
+DWMNCRENDERINGPOLICY
 
 GetCurrentProcess
 GetCurrentProcessId

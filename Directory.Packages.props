@@ -5,8 +5,8 @@
     <EntityFrameworkVersion>11.0.1</EntityFrameworkVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <SentryVersion>7.0.1</SentryVersion>
-    <AvaloniaVersion>12.2.1</AvaloniaVersion>
-    <AvaloniaForkVersion>12.2.1.999-sylinko.1</AvaloniaForkVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
+    <AvaloniaForkVersion>12.2.2.999-sylinko.1</AvaloniaForkVersion>
     <TikTokenVersion>999.20261207.3-sylinko</TikTokenVersion>
     <MessagePackVersion>999.20261207.4-sylinko</MessagePackVersion>
     <PortaPtyVersion>999.20261212.10-sylinko</PortaPtyVersion>
