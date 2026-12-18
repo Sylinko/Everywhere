@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Sposta nel cestino il vecchio database delle chat e conserva gli allegati</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>Sempre fissato</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>Sempre in Primo Piano</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>Mai fissato</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>Fissa su input</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>Ricorda stato precedente</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>In primo piano durante la digitazione</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>Quando richiami la finestra della chat con una scorciatoia, la conversazione precedente viene ignorata automaticamente e viene avviata una sessione completamente nuova.</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>Navigazione per turni</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>Specifica la modalità di fissaggio per la finestra della chat quando viene aperta. Quando la finestra non è fissata, verrà nascosta automaticamente quando perde il focus.</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>Modalità di Fissaggio Finestra</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>Documento</value>

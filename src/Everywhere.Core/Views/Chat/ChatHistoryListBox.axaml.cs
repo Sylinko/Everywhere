@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Selection;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Everywhere.Chat;
 using Everywhere.Collections;
@@ -23,6 +24,21 @@ public sealed partial class ChatHistoryListBox : ListBox
         AvaloniaProperty.Register<ChatHistoryListBox, IChatContextManager?>(nameof(ContextManager));
 
     /// <summary>
+    /// Identifies the <see cref="ConversationActivated"/> routed event.
+    /// </summary>
+    public static readonly RoutedEvent<RoutedEventArgs> ConversationActivatedEvent =
+        RoutedEvent.Register<ChatHistoryListBox, RoutedEventArgs>(nameof(ConversationActivated), RoutingStrategies.Bubble);
+
+    /// <summary>
+    /// Occurs when the user explicitly activates a conversation item in the list.
+    /// </summary>
+    public event EventHandler<RoutedEventArgs>? ConversationActivated
+    {
+        add => AddHandler(ConversationActivatedEvent, value);
+        remove => RemoveHandler(ConversationActivatedEvent, value);
+    }
+
+    /// <summary>
     /// Gets or sets the source of the visible history and the current conversation.
     /// </summary>
     public IChatContextManager? ContextManager
@@ -39,6 +55,9 @@ public sealed partial class ChatHistoryListBox : ListBox
     private readonly HistorySelectionModel _historySelection;
     private IChatContextManager? _manager;
     private IDisposable? _sectionSubscription;
+    private ListBoxItem? _pressedActivatedItem;
+    private bool _isReflectingCurrent;
+    private bool _raisedActivationInSelectionChange;
 
     /// <summary>
     /// Creates a history list with separate section and conversation containers.
@@ -97,6 +116,70 @@ public sealed partial class ChatHistoryListBox : ListBox
         return base.ShouldTriggerSelection(selectable, eventArgs);
     }
 
+    /// <inheritdoc />
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        _raisedActivationInSelectionChange = false;
+        _pressedActivatedItem = null;
+
+        if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed &&
+            e.Source is Visual source &&
+            !IsInsideInteractiveChild(source) &&
+            source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: ChatMetadata } item)
+        {
+            _pressedActivatedItem = item;
+        }
+
+        base.OnPointerPressed(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+
+        var pressedItem = _pressedActivatedItem;
+        var raisedInSelection = _raisedActivationInSelectionChange;
+        _pressedActivatedItem = null;
+        _raisedActivationInSelectionChange = false;
+
+        if (e.InitialPressMouseButton != MouseButton.Left ||
+            raisedInSelection ||
+            pressedItem is null ||
+            pressedItem.DataContext is not ChatMetadata metadata ||
+            !ReferenceEquals(SelectedItem, metadata))
+        {
+            return;
+        }
+
+        if (e.Source is Visual source && IsInsideInteractiveChild(source))
+        {
+            return;
+        }
+
+        var localPoint = e.GetPosition(pressedItem);
+        if (new Rect(pressedItem.Bounds.Size).Contains(localPoint))
+        {
+            RaiseConversationActivated();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (!e.Handled &&
+            e.Key == Key.Enter &&
+            e.KeyModifiers == KeyModifiers.None &&
+            SelectedItem is ChatMetadata &&
+            e.Source is Visual source &&
+            !IsInsideInteractiveChild(source))
+        {
+            RaiseConversationActivated();
+        }
+    }
+
     private void BindHistory(IChatContextManager? manager)
     {
         if (ReferenceEquals(_manager, manager)) return;
@@ -131,12 +214,28 @@ public sealed partial class ChatHistoryListBox : ListBox
     private void ReflectCurrent()
     {
         var current = _manager?.CurrentMetadata;
-        if (!ReferenceEquals(_historySelection.SelectedItem, current)) _historySelection.SelectedItem = current;
+        if (ReferenceEquals(_historySelection.SelectedItem, current))
+        {
+            return;
+        }
+
+        _isReflectingCurrent = true;
+        try
+        {
+            _historySelection.SelectedItem = current;
+        }
+        finally
+        {
+            _isReflectingCurrent = false;
+        }
     }
 
     private void HandleSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (!ReferenceEquals(e.Source, this) || _historySelection.IsChangingRows || _manager is not { } manager) return;
+        if (_isReflectingCurrent || !ReferenceEquals(e.Source, this) || _historySelection.IsChangingRows || _manager is not { } manager)
+        {
+            return;
+        }
 
         if (SelectedItem is not ChatMetadata requested)
         {
@@ -144,7 +243,36 @@ public sealed partial class ChatHistoryListBox : ListBox
             return;
         }
 
-        if (!ReferenceEquals(requested, manager.CurrentMetadata)) manager.CurrentMetadata = requested;
+        if (!ReferenceEquals(requested, manager.CurrentMetadata))
+        {
+            manager.CurrentMetadata = requested;
+        }
+
+        _raisedActivationInSelectionChange = true;
+        RaiseConversationActivated();
+    }
+
+    private void RaiseConversationActivated() => RaiseEvent(new RoutedEventArgs(ConversationActivatedEvent, this));
+
+    private bool IsInsideInteractiveChild(Visual? source)
+    {
+        var current = source;
+        while (current is not null && !ReferenceEquals(current, this))
+        {
+            if (current is ListBoxItem)
+            {
+                return false;
+            }
+
+            if (current is Button or MenuItem or TextBox)
+            {
+                return true;
+            }
+
+            current = current.GetVisualParent();
+        }
+
+        return false;
     }
 
     private sealed class HistorySelectionModel(ChatHistoryListBox owner) : SelectionModel<object>

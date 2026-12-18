@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>旧バージョンのチャットデータベースをゴミ箱に移す（添付ファイルは残す）</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>常に固定</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>常に最前面</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>常に固定解除</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>入力時に固定</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>前の状態を記憶</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>入力時に最前面</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>ショートカットでチャットウィンドウを呼び出すと、前回の会話は自動的に無視され、まったく新しいセッションが開始されます。</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>会話ターンナビゲーション</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>チャットウィンドウを開いたときの固定モードを指定します。ウィンドウが固定されていない場合、フォーカスを失うと自動的に隠れます。</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>ウィンドウ固定モード</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>ドキュメント</value>

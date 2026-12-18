@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>將舊版聊天資料庫移至垃圾桶，保留附件</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>總是固定</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>總是置頂</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>總是不固定</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>輸入時固定</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>記住先前狀態</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>輸入時置頂</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>使用快捷鍵召喚聊天視窗時，將自動忽略上次聊天並開啟新聊天。</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>聊天輪次導覽</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>指定聊天視窗開啟時的固定模式。當視窗未固定時，失去焦點會自動隱藏。</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>視窗固定模式</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>文件</value>

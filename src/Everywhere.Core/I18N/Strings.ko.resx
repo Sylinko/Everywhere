@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>이전 버전의 채팅 데이터베이스를 휴지통으로 이동(첨부 파일은 유지)</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>항상 고정</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>항상 위에 고정</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>항상 고정 해제</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>입력 시 고정</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>이전 상태 기억</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>입력 시 위에 고정</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>단축키로 채팅 창을 호출하면 이전 대화는 자동으로 무시되고 완전히 새로운 세션이 시작됩니다.</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>대화 턴 탐색</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>채팅 창이 열릴 때 고정 모드를 지정합니다. 창이 고정되지 않은 경우, 포커스를 잃으면 자동으로 숨겨집니다.</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>창 고정 모드</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>문서</value>

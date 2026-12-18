@@ -626,9 +626,11 @@
         </DataTemplate>
 
         <DataTemplate x:DataType="v:TurnFooterPresentationRow">
-          <StackPanel
+          <v:ChatTurnFooterPanel
+            x:Name="PART_TurnFooterPanel"
             Margin="4,0" Spacing="3">
             <v:ConditionalContentControl
+              x:Name="PART_TurnStatisticsHost"
               Condition="{Binding $parent[v:ChatMessageItemsControl].ShowStatistics}"
               ContentDataBinding="{Binding State}">
               <v:ConditionalContentControl.TrueContent>
@@ -677,24 +679,28 @@
             </v:ConditionalContentControl>
 
             <v:ConditionalContentControl
+              x:Name="PART_TurnOperationsHost"
               Condition="{Binding $parent[v:ChatMessageItemsControl].IsReadonly}"
               ContentDataBinding="{Binding}">
               <v:ConditionalContentControl.FalseContent>
                 <DataTemplate x:DataType="v:TurnFooterPresentationRow">
-                  <v:ChatMessageOperationPanel>
+                  <v:ChatMessageOperationPanel x:Name="PART_TurnOperationPanel">
                     <NumericUpDown
+                      x:Name="PART_TurnBranchSelector"
                       Margin="0,0,4,0"
                       IsVisible="{Binding Branch.ChoiceCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=1}"
                       Maximum="{Binding Branch.ChoiceCount, FallbackValue=1}"
                       Minimum="1"
                       Value="{Binding Branch.ChoiceIndex, Converter={x:Static vc:Int32Converters.Plus}, ConverterParameter=1}"/>
                     <Button
+                      x:Name="PART_TurnRetryButton"
                       Classes="Ghost Minimal"
                       Command="{Binding $parent[v:ChatMessageItemsControl].RetryMessageNodeCommand}"
                       CommandParameter="{Binding Branch.Node}"
                       Content="{TablerIconContent Reload}"
                       ToolTip.Tip="{I18N {x:Static LocaleKey.ChatMessageControl_RetryButton_Content}}"/>
                     <Button
+                      x:Name="PART_TurnCopyButton"
                       Classes="Ghost Minimal"
                       Command="{Binding $parent[v:ChatMessageItemsControl].CopyMessageNodeCommand}"
                       CommandParameter="{Binding AssistantNode}"
@@ -708,7 +714,7 @@
                 </DataTemplate>
               </v:ConditionalContentControl.FalseContent>
             </v:ConditionalContentControl>
-          </StackPanel>
+          </v:ChatTurnFooterPanel>
         </DataTemplate>
       </DataTemplates>
     </Setter>

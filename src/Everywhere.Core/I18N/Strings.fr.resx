@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>Mettre l’ancienne base de données des conversations à la corbeille et conserver les pièces jointes</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>Toujours épinglé</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>Toujours au-dessus</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>Jamais épinglé</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>Épingler à l'entrée</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>Se souvenir du statut précédent</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>Au-dessus lors de la saisie</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>Lorsque vous invoquez la fenêtre de discussion à l'aide d'un raccourci, la conversation précédente est automatiquement ignorée et une toute nouvelle session démarre.</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>Navigation par tours</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>Spécifie le mode d'épinglage pour la fenêtre de chat lorsqu'elle est ouverte. Lorsque la fenêtre n'est pas fixée, elle sera automatiquement masquée lorsqu'elle perd le focus.</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>Mode d'épinglage de la fenêtre</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>Document</value>

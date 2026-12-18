@@ -45,6 +45,24 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
     public ChatTextSearchSurfaceRegistry TextSearchSurfaceRegistry { get; } = new();
 
     /// <summary>
+    /// Gets the currently realized assistant turn footer panels attached to this message list.
+    /// Must only be accessed from the UI thread.
+    /// </summary>
+    public IReadOnlyList<ChatTurnFooterPanel> RealizedTurnFooters => _realizedTurnFooters;
+
+    /// <summary>
+    /// Occurs on the UI thread when an assistant turn footer panel attaches to the visual tree.
+    /// </summary>
+    public event EventHandler<ChatTurnFooterPanel>? TurnFooterAttached;
+
+    /// <summary>
+    /// Occurs on the UI thread when an assistant turn footer panel detaches from the visual tree.
+    /// </summary>
+    public event EventHandler<ChatTurnFooterPanel>? TurnFooterDetached;
+
+    private readonly List<ChatTurnFooterPanel> _realizedTurnFooters = [];
+
+    /// <summary>
     /// Defines the <see cref="ChatContext"/> property.
     /// </summary>
     public static readonly StyledProperty<ChatContext?> ChatContextProperty =
@@ -262,6 +280,23 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
         }
 
         base.ClearContainerForItemOverride(container);
+    }
+
+    internal void NotifyTurnFooterAttached(ChatTurnFooterPanel panel)
+    {
+        if (!_realizedTurnFooters.Contains(panel))
+        {
+            _realizedTurnFooters.Add(panel);
+            TurnFooterAttached?.Invoke(this, panel);
+        }
+    }
+
+    internal void NotifyTurnFooterDetached(ChatTurnFooterPanel panel)
+    {
+        if (_realizedTurnFooters.Remove(panel))
+        {
+            TurnFooterDetached?.Invoke(this, panel);
+        }
     }
 
 }

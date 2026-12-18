@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Metadata;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -25,6 +26,7 @@ using ShadUI;
 
 namespace Everywhere.Views;
 
+[PseudoClasses(":compact", ":expanded", ":maximized-chrome")]
 public sealed partial class ChatWindow :
     ReactiveShadWindow<ChatWindowViewModel>,
     IRecipient<CloakChatWindowMessage>,
@@ -32,30 +34,89 @@ public sealed partial class ChatWindow :
     IRecipient<ApplicationMessage>
 {
     /// <summary>
+    /// Gets the default client width threshold (in device-independent pixels) at which <see cref="ChatWindow"/>
+    /// transitions from <see cref="ChatWindowMorphology.Compact"/> to <see cref="ChatWindowMorphology.Expanded"/>.
+    /// </summary>
+    public const double DefaultExpandedWidthThreshold = 1080d;
+
+    /// <summary>
+    /// Gets the minimum protected width (in device-independent pixels) reserved for the main chat content pane.
+    /// </summary>
+    public const double MinContentWidth = 400d;
+
+    /// <summary>
+    /// Gets the width hysteresis (in device-independent pixels) applied when collapsing back from
+    /// <see cref="ChatWindowMorphology.Expanded"/> to <see cref="ChatWindowMorphology.Compact"/>.
+    /// </summary>
+    public const double MorphologyHysteresis = 24d;
+
+    /// <summary>
+    /// Defines the <see cref="ExpandedWidthThreshold"/> property.
+    /// </summary>
+    public static readonly StyledProperty<double> ExpandedWidthThresholdProperty =
+        AvaloniaProperty.Register<ChatWindow, double>(nameof(ExpandedWidthThreshold), DefaultExpandedWidthThreshold);
+
+    /// <summary>
+    /// Defines the <see cref="Morphology"/> property.
+    /// </summary>
+    public static readonly DirectProperty<ChatWindow, ChatWindowMorphology> MorphologyProperty =
+        AvaloniaProperty.RegisterDirect<ChatWindow, ChatWindowMorphology>(nameof(Morphology), o => o.Morphology);
+
+    /// <summary>
+    /// Defines the <see cref="IsWindowPinned"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsWindowPinnedProperty =
+        AvaloniaProperty.Register<ChatWindow, bool>(nameof(IsWindowPinned));
+
+    /// <summary>
     /// Gets the model and temporary-chat notices displayed above the input area.
     /// </summary>
     public ObservableCollection<DynamicNotification> ChatInputNotifications =>
         _inputNotificationPresenter.Notifications;
 
     /// <summary>
-    /// Defines the <see cref="IsWindowPinned"/> property.
+    /// Gets or sets the client width threshold (in device-independent pixels) at which this window enters
+    /// <see cref="ChatWindowMorphology.Expanded"/>.
     /// </summary>
-    public static readonly StyledProperty<bool?> IsWindowPinnedProperty =
-        AvaloniaProperty.Register<ChatWindow, bool?>(nameof(IsWindowPinned));
+    public double ExpandedWidthThreshold
+    {
+        get => GetValue(ExpandedWidthThresholdProperty);
+        set => SetValue(ExpandedWidthThresholdProperty, value);
+    }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the window is pinned.
-    /// true: pinned and on top
-    /// null: pinned but not on top
-    /// false: not pinned, on top. hidden when unfocused
+    /// Gets the current responsive spatial morphology of this window.
     /// </summary>
-    public bool? IsWindowPinned
+    public ChatWindowMorphology Morphology
+    {
+        get;
+        private set => SetAndRaise(MorphologyProperty, ref field, value);
+    } = ChatWindowMorphology.Compact;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the window is pinned topmost above other windows.
+    /// </summary>
+    public bool IsWindowPinned
     {
         get => GetValue(IsWindowPinnedProperty);
         set => SetValue(IsWindowPinnedProperty, value);
     }
 
+    /// <summary>
+    /// Occurs on the UI thread when <see cref="Morphology"/> transitions between compact and expanded layouts.
+    /// </summary>
+    public event EventHandler<ChatWindowMorphology>? MorphologyChanged;
+
     private static Size DefaultSize => new(400d, 300d);
+
+    private double EffectiveWidth =>
+        double.IsFinite(Bounds.Width) && Bounds.Width > 0
+            ? Bounds.Width
+            : double.IsFinite(ClientSize.Width) && ClientSize.Width > 0
+                ? ClientSize.Width
+                : double.IsFinite(Width) && Width > 0
+                    ? Width
+                    : MinWidth;
 
     private readonly IWindowHelper _windowHelper;
     private readonly INativeHelper _nativeHelper;
@@ -79,7 +140,6 @@ public sealed partial class ChatWindow :
     /// Indicates whether the window can be closed.
     /// </summary>
     private bool _canCloseWindow;
-    private int _activeLinkPickers;
     private long _cloakInteractionVersion;
 
     public ChatWindow(
@@ -119,6 +179,9 @@ public sealed partial class ChatWindow :
             ViewModel.SyncService,
             ViewModel.OpenChatSyncManagementCommand);
         InitializeComponent();
+        IsWindowPinned = persistentState.IsChatWindowTopmost;
+        SyncWindowChromeState();
+        UpdateMorphology(EffectiveWidth);
         ChatMessages.SetViewportActive(IsVisible && WindowState != WindowState.Minimized);
 
         AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel, true);
@@ -126,8 +189,9 @@ public sealed partial class ChatWindow :
 
         ViewModel.CaptureHost = this;
 
-        ChatInputArea.AddDisposableHandler(TextBox.TextChangedEvent, HandleChatInputAreaTextChanged);
         ChatInputArea.AddDisposableHandler(TextBox.PastingFromClipboardEvent, HandleChatInputAreaPastingFromClipboard);
+        TopRightChromeContainer.SizeChanged += HandleTopRightChromeSizeChanged;
+        RightSidebarDrawer.PropertyChanged += HandleRightSidebarDrawerPropertyChanged;
 
         _dragDropRegistration = DragDropManager.RegisterHandler(this, new ChatWindowDragDropHandler(this));
 
@@ -167,8 +231,10 @@ public sealed partial class ChatWindow :
         _windowHelper.SetCloaked(this, true);
 
         // Setup window placement saving after initialization
-        WindowPlacementAssist.Attach(this, _keyValueStorage, nameof(ChatWindow));
+        WindowPlacementAssist.Attach(this, _keyValueStorage, nameof(ChatWindow), windowHelper: _windowHelper);
         _isUserResized = SizeToContent != SizeToContent.WidthAndHeight;
+        SyncWindowChromeState();
+        UpdateMorphology(EffectiveWidth);
     }
 
     private void HandleKeyDown(object? sender, KeyEventArgs e)
@@ -195,12 +261,38 @@ public sealed partial class ChatWindow :
             }
             case { Key: Key.G } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
             {
-                if (TemporaryChatButton.IsVisible && TemporaryChatButton.IsEffectivelyEnabled)
+                var chatData = ViewModel.ChatContextManager.Current.Data;
+                var isTemporaryAllowed = chatData.Metadata.IsTemporary || !chatData.HasHistory;
+                var targetTemporary = !chatData.Metadata.IsTemporary;
+                if (isTemporaryAllowed && ViewModel.SetTemporaryChatCommand.CanExecute(targetTemporary))
                 {
-                    var isTemporary = !ViewModel.ChatContextManager.Current.Data.Metadata.IsTemporary;
-                    ViewModel.SetTemporaryChatCommand.Execute(isTemporary);
+                    ViewModel.SetTemporaryChatCommand.Execute(targetTemporary);
                     e.Handled = true;
                 }
+                break;
+            }
+            case { Key: Key.N } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
+            {
+                if (ViewModel.ChatContextManager.CreateNewCommand.CanExecute(null))
+                {
+                    ViewModel.ChatContextManager.CreateNewCommand.Execute(null);
+                    e.Handled = true;
+                }
+                break;
+            }
+            case { Key: Key.D } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
+            {
+                if (WindowState is not (WindowState.Maximized or WindowState.FullScreen))
+                {
+                    IsWindowPinned = !IsWindowPinned;
+                    e.Handled = true;
+                }
+                break;
+            }
+            case { Key: Key.W } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
+            {
+                RequestCloaked(true);
+                e.Handled = true;
                 break;
             }
             case { Key: Key.F } when e.KeyModifiers.IsApplicationShortcutModifierOnly(KeyModifiers.Shift):
@@ -255,6 +347,12 @@ public sealed partial class ChatWindow :
             {
                 ViewModel.IsOpened = IsVisible;
             }
+            else if (change.Property == WindowStateProperty)
+            {
+                SyncWindowChromeState();
+                UpdateMorphology(EffectiveWidth);
+                InvalidateMeasure();
+            }
             var isActive = IsVisible && WindowState != WindowState.Minimized;
             _modelAvailabilityPresenter.SetActive(isActive);
             ChatMessages.SetViewportActive(isActive);
@@ -275,12 +373,22 @@ public sealed partial class ChatWindow :
                     TimeSpan.FromSeconds(1));
             }
         }
+        else if (change.Property == ExpandedWidthThresholdProperty)
+        {
+            UpdateMorphology(EffectiveWidth);
+        }
+        else if (change.Property == SizeToContentProperty)
+        {
+            if (SizeToContent != SizeToContent.WidthAndHeight)
+            {
+                _isUserResized = true;
+            }
+        }
         else if (change.Property == IsWindowPinnedProperty)
         {
-            var value = change.NewValue as bool?;
-            _persistentState.IsChatWindowPinned = value;
-            Topmost = value is not null; // false: topmost, null: normal, true: topmost
-            _windowHelper.SetCloaked(this, false); // Uncloak when pinned state changes to ensure visibility
+            var value = change.GetNewValue<bool>();
+            _persistentState.IsChatWindowTopmost = value;
+            SyncWindowChromeState();
         }
     }
 
@@ -292,15 +400,24 @@ public sealed partial class ChatWindow :
 
     private void HandlePersistentStateChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PersistentState.IsChatWindowHistoryOpened) && _persistentState.IsChatWindowHistoryOpened)
+        if (e.PropertyName == nameof(PersistentState.IsChatWindowHistoryOpened) &&
+            _persistentState.IsChatWindowHistoryOpened)
         {
             ViewModel.ChatContextManager.RefreshHistorySections();
         }
     }
 
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        UpdateMorphology(e.NewSize.Width);
+        SyncTopRightChromeSpacers();
+    }
+
     protected override void OnResized(WindowResizedEventArgs e)
     {
         base.OnResized(e);
+        UpdateMorphology(e.ClientSize.Width);
 
 #if LINUX
         // A manual resize can be reported as a layout change by the windowing backend.
@@ -326,7 +443,11 @@ public sealed partial class ChatWindow :
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (!_isUserResized)
+        var isConstrainedBubble =
+            !_isUserResized &&
+            WindowState == WindowState.Normal &&
+            SizeToContent == SizeToContent.WidthAndHeight;
+        if (isConstrainedBubble)
         {
             availableSize = DefaultSize;
         }
@@ -348,7 +469,7 @@ public sealed partial class ChatWindow :
             }
         }
 
-        if (_isUserResized)
+        if (!isConstrainedBubble)
         {
             var clientSize = ClientSize;
 
@@ -371,41 +492,129 @@ public sealed partial class ChatWindow :
             }
         }
 
-#if LINUX
-        // Window's custom measure path must honor the same limits as its
-        // native surface. Otherwise a compositor-enforced minimum leaves the
-        // content narrower than the window and misaligns capture targets.
         return new Size(
             Math.Max(MinWidth, Math.Min(width, MaxWidth)),
             Math.Max(MinHeight, Math.Min(height, MaxHeight)));
-#else
-        return new Size(width, height);
-#endif
     }
 
-    protected override void OnLostFocus(FocusChangedEventArgs e)
+    private void UpdateMorphology(double width)
     {
-        base.OnLostFocus(e);
-
-        if (!ViewModel.IsPickingFiles && _activeLinkPickers == 0 && !IsActive && IsWindowPinned is false &&
-            !_windowHelper.AnyModelDialogOpened(this))
+        if (WindowState is WindowState.Maximized or WindowState.FullScreen)
         {
-            RequestCloaked(true);
+            if (Morphology != ChatWindowMorphology.Expanded)
+            {
+                Morphology = ChatWindowMorphology.Expanded;
+                SyncMorphologyPseudoClasses();
+                MorphologyChanged?.Invoke(this, ChatWindowMorphology.Expanded);
+            }
+            else
+            {
+                SyncMorphologyPseudoClasses();
+            }
+
+            return;
+        }
+
+        if (!double.IsFinite(width) || width <= 0)
+        {
+            SyncMorphologyPseudoClasses();
+            return;
+        }
+
+        var expandThreshold = Math.Max(MinContentWidth, ExpandedWidthThreshold);
+        var collapseThreshold = Math.Max(MinContentWidth, expandThreshold - MorphologyHysteresis);
+        var next = Morphology switch
+        {
+            ChatWindowMorphology.Compact when width >= expandThreshold => ChatWindowMorphology.Expanded,
+            ChatWindowMorphology.Expanded when width < collapseThreshold => ChatWindowMorphology.Compact,
+            _ => Morphology
+        };
+
+        if (next == Morphology)
+        {
+            SyncMorphologyPseudoClasses();
+            return;
+        }
+
+        Morphology = next;
+        SyncMorphologyPseudoClasses();
+        MorphologyChanged?.Invoke(this, next);
+    }
+
+    private void SyncMorphologyPseudoClasses()
+    {
+        PseudoClasses.Set(":compact", Morphology == ChatWindowMorphology.Compact);
+        PseudoClasses.Set(":expanded", Morphology == ChatWindowMorphology.Expanded);
+    }
+
+    private void SyncWindowChromeState()
+    {
+        var isMaximizedOrFullScreen = WindowState is WindowState.Maximized or WindowState.FullScreen;
+        PseudoClasses.Set(":maximized-chrome", isMaximizedOrFullScreen);
+        Topmost = !isMaximizedOrFullScreen && IsWindowPinned;
+
+        MaximizeWindowIcon.Data = WindowState == WindowState.Maximized
+            ? Icons.WindowRestore
+            : Icons.WindowMaximize;
+        SyncTopRightChromeSpacers();
+    }
+
+    private void HandleMinimizeWindowClicked(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void HandleMaximizeWindowClicked(object? sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void HandleTopRightChromeSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        SyncTopRightChromeSpacers();
+    }
+
+    private void HandleRightSidebarDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Drawer.IsOpenedProperty || e.Property == Drawer.DisplayModeProperty)
+        {
+            SyncTopRightChromeSpacers();
         }
     }
 
-    internal async Task<T> RunLinkPickerAsync<T>(Func<Task<T>> pick)
+    private void HandleRightSidebarTabsPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
-        // Native pickers can take focus without being recognized as modal by the window manager.
-        _activeLinkPickers++;
-        try
+        if (sender is not ScrollViewer scrollViewer || Math.Abs(e.Delta.Y) <= 0.001d)
         {
-            return await pick();
+            return;
         }
-        finally
+
+        var maxOffsetX = Math.Max(0d, scrollViewer.Extent.Width - scrollViewer.Viewport.Width);
+        if (maxOffsetX <= 0d)
         {
-            _activeLinkPickers--;
+            return;
         }
+
+        var nextX = Math.Clamp(scrollViewer.Offset.X - e.Delta.Y * 40d, 0d, maxOffsetX);
+        scrollViewer.Offset = new Vector(nextX, scrollViewer.Offset.Y);
+        e.Handled = true;
+    }
+
+    private void SyncTopRightChromeSpacers()
+    {
+        if (!TopRightChromeContainer.IsMeasureValid)
+        {
+            TopRightChromeContainer.Measure(new Size(double.PositiveInfinity, 44d));
+        }
+
+        var chromeWidth = double.IsFinite(TopRightChromeContainer.Bounds.Width) && TopRightChromeContainer.Bounds.Width > 0d
+            ? TopRightChromeContainer.Bounds.Width
+            : TopRightChromeContainer.DesiredSize.Width;
+        var reservedWidth = chromeWidth > 0d ? chromeWidth + 4d : 0d;
+        var isRightInlineOpened = RightSidebarDrawer.DisplayMode == DrawerDisplayMode.Inline && RightSidebarDrawer.IsOpened;
+
+        TitleBarRightChromeSpacer.Width = isRightInlineOpened ? 0d : reservedWidth;
+        RightSidebarRightChromeSpacer.Width = reservedWidth;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()
@@ -475,32 +684,9 @@ public sealed partial class ChatWindow :
         }
         else
         {
-            if (!IsVisible)
+            if (WindowState == WindowState.Minimized)
             {
-                switch (_settings.ChatWindow.WindowPinMode)
-                {
-                    case ChatWindowPinMode.RememberLast:
-                    {
-                        IsWindowPinned = _persistentState.IsChatWindowPinned;
-                        break;
-                    }
-                    case ChatWindowPinMode.AlwaysTopmost:
-                    {
-                        IsWindowPinned = true;
-                        break;
-                    }
-                    case ChatWindowPinMode.AlwaysPinned:
-                    {
-                        IsWindowPinned = null;
-                        break;
-                    }
-                    case ChatWindowPinMode.AlwaysUnpinned:
-                    case ChatWindowPinMode.PinOnInput:
-                    {
-                        IsWindowPinned = false;
-                        break;
-                    }
-                }
+                WindowState = WindowState.Normal;
             }
 
             _windowHelper.SetCloaked(this, false);
@@ -530,19 +716,6 @@ public sealed partial class ChatWindow :
         {
             HistorySearchBox.SetCurrentValue(TextBox.TextProperty, null);
             ViewModel.ChatContextManager.HistorySearchQuery = null;
-        }
-    }
-
-    private void HandleChatInputAreaTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        if (IsWindowPinned == false)
-        {
-            IsWindowPinned = _settings.ChatWindow.WindowPinMode switch
-            {
-                ChatWindowPinMode.PinOnInput => null,
-                ChatWindowPinMode.TopmostOnInput => true,
-                _ => IsWindowPinned
-            };
         }
     }
 
@@ -578,6 +751,8 @@ public sealed partial class ChatWindow :
 
         DisposeHelper.DisposeToDefault(ref _pendingHiddenCompaction);
         DisposeHelper.DisposeToDefault(ref _dragDropRegistration);
+        TopRightChromeContainer.SizeChanged -= HandleTopRightChromeSizeChanged;
+        RightSidebarDrawer.PropertyChanged -= HandleRightSidebarDrawerPropertyChanged;
         _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
         ViewModel.CancelSyncDialogs();

@@ -66,9 +66,9 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
         set => Set(value);
     }
 
-    public bool? IsChatWindowPinned
+    public bool IsChatWindowTopmost
     {
-        get => Get<bool?>();
+        get => Get(false);
         set => Set(value);
     }
 
@@ -80,14 +80,17 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
 
     public double ChatWindowHistoryDrawerWidth
     {
-        get => Get(300d).FiniteOrDefault(300d);
-        set => Set(value.FiniteOrDefault(300d));
+        get => Get(260d).FiniteOrDefault(260d);
+        set => Set(value.FiniteOrDefault(260d));
     }
 
-    public double ChatWindowHistoryDrawerHeight
+    /// <summary>
+    /// Gets or sets the persisted width of the right-hand sidebar drawer in <see cref="Views.ChatWindow"/>.
+    /// </summary>
+    public double ChatWindowRightSidebarDrawerWidth
     {
-        get => Get(300d).FiniteOrDefault(300d);
-        set => Set(value.FiniteOrDefault(300d));
+        get => Get(340d).FiniteOrDefault(340d);
+        set => Set(value.FiniteOrDefault(340d));
     }
 
     /// <summary>

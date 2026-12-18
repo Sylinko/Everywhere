@@ -23,13 +23,6 @@ public sealed partial class ChatWindowSettings : SettingsBase, ISettingsCategory
     [SettingsItemIgnore]
     public IDynamicLocaleKey? DescriptionKey { get; } = new DynamicLocaleKey(LocaleKey.SettingsCategory_Settings_ChatWindow_Description);
 
-    [ObservableProperty]
-    [DynamicLocaleKey(
-        LocaleKey.ChatWindowSettings_WindowPinMode_Header,
-        LocaleKey.ChatWindowSettings_WindowPinMode_Description)]
-    [SettingsItem(Group = LocaleKey.ChatWindowSettings_Group_Behavior)]
-    public partial ChatWindowPinMode WindowPinMode { get; set; }
-
     /// <summary>
     /// Temporary chat mode when creating a new chat.
     /// </summary>

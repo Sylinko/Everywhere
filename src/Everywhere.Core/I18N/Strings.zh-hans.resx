@@ -1663,24 +1663,6 @@
     <data name="ChatUpgrade_TrashPrevious" xml:space="preserve">
         <value>将旧版聊天数据库移到回收站，保留附件</value>
     </data>
-    <data name="ChatWindowPinMode_AlwaysPinned" xml:space="preserve">
-        <value>总是固定</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysTopmost" xml:space="preserve">
-        <value>总是置顶</value>
-    </data>
-    <data name="ChatWindowPinMode_AlwaysUnpinned" xml:space="preserve">
-        <value>总是不固定</value>
-    </data>
-    <data name="ChatWindowPinMode_PinOnInput" xml:space="preserve">
-        <value>输入时固定</value>
-    </data>
-    <data name="ChatWindowPinMode_RememberPrevious" xml:space="preserve">
-        <value>记住之前的状态</value>
-    </data>
-    <data name="ChatWindowPinMode_TopmostOnInput" xml:space="preserve">
-        <value>输入时置顶</value>
-    </data>
     <data name="ChatWindowSettings_AlwaysStartNewChat_Description" xml:space="preserve">
         <value>使用快捷键唤起聊天窗口时，将自动忽略上次聊天并开启新聊天。</value>
     </data>
@@ -1791,12 +1773,6 @@
     </data>
     <data name="ChatWindowSettings_TurnNavigationMode_Header" xml:space="preserve">
         <value>聊天轮次导航</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Description" xml:space="preserve">
-        <value>指定聊天窗口打开时的固定模式，当窗口没有固定时，失去焦点会自动隐藏。</value>
-    </data>
-    <data name="ChatWindowSettings_WindowPinMode_Header" xml:space="preserve">
-        <value>窗口固定模式</value>
     </data>
     <data name="ChatWindowViewModel_AddFile_FilePickerFileType_Documents" xml:space="preserve">
         <value>文档</value>
@@ -1927,6 +1903,12 @@
     <data name="ChatWindow_ManageChatSyncMenuItem_Header" xml:space="preserve">
         <value>管理同步…</value>
     </data>
+    <data name="ChatWindow_Maximize_ToolTip" xml:space="preserve">
+        <value>最大化</value>
+    </data>
+    <data name="ChatWindow_Minimize_ToolTip" xml:space="preserve">
+        <value>最小化</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Deprecated" xml:space="preserve">
         <value>当前助手的模型已于 {0} 下架，建议尽快切换到较新的模型</value>
     </data>
@@ -1963,6 +1945,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>撤回到输入框继续编辑</value>
     </data>
+    <data name="ChatWindow_Restore_ToolTip" xml:space="preserve">
+        <value>向下还原</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>滚动到底部</value>
     </data>
@@ -1994,7 +1979,13 @@
         <value>待办事项 ({0}/{1})</value>
     </data>
     <data name="ChatWindow_TogglePin_ToolTip" xml:space="preserve">
-        <value>固定窗口</value>
+        <value>置顶窗口</value>
+    </data>
+    <data name="ChatWindow_ToggleRightSidebar_ToolTip" xml:space="preserve">
+        <value>切换右侧边栏</value>
+    </data>
+    <data name="ChatWindow_ToggleSidebar_ToolTip" xml:space="preserve">
+        <value>切换侧边栏</value>
     </data>
     <data name="ChatWindow_ViewAllHistoryButton_Content" xml:space="preserve">
         <value>查看全部</value>

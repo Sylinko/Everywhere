@@ -227,9 +227,7 @@ public sealed class ChatLinkInteraction(
 
         if (action != ChatLinkAction.OpenWith) return await StartDefaultAsync(target, cancellationToken);
 
-        return owner is ChatWindow chatWindow ?
-            await chatWindow.RunLinkPickerAsync(() => fileOperations.OpenFileWithAsync(path, owner, cancellationToken)) :
-            await fileOperations.OpenFileWithAsync(path, owner, cancellationToken);
+        return await fileOperations.OpenFileWithAsync(path, owner, cancellationToken);
     }
 
     private static bool IsExecutionCandidate(string path, bool isDirectory)
@@ -298,9 +296,7 @@ public sealed class ChatLinkInteraction(
             SuggestedFileName = Path.GetFileName(source),
             ShowOverwritePrompt = true
         };
-        using var destination = owner is ChatWindow chatWindow ?
-            await chatWindow.RunLinkPickerAsync(() => owner.StorageProvider.SaveFilePickerAsync(options)) :
-            await owner.StorageProvider.SaveFilePickerAsync(options);
+        using var destination = await owner.StorageProvider.SaveFilePickerAsync(options);
         if (destination is null) return ChatLinkOperationStatus.Canceled;
 
         if (destination.TryGetLocalPath() is not { } path) return ChatLinkOperationStatus.Unavailable;

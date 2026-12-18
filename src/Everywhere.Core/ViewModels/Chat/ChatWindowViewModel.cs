@@ -164,11 +164,6 @@ public sealed partial class ChatWindowViewModel :
     [ObservableProperty]
     public partial IReadOnlyList<Strategy>? StrategiesSnapshot { get; private set; }
 
-    /// <summary>
-    /// Indicates whether the file picker is currently open.
-    /// </summary>
-    public bool IsPickingFiles { get; private set; }
-
     public IReadOnlyBindableList<ChatAttachment> ChatAttachments => Input.ActiveDraft.Attachments;
 
     internal bool CanAddAttachment => ChatAttachmentsSource.Count < PersistentState.MaxChatAttachmentCount;
@@ -659,51 +654,42 @@ public sealed partial class ChatWindowViewModel :
         {
             if (draft.AttachmentsSource.Count >= PersistentState.MaxChatAttachmentCount) return;
 
-            IReadOnlyList<IStorageFile> files;
-            IsPickingFiles = true;
-            try
-            {
-                files = await StorageProvider.OpenFilePickerAsync(
-                    new FilePickerOpenOptions
-                    {
-                        AllowMultiple = true,
-                        FileTypeFilter =
-                        [
-                            new FilePickerFileType(LocaleKey.FilePickerFileType_SupportedFiles.I18N())
-                            {
-                                Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Image)
-                                    .AsValueEnumerable()
-                                    .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Document))
-                                    .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Script))
-                                    .Select(x => '*' + x)
-                                    .ToArray()
-                            },
-                            new FilePickerFileType(LocaleKey.ChatWindowViewModel_AddFile_FilePickerFileType_Images.I18N())
-                            {
-                                Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Image)
-                                    .AsValueEnumerable()
-                                    .Select(x => '*' + x)
-                                    .ToArray()
-                            },
-                            new FilePickerFileType(LocaleKey.ChatWindowViewModel_AddFile_FilePickerFileType_Documents.I18N())
-                            {
-                                Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Document)
-                                    .AsValueEnumerable()
-                                    .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Script))
-                                    .Select(x => '*' + x)
-                                    .ToArray()
-                            },
-                            new FilePickerFileType(LocaleKey.FilePickerFileType_AllFiles.I18N())
-                            {
-                                Patterns = ["*"]
-                            }
-                        ]
-                    });
-            }
-            finally
-            {
-                IsPickingFiles = false;
-            }
+            var files = await StorageProvider.OpenFilePickerAsync(
+                new FilePickerOpenOptions
+                {
+                    AllowMultiple = true,
+                    FileTypeFilter =
+                    [
+                        new FilePickerFileType(LocaleKey.FilePickerFileType_SupportedFiles.I18N())
+                        {
+                            Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Image)
+                                .AsValueEnumerable()
+                                .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Document))
+                                .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Script))
+                                .Select(x => '*' + x)
+                                .ToArray()
+                        },
+                        new FilePickerFileType(LocaleKey.ChatWindowViewModel_AddFile_FilePickerFileType_Images.I18N())
+                        {
+                            Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Image)
+                                .AsValueEnumerable()
+                                .Select(x => '*' + x)
+                                .ToArray()
+                        },
+                        new FilePickerFileType(LocaleKey.ChatWindowViewModel_AddFile_FilePickerFileType_Documents.I18N())
+                        {
+                            Patterns = FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Document)
+                                .AsValueEnumerable()
+                                .Concat(FileUtilities.GetFileExtensionsByCategory(FileTypeCategory.Script))
+                                .Select(x => '*' + x)
+                                .ToArray()
+                        },
+                        new FilePickerFileType(LocaleKey.FilePickerFileType_AllFiles.I18N())
+                        {
+                            Patterns = ["*"]
+                        }
+                    ]
+                });
 
             foreach (var file in files)
             {
@@ -1073,33 +1059,24 @@ public sealed partial class ChatWindowViewModel :
         var suggestedFileName = $"{safeTopicName}_{timestamp}.md";
         var exportPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), suggestedFileName);
 
-        IsPickingFiles = true;
-        IStorageFile? storageFile;
-        try
-        {
-            storageFile = await StorageProvider.SaveFilePickerAsync(
-                new FilePickerSaveOptions
-                {
-                    SuggestedFileName = suggestedFileName,
-                    FileTypeChoices =
-                    [
-                        new FilePickerFileType(LocaleKey.ChatWindowViewModel_ExportMarkdown_FilePickerFileType_Markdown.I18N())
-                        {
-                            Patterns = ["*.md"]
-                        },
-                        new FilePickerFileType(LocaleKey.FilePickerFileType_AllFiles.I18N())
-                        {
-                            Patterns = ["*"]
-                        }
-                    ],
-                    DefaultExtension = ".md",
-                    SuggestedStartLocation = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Documents)
-                });
-        }
-        finally
-        {
-            IsPickingFiles = false;
-        }
+        var storageFile = await StorageProvider.SaveFilePickerAsync(
+            new FilePickerSaveOptions
+            {
+                SuggestedFileName = suggestedFileName,
+                FileTypeChoices =
+                [
+                    new FilePickerFileType(LocaleKey.ChatWindowViewModel_ExportMarkdown_FilePickerFileType_Markdown.I18N())
+                    {
+                        Patterns = ["*.md"]
+                    },
+                    new FilePickerFileType(LocaleKey.FilePickerFileType_AllFiles.I18N())
+                    {
+                        Patterns = ["*"]
+                    }
+                ],
+                DefaultExtension = ".md",
+                SuggestedStartLocation = await StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Documents)
+            });
 
         if (storageFile is null) return;
         try
