@@ -16,8 +16,8 @@
   </Target>
 
   <Target Name="_EverywhereStageTestedMods"
-          BeforeTargets="GetAssemblyAttributes;CoreCompile"
-          DependsOnTargets="ResolveProjectReferences"
+          BeforeTargets="ResolveAssemblyReferences;GetAssemblyAttributes;CoreCompile"
+          DependsOnTargets="ResolveProjectReferences;EverywhereResolveModDependencies"
           Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_EverywhereStageHostPath Condition="'$(EverywhereHost)' != ''">$([System.IO.Path]::GetFullPath('$(EverywhereHost)', '$(MSBuildProjectDirectory)'))</_EverywhereStageHostPath>
@@ -62,9 +62,21 @@
       <_EverywhereEffectiveTestHostDirectory Condition="'$(_EverywhereEffectiveTestHostDirectory)' == ''">$(EverywhereHost)</_EverywhereEffectiveTestHostDirectory>
     </PropertyGroup>
     <ItemGroup>
-      <_EverywhereAllStagedMod Include="@(_EverywhereStagedDevMod)"/>
-      <_EverywhereAllStagedMod Include="$(EverywhereTestDevMod)" Condition="'$(EverywhereTestDevMod)' != ''"/>
-      <_EverywhereAllStagedMod Include="@(EverywhereTestDevMod)"/>
+      <_EverywhereRawTransitiveStage Include="%(_EverywhereStagedDevMod.TransitiveStagePaths)"
+                                     Condition="'%(_EverywhereStagedDevMod.TransitiveStagePaths)' != ''"/>
+      <_EverywhereOrderedStagedMod Include="@(_EverywhereResolvedDepStageDir)"
+                                   Condition="'%(_EverywhereResolvedDepStageDir.Identity)' != ''"/>
+      <_EverywhereOrderedStagedMod Include="@(_EverywhereRawTransitiveStage)"
+                                   Condition="'%(_EverywhereRawTransitiveStage.Identity)' != ''"/>
+      <_EverywhereOrderedStagedMod Include="@(_EverywhereStagedDevMod)"
+                                   Condition="'%(_EverywhereStagedDevMod.Identity)' != ''"/>
+      <_EverywhereOrderedStagedMod Include="$(EverywhereTestDevMod)" Condition="'$(EverywhereTestDevMod)' != ''"/>
+      <_EverywhereOrderedStagedMod Include="@(EverywhereTestDevMod)"/>
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_EverywhereOrderedStagedMod)">
+      <Output TaskParameter="Filtered" ItemName="_EverywhereAllStagedMod"/>
+    </RemoveDuplicates>
+    <ItemGroup>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"
                          Condition="'%(_EverywhereAllStagedMod.Identity)' != ''">
         <_Parameter1>Everywhere.Modding.StagedMod</_Parameter1>

@@ -130,6 +130,7 @@ internal static class ModPackager
         var outputPath = GetRequiredProperty(properties, "OutputPath");
         var stageOutputPath = GetOptionalProperty(properties, "StageOutputPath") ?? Path.Combine(fullPackDirectory, "staged");
         var projectDirectory = GetRequiredProperty(properties, "ProjectDirectory");
+        var shouldIncludeXmlDocumentation = ReadOptionalBooleanProperty(properties, "IncludeXmlDocumentation");
 
         var host = JsonSerializer.Deserialize(
                 File.ReadAllText(referenceList + ".host.json"),
@@ -281,6 +282,11 @@ internal static class ModPackager
                     throw new ModValidationException("InvalidAssetType", $"Unsupported build asset type '{assetType}' for '{name}'.");
                 }
             }
+        }
+
+        if (shouldIncludeXmlDocumentation)
+        {
+            IncludeManagedXmlDocumentation(managed, files);
         }
 
         if (hasHostImplementationReference && string.IsNullOrWhiteSpace(hostRange))
@@ -492,6 +498,41 @@ internal static class ModPackager
     private static string? GetOptionalProperty(Dictionary<string, string> properties, string key)
     {
         return properties.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+    }
+
+    private static bool ReadOptionalBooleanProperty(Dictionary<string, string> properties, string key)
+    {
+        var rawValue = GetOptionalProperty(properties, key);
+        if (rawValue is null)
+        {
+            return false;
+        }
+
+        if (!bool.TryParse(rawValue, out var value))
+        {
+            throw new ModValidationException("InvalidPackProperty", $"Pack property '{key}' has invalid boolean value '{rawValue}'.");
+        }
+
+        return value;
+    }
+
+    private static void IncludeManagedXmlDocumentation(HashSet<string> managed, Dictionary<string, string> files)
+    {
+        foreach (var managedRelativePath in managed)
+        {
+            if (managedRelativePath.EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase) ||
+                !files.TryGetValue(managedRelativePath, out var managedSourcePath))
+            {
+                continue;
+            }
+
+            var xmlSourcePath = Path.ChangeExtension(managedSourcePath, ".xml");
+            var xmlRelativePath = Path.ChangeExtension(managedRelativePath, ".xml");
+            if (File.Exists(xmlSourcePath) && !files.ContainsKey(xmlRelativePath))
+            {
+                files.Add(xmlRelativePath, xmlSourcePath);
+            }
+        }
     }
 
     private static bool IsDependencyAssembly(AssemblyName identity, HashSet<string> dependencyAssemblies)

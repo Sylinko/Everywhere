@@ -40,7 +40,8 @@
 
   <Target Name="StageBundledModSdkAssets" AfterTargets="Build">
     <ItemGroup>
-      <_BundledAvaloniaBuildTasks Include="$(PkgAvalonia)/tools/netstandard2.0/Avalonia.Build.Tasks.dll"/>
+      <_BundledAvaloniaBuildTasks Include="$(PkgAvalonia)/tools/netstandard2.0/Avalonia.Build.Tasks.dll;
+                                           $(PkgAvalonia)/build/AvaloniaVersion.props"/>
       <_BundledAnalyzers Include="$(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Generators.dll;
                                   $(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Analyzers.CSharp.dll;
                                   $(PkgAvalonia)/analyzers/dotnet/cs/Avalonia.Analyzers.CodeFixes.CSharp.dll;
@@ -58,7 +59,7 @@
     <ItemGroup>
       <None Include="$(OutputPath)*.dll;$(OutputPath)*.json;$(OutputPath)*.xml"
             Pack="true" PackagePath="tools/net11.0"/>
-      <None Include="$(OutputPath)bundled/avalonia/*.dll"
+      <None Include="$(OutputPath)bundled/avalonia/*.dll;$(OutputPath)bundled/avalonia/*.props"
             Pack="true" PackagePath="tools/net11.0/bundled/avalonia"/>
       <None Include="$(OutputPath)bundled/analyzers/cs/*.dll"
             Pack="true" PackagePath="tools/net11.0/bundled/analyzers/cs"/>

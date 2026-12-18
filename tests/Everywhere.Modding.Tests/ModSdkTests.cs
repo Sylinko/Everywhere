@@ -842,8 +842,11 @@ public sealed class ModSdkTests
             Assert.That(entryNames, Does.Contain("LICENSE"));
             Assert.That(entryNames, Does.Contain("THIRD-PARTY-NOTICES.txt"));
             Assert.That(entryNames, Does.Contain("Sdk/BundledAvalonia.targets"));
+            Assert.That(entryNames, Does.Contain("Sdk/AvaloniaItemSchema.xaml"));
+            Assert.That(entryNames, Does.Contain("Sdk/AvaloniaRules.Project.xml"));
             Assert.That(entryNames, Does.Contain("Sdk/BundledI18N.targets"));
             Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/avalonia/Avalonia.Build.Tasks.dll"));
+            Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/avalonia/AvaloniaVersion.props"));
             Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/Avalonia.Generators.dll"));
             Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/CommunityToolkit.Mvvm.SourceGenerators.dll"));
             Assert.That(entryNames, Does.Contain("tools/net11.0/bundled/analyzers/cs/Everywhere.Configuration.SourceGenerator.dll"));
@@ -980,6 +983,8 @@ public sealed class ModSdkTests
             public sealed partial class SampleView : UserControl
             {
                 public SampleView() => InitializeComponent();
+
+                public TextBlock GreetingControl => GreetingTextBlock;
             }
             """);
         await File.WriteAllTextAsync(
@@ -990,7 +995,7 @@ public sealed class ModSdkTests
                          xmlns:local="using:OfflineStandalone"
                          x:Class="OfflineStandalone.SampleView"
                          x:DataType="local:ModSettings">
-              <TextBlock Text="{Binding Greeting}" />
+              <TextBlock x:Name="GreetingTextBlock" Text="{Binding Greeting}" />
             </UserControl>
             """);
 
@@ -1034,6 +1039,36 @@ public sealed class ModSdkTests
                 .Select(h => mdReader.GetString(mdReader.GetManifestResource(h).Name))
                 .ToArray();
             Assert.That(resourceNames, Does.Contain("!AvaloniaResources"));
+
+            var evalResult = await RunAsync(
+                modDir,
+                "msbuild",
+                standaloneProject,
+                "-nologo",
+                "-nodeReuse:false",
+                "-m:1",
+                "-p:Configuration=" + _configuration,
+                "-p:EverywhereHost=" + hostBinDir,
+                "-getProperty:UsedAvaloniaProducts",
+                "-getProperty:AvaloniaMainPackageVersion",
+                "-getItem:ProjectCapability",
+                "-getItem:AvailableItemName",
+                "-getItem:PropertyPageSchema");
+            Assert.That(evalResult.ExitCode, Is.Zero, evalResult.Output);
+            using var evalDoc = JsonDocument.Parse(evalResult.Output);
+            var evalProps = evalDoc.RootElement.GetProperty("Properties");
+            var evalItems = evalDoc.RootElement.GetProperty("Items");
+            var capabilities = evalItems.GetProperty("ProjectCapability").EnumerateArray().Select(static e => e.GetProperty("Identity").GetString()).ToArray();
+            var availableItems = evalItems.GetProperty("AvailableItemName").EnumerateArray().Select(static e => e.GetProperty("Identity").GetString()).ToArray();
+            var schemas = evalItems.GetProperty("PropertyPageSchema").EnumerateArray().Select(static e => e.GetProperty("Identity").GetString() ?? "").ToArray();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(evalProps.GetProperty("UsedAvaloniaProducts").GetString(), Does.Contain("AvaloniaUI"));
+                Assert.That(evalProps.GetProperty("AvaloniaMainPackageVersion").GetString(), Is.EqualTo(avaloniaVersion));
+                Assert.That(capabilities, Does.Contain("Avalonia"));
+                Assert.That(availableItems, Does.Contain("AvaloniaXaml").And.Contain("AvaloniaResource"));
+                Assert.That(schemas, Has.Some.EndsWith("AvaloniaItemSchema.xaml"));
+            }
 
             // Adding an external Avalonia package reference must automatically disable bundled Avalonia targets/analyzers.
             var dedupDir = Path.Combine(_root, "standalone-mod-external-avalonia");
@@ -1583,6 +1618,7 @@ public sealed class ModSdkTests
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        start.Environment["AVALONIA_TELEMETRY_OPTOUT"] = "1";
 
         foreach (var argument in arguments)
         {

@@ -10,7 +10,16 @@
     <_EverywhereUseBundledAvaloniaTargets Condition="'$(_EverywhereHasExternalAvalonia)' != 'true'">true</_EverywhereUseBundledAvaloniaTargets>
   </PropertyGroup>
 
+  <Import Project="$(EverywhereModToolsDirectory)/bundled/avalonia/AvaloniaVersion.props"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And Exists('$(EverywhereModToolsDirectory)/bundled/avalonia/AvaloniaVersion.props')"/>
+  <Import Project="$(PkgAvalonia)/build/AvaloniaVersion.props"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And '$(AvaloniaMainPackageVersion)' == '' And '$(PkgAvalonia)' != '' And Exists('$(PkgAvalonia)/build/AvaloniaVersion.props')"/>
+
   <PropertyGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <UsedAvaloniaProducts>$(UsedAvaloniaProducts);AvaloniaUI</UsedAvaloniaProducts>
+    <AvaloniaPreviewerNetCoreToolPath Condition="'$(AvaloniaPreviewerNetCoreToolPath)' == '' And '$(PkgAvalonia)' != '' And Exists('$(PkgAvalonia)/tools/net10.0/designer/Avalonia.Designer.HostApp.dll')">$(PkgAvalonia)/tools/net10.0/designer/Avalonia.Designer.HostApp.dll</AvaloniaPreviewerNetCoreToolPath>
+    <AvaloniaPreviewerNetCoreToolPath Condition="'$(AvaloniaPreviewerNetCoreToolPath)' == '' And '$(PkgAvalonia)' != '' And Exists('$(PkgAvalonia)/tools/net8.0/designer/Avalonia.Designer.HostApp.dll')">$(PkgAvalonia)/tools/net8.0/designer/Avalonia.Designer.HostApp.dll</AvaloniaPreviewerNetCoreToolPath>
+    <AvaloniaEnablePropertyPage Condition="'$(AvaloniaEnablePropertyPage)' == '' And '$(VisualStudioVersion)' &gt;= '17.0' And '$(Language)' != 'VB'">true</AvaloniaEnablePropertyPage>
     <AvaloniaXamlReportImportance Condition="'$(AvaloniaXamlReportImportance)' == ''">low</AvaloniaXamlReportImportance>
     <_AvaloniaSkipXamlCompilation Condition="'$(_AvaloniaSkipXamlCompilation)' == ''">false</_AvaloniaSkipXamlCompilation>
     <AvaloniaUseCompiledBindingsByDefault Condition="'$(AvaloniaUseCompiledBindingsByDefault)' == ''">true</AvaloniaUseCompiledBindingsByDefault>
@@ -18,6 +27,14 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <AvailableItemName Include="AvaloniaXaml"/>
+    <AvailableItemName Include="AvaloniaResource"/>
+    <ProjectCapability Include="Avalonia"/>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)AvaloniaItemSchema.xaml"/>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)AvaloniaRules.Project.xml"
+                        Condition="'$(AvaloniaEnablePropertyPage)' == 'true'">
+      <Context>Project</Context>
+    </PropertyPageSchema>
     <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SourceItemGroup"/>
     <CompilerVisibleProperty Include="AvaloniaNameGeneratorIsEnabled"/>
     <CompilerVisibleProperty Include="AvaloniaNameGeneratorBehavior"/>
@@ -203,6 +220,32 @@
       DefaultCompileBindings="$(AvaloniaUseCompiledBindingsByDefault)"
       VerboseExceptions="$(AvaloniaXamlVerboseExceptions)"
       AnalyzerConfigFiles="@(EditorConfigFiles)"/>
+  </Target>
+
+  <PropertyGroup Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true'">
+    <AvaloniaFilePreviewDependsOn Condition="'$(SkipBuild)' != 'True'">Build</AvaloniaFilePreviewDependsOn>
+  </PropertyGroup>
+
+  <Target Name="AvaloniaFilePreview"
+          DependsOnTargets="$(AvaloniaFilePreviewDependsOn)"
+          Condition="'$(_EverywhereUseBundledAvaloniaTargets)' == 'true' And '$(AvaloniaPreviewerNetCoreToolPath)' != ''">
+    <PropertyGroup>
+      <APreviewerUrl>http://127.0.0.1:6001</APreviewerUrl>
+      <APreviewExecutable>$(OutputPath)/$(AssemblyName).dll</APreviewExecutable>
+      <APreviewFile Condition="'$(APreviewFile)' == ''">MainWindow.axaml</APreviewFile>
+      <APreviewAssembly Condition="'$(APreviewAssembly)' == ''">$(APreviewExecutable)</APreviewAssembly>
+      <APreviewerDepsJsonPath>$([System.IO.Path]::ChangeExtension('$(APreviewExecutable)', '.deps.json'))</APreviewerDepsJsonPath>
+      <APreviewerRuntimeConfigPath>$([System.IO.Path]::ChangeExtension('$(APreviewExecutable)', '.runtimeconfig.json'))</APreviewerRuntimeConfigPath>
+      <APreviewTransportUrl>$([System.IO.Path]::GetFullPath('$(APreviewFile)'))</APreviewTransportUrl>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="Launching previewer for"/>
+    <Message Importance="high" Text="File (APreviewFile): $(APreviewTransportUrl)"/>
+    <Message Importance="high" Text="Containing assembly (APreviewAssembly): $(APreviewAssembly)"/>
+    <Message Importance="high" Text="Executable: $(APreviewExecutable)"/>
+    <Message Importance="high" Text="Url (APreviewerUrl): $(APreviewerUrl)"/>
+
+    <Exec Command="dotnet exec --runtimeconfig &quot;$(APreviewerRuntimeConfigPath)&quot; --depsfile &quot;$(APreviewerDepsJsonPath)&quot; &quot;$(AvaloniaPreviewerNetCoreToolPath)&quot; --method html --html-url $(APreviewerUrl) --transport $(APreviewTransportUrl) &quot;$(APreviewExecutable)&quot;"/>
   </Target>
 
   <Target Name="AvaloniaDeleteRefAssemblyBeforeOutputCopy"

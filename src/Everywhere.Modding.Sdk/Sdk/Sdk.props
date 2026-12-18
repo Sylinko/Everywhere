@@ -16,6 +16,7 @@
     <EverywhereEnableBundledEverywhereGenerators Condition="'$(EverywhereEnableBundledEverywhereGenerators)' == ''">true</EverywhereEnableBundledEverywhereGenerators>
     <EverywhereEnableI18N Condition="'$(EverywhereEnableI18N)' == ''">true</EverywhereEnableI18N>
     <EverywhereEnableSourceHostPatches Condition="'$(EverywhereEnableSourceHostPatches)' == ''">true</EverywhereEnableSourceHostPatches>
+    <EverywhereModIncludeXmlDocumentation Condition="'$(EverywhereModIncludeXmlDocumentation)' == ''">false</EverywhereModIncludeXmlDocumentation>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''">
@@ -32,12 +33,6 @@
     <AvaloniaPropertyGeneratorIsEnabled Condition="'$(AvaloniaPropertyGeneratorIsEnabled)' == ''">true</AvaloniaPropertyGeneratorIsEnabled>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(EverywhereEnableBundledAvalonia)' == 'true' And '$(AvaloniaBuildTasksLocation)' == ''">
-    <AvailableItemName Include="AvaloniaXaml"/>
-    <AvailableItemName Include="AvaloniaResource"/>
-    <ProjectCapability Include="Avalonia"/>
-  </ItemGroup>
-
   <ItemDefinitionGroup>
     <!-- Localization identities are language tags, not files in the project tree. -->
     <EverywhereModLocalization>
@@ -47,7 +42,10 @@
     <EverywhereModDependency>
       <Visible>false</Visible>
       <Optional>false</Optional>
+      <Version></Version>
       <Assemblies></Assemblies>
+      <Project></Project>
+      <Package></Package>
     </EverywhereModDependency>
     <!-- Reuse NuGet Pack/PackagePath conventions instead of custom CopyToOutputDirectory rules. -->
     <Content>

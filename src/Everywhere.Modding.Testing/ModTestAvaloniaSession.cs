@@ -73,7 +73,41 @@ public static class ModTestAvaloniaSession
                     builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Assets/DataTemplates.axaml") });
                     builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Controls/ConditionalContentControl.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Controls/Evy.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Controls/IconPresenter.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Controls/KeyboardShortcutLabel.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ActivityMarker.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatActionBubble.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatActivityPreviewPresenter.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatAssistantPromptSelector.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatAttachmentItemsControl.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatCustomAssistantSelector.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatInputArea.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatMessageControl.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatMessageItemsControl.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatPluginDisplayBlockPresenter.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatPresentationRowPresenter.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatTextEditor.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/SoftwareUpdateButton.axaml") });
+                    builder.Instance.Resources.MergedDictionaries.Add(
+                        new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ToolApprovalSelector.axaml") });
                     builder.Instance.Resources.MergedDictionaries.Add(
                         new ResourceInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Configuration/ApiKeyComboBox.axaml") });
                     builder.Instance.Resources.MergedDictionaries.Add(
@@ -91,6 +125,8 @@ public static class ModTestAvaloniaSession
                     builder.Instance.Styles.Add(new ShadTheme());
                     builder.Instance.Styles.Add(
                         new StyleInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Assets/Styles.axaml") });
+                    builder.Instance.Styles.Add(
+                        new StyleInclude(baseUri) { Source = new Uri("avares://Everywhere.Core/Views/Chat/ChatMessageOperationPanel.axaml") });
                 })
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
                 .UseSkia();

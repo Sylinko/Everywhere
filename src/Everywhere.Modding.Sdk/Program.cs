@@ -25,6 +25,11 @@ internal static class Program
                 {
                     return await ExportHostAsync(host, output, packageFolders).ConfigureAwait(false);
                 }
+                case ["resolve-deps", var host, var projectDirectory, var workDirectory]:
+                {
+                    await ModDependencyResolver.ResolveAsync(host, projectDirectory, workDirectory).ConfigureAwait(false);
+                    return 0;
+                }
                 case ["check", var packageDirectory]:
                 {
                     var manifest = ModManifestFile.Read(packageDirectory);
@@ -74,7 +79,7 @@ internal static class Program
                 default:
                 {
                     await Console.Error.WriteLineAsync(
-                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | check <package-directory> | stage <pack-directory> | pack <pack-directory> | merge <output-zip> <input-1> [input-2 ...] | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
+                        "Usage: Everywhere.Modding.Sdk import <host-directory> <reference-list> [package-folders] | resolve-deps <host-directory> <project-directory> <work-directory> | check <package-directory> | stage <pack-directory> | pack <pack-directory> | merge <output-zip> <input-1> [input-2 ...] | keygen <private-key-pem> <public-key> | build-index <spec-json> <output-index-json> [private-key-pem]");
                     return 2;
                 }
             }

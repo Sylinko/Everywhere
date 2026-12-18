@@ -4,7 +4,7 @@ This package bundles the following third-party build tools and analyzers for
 design-time/compile-time mod compilation:
 
 ===============================================================================
-1. Avalonia (Avalonia.Build.Tasks, Avalonia.Generators, Avalonia.Analyzers)
+1. Avalonia (Avalonia.Build.Tasks, Avalonia.Generators, Avalonia.Analyzers, MSBuild Project Schemas)
 ===============================================================================
 Copyright (c) AvaloniaUI OÜ All Rights Reserved
 MIT License

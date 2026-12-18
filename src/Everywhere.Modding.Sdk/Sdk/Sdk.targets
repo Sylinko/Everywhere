@@ -6,10 +6,16 @@
     <_EverywhereHostPropertiesToRemove>RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishSelfContained;PublishAot;PublishTrimmed;PublishSingleFile</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);OutputPath;OutDir;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;MSBuildProjectExtensionsPath;PublishDir</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);Version;PackageVersion;AssemblyVersion;FileVersion;InformationalVersion;AssemblyName;RootNamespace</_EverywhereHostPropertiesToRemove>
-    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N</_EverywhereHostPropertiesToRemove>
+    <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N;EverywhereModIncludeXmlDocumentation</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModRole;EverywhereTestedMod;EverywhereTestDevMod;EverywhereTestHostDirectory;EverywhereEnableSourceHostPatches;IsTestProject</_EverywhereHostPropertiesToRemove>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_EverywhereIsSourceHost)' == 'true'">
+    <_EverywhereSourceBuiltInModsProps>$([System.IO.Path]::GetFullPath('$([System.IO.Path]::GetDirectoryName('$(EverywhereHost)'))/../Build.BuiltInMods.props'))</_EverywhereSourceBuiltInModsProps>
+  </PropertyGroup>
+  <Import Project="$(_EverywhereSourceBuiltInModsProps)"
+          Condition="'$(_EverywhereIsSourceHost)' == 'true' And Exists('$(_EverywhereSourceBuiltInModsProps)')"/>
 
   <PropertyGroup Condition="'$(EverywhereModRole)' == 'Test'">
     <IsTestProject Condition="'$(IsTestProject)' == ''">true</IsTestProject>
@@ -132,6 +138,82 @@
     </ItemGroup>
   </Target>
 
+  <Target Name="EverywhereResolveModDependencies"
+          AfterTargets="EverywhereImportHost"
+          BeforeTargets="ResolveAssemblyReferences;_EverywherePrepareStageInputs"
+          DependsOnTargets="EverywhereImportHost;ResolveProjectReferences"
+          Condition="'@(EverywhereModDependency)' != '' And ('$(DesignTimeBuild)' != 'true' Or '$(_EverywhereIsSourceHost)' != 'true')">
+    <PropertyGroup>
+      <_EverywhereModDepsWorkDir>$(IntermediateOutputPath)everywhere-mod-deps</_EverywhereModDepsWorkDir>
+      <_EverywhereDepProjectPropertiesToRemove>$([System.String]::Copy('$(_EverywhereHostPropertiesToRemove)').Replace(';EverywhereHost;', ';'))</_EverywhereDepProjectPropertiesToRemove>
+      <_EverywhereResolvedHostFullPath Condition="'$(EverywhereHost)' != ''">$([System.IO.Path]::GetFullPath('$(EverywhereHost)', '$(MSBuildProjectDirectory)'))</_EverywhereResolvedHostFullPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_EverywhereExplicitDepProject Include="@(EverywhereModDependency->'%(Project)')"
+                                     Condition="'%(EverywhereModDependency.Project)' != ''"/>
+      <_EverywhereImplicitModDep Include="@(EverywhereModDependency)"
+                                 Condition="'%(EverywhereModDependency.Project)' == '' And '%(EverywhereModDependency.Package)' == '' And '%(EverywhereModDependency.Identity)' != '$(EverywhereModId)'"/>
+      <_EverywhereBuiltInByModId Include="@(EverywhereBuiltInMod->'%(ModId)')"
+                                 Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(EverywhereBuiltInMod)' != '' And '%(EverywhereBuiltInMod.ModId)' != '$(EverywhereModId)'">
+        <ProjectPath>%(Identity)</ProjectPath>
+      </_EverywhereBuiltInByModId>
+    </ItemGroup>
+    <FindInList CaseSensitive="true"
+                List="@(_EverywhereBuiltInByModId)"
+                ItemSpecToFind="%(_EverywhereImplicitModDep.Identity)"
+                Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(_EverywhereImplicitModDep)' != ''">
+      <Output TaskParameter="ItemFound" ItemName="_EverywhereMatchedBuiltInByModId"/>
+    </FindInList>
+    <ItemGroup>
+      <_EverywhereBuiltInDepProject Include="@(_EverywhereMatchedBuiltInByModId->'%(ProjectPath)')"/>
+      <_EverywhereDepProjectsToStage Include="@(_EverywhereExplicitDepProject);@(_EverywhereBuiltInDepProject)"/>
+    </ItemGroup>
+    <MSBuild Projects="@(_EverywhereDepProjectsToStage)"
+             Targets="EverywhereStage"
+             Properties="EverywhereHost=$(_EverywhereResolvedHostFullPath)"
+             RemoveProperties="$(_EverywhereDepProjectPropertiesToRemove);TargetFramework"
+             BuildInParallel="$(BuildInParallel)"
+             Condition="'@(_EverywhereDepProjectsToStage)' != '' And '$(DesignTimeBuild)' != 'true'">
+      <Output TaskParameter="TargetOutputs" ItemName="_EverywhereStagedDepProject"/>
+    </MSBuild>
+    <ItemGroup>
+      <_EverywhereExistingRefLine Include="@(Reference->'%(Identity)|%(HintPath)')"/>
+      <_EverywhereExistingRefLine Include="@(_ResolvedProjectReferencePaths->'%(FullPath)|%(FullPath)')"/>
+    </ItemGroup>
+    <MakeDir Directories="$(_EverywhereModDepsWorkDir)"/>
+    <WriteLinesToFile File="$(_EverywhereModDepsWorkDir)/requests.txt"
+                      Lines="@(EverywhereModDependency->'%(Identity)|%(Version)|%(Optional)|%(Assemblies)|%(Project)|%(Package)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
+                      Encoding="UTF-8"/>
+    <WriteLinesToFile File="$(_EverywhereModDepsWorkDir)/staged-projects.txt"
+                      Lines="@(_EverywhereStagedDepProject->'%(Identity)|%(ModId)|%(TransitiveStagePaths)|%(ProjectPath)')"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
+                      Encoding="UTF-8"/>
+    <WriteLinesToFile File="$(_EverywhereModDepsWorkDir)/existing-refs.txt"
+                      Lines="@(_EverywhereExistingRefLine)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true"
+                      Encoding="UTF-8"/>
+    <Exec Command="dotnet &quot;$(EverywhereModToolsDirectory)/Everywhere.Modding.Sdk.dll&quot; resolve-deps &quot;$(_EverywhereHostDirectory)&quot; &quot;$(MSBuildProjectDirectory)&quot; &quot;$(_EverywhereModDepsWorkDir)&quot;"/>
+    <ReadLinesFromFile File="$(_EverywhereModDepsWorkDir)/references.txt"
+                       Condition="Exists('$(_EverywhereModDepsWorkDir)/references.txt')">
+      <Output TaskParameter="Lines" ItemName="_EverywhereResolvedDepReference"/>
+    </ReadLinesFromFile>
+    <ReadLinesFromFile File="$(_EverywhereModDepsWorkDir)/stages.txt"
+                       Condition="Exists('$(_EverywhereModDepsWorkDir)/stages.txt')">
+      <Output TaskParameter="Lines" ItemName="_EverywhereResolvedDepStageDir"/>
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <Reference Include="@(_EverywhereResolvedDepReference)"
+                 Condition="'%(_EverywhereResolvedDepReference.Identity)' != ''">
+        <HintPath>%(Identity)</HintPath>
+        <Private>false</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
+
   <Target Name="_EverywherePrepareStageInputs" DependsOnTargets="Build">
     <Error Condition="'$(EverywhereModId)' == '' OR '$(EverywhereModEntryType)' == ''"
            Text="EverywhereModId and EverywhereModEntryType must be declared in the project."/>
@@ -214,6 +296,7 @@
       <_EverywherePackProperty Include="License" Value="$(EverywhereModLicense)"/>
       <_EverywherePackProperty Include="LicenseFile" Value="$(EverywhereModLicenseFile)"/>
       <_EverywherePackProperty Include="RequireLicenseAcceptance" Value="$(EverywhereModRequireLicenseAcceptance)"/>
+      <_EverywherePackProperty Include="IncludeXmlDocumentation" Value="$(EverywhereModIncludeXmlDocumentation)"/>
     </ItemGroup>
     <!-- Rebuild the pack staging folder each time so removed localizations leave no stale files behind,
          and project text metadata through task items to avoid MSBuild quote/semicolon parsing bugs. -->
@@ -221,7 +304,14 @@
     <MakeDir Directories="$(_EverywhereLocalizationDirectory)"/>
     <WriteLinesToFile File="$(_EverywherePackDirectory)/properties.txt" Lines="@(_EverywherePackProperty->'%(Identity)=%(Value)')" Overwrite="true" Encoding="UTF-8"/>
     <WriteLinesToFile File="$(_EverywherePackDirectory)/payload.txt" Lines="@(_EverywherePayload->'%(FullPath)|%(TargetPath)|%(AssetType)|%(PackagePath)|%(RecursiveDir)')" Overwrite="true" Encoding="UTF-8"/>
-    <WriteLinesToFile File="$(_EverywherePackDirectory)/dependencies.txt" Lines="@(EverywhereModDependency->'%(Identity)|%(Version)|%(Optional)|%(Assemblies)')" Overwrite="true" Encoding="UTF-8"/>
+    <Copy SourceFiles="$(IntermediateOutputPath)everywhere-mod-deps/dependencies.txt"
+          DestinationFiles="$(_EverywherePackDirectory)/dependencies.txt"
+          Condition="Exists('$(IntermediateOutputPath)everywhere-mod-deps/dependencies.txt')"/>
+    <WriteLinesToFile File="$(_EverywherePackDirectory)/dependencies.txt"
+                      Lines="@(EverywhereModDependency->'%(Identity)|%(Version)|%(Optional)|%(Assemblies)')"
+                      Overwrite="true"
+                      Encoding="UTF-8"
+                      Condition="!Exists('$(IntermediateOutputPath)everywhere-mod-deps/dependencies.txt')"/>
     <WriteLinesToFile File="$(_EverywherePackDirectory)/readmes.txt" Lines="@(_EverywhereConventionalReadme->'%(Filename)%(Extension)')" Overwrite="true" Encoding="UTF-8"/>
     <WriteLinesToFile File="$(_EverywhereLocalizationDirectory)/localizations.txt" Lines="@(EverywhereModLocalization)" Overwrite="true" Encoding="UTF-8"/>
     <WriteLinesToFile File="$(_EverywhereLocalizationDirectory)/%(EverywhereModLocalization.Identity).name.txt" Lines="@(EverywhereModLocalization->'%(Name)')" Overwrite="true" Encoding="UTF-8"/>
@@ -238,6 +328,8 @@
         <ModCategory Condition="'$(EverywhereModCategory)' == ''">general</ModCategory>
         <ModIsDefaultEnabled Condition="'$(EverywhereModDefaultEnabled)' != ''">$(EverywhereModDefaultEnabled)</ModIsDefaultEnabled>
         <ModIsDefaultEnabled Condition="'$(EverywhereModDefaultEnabled)' == ''">true</ModIsDefaultEnabled>
+        <ProjectPath>$(MSBuildProjectFullPath)</ProjectPath>
+        <TransitiveStagePaths>@(_EverywhereResolvedDepStageDir, ';')</TransitiveStagePaths>
       </_EverywhereStageOutput>
     </ItemGroup>
   </Target>
