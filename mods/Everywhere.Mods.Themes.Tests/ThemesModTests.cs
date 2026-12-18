@@ -190,7 +190,7 @@ public sealed class ThemesModTests
             await PumpUIAsync();
 
             var registry = host.Services.GetRequiredService<IModSettingsRegistry>();
-            await ExerciseReloadCustomJsonThemesUiAsync(registry, customDirectory, midnightPath);
+            await ExerciseReloadCustomJsonThemesUIAsync(registry, customDirectory, midnightPath);
 
             var consumerDisabled = await host.ModManager.SetEnabledAsync("themes.consumer.reload", isEnabled: false);
             var themesDisabled = await host.ModManager.SetEnabledAsync("everywhere.themes", isEnabled: false);
@@ -325,7 +325,7 @@ public sealed class ThemesModTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task ExerciseReloadCustomJsonThemesUiAsync(
+    private static async Task ExerciseReloadCustomJsonThemesUIAsync(
         IModSettingsRegistry registry,
         string customDirectory,
         string midnightPath

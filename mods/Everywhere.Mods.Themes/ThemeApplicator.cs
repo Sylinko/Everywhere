@@ -39,7 +39,7 @@ internal sealed class ThemeApplicator(ThemeSettings settings) : IAsyncDisposable
                 appearanceManager.AccentColorChanged += HandleAccentColorChanged;
             }
 
-            ApplyCurrentThemesOnUiThread();
+            ApplyCurrentThemesOnUIThread();
         }).GetTask();
     }
 
@@ -60,15 +60,15 @@ internal sealed class ThemeApplicator(ThemeSettings settings) : IAsyncDisposable
 
         if (Dispatcher.UIThread.CheckAccess())
         {
-            DetachUiResources();
+            DetachUIResources();
         }
         else if (Application.Current is not null)
         {
-            await Dispatcher.UIThread.InvokeAsync(DetachUiResources);
+            await Dispatcher.UIThread.InvokeAsync(DetachUIResources);
         }
     }
 
-    private void DetachUiResources()
+    private void DetachUIResources()
     {
         if (TryGetAppearanceManager() is { } appearanceManager)
         {
@@ -112,14 +112,14 @@ internal sealed class ThemeApplicator(ThemeSettings settings) : IAsyncDisposable
     {
         if (Dispatcher.UIThread.CheckAccess())
         {
-            ApplyCurrentThemesOnUiThread();
+            ApplyCurrentThemesOnUIThread();
             return;
         }
 
-        Dispatcher.UIThread.Post(ApplyCurrentThemesOnUiThread);
+        Dispatcher.UIThread.Post(ApplyCurrentThemesOnUIThread);
     }
 
-    private void ApplyCurrentThemesOnUiThread()
+    private void ApplyCurrentThemesOnUIThread()
     {
         if (_isDisposed || Application.Current is not { } application)
         {

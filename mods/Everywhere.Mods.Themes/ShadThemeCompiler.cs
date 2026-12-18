@@ -51,7 +51,9 @@ public static class ShadThemeCompiler
         var quote = palette.Quote ?? palette.Warning;
         var outline = palette.Outline ?? Blend(palette.Border, palette.MutedForeground, 0.25);
         var muted = Blend(palette.MutedForeground, palette.Border, 0.15);
-        var ghost = Blend(palette.WindowBackground, palette.Secondary, 0.55);
+        var ghost = isLight
+            ? Blend(palette.Secondary, palette.Foreground, 0.08)
+            : Blend(palette.Secondary, palette.Foreground, 0.14);
 
         var lightTextInk = isLight ? LightFallbackInk : palette.Foreground;
         var darkTextInk = isLight ? palette.Foreground : DarkFallbackInk;

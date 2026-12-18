@@ -20,6 +20,7 @@
     <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
     <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
     <EverywhereI18NNamespace>Everywhere.Mods.Themes.I18N</EverywhereI18NNamespace>
+    <EverywhereModIncludeXmlDocumentation>true</EverywhereModIncludeXmlDocumentation>
     <RootNamespace>Everywhere.Mods.Themes</RootNamespace>
   </PropertyGroup>
 

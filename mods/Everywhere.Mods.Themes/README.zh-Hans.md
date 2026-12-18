@@ -15,7 +15,7 @@
 
 ```xml
 <ItemGroup>
-  <EverywhereModDependency Identity="everywhere.themes" Version="[1.0.0,)" Assemblies="Everywhere.Mods.Themes" />
+  <EverywhereModDependency Include="everywhere.themes" />
 </ItemGroup>
 ```
 
