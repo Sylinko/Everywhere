@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls;
 using Everywhere.Configuration;
+using Everywhere.Interop;
 
 namespace Everywhere.Common;
 
@@ -11,37 +12,49 @@ public static class WindowPlacementAssist
     /// <summary>
     /// Attaches window placement saving and restoring behavior to the specified window.
     /// </summary>
-    /// <param name="window"></param>
-    /// <param name="keyValueStorage"></param>
-    /// <param name="key"></param>
-    /// <param name="safetyPadding"></param>
-    /// <exception cref="ArgumentException"></exception>
-    public static void Attach(Window window, IKeyValueStorage keyValueStorage, string key, double safetyPadding = 20d)
+    /// <param name="window">The target window.</param>
+    /// <param name="keyValueStorage">The storage backing persisted placements.</param>
+    /// <param name="key">The unique storage suffix key.</param>
+    /// <param name="safetyPadding">Screen edge safety margin in physical pixels.</param>
+    /// <param name="windowHelper">Optional native window helper used to query and seed OS restored bounds.</param>
+    public static void Attach(
+        Window window,
+        IKeyValueStorage keyValueStorage,
+        string key,
+        double safetyPadding = 20d,
+        IWindowHelper? windowHelper = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         var storageKey = $"WindowPlacement.{key}";
+        WindowPlacement? lastNormalPlacement = null;
+        WindowPlacement? pendingNormalRestorePlacement = null;
+        WindowPlacement? pendingShowMaximizePlacement = null;
+        var previousWindowState = window.WindowState;
+        var isRestoring = false;
 
         if (window.IsInitialized)
         {
-            RestoreWindowPlacement();
-            window.PositionChanged += HandleWindowPositionChanged;
-            window.Resized += HandleWindowResized;
-            window.Closed += HandleWindowClosed;
+            AttachAndRestore();
         }
         else
         {
             window.Initialized += HandleWindowInitialized;
         }
 
-        void HandleWindowInitialized(object? o, EventArgs e)
+        void AttachAndRestore()
         {
-            window.Initialized -= HandleWindowInitialized;
-
             RestoreWindowPlacement();
             window.PositionChanged += HandleWindowPositionChanged;
             window.Resized += HandleWindowResized;
+            window.PropertyChanged += HandleWindowPropertyChanged;
             window.Closed += HandleWindowClosed;
+        }
+
+        void HandleWindowInitialized(object? o, EventArgs e)
+        {
+            window.Initialized -= HandleWindowInitialized;
+            AttachAndRestore();
         }
 
         void HandleWindowPositionChanged(object? o, PixelPointEventArgs e)
@@ -54,16 +67,48 @@ public static class WindowPlacementAssist
             SaveWindowPlacement();
         }
 
+        void HandleWindowPropertyChanged(object? o, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == Window.WindowStateProperty)
+            {
+                if (isRestoring)
+                {
+                    previousWindowState = window.WindowState;
+                    return;
+                }
+
+                HandleWindowStateChanged();
+            }
+            else if (e.Property == Visual.IsVisibleProperty &&
+                     window.IsVisible &&
+                     pendingShowMaximizePlacement is { } maximizePlacement)
+            {
+                pendingShowMaximizePlacement = null;
+                ReapplyMaximizeOnFirstShow(maximizePlacement);
+            }
+        }
+
         void HandleWindowClosed(object? o, EventArgs e)
         {
+            window.Initialized -= HandleWindowInitialized;
             window.Closed -= HandleWindowClosed;
+            window.PropertyChanged -= HandleWindowPropertyChanged;
             window.Resized -= HandleWindowResized;
             window.PositionChanged -= HandleWindowPositionChanged;
         }
 
         void RestoreWindowPlacement()
         {
-            if (keyValueStorage.Get<WindowPlacement?>(storageKey) is not { } placement) return;
+            if (keyValueStorage.Get<WindowPlacement?>(storageKey) is not { } placement)
+            {
+                if (window.WindowState == WindowState.Normal)
+                {
+                    lastNormalPlacement = CaptureCurrentNormalPlacement();
+                }
+
+                previousWindowState = window.WindowState;
+                return;
+            }
 
             double x, y;
             if (window.Screens.All.Count == 0)
@@ -95,11 +140,204 @@ public static class WindowPlacementAssist
                     Math.Max(screenBounds.Y + safetyPadding, screenBounds.Bottom - actualHeight - safetyPadding));
             }
 
-            // Restore bounds first so that maximizing works correctly from the restored position
-            window.Position = new PixelPoint((int)x, (int)y);
+            var clampedPosition = new PixelPoint((int)x, (int)y);
+            var normalPlacement = new WindowPlacement(
+                clampedPosition,
+                placement.Width,
+                placement.Height,
+                WindowState.Normal);
+            lastNormalPlacement = normalPlacement;
 
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.SizeToContent = (placement.Width, placement.Height) switch
+            var targetState = placement.WindowState == WindowState.Minimized
+                ? WindowState.Normal
+                : placement.WindowState;
+
+            isRestoring = true;
+            try
+            {
+                // Restore normal bounds first so that maximizing works from the saved screen and restored rect.
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                ApplyNormalGeometry(normalPlacement);
+
+                if (targetState == WindowState.Maximized)
+                {
+                    var normalClientSize = ResolveConcreteClientSize(normalPlacement);
+                    var usedNative = windowHelper?.TrySetRestoredBounds(window, clampedPosition, normalClientSize) ?? false;
+                    window.WindowState = WindowState.Maximized;
+                    usedNative = (windowHelper?.TrySetRestoredBounds(window, clampedPosition, normalClientSize) ?? false) || usedNative;
+
+                    pendingNormalRestorePlacement = usedNative ? null : normalPlacement;
+                    pendingShowMaximizePlacement = window.IsVisible ? null : normalPlacement;
+                }
+                else
+                {
+                    pendingNormalRestorePlacement = null;
+                    pendingShowMaximizePlacement = null;
+                    window.WindowState = targetState;
+                }
+
+                previousWindowState = window.WindowState;
+            }
+            finally
+            {
+                isRestoring = false;
+            }
+        }
+
+        void ReapplyMaximizeOnFirstShow(WindowPlacement normalPlacement)
+        {
+            var normalClientSize = ResolveConcreteClientSize(normalPlacement);
+            isRestoring = true;
+            try
+            {
+                var usedNative = windowHelper?.TrySetRestoredBounds(window, normalPlacement.Position, normalClientSize) ?? false;
+                if (window.WindowState != WindowState.Maximized)
+                {
+                    window.WindowState = WindowState.Maximized;
+                    usedNative = (windowHelper?.TrySetRestoredBounds(window, normalPlacement.Position, normalClientSize) ?? false) || usedNative;
+                }
+
+                pendingNormalRestorePlacement = usedNative ? null : normalPlacement;
+                previousWindowState = window.WindowState;
+            }
+            finally
+            {
+                isRestoring = false;
+            }
+        }
+
+        void HandleWindowStateChanged()
+        {
+            var currentState = window.WindowState;
+            var wasMaximizedOrFullScreen = previousWindowState is WindowState.Maximized or WindowState.FullScreen;
+            previousWindowState = currentState;
+
+            if (currentState == WindowState.Normal &&
+                wasMaximizedOrFullScreen &&
+                pendingNormalRestorePlacement is { } pendingRestore)
+            {
+                pendingNormalRestorePlacement = null;
+                isRestoring = true;
+                try
+                {
+                    ApplyNormalGeometry(pendingRestore);
+                }
+                finally
+                {
+                    isRestoring = false;
+                }
+
+                lastNormalPlacement = pendingRestore;
+                keyValueStorage.Set(storageKey, pendingRestore);
+                return;
+            }
+
+            SaveWindowPlacement();
+        }
+
+        void SaveWindowPlacement()
+        {
+            if (isRestoring || window.WindowState == WindowState.Minimized)
+            {
+                return;
+            }
+
+            PixelPoint nativePosition = default;
+            Size nativeClientSize = default;
+            var nativeState = window.WindowState;
+            var hasNative = windowHelper is not null && windowHelper.TryGetRestoredBounds(
+                window,
+                out nativePosition,
+                out nativeClientSize,
+                out nativeState);
+
+            if (hasNative && nativeState == WindowState.Minimized)
+            {
+                return;
+            }
+
+            var effectiveState = hasNative && nativeState is WindowState.Maximized or WindowState.FullScreen
+                ? nativeState
+                : window.WindowState;
+
+            if (effectiveState == WindowState.Normal)
+            {
+                // Avoid overwriting restored normal bounds if a fallback restore is still pending on a cross-platform backend.
+                if (pendingNormalRestorePlacement is not null)
+                {
+                    return;
+                }
+
+                var placement = CaptureCurrentNormalPlacement();
+                lastNormalPlacement = placement;
+                keyValueStorage.Set(storageKey, placement);
+                return;
+            }
+
+            if (effectiveState is WindowState.Maximized or WindowState.FullScreen)
+            {
+                var baseNormal = ResolveBaseNormalPlacement(hasNative, nativePosition, nativeClientSize);
+                lastNormalPlacement = baseNormal;
+                baseNormal.WindowState = effectiveState;
+                keyValueStorage.Set(storageKey, baseNormal);
+            }
+        }
+
+        WindowPlacement ResolveBaseNormalPlacement(bool hasNative, PixelPoint nativePosition, Size nativeClientSize)
+        {
+            if (lastNormalPlacement is { } known)
+            {
+                return known;
+            }
+
+            if (keyValueStorage.Get<WindowPlacement?>(storageKey) is { } stored)
+            {
+                stored.WindowState = WindowState.Normal;
+                return stored;
+            }
+
+            if (hasNative && nativeClientSize.Width > 0 && nativeClientSize.Height > 0)
+            {
+                return new WindowPlacement(
+                    nativePosition,
+                    (int)Math.Round(nativeClientSize.Width),
+                    (int)Math.Round(nativeClientSize.Height),
+                    WindowState.Normal);
+            }
+
+            return CaptureCurrentNormalPlacement();
+        }
+
+        WindowPlacement CaptureCurrentNormalPlacement()
+        {
+            var rawWidth = double.IsFinite(window.Width) && window.Width > 0
+                ? window.Width
+                : double.IsFinite(window.ClientSize.Width) && window.ClientSize.Width > 0
+                    ? window.ClientSize.Width
+                    : window.Bounds.Width;
+            var rawHeight = double.IsFinite(window.Height) && window.Height > 0
+                ? window.Height
+                : double.IsFinite(window.ClientSize.Height) && window.ClientSize.Height > 0
+                    ? window.ClientSize.Height
+                    : window.Bounds.Height;
+
+            var (width, height) = window.SizeToContent switch
+            {
+                SizeToContent.Width => (-1, rawHeight > 0 ? (int)Math.Round(rawHeight) : -1),
+                SizeToContent.Height => (rawWidth > 0 ? (int)Math.Round(rawWidth) : -1, -1),
+                SizeToContent.Manual => (
+                    rawWidth > 0 ? (int)Math.Round(rawWidth) : -1,
+                    rawHeight > 0 ? (int)Math.Round(rawHeight) : -1),
+                _ => (-1, -1)
+            };
+
+            return new WindowPlacement(window.Position, width, height, WindowState.Normal);
+        }
+
+        void ApplyNormalGeometry(WindowPlacement normalPlacement)
+        {
+            window.Position = normalPlacement.Position;
+            window.SizeToContent = (normalPlacement.Width, normalPlacement.Height) switch
             {
                 (< 0, < 0) => SizeToContent.WidthAndHeight,
                 (< 0, _) => SizeToContent.Height,
@@ -107,45 +345,22 @@ public static class WindowPlacementAssist
                 _ => SizeToContent.Manual
             };
 
-            if (placement.Width > 0) window.Width = placement.Width;
-            if (placement.Height > 0) window.Height = placement.Height;
-
-            window.WindowState = placement.WindowState;
+            if (normalPlacement.Width > 0) window.Width = normalPlacement.Width;
+            if (normalPlacement.Height > 0) window.Height = normalPlacement.Height;
         }
 
-        void SaveWindowPlacement()
+        Size ResolveConcreteClientSize(WindowPlacement normalPlacement)
         {
-            // Do not save placement if the window is minimized
-            if (window.WindowState == WindowState.Minimized) return;
+            var fallbackWidth = double.IsFinite(window.Bounds.Width) && window.Bounds.Width > 0
+                ? window.Bounds.Width
+                : Math.Max(400d, window.MinWidth);
+            var fallbackHeight = double.IsFinite(window.Bounds.Height) && window.Bounds.Height > 0
+                ? window.Bounds.Height
+                : Math.Max(300d, window.MinHeight);
 
-            // Only save size and position if the window is in Normal state
-            if (window.WindowState == WindowState.Normal)
-            {
-                var (width, height) = window.SizeToContent switch
-                {
-                    SizeToContent.Width => (-1, (int)window.Height),
-                    SizeToContent.Height => ((int)window.Width, -1),
-                    SizeToContent.Manual => ((int)window.Width, (int)window.Height),
-                    _ => (-1, -1)
-                };
-
-                var placement = new WindowPlacement(
-                    window.Position,
-                    width,
-                    height,
-                    window.WindowState);
-                keyValueStorage.Set(storageKey, placement);
-            }
-            else
-            {
-                // If maximized/minimized, only update the state, preserving the last normal bounds
-                var existing = keyValueStorage.Get<WindowPlacement?>(storageKey);
-                if (!existing.HasValue) return;
-
-                var placement = existing.Value;
-                placement.WindowState = window.WindowState;
-                keyValueStorage.Set(storageKey, placement);
-            }
+            return new Size(
+                normalPlacement.Width > 0 ? normalPlacement.Width : fallbackWidth,
+                normalPlacement.Height > 0 ? normalPlacement.Height : fallbackHeight);
         }
     }
 }

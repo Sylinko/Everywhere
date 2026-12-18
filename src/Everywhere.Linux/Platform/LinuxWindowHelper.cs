@@ -1,7 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Platform;
 using Everywhere.Interop;
 using Everywhere.Linux.Desktop;
 using Everywhere.Views;
@@ -147,6 +146,22 @@ public sealed partial class LinuxWindowHelper(
             overlays.AttachOverlayWindow(window, OverlayRole.PassiveHighlight);
         }
     }
+
+    /// <inheritdoc />
+    public bool TryGetRestoredBounds(
+        Window window,
+        out PixelPoint position,
+        out Size clientSize,
+        out WindowState nativeWindowState)
+    {
+        position = default;
+        clientSize = default;
+        nativeWindowState = window.WindowState;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize) => false;
 
     /// <inheritdoc />
     public void Dispose()

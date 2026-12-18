@@ -127,4 +127,25 @@ public interface IWindowHelper
     /// </summary>
     /// <param name="window"></param>
     void InitializeWindow(Window window);
+
+    /// <summary>
+    /// Attempts to read the OS-level restored (normal) outer position and client size alongside
+    /// the current native window state, when supported by the platform windowing backend.
+    /// </summary>
+    /// <param name="window">The target window.</param>
+    /// <param name="position">Receives the restored outer top-left position in screen pixels.</param>
+    /// <param name="clientSize">Receives the restored client size in device-independent pixels.</param>
+    /// <param name="nativeWindowState">Receives the current native window state.</param>
+    /// <returns><see langword="true"/> when the platform provided restored bounds; otherwise <see langword="false"/>.</returns>
+    bool TryGetRestoredBounds(Window window, out PixelPoint position, out Size clientSize, out WindowState nativeWindowState);
+
+    /// <summary>
+    /// Attempts to update the OS-level restored (normal) bounds for <paramref name="window"/>
+    /// without altering whether the window is currently visible.
+    /// </summary>
+    /// <param name="window">The target window.</param>
+    /// <param name="normalPosition">The normal outer top-left position in screen pixels.</param>
+    /// <param name="normalClientSize">The normal client size in device-independent pixels.</param>
+    /// <returns><see langword="true"/> when the platform applied the restored bounds; otherwise <see langword="false"/>.</returns>
+    bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize);
 }

@@ -302,7 +302,11 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
 
             try
             {
-                WindowPlacementAssist.Attach(createdWindow, _keyValueStorage, windowType.FullName ?? windowType.Name);
+                WindowPlacementAssist.Attach(
+                    createdWindow,
+                    _keyValueStorage,
+                    windowType.FullName ?? windowType.Name,
+                    windowHelper: _windowHelper);
                 _windowHelper.InitializeWindow(createdWindow);
                 createdWindow.Show();
             }

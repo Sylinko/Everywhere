@@ -64,6 +64,20 @@ internal sealed class HeadlessWindowHelper : IWindowHelper
     public void InitializeWindow(Window window)
     {
     }
+
+    public bool TryGetRestoredBounds(
+        Window window,
+        out PixelPoint position,
+        out Size clientSize,
+        out WindowState nativeWindowState)
+    {
+        position = default;
+        clientSize = default;
+        nativeWindowState = window.WindowState;
+        return false;
+    }
+
+    public bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize) => false;
 }
 
 internal sealed class HeadlessNativeHelper : INativeHelper

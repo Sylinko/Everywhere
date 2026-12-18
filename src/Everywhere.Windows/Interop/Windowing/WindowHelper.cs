@@ -1,10 +1,12 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Avalonia.Threading;
 using Avalonia.Win32.Interop;
 using Serilog;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
+using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 using Avalonia;
 using Avalonia.Controls;
@@ -19,6 +21,7 @@ namespace Everywhere.Windows.Interop;
 public sealed class WindowHelper : IWindowHelper, IDisposable
 {
     private readonly ConditionalWeakTable<Window, WindowPropertiesState> _windowProperties = new();
+    private readonly ConditionalWeakTable<Window, CachedNonClientDelta> _cachedNonClientDeltas = new();
 
     private CoreWindowInputHost? _inputHost;
 
@@ -531,6 +534,136 @@ public sealed class WindowHelper : IWindowHelper, IDisposable
 
     public void InitializeWindow(Window window)
     {
+    }
+
+    /// <inheritdoc />
+    public bool TryGetRestoredBounds(
+        Window window,
+        out PixelPoint position,
+        out Size clientSize,
+        out WindowState nativeWindowState)
+    {
+        position = default;
+        clientSize = default;
+        nativeWindowState = window.WindowState;
+
+        if (window.TryGetPlatformHandle() is not { } handle || (HWND)handle.Handle is not { IsNull: false } hWnd)
+        {
+            return false;
+        }
+
+        var placement = new WINDOWPLACEMENT { length = checked((uint)Marshal.SizeOf<WINDOWPLACEMENT>()) };
+        if (!PInvoke.GetWindowPlacement(hWnd, ref placement))
+        {
+            return false;
+        }
+
+        nativeWindowState = placement.showCmd switch
+        {
+            SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED => WindowState.Maximized,
+            SHOW_WINDOW_CMD.SW_SHOWMINIMIZED or SHOW_WINDOW_CMD.SW_MINIMIZE or SHOW_WINDOW_CMD.SW_SHOWMINNOACTIVE => WindowState.Minimized,
+            _ => WindowState.Normal
+        };
+
+        var normalWork = placement.rcNormalPosition;
+        var workOffset = GetWorkAreaOffset(new DrawingPoint(normalWork.left, normalWork.top));
+        position = new PixelPoint(normalWork.left + workOffset.X, normalWork.top + workOffset.Y);
+
+        var (nonClientWidth, nonClientHeight) = CaptureOrGetNonClientDelta(window, hWnd, nativeWindowState);
+        var scaling = window.DesktopScaling > 0d ? window.DesktopScaling : 1d;
+        var normalClientWidthPx = Math.Max(0, normalWork.Width - nonClientWidth);
+        var normalClientHeightPx = Math.Max(0, normalWork.Height - nonClientHeight);
+        clientSize = new Size(normalClientWidthPx / scaling, normalClientHeightPx / scaling);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize)
+    {
+        if (window.TryGetPlatformHandle() is not { } handle || (HWND)handle.Handle is not { IsNull: false } hWnd)
+        {
+            return false;
+        }
+
+        var placement = new WINDOWPLACEMENT { length = checked((uint)Marshal.SizeOf<WINDOWPLACEMENT>()) };
+        if (!PInvoke.GetWindowPlacement(hWnd, ref placement))
+        {
+            return false;
+        }
+
+        var (nonClientWidth, nonClientHeight) = CaptureOrGetNonClientDelta(window, hWnd, window.WindowState);
+        var scaling = window.DesktopScaling > 0d ? window.DesktopScaling : 1d;
+        var outerWidthPx = Math.Max(1, (int)Math.Round(normalClientSize.Width * scaling) + nonClientWidth);
+        var outerHeightPx = Math.Max(1, (int)Math.Round(normalClientSize.Height * scaling) + nonClientHeight);
+
+        var workOffset = GetWorkAreaOffset(new DrawingPoint(normalPosition.X, normalPosition.Y));
+        var workLeft = normalPosition.X - workOffset.X;
+        var workTop = normalPosition.Y - workOffset.Y;
+
+        placement.rcNormalPosition = new RECT
+        {
+            left = workLeft,
+            top = workTop,
+            right = workLeft + outerWidthPx,
+            bottom = workTop + outerHeightPx
+        };
+
+        // Never allow SetWindowPlacement to show a cloaked/hidden window during startup initialization.
+        if (!window.IsVisible)
+        {
+            placement.showCmd = SHOW_WINDOW_CMD.SW_HIDE;
+        }
+
+        return PInvoke.SetWindowPlacement(hWnd, in placement);
+    }
+
+    private (int Width, int Height) CaptureOrGetNonClientDelta(Window window, HWND hWnd, WindowState state)
+    {
+        if (state == WindowState.Normal &&
+            PInvoke.GetWindowRect(hWnd, out var winRect) &&
+            PInvoke.GetClientRect(hWnd, out var clientRect))
+        {
+            var delta = (
+                Width: Math.Max(0, winRect.Width - clientRect.Width),
+                Height: Math.Max(0, winRect.Height - clientRect.Height));
+            var cached = _cachedNonClientDeltas.GetOrCreateValue(window);
+            cached.Width = delta.Width;
+            cached.Height = delta.Height;
+            return delta;
+        }
+
+        if (_cachedNonClientDeltas.TryGetValue(window, out var existing))
+        {
+            return (existing.Width, existing.Height);
+        }
+
+        return (0, 0);
+    }
+
+    private static PixelPoint GetWorkAreaOffset(DrawingPoint screenOrWorkPoint)
+    {
+        var monitor = PInvoke.MonitorFromPoint(screenOrWorkPoint, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        if (monitor == HMONITOR.Null)
+        {
+            return default;
+        }
+
+        var monitorInfo = new MONITORINFO { cbSize = checked((uint)Marshal.SizeOf<MONITORINFO>()) };
+        if (!PInvoke.GetMonitorInfo(monitor, ref monitorInfo))
+        {
+            return default;
+        }
+
+        return new PixelPoint(
+            monitorInfo.rcWork.left - monitorInfo.rcMonitor.left,
+            monitorInfo.rcWork.top - monitorInfo.rcMonitor.top);
+    }
+
+    private sealed class CachedNonClientDelta
+    {
+        public int Width { get; set; }
+
+        public int Height { get; set; }
     }
 
     private sealed class WindowPropertiesState

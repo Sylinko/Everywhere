@@ -317,6 +317,11 @@ public sealed class WindowHelper : IWindowHelper
         }
         else
         {
+            if (nativeWindow.IsMiniaturized)
+            {
+                nativeWindow.Deminiaturize(null);
+            }
+
             // Show the window, make it the frontmost, and restore its cycle behavior.
             window.Show();
             nativeWindow.CollectionBehavior &= ~NSWindowCollectionBehavior.IgnoresCycle;
@@ -383,8 +388,12 @@ public sealed class WindowHelper : IWindowHelper
 
         if (window is ChatWindow)
         {
-            // for ChatWindow, disallow closing
-            nativeWindow.StyleMask &= ~NSWindowStyle.Closable;
+            // Keep all three native traffic lights active on ChatWindow:
+            // Close (red) hides via ChatWindow.OnClosing -> Cloak, Miniaturize (yellow) minimizes,
+            // and FullScreenAuxiliary makes the green button perform native Zoom instead of Space fullscreen.
+            nativeWindow.CollectionBehavior =
+                NSWindowCollectionBehavior.CanJoinAllSpaces |
+                NSWindowCollectionBehavior.FullScreenAuxiliary;
         }
         else if (window is not VisualElementEffectWindow)
         {
@@ -393,6 +402,22 @@ public sealed class WindowHelper : IWindowHelper
             nativeWindow.CollectionBehavior &= ~(NSWindowCollectionBehavior.FullScreenPrimary | NSWindowCollectionBehavior.FullScreenAuxiliary);
         }
     }
+
+    /// <inheritdoc />
+    public bool TryGetRestoredBounds(
+        Window window,
+        out PixelPoint position,
+        out Size clientSize,
+        out WindowState nativeWindowState)
+    {
+        position = default;
+        clientSize = default;
+        nativeWindowState = window.WindowState;
+        return false;
+    }
+
+    /// <inheritdoc />
+    public bool TrySetRestoredBounds(Window window, PixelPoint normalPosition, Size normalClientSize) => false;
 
     /// <summary>
     /// Gets the native NSWindow from an Avalonia Window.
