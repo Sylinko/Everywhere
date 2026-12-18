@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
+    <value>扩展</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
+    <value>聊天窗口扩展</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>当前没有已注册的聊天窗口扩展。</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
+    <value>固定到标题栏</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
+    <value>从标题栏取消固定</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>已收纳</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>内置窗口控制</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>临时对话</value>
+  </data>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>置顶窗口</value>
+  </data>
+  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
+    <value>新建标签页</value>
+  </data>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>关闭标签页</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>历史记录</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>宽屏模式下自动展开右侧边栏</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>当聊天窗口扩展到宽屏形态时，自动展开声明了默认开启的右侧边栏工作区标签页。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>标题栏扩展置顶管理</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
+    <value>管理已注册到标题栏扩展区的模组动作是直接固定在标题栏，还是收纳于扩展抽屉中。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>重置固定状态</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
+    <value>当前没有已注册的标题栏扩展项。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>当前插槽覆盖与装饰状态</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
+    <value>查看当前正在覆盖（Override）或装饰（Decorate）内置及扩展插槽的模组条目。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
+    <value>当前没有激活的插槽覆盖或装饰器。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>覆盖</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
+    <value>装饰</value>
+  </data>
+</root>

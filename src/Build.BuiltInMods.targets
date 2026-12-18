@@ -1,8 +1,5 @@
 <Project>
-  <ItemGroup>
-    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Themes\Everywhere.Mods.Themes.csproj"/>
-    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Creator\Everywhere.Mods.Creator.csproj"/>
-  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Build.BuiltInMods.props"/>
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)Everywhere.Modding.Sdk\Everywhere.Modding.Sdk.csproj"

@@ -52,6 +52,8 @@
     <Project Path="src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj" />
     <Project Path="src/Everywhere.Modding.Testing/Everywhere.Modding.Testing.csproj" />
     <Project Path="src/Everywhere.Modding.Testing.NUnit/Everywhere.Modding.Testing.NUnit.csproj" />
+    <Project Path="mods/Everywhere.Mods.Api/Everywhere.Mods.Api.csproj" />
+    <Project Path="mods/Everywhere.Mods.Api.Tests/Everywhere.Mods.Api.Tests.csproj" />
     <Project Path="mods/Everywhere.Mods.Everything/Everywhere.Mods.Everything.csproj" />
     <Project Path="mods/Everywhere.Mods.Everything.Tests/Everywhere.Mods.Everything.Tests.csproj" />
     <Project Path="mods/Everywhere.Mods.Themes/Everywhere.Mods.Themes.csproj" />
@@ -72,6 +74,7 @@
     <Project Path="patches/Everywhere.Patches.Svg.Controls.Skia.Avalonia/Everywhere.Patches.Svg.Controls.Skia.Avalonia.csproj" />
   </Folder>
   <Folder Name="/Targets/">
+    <File Path="src/Build.BuiltInMods.props" />
     <File Path="src/Build.BuiltInMods.targets" />
     <File Path="src/Build.Generate.Cloud.targets" />
     <File Path="src/Build.Generate.Modding.targets" />

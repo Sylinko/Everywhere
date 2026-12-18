@@ -1,0 +1,55 @@
+<Project>
+
+  <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.props"/>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>1.0.0</Version>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <EverywhereModToolsDirectory>$(MSBuildThisFileDirectory)../../src/Everywhere.Modding.Sdk/bin/$(Configuration)/net11.0</EverywhereModToolsDirectory>
+    <EverywhereHost Condition="'$(EverywhereHost)' == ''">$(MSBuildThisFileDirectory)../../src/Everywhere.Core/Everywhere.Core.csproj</EverywhereHost>
+    <EverywhereHostVersion Condition="'$(EverywhereHostVersion)' == ''">[1.0.0-0,)</EverywhereHostVersion>
+    <EverywhereModId>everywhere.api</EverywhereModId>
+    <EverywhereModCategory>general</EverywhereModCategory>
+    <EverywhereModDefaultEnabled>true</EverywhereModDefaultEnabled>
+    <EverywhereModEntryType>Everywhere.Mods.Api.ApiMod</EverywhereModEntryType>
+    <EverywhereModAuthor>Sylinko Inc.</EverywhereModAuthor>
+    <EverywhereModIcon>Assets/Api.svg</EverywhereModIcon>
+    <EverywhereModHomepage>https://everywhere.sylinko.com</EverywhereModHomepage>
+    <EverywhereModRepository>https://github.com/Sylinko/Everywhere</EverywhereModRepository>
+    <EverywhereModRepositoryDirectory>mods/Everywhere.Mods.Api</EverywhereModRepositoryDirectory>
+    <EverywhereModLicense>AGPL-3.0-only</EverywhereModLicense>
+    <EverywhereModLicenseFile>LICENSE</EverywhereModLicenseFile>
+    <EverywhereI18NNamespace>Everywhere.Mods.Api.I18N</EverywhereI18NNamespace>
+    <EverywhereModIncludeXmlDocumentation>true</EverywhereModIncludeXmlDocumentation>
+    <RootNamespace>Everywhere.Mods.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EverywhereModLocalization Include="en">
+      <Name>Everywhere API</Name>
+      <Description>Official standard extension API providing Chrome-style title-bar extension management, reversible Chat UI slot contributions/overrides/decorators, side-panel workbench hosting, and multi-surface projection.</Description>
+      <Readme>README.md</Readme>
+    </EverywhereModLocalization>
+    <EverywhereModLocalization Include="zh-hans">
+      <Name>Everywhere 标准扩展 API</Name>
+      <Description>官方标准扩展接口模组，提供类浏览器扩展抽屉与置顶管理、可逆的多层级聊天界面插槽扩展与覆盖、工作台侧边栏面板托管及跨形态投射能力。</Description>
+      <Readme>README.zh-Hans.md</Readme>
+    </EverywhereModLocalization>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference
+      Include="../../src/Everywhere.Modding.Sdk/Everywhere.Modding.Sdk.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      ExcludeAssets="all"
+      GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove);TargetFramework"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+
+  <Import Project="../../src/Everywhere.Modding.Sdk/Sdk/Sdk.targets"/>
+</Project>

@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Api\Everywhere.Mods.Api.csproj"
+                          ModId="everywhere.api"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Themes\Everywhere.Mods.Themes.csproj"
+                          ModId="everywhere.themes"/>
+    <EverywhereBuiltInMod Include="$(MSBuildThisFileDirectory)..\mods\Everywhere.Mods.Creator\Everywhere.Mods.Creator.csproj"
+                          ModId="everywhere.creator"/>
+  </ItemGroup>
+</Project>
