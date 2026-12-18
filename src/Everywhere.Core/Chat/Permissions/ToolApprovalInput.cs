@@ -64,14 +64,14 @@ public sealed record ToolApprovalShellScope(string ShellPath, string ShellType, 
 public sealed record ToolApprovalFileScope(IReadOnlyList<string> Paths, bool RequiresExplicitApproval);
 
 /// <summary>Provides the assistant's explanation for a pending UI action batch.</summary>
-public sealed record ToolApprovalUiScope(string Description);
+public sealed record ToolApprovalUIScope(string Description);
 
 /// <summary>Serializes the explicit approval input contract and built-in consent scopes.</summary>
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ToolApprovalInput))]
 [JsonSerializable(typeof(ToolApprovalShellScope))]
 [JsonSerializable(typeof(ToolApprovalFileScope))]
-[JsonSerializable(typeof(ToolApprovalUiScope))]
+[JsonSerializable(typeof(ToolApprovalUIScope))]
 [JsonSerializable(typeof(object))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(int))]

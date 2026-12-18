@@ -80,7 +80,7 @@ public sealed class IconEditor : TemplatedControl
     private TabItem? _outlineTabItem;
     private TabItem? _filledTabItem;
     private TabItem? _emojiTabItem;
-    private bool _isSyncingUi;
+    private bool _isSyncingUI;
 
     public IconEditor()
     {
@@ -129,7 +129,7 @@ public sealed class IconEditor : TemplatedControl
 
     private void ApplySearchResults((IEnumerable<TablerIconKind> Outline, IEnumerable<TablerIconKind> Filled, IEnumerable<string> Emoji) results)
     {
-        _isSyncingUi = true;
+        _isSyncingUI = true;
         try
         {
             var currentKind = Icon?.Kind;
@@ -145,7 +145,7 @@ public sealed class IconEditor : TemplatedControl
         }
         finally
         {
-            _isSyncingUi = false;
+            _isSyncingUI = false;
         }
     }
 
@@ -196,7 +196,7 @@ public sealed class IconEditor : TemplatedControl
             SelectingItemsControl.SelectionChangedEvent,
             (_, args) =>
             {
-                if (_isSyncingUi || !ReferenceEquals(args.Source, _iconTypeTabControl) || Icon is not { } icon)
+                if (_isSyncingUI || !ReferenceEquals(args.Source, _iconTypeTabControl) || Icon is not { } icon)
                 {
                     return;
                 }
@@ -229,7 +229,7 @@ public sealed class IconEditor : TemplatedControl
             SelectingItemsControl.SelectionChangedEvent,
             (_, args) =>
             {
-                if (_isSyncingUi || Icon is not { } icon || args.AddedItems is not [TablerIconKind])
+                if (_isSyncingUI || Icon is not { } icon || args.AddedItems is not [TablerIconKind])
                 {
                     return;
                 }
@@ -242,7 +242,7 @@ public sealed class IconEditor : TemplatedControl
             SelectingItemsControl.SelectionChangedEvent,
             (_, args) =>
             {
-                if (_isSyncingUi || Icon is not { } icon || args.AddedItems is not [TablerIconKind])
+                if (_isSyncingUI || Icon is not { } icon || args.AddedItems is not [TablerIconKind])
                 {
                     return;
                 }
@@ -271,7 +271,7 @@ public sealed class IconEditor : TemplatedControl
             return;
         }
 
-        _isSyncingUi = true;
+        _isSyncingUI = true;
         try
         {
             _iconTypeTabControl.SelectedItem = icon?.Type switch
@@ -283,7 +283,7 @@ public sealed class IconEditor : TemplatedControl
         }
         finally
         {
-            _isSyncingUi = false;
+            _isSyncingUI = false;
         }
     }
 

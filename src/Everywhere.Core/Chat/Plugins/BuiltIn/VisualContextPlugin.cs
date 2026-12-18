@@ -296,8 +296,8 @@ public sealed class VisualContextPlugin : BuiltInChatPlugin
             detailBlock,
             approvalScope: ToolApprovalScope.Create(
                 "UI actions",
-                new ToolApprovalUiScope(description),
-                ToolApprovalInputJsonSerializerContext.ForPrompt.ToolApprovalUiScope),
+                new ToolApprovalUIScope(description),
+                ToolApprovalInputJsonSerializerContext.ForPrompt.ToolApprovalUIScope),
             cancellationToken: cancellationToken);
 
         if (!consent)

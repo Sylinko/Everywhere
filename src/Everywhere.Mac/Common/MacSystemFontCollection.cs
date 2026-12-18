@@ -130,7 +130,7 @@ public sealed class MacSystemFontCollection : IFontCollection
             return false;
         }
 
-        var uiType = GetUiFontType(weight);
+        var uiType = GetUIFontType(weight);
         if (_virtualFamilyLanguages.TryGetValue(familyName, out var language))
         {
             if (!TryGetPrimaryFont(language, uiType, out var primaryEntry) ||
@@ -196,7 +196,7 @@ public sealed class MacSystemFontCollection : IFontCollection
             language = culture.Name;
         }
 
-        var uiType = GetUiFontType(weight);
+        var uiType = GetUIFontType(weight);
         if (!TryGetRetainedPrimaryHandle(language, uiType, out var primaryHandle))
         {
             typeface = default;
@@ -566,14 +566,14 @@ public sealed class MacSystemFontCollection : IFontCollection
     private static NativeLineMetrics ReadNativeLineMetrics(nint ctFont) =>
         new(CTInterop.CTFontGetAscent(ctFont), CTInterop.CTFontGetDescent(ctFont), CTInterop.CTFontGetLeading(ctFont));
 
-    private static uint GetUiFontType(FontWeight weight) =>
+    private static uint GetUIFontType(FontWeight weight) =>
         weight >= FontWeight.SemiBold ? CTInterop.UIFontEmphasizedSystem : CTInterop.UIFontSystem;
 
-    private readonly record struct PrimaryFontKey(string? Language, uint UiType);
+    private readonly record struct PrimaryFontKey(string? Language, uint UIType);
 
     private readonly record struct PrimaryFontEntry(nint Handle, string FamilyName, NativeLineMetrics Metrics);
 
-    private readonly record struct FallbackMetricsKey(string FamilyName, uint UiType);
+    private readonly record struct FallbackMetricsKey(string FamilyName, uint UIType);
 
     private readonly record struct NativeLineMetrics(double Ascent, double Descent, double Leading);
 
