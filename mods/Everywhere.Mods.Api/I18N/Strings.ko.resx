@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
+    <value>확장 기능</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
+    <value>채팅 창 확장 기능</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>등록된 채팅 창 확장 기능이 없습니다.</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
+    <value>제목 표시줄에 고정</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
+    <value>제목 표시줄에서 고정 해제</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>접힘</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>기본 창 컨트롤</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>임시 채팅</value>
+  </data>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>창 고정</value>
+  </data>
+  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
+    <value>새 탭</value>
+  </data>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>탭 닫기</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>기록</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>확장 창에서 오른쪽 사이드바 자동 열기</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>채팅 창이 와이드 모드로 확장될 때 자동 열기를 요청한 오른쪽 사이드바 작업 공간 탭을 자동으로 엽니다.</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>제목 표시줄 확장 기능</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
+    <value>제목 표시줄 확장 영역에 등록된 모드 동작을 제목 표시줄에 직접 고정할지, 확장 기능 서랍에 보관할지 관리합니다.</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>고정 상태 초기화</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
+    <value>현재 등록된 제목 표시줄 확장 항목이 없습니다.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>활성 슬롯 재정의 및 데코레이터</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
+    <value>기본 및 확장 채팅 UI 슬롯을 현재 재정의(Override)하거나 꾸미는(Decorate) 모드 항목을 확인합니다.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
+    <value>활성화된 슬롯 재정의 또는 데코레이터가 없습니다.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>재정의</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
+    <value>데코레이터</value>
+  </data>
+</root>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
+    <value>擴充功能</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
+    <value>聊天視窗擴充功能</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>目前沒有已註冊的聊天視窗擴充功能。</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
+    <value>釘選到標題列</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
+    <value>從標題列取消釘選</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>已收納</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>內建視窗控制</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>臨時對話</value>
+  </data>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>置頂視窗</value>
+  </data>
+  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
+    <value>新增分頁</value>
+  </data>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>關閉分頁</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>歷史記錄</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>寬螢幕模式下自動展開右側邊欄</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>當聊天視窗擴展至寬螢幕形態時，自動展開宣告為預設開啟的右側邊欄工作區分頁。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>標題列擴充功能釘選管理</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
+    <value>管理已註冊到標題列擴充區的模組動作要直接釘選在標題列，或收納於擴充功能抽屜中。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>重設釘選狀態</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
+    <value>目前沒有已註冊的標題列擴充項目。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>目前插槽覆寫與裝飾狀態</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
+    <value>檢視目前正在覆寫（Override）或裝飾（Decorate）內建及擴充插槽的模組項目。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
+    <value>目前沒有啟用的插槽覆寫或裝飾器。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>覆寫</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
+    <value>裝飾</value>
+  </data>
+</root>

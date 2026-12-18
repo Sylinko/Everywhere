@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
+    <value>拡張機能</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
+    <value>チャット拡張機能</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>登録されているチャット拡張機能はありません。</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
+    <value>タイトルバーにピン留め</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
+    <value>タイトルバーのピン留めを解除</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>格納済み</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>組み込みコントロール</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>一時チャット</value>
+  </data>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>ウィンドウを固定</value>
+  </data>
+  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
+    <value>新しいタブ</value>
+  </data>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>タブを閉じる</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>ワイドモード時に右サイドバーを自動で開く</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>チャットウィンドウがワイドモードに拡張された際、自動展開が設定された右サイドバーのワークスペースタブを自動的に開きます。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>タイトルバー拡張機能</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
+    <value>タイトルバー拡張エリアに登録された Mod アクションをタイトルバーに直接ピン留めするか、拡張機能ドロワーに格納するかを管理します。</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>ピン留めをリセット</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
+    <value>登録されているタイトルバー拡張機能はありません。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>有効なスロット上書きとデコレーター</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
+    <value>組み込みおよび拡張チャット UI スロットを現在上書き（Override）または装飾（Decorate）している Mod を確認します。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
+    <value>有効なスロット上書きやデコレーターはありません。</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>上書き</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
+    <value>装飾</value>
+  </data>
+</root>

@@ -1903,6 +1903,12 @@
     <data name="ChatWindow_ManageChatSyncMenuItem_Header" xml:space="preserve">
         <value>Gérer la synchronisation…</value>
     </data>
+    <data name="ChatWindow_Maximize_ToolTip" xml:space="preserve">
+        <value>Agrandir</value>
+    </data>
+    <data name="ChatWindow_Minimize_ToolTip" xml:space="preserve">
+        <value>Réduire</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Deprecated" xml:space="preserve">
         <value>Le modèle actuel de l'assistant a été retiré le {0}, il est conseillé de passer à un modèle plus récent.</value>
     </data>
@@ -1939,6 +1945,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Remettre dans le champ de saisie</value>
     </data>
+    <data name="ChatWindow_Restore_ToolTip" xml:space="preserve">
+        <value>Restaurer</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Faire défiler vers le bas</value>
     </data>
@@ -1971,6 +1980,12 @@
     </data>
     <data name="ChatWindow_TogglePin_ToolTip" xml:space="preserve">
         <value>Épingler la fenêtre</value>
+    </data>
+    <data name="ChatWindow_ToggleRightSidebar_ToolTip" xml:space="preserve">
+        <value>Afficher/masquer la barre latérale droite</value>
+    </data>
+    <data name="ChatWindow_ToggleSidebar_ToolTip" xml:space="preserve">
+        <value>Afficher/masquer la barre latérale</value>
     </data>
     <data name="ChatWindow_ViewAllHistoryButton_Content" xml:space="preserve">
         <value>Voir tout</value>
@@ -3469,14 +3484,39 @@ Cette action est irréversible.</value>
 
 Continuer les activera également.</value>
     </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Dépendances</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Rétrograder</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Activer</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Installer</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Changer la source</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Mettre à jour</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirmer l'installation du mod</value>
+    </data>
+
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Rétrograder</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
         <value>En continuant, vous acceptez les licences ci-dessus.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Abonne à une nouvelle source</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Communauté</value>
@@ -3490,51 +3530,23 @@ Continuer les activera également.</value>
     <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
         <value>Changer de source</value>
     </data>
-
-    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
-        <value>Installer le mod</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
-        <value>Mettre à jour le mod</value>
-    </data>
     <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
         <value>Rétrograder le mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Installer le mod</value>
     </data>
     <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
         <value>Changer la source du mod</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
-        <value>Mettre à jour</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
-        <value>Dépendances</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
-        <value>Installer</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
-        <value>Mettre à jour</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
-        <value>Rétrograder</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
-        <value>Changer la source</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
-        <value>Activer</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
-        <value>Rétrograder</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
-        <value>Abonne à une nouvelle source</value>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Mettre à jour le mod</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
         <value>Cette source n'est pas signée, l'éditeur ne peut donc pas être vérifié. Ne continuez que si vous faites confiance à l'auteur.</value>
     </data>
-    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
-        <value>Changer de source</value>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Mettre à jour</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Rétablir le mod</value>
@@ -3564,12 +3576,15 @@ Continuer les activera également.</value>
     <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
         <value>{0} est déjà à jour (v{1}).</value>
     </data>
-
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>Le mod '{0}' est introuvable dans vos sources activées.</value>
     </data>
+
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>La source de mods '{0}' est actuellement désactivée. Activez-la dans Gérer les sources pour afficher ou installer ce mod.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Changer de source</value>
     </data>
     <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
         <value>Changer la source du mod</value>

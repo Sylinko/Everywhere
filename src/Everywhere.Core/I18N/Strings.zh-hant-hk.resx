@@ -1903,6 +1903,12 @@
     <data name="ChatWindow_ManageChatSyncMenuItem_Header" xml:space="preserve">
         <value>管理同步…</value>
     </data>
+    <data name="ChatWindow_Maximize_ToolTip" xml:space="preserve">
+        <value>最大化</value>
+    </data>
+    <data name="ChatWindow_Minimize_ToolTip" xml:space="preserve">
+        <value>最小化</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Deprecated" xml:space="preserve">
         <value>當前助手的模型已於 {0} 下架，建議儘快切換到較新的模型</value>
     </data>
@@ -1939,6 +1945,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>撤回至輸入框繼續編輯</value>
     </data>
+    <data name="ChatWindow_Restore_ToolTip" xml:space="preserve">
+        <value>向下還原</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>滾動至底部</value>
     </data>
@@ -1971,6 +1980,12 @@
     </data>
     <data name="ChatWindow_TogglePin_ToolTip" xml:space="preserve">
         <value>固定視窗</value>
+    </data>
+    <data name="ChatWindow_ToggleRightSidebar_ToolTip" xml:space="preserve">
+        <value>切換右側邊欄</value>
+    </data>
+    <data name="ChatWindow_ToggleSidebar_ToolTip" xml:space="preserve">
+        <value>切換側邊欄</value>
     </data>
     <data name="ChatWindow_ViewAllHistoryButton_Content" xml:space="preserve">
         <value>查看全部</value>
@@ -3469,14 +3484,39 @@
 
 繼續操作將同時啟用它們。</value>
     </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>相依項目</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>降級</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>啟用</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>安裝</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>切換來源</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>更新</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>確認安裝模組</value>
+    </data>
+
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>降級</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
         <value>繼續即表示同意上述授權條款。</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1}（{2}）</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>訂閱新來源</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>社群</value>
@@ -3490,51 +3530,23 @@
     <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
         <value>切換來源</value>
     </data>
-
-    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
-        <value>安裝模組</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
-        <value>更新模組</value>
-    </data>
     <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
         <value>降級模組</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>安裝模組</value>
     </data>
     <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
         <value>切換模組來源</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
-        <value>更新</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
-        <value>相依項目</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
-        <value>安裝</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
-        <value>更新</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
-        <value>降級</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
-        <value>切換來源</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
-        <value>啟用</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
-        <value>降級</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
-        <value>訂閱新來源</value>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>更新模組</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
         <value>此來源未簽章，無法驗證發布者身分。請僅在信任作者時繼續。</value>
     </data>
-    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
-        <value>切換來源</value>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>更新</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>還原模組</value>
@@ -3564,12 +3576,15 @@
     <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
         <value>{0} 已是最新版本（v{1}）。</value>
     </data>
-
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>在已啟用的模組來源中找不到模組「{0}」。</value>
     </data>
+
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>模組來源「{0}」目前已停用。請在「管理來源」中啟用後再檢視或安裝此模組。</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>切換來源</value>
     </data>
     <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
         <value>切換模組來源</value>

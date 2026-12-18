@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
+    <value>Extensões</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
+    <value>Extensões do chat</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>Nenhuma extensão de chat registrada.</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
+    <value>Fixar na barra de título</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
+    <value>Desafixar da barra de título</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Recolhido</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Controles integrados</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Chat temporário</value>
+  </data>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Fixar janela</value>
+  </data>
+  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
+    <value>Nova aba</value>
+  </data>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Fechar aba</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>Histórico</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Abrir barra lateral direita automaticamente na janela expandida</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Abre automaticamente as abas do espaço de trabalho na barra lateral direita que solicitam abertura automática quando a janela de chat é ampliada para o modo expandido.</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Extensões da barra de título</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
+    <value>Gerencie quais extensões registradas ficam fixadas diretamente na barra de título da janela de chat ou guardadas na gaveta de extensões.</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Redefinir fixações</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
+    <value>Nenhuma extensão de barra de título está registrada no momento.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Substituições e decoradores de slots ativos</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
+    <value>Visualize os mods que estão substituindo ou decorando os slots integrados e de extensão da interface de chat.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
+    <value>Nenhuma substituição ou decorador de slot ativo.</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Substituição</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
+    <value>Decorador</value>
+  </data>
+</root>

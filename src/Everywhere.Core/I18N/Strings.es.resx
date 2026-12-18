@@ -1903,6 +1903,12 @@
     <data name="ChatWindow_ManageChatSyncMenuItem_Header" xml:space="preserve">
         <value>Administrar sincronización…</value>
     </data>
+    <data name="ChatWindow_Maximize_ToolTip" xml:space="preserve">
+        <value>Maximizar</value>
+    </data>
+    <data name="ChatWindow_Minimize_ToolTip" xml:space="preserve">
+        <value>Minimizar</value>
+    </data>
     <data name="ChatWindow_ModelWarning_Deprecated" xml:space="preserve">
         <value>El modelo actual del asistente fue retirado el {0}, se recomienda cambiar a un modelo más nuevo lo antes posible.</value>
     </data>
@@ -1939,6 +1945,9 @@
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Devolver al cuadro de texto</value>
     </data>
+    <data name="ChatWindow_Restore_ToolTip" xml:space="preserve">
+        <value>Restaurar</value>
+    </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Desplazar al final</value>
     </data>
@@ -1971,6 +1980,12 @@
     </data>
     <data name="ChatWindow_TogglePin_ToolTip" xml:space="preserve">
         <value>Fijar Ventana</value>
+    </data>
+    <data name="ChatWindow_ToggleRightSidebar_ToolTip" xml:space="preserve">
+        <value>Alternar barra lateral derecha</value>
+    </data>
+    <data name="ChatWindow_ToggleSidebar_ToolTip" xml:space="preserve">
+        <value>Alternar barra lateral</value>
     </data>
     <data name="ChatWindow_ViewAllHistoryButton_Content" xml:space="preserve">
         <value>Ver todo</value>
@@ -3469,14 +3484,39 @@ Esta acción no se puede deshacer.</value>
 
 Si continúas, también se activarán.</value>
     </data>
+    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
+        <value>Dependencias</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
+        <value>Degradar</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
+        <value>Habilitar</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
+        <value>Instalar</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
+        <value>Cambiar fuente</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
+        <value>Actualizar</value>
+    </data>
     <data name="ModPage_ConfirmInstall_DialogTitle" xml:space="preserve">
         <value>Confirmar instalación del mod</value>
+    </data>
+
+    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
+        <value>Degradar</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseConsentHint" xml:space="preserve">
         <value>Al continuar, aceptas las licencias anteriores.</value>
     </data>
     <data name="ModPage_ConfirmInstall_LicenseEntry" xml:space="preserve">
         <value>{0} v{1} ({2})</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
+        <value>Se suscribe a una nueva fuente</value>
     </data>
     <data name="ModPage_ConfirmInstall_Publisher_Community" xml:space="preserve">
         <value>Comunidad</value>
@@ -3490,51 +3530,23 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_ConfirmInstall_SwitchSourceButton" xml:space="preserve">
         <value>Cambiar origen</value>
     </data>
-
-    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
-        <value>Instalar mod</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
-        <value>Actualizar mod</value>
-    </data>
     <data name="ModPage_ConfirmInstall_Title_Downgrade" xml:space="preserve">
         <value>Degradar mod</value>
+    </data>
+    <data name="ModPage_ConfirmInstall_Title_Install" xml:space="preserve">
+        <value>Instalar mod</value>
     </data>
     <data name="ModPage_ConfirmInstall_Title_SwitchSource" xml:space="preserve">
         <value>Cambiar fuente del mod</value>
     </data>
-    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
-        <value>Actualizar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependenciesLabel" xml:space="preserve">
-        <value>Dependencias</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Install" xml:space="preserve">
-        <value>Instalar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Update" xml:space="preserve">
-        <value>Actualizar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Downgrade" xml:space="preserve">
-        <value>Degradar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_SwitchSource" xml:space="preserve">
-        <value>Cambiar fuente</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DependencyAction_Enable" xml:space="preserve">
-        <value>Habilitar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_DowngradeButton" xml:space="preserve">
-        <value>Degradar</value>
-    </data>
-    <data name="ModPage_ConfirmInstall_NewSourceLabel" xml:space="preserve">
-        <value>Se suscribe a una nueva fuente</value>
+    <data name="ModPage_ConfirmInstall_Title_Update" xml:space="preserve">
+        <value>Actualizar mod</value>
     </data>
     <data name="ModPage_ConfirmInstall_UnsignedRiskLine" xml:space="preserve">
         <value>Esta fuente no está firmada, por lo que no se puede verificar al editor. Continúa solo si confías en el autor.</value>
     </data>
-    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
-        <value>Cambiar fuente</value>
+    <data name="ModPage_ConfirmInstall_UpdateButton" xml:space="preserve">
+        <value>Actualizar</value>
     </data>
     <data name="ModPage_ConfirmRollback_DialogTitle" xml:space="preserve">
         <value>Revertir mod</value>
@@ -3564,12 +3576,15 @@ Si continúas, también se activarán.</value>
     <data name="ModPage_DeepLink_AlreadyLatest" xml:space="preserve">
         <value>{0} ya está actualizado (v{1}).</value>
     </data>
-
     <data name="ModPage_DeepLink_ModNotFound" xml:space="preserve">
         <value>No se encontró el mod '{0}' en tus fuentes habilitadas.</value>
     </data>
+
     <data name="ModPage_DeepLink_SourceDisabled" xml:space="preserve">
         <value>La fuente de mods '{0}' está deshabilitada actualmente. Habilítala en Administrar fuentes para ver o instalar este mod.</value>
+    </data>
+    <data name="ModPage_Detail_SwitchSourceHeader" xml:space="preserve">
+        <value>Cambiar fuente</value>
     </data>
     <data name="ModPage_Detail_SwitchSource_ToolTip" xml:space="preserve">
         <value>Cambiar origen del mod</value>
