@@ -163,13 +163,13 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
     )
     {
         var host = await CreateAsync(options, cancellationToken).ConfigureAwait(false);
-        Exception? unhandledUiException = null;
+        Exception? unhandledUIException = null;
         Exception? bodyException = null;
         Exception? disposeException = null;
         DispatcherUnhandledExceptionEventHandler unhandledHandler = (_, e) =>
         {
             e.Handled = true;
-            unhandledUiException ??= e.Exception;
+            unhandledUIException ??= e.Exception;
         };
 
         Dispatcher.UIThread.UnhandledException += unhandledHandler;
@@ -230,9 +230,9 @@ public sealed class ModTestHost : IModTestContext, IAsyncDisposable
             ExceptionDispatchInfo.Capture(disposeException).Throw();
         }
 
-        if (unhandledUiException is not null)
+        if (unhandledUIException is not null)
         {
-            ExceptionDispatchInfo.Capture(unhandledUiException).Throw();
+            ExceptionDispatchInfo.Capture(unhandledUIException).Throw();
         }
     }
 

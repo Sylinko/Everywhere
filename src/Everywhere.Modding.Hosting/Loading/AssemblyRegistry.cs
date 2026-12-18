@@ -268,8 +268,8 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
     }
 
     private static async Task<ModActivation.CallbackResult> SweepContextsCoreAsync(
-        Action sweepUi,
-        Action sweepNonUi,
+        Action sweepUI,
+        Action sweepNonUI,
         TimeSpan timeout
     )
     {
@@ -281,23 +281,23 @@ internal sealed class AssemblyRegistry(HostAssemblyCatalog host)
                 try
                 {
                     await Dispatcher.UIThread
-                        .InvokeAsync(sweepUi, DispatcherPriority.ContextIdle, timeoutCts.Token)
+                        .InvokeAsync(sweepUI, DispatcherPriority.ContextIdle, timeoutCts.Token)
                         .GetTask()
                         .WaitAsync(timeout, CancellationToken.None)
                         .ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (!timeoutCts.IsCancellationRequested)
                 {
-                    sweepUi();
+                    sweepUI();
                 }
             }
             else
             {
                 // Headless or uninitialized hosts without a message loop have no dispatcher pump to wait on.
-                sweepUi();
+                sweepUI();
             }
 
-            sweepNonUi();
+            sweepNonUI();
             return new ModActivation.CallbackResult(true, null);
         }
         catch (TimeoutException)
