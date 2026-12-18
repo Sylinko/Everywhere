@@ -111,7 +111,17 @@ internal sealed class HostRegistrationSources : IDisposable
                 return [];
             }
 
-            return source.RegistrationsFor(service, registrationAccessor);
+            var registrations = source.RegistrationsFor(service, registrationAccessor);
+            return isCollectibleOwner ? registrations : AttachHostGuards(registrations);
+        }
+
+        private static IEnumerable<IComponentRegistration> AttachHostGuards(IEnumerable<IComponentRegistration> registrations)
+        {
+            foreach (var registration in registrations)
+            {
+                HostServiceContainer.AttachDefaultContextualReflectionGuard(registration);
+                yield return registration;
+            }
         }
     }
 }

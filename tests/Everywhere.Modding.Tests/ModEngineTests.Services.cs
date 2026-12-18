@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Runtime.Loader;
 using Everywhere.Modding.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -121,6 +123,37 @@ public sealed partial class ModEngineTests
     }
 
     /// <summary>
+    /// Lazy host singletons resolved for the first time inside a mod activation must construct under
+    /// the default reflection context rather than pinning the caller mod's collectible context.
+    /// </summary>
+    [Test]
+    public async Task ApplyAsync_LazyHostSingletonResolvedFromMod_ActivatesInDefaultReflectionContextAndUnloads()
+    {
+        var capturedContexts = new List<string?>();
+        var services = new Services
+        {
+            ConfigureServices = registrations => registrations
+                .AddSingleton<TransitiveLazyHostService>(_ => new TransitiveLazyHostService(capturedContexts))
+                .AddSingleton<DirectLazyHostService>()
+                .AddSingleton(capturedContexts)
+                .AddSingleton(typeof(LazyHostGenericService<>)),
+            InspectServices = (provider, _) =>
+            {
+                provider.GetRequiredService<DirectLazyHostService>();
+                provider.GetRequiredService<LazyHostGenericService<ServiceMarker>>();
+            }
+        };
+        var engine = CreateEngine(services);
+
+        AssertApplied(await engine.ApplyAsync([Definition("B")]));
+        Assert.That(capturedContexts, Is.EqualTo(new string?[] { null, null, null }));
+
+        var stopped = await engine.ApplyAsync([]);
+        AssertApplied(stopped);
+        Assert.That(stopped.ResidentAssemblyNames, Is.Empty);
+    }
+
+    /// <summary>
     /// Checks service identity while the collectible type is confined to an initialization callback.
     /// </summary>
     private static void InspectServices(IServiceProvider provider, Type entryType, ServiceMarker marker)
@@ -207,4 +240,49 @@ public sealed partial class ModEngineTests
     /// Identifies transient services whose generic arguments are host-owned.
     /// </summary>
     public sealed class TransientCategory<T>;
+
+    /// <summary>
+    /// Captures the active contextual reflection context during lazy host singleton activation.
+    /// </summary>
+    public sealed class TransitiveLazyHostService
+    {
+        /// <summary>
+        /// Initializes the host service and populates reflection metadata caches.
+        /// </summary>
+        public TransitiveLazyHostService(List<string?> capturedContexts)
+        {
+            capturedContexts.Add(AssemblyLoadContext.CurrentContextualReflectionContext?.Name);
+            _ = TypeDescriptor.GetProperties(this);
+        }
+    }
+
+    /// <summary>
+    /// Resolves a transitive host dependency lazily when first requested from a mod scope.
+    /// </summary>
+    public sealed class DirectLazyHostService
+    {
+        /// <summary>
+        /// Initializes the host wrapper and captures the active contextual reflection context.
+        /// </summary>
+        public DirectLazyHostService(List<string?> capturedContexts, TransitiveLazyHostService transitive)
+        {
+            ArgumentNullException.ThrowIfNull(transitive);
+            capturedContexts.Add(AssemblyLoadContext.CurrentContextualReflectionContext?.Name);
+            _ = TypeDescriptor.GetProperties(this);
+        }
+    }
+
+    /// <summary>
+    /// Host-closed generic singleton resolved through open generic registration sources.
+    /// </summary>
+    public sealed class LazyHostGenericService<T>
+    {
+        /// <summary>
+        /// Initializes the closed generic host singleton and records reflection scope state.
+        /// </summary>
+        public LazyHostGenericService(List<string?> capturedContexts)
+        {
+            capturedContexts.Add(AssemblyLoadContext.CurrentContextualReflectionContext?.Name);
+        }
+    }
 }

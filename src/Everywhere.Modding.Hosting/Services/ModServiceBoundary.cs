@@ -1,3 +1,4 @@
+using System.Runtime.Loader;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,16 +31,52 @@ internal sealed class ModServiceBoundary :
     }
 
     /// <inheritdoc />
-    public object? GetService(Type serviceType) => _provider.GetService(serviceType);
+    public object? GetService(Type serviceType)
+    {
+        if (!serviceType.IsCollectible && AssemblyLoadContext.CurrentContextualReflectionContext is not null)
+        {
+            using var _ = AssemblyLoadContext.EnterContextualReflection(null);
+            return _provider.GetService(serviceType);
+        }
+
+        return _provider.GetService(serviceType);
+    }
 
     /// <inheritdoc />
-    public object GetRequiredService(Type serviceType) => _provider.GetRequiredService(serviceType);
+    public object GetRequiredService(Type serviceType)
+    {
+        if (!serviceType.IsCollectible && AssemblyLoadContext.CurrentContextualReflectionContext is not null)
+        {
+            using var _ = AssemblyLoadContext.EnterContextualReflection(null);
+            return _provider.GetRequiredService(serviceType);
+        }
+
+        return _provider.GetRequiredService(serviceType);
+    }
 
     /// <inheritdoc />
-    public object? GetKeyedService(Type serviceType, object? serviceKey) => _provider.GetKeyedService(serviceType, serviceKey);
+    public object? GetKeyedService(Type serviceType, object? serviceKey)
+    {
+        if (!serviceType.IsCollectible && AssemblyLoadContext.CurrentContextualReflectionContext is not null)
+        {
+            using var _ = AssemblyLoadContext.EnterContextualReflection(null);
+            return _provider.GetKeyedService(serviceType, serviceKey);
+        }
+
+        return _provider.GetKeyedService(serviceType, serviceKey);
+    }
 
     /// <inheritdoc />
-    public object GetRequiredKeyedService(Type serviceType, object? serviceKey) => _provider.GetRequiredKeyedService(serviceType, serviceKey);
+    public object GetRequiredKeyedService(Type serviceType, object? serviceKey)
+    {
+        if (!serviceType.IsCollectible && AssemblyLoadContext.CurrentContextualReflectionContext is not null)
+        {
+            using var _ = AssemblyLoadContext.EnterContextualReflection(null);
+            return _provider.GetRequiredKeyedService(serviceType, serviceKey);
+        }
+
+        return _provider.GetRequiredKeyedService(serviceType, serviceKey);
+    }
 
     /// <inheritdoc />
     public bool IsService(Type serviceType) => _provider.IsService(serviceType);

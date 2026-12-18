@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using Autofac;
 using Autofac.Builder;
+using Autofac.Core;
+using Autofac.Core.Resolving.Pipeline;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +15,9 @@ namespace Everywhere.Modding.Hosting.Services;
 /// </summary>
 public sealed class HostServiceContainer : IKeyedServiceProvider, IDisposable, IAsyncDisposable, IModServiceBoundaryFactory
 {
+    private static readonly ConditionalWeakTable<IComponentRegistration, object> GuardedRegistrations = new();
+    private static readonly object GuardedMarker = new();
+
     private readonly IContainer _container;
     private readonly AutofacServiceProvider _provider;
     private readonly HostRegistrationSources _registrationSources;
@@ -27,6 +33,13 @@ public sealed class HostServiceContainer : IKeyedServiceProvider, IDisposable, I
         _registrationSources = new HostRegistrationSources(registrations.Where(service => service.ServiceType.IsGenericTypeDefinition));
 
         var builder = new ContainerBuilder();
+        builder.RegisterCallback(static registryBuilder =>
+        {
+            registryBuilder.Registered += static (_, args) =>
+            {
+                AttachDefaultContextualReflectionGuard(args.ComponentRegistration);
+            };
+        });
         builder.Populate(registrations.Where(service => !service.ServiceType.IsGenericTypeDefinition));
         _registrationSources.RegisterHost(builder);
         builder.RegisterInstance(this).As<IModServiceBoundaryFactory>().ExternallyOwned();
@@ -68,6 +81,36 @@ public sealed class HostServiceContainer : IKeyedServiceProvider, IDisposable, I
             });
 
         return scope.Resolve<ModServiceBoundary>();
+    }
+
+    /// <summary>
+    /// Resets any active collectible contextual reflection scope before activating host-owned components
+    /// so lazy host singletons never bind reflection or UI caches to a caller mod's collectible context.
+    /// </summary>
+    internal static void AttachDefaultContextualReflectionGuard(IComponentRegistration registration)
+    {
+        if (!GuardedRegistrations.TryAdd(registration, GuardedMarker))
+        {
+            return;
+        }
+
+        registration.PipelineBuilding += static (_, pipeline) =>
+        {
+            pipeline.Use(
+                PipelinePhase.Activation,
+                MiddlewareInsertionMode.StartOfPhase,
+                static (context, next) =>
+                {
+                    if (AssemblyLoadContext.CurrentContextualReflectionContext is not null)
+                    {
+                        using var _ = AssemblyLoadContext.EnterContextualReflection(null);
+                        next(context);
+                        return;
+                    }
+
+                    next(context);
+                });
+        };
     }
 
     /// <inheritdoc />
