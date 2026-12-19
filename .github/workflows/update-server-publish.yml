@@ -196,6 +196,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         asset: ${{ fromJSON(needs.resolve.outputs.assets_json) }}
 

@@ -9,15 +9,91 @@ export const DEFAULT_CNB_API_BASE_URL = "https://api.cnb.cool";
 export const DEFAULT_CNB_WEB_BASE_URL = "https://cnb.cool";
 const DEFAULT_CNB_REQUEST_TIMEOUT_MS = 60 * 1000;
 const DEFAULT_CNB_VERIFY_TIMEOUT_MS = 20 * 1000;
-const DEFAULT_CNB_TRANSFER_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFAULT_CNB_TRANSFER_TIMEOUT_MS = 2 * 60 * 1000;
+const DEFAULT_CNB_TRANSFER_MAX_ATTEMPTS = 3;
+const DEFAULT_CNB_TRANSFER_RETRY_BASE_DELAY_MS = 2 * 1000;
 const VERIFY_RANGE_MAX_BYTES = 1024;
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
+const RETRYABLE_HTTP_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
+const RETRYABLE_NETWORK_ERROR_CODES = new Set([
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "EPIPE",
+  "ECONNREFUSED",
+  "EAI_AGAIN",
+  "ENOTFOUND",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET",
+  "UND_ERR_ABORTED",
+]);
 const GITHUB_AUTH_HOSTS = new Set(["github.com", "api.github.com", "uploads.github.com"]);
 const FULL_COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/i;
 
 function buildTimeoutSignal(timeoutMs) {
   return Number.isFinite(timeoutMs) && timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
+}
+
+function createHttpError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function annotateTimeoutError(error, phaseLabel, timeoutMs) {
+  if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+    const annotated = new Error(`${phaseLabel} timed out after ${timeoutMs}ms`, { cause: error });
+    annotated.name = error.name;
+    return annotated;
+  }
+  return error;
+}
+
+function isRetryableTransferError(error) {
+  if (!error) {
+    return false;
+  }
+  if (error.name === "TimeoutError" || error.name === "AbortError") {
+    return true;
+  }
+  if (RETRYABLE_HTTP_STATUS_CODES.has(error.status)) {
+    return true;
+  }
+  if (error instanceof TypeError) {
+    return true;
+  }
+  const code = error.code ?? error.cause?.code;
+  return typeof code === "string" && RETRYABLE_NETWORK_ERROR_CODES.has(code);
+}
+
+async function withTransferRetry(
+  operation,
+  {
+    label,
+    maxAttempts = DEFAULT_CNB_TRANSFER_MAX_ATTEMPTS,
+    baseDelayMs = DEFAULT_CNB_TRANSFER_RETRY_BASE_DELAY_MS,
+    logger = console,
+  },
+) {
+  const attempts = Math.max(1, maxAttempts);
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await operation(attempt, attempts);
+    } catch (error) {
+      if (attempt >= attempts || !isRetryableTransferError(error)) {
+        throw error;
+      }
+      const delayMs = baseDelayMs > 0
+        ? Math.round(baseDelayMs * (2 ** (attempt - 1)) * (0.85 + Math.random() * 0.3))
+        : 0;
+      logger.warn(`${label} attempt ${attempt}/${attempts} failed (${error.message}); retrying in ${delayMs}ms...`);
+      if (delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
 }
 
 function isFullCommitSha(value) {
@@ -562,7 +638,7 @@ async function fetchWithGitHubRedirectIsolation(
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(`GitHub asset download failed (${response.status}): ${text}`);
+      throw createHttpError(`GitHub asset download failed (${response.status}): ${text}`, response.status);
     }
 
     return response;
@@ -631,7 +707,7 @@ async function downloadAssetToTempFile({
     return { filePath, size: writtenBytes, sha256: actualSha256 };
   } catch (error) {
     await fs.rm(filePath, { force: true }).catch(() => {});
-    throw error;
+    throw annotateTimeoutError(error, `GitHub download for '${asset.name}'`, transferTimeoutMs);
   }
 }
 
@@ -646,26 +722,32 @@ async function uploadFileToCnbRelease({
   fetchImpl,
   requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
   transferTimeoutMs = DEFAULT_CNB_TRANSFER_TIMEOUT_MS,
+  logger = console,
 }) {
   const uploadUrlEndpoint = `${apiBaseUrl}/${cnbRepo}/-/releases/${encodeURIComponent(cnbReleaseId)}/asset-upload-url`;
   const initSignal = buildTimeoutSignal(requestTimeoutMs);
-  const initResponse = await fetchImpl(uploadUrlEndpoint, {
-    method: "POST",
-    headers: buildCnbApiHeaders(cnbToken, {
-      "Content-Type": "application/json",
-    }),
-    body: JSON.stringify({
-      asset_name: asset.name,
-      size,
-      overwrite: true,
-      ttl: 0,
-    }),
-    ...(initSignal ? { signal: initSignal } : {}),
-  });
+  let initResponse;
+  try {
+    initResponse = await fetchImpl(uploadUrlEndpoint, {
+      method: "POST",
+      headers: buildCnbApiHeaders(cnbToken, {
+        "Content-Type": "application/json",
+      }),
+      body: JSON.stringify({
+        asset_name: asset.name,
+        size,
+        overwrite: true,
+        ttl: 0,
+      }),
+      ...(initSignal ? { signal: initSignal } : {}),
+    });
+  } catch (error) {
+    throw annotateTimeoutError(error, `CNB asset-upload-url for '${asset.name}'`, requestTimeoutMs);
+  }
 
   if (!initResponse.ok) {
     const text = await initResponse.text();
-    throw new Error(`CNB asset-upload-url failed (${initResponse.status}): ${text}`);
+    throw createHttpError(`CNB asset-upload-url failed (${initResponse.status}): ${text}`, initResponse.status);
   }
 
   const { upload_url: uploadUrl, verify_url: verifyUrl } = await initResponse.json();
@@ -677,38 +759,55 @@ async function uploadFileToCnbRelease({
   const fileBlob = await openAsBlob(filePath, {
     type: asset.content_type || "application/octet-stream",
   });
+  const putStartMs = Date.now();
   const putSignal = buildTimeoutSignal(transferTimeoutMs);
-  const putResponse = await fetchImpl(uploadUrl, {
-    method: "PUT",
-    headers: {
-      "Content-Type": asset.content_type || "application/octet-stream",
-      "Content-Length": String(size),
-    },
-    body: fileBlob,
-    ...(putSignal ? { signal: putSignal } : {}),
-  });
+  let putResponse;
+  try {
+    putResponse = await fetchImpl(uploadUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": asset.content_type || "application/octet-stream",
+        "Content-Length": String(size),
+      },
+      body: fileBlob,
+      ...(putSignal ? { signal: putSignal } : {}),
+    });
+  } catch (error) {
+    throw annotateTimeoutError(error, `CNB COS PUT upload for '${asset.name}'`, transferTimeoutMs);
+  }
 
   if (!putResponse.ok) {
     const text = await putResponse.text();
-    throw new Error(`CNB COS PUT upload failed (${putResponse.status}): ${text}`);
+    throw createHttpError(`CNB COS PUT upload failed (${putResponse.status}): ${text}`, putResponse.status);
   }
   await cancelBodySafely(putResponse);
+  const putMs = Date.now() - putStartMs;
 
   const resolvedVerifyUrl = new URL(verifyUrl, apiBaseUrl);
   resolvedVerifyUrl.searchParams.set("ttl", "0");
 
+  const verifyStartMs = Date.now();
   const verifySignal = buildTimeoutSignal(requestTimeoutMs);
-  const verifyResponse = await fetchImpl(resolvedVerifyUrl.toString(), {
-    method: "POST",
-    headers: buildCnbApiHeaders(cnbToken),
-    ...(verifySignal ? { signal: verifySignal } : {}),
-  });
+  let verifyResponse;
+  try {
+    verifyResponse = await fetchImpl(resolvedVerifyUrl.toString(), {
+      method: "POST",
+      headers: buildCnbApiHeaders(cnbToken),
+      ...(verifySignal ? { signal: verifySignal } : {}),
+    });
+  } catch (error) {
+    throw annotateTimeoutError(error, `CNB asset verify for '${asset.name}'`, requestTimeoutMs);
+  }
 
   if (!verifyResponse.ok) {
     const text = await verifyResponse.text();
-    throw new Error(`CNB asset verify failed (${verifyResponse.status}): ${text}`);
+    throw createHttpError(`CNB asset verify failed (${verifyResponse.status}): ${text}`, verifyResponse.status);
   }
   await cancelBodySafely(verifyResponse);
+  const verifyMs = Date.now() - verifyStartMs;
+  logger.log(
+    `Uploaded '${asset.name}' to CNB COS in ${(putMs / 1000).toFixed(1)}s (verify ${(verifyMs / 1000).toFixed(1)}s).`,
+  );
 }
 
 async function verifyCnbAssetWithRetry(
@@ -921,6 +1020,8 @@ export async function promoteCnbReleaseAsLatest({
  *   retryDelayMs?: number,
  *   requestTimeoutMs?: number,
  *   transferTimeoutMs?: number,
+ *   transferMaxAttempts?: number,
+ *   transferRetryDelayMs?: number,
  *   logger?: Pick<Console, "log" | "warn">,
  * }} params
  * @returns {Promise<{ name: string, status: "uploaded" | "skipped-existing", mirrorUrl: string }>}
@@ -938,6 +1039,8 @@ export async function syncSingleAssetToCnb({
   retryDelayMs = 500,
   requestTimeoutMs = DEFAULT_CNB_REQUEST_TIMEOUT_MS,
   transferTimeoutMs = DEFAULT_CNB_TRANSFER_TIMEOUT_MS,
+  transferMaxAttempts = DEFAULT_CNB_TRANSFER_MAX_ATTEMPTS,
+  transferRetryDelayMs = DEFAULT_CNB_TRANSFER_RETRY_BASE_DELAY_MS,
   logger = console,
 }) {
   const { cnbToken: token, normalizedRepo, normalizedApiBase, normalizedWebBase } = normalizeCnbOptions({
@@ -998,26 +1101,52 @@ export async function syncSingleAssetToCnb({
 
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "cnb-release-sync-"));
   try {
-    const downloaded = await downloadAssetToTempFile({
-      asset,
-      tempDir,
-      githubToken,
-      fetchImpl,
-      transferTimeoutMs,
-    });
+    const downloadStartMs = Date.now();
+    const downloaded = await withTransferRetry(
+      () => downloadAssetToTempFile({
+        asset,
+        tempDir,
+        githubToken,
+        fetchImpl,
+        transferTimeoutMs,
+      }),
+      {
+        label: `GitHub download for '${asset.name}'`,
+        maxAttempts: transferMaxAttempts,
+        baseDelayMs: transferRetryDelayMs,
+        logger,
+      },
+    );
+    logger.log(
+      `Downloaded '${asset.name}' (${downloaded.size} bytes) from GitHub in ${((Date.now() - downloadStartMs) / 1000).toFixed(1)}s.`,
+    );
 
-    await uploadFileToCnbRelease({
-      apiBaseUrl: normalizedApiBase,
-      cnbRepo: normalizedRepo,
-      cnbReleaseId: cnbRelease.id,
-      asset,
-      filePath: downloaded.filePath,
-      size: downloaded.size,
-      cnbToken: token,
-      fetchImpl,
-      requestTimeoutMs,
-      transferTimeoutMs,
-    });
+    await withTransferRetry(
+      (attempt, totalAttempts) => {
+        logger.log(
+          `Uploading '${asset.name}' (${downloaded.size} bytes) to CNB (attempt ${attempt}/${totalAttempts})...`,
+        );
+        return uploadFileToCnbRelease({
+          apiBaseUrl: normalizedApiBase,
+          cnbRepo: normalizedRepo,
+          cnbReleaseId: cnbRelease.id,
+          asset,
+          filePath: downloaded.filePath,
+          size: downloaded.size,
+          cnbToken: token,
+          fetchImpl,
+          requestTimeoutMs,
+          transferTimeoutMs,
+          logger,
+        });
+      },
+      {
+        label: `CNB upload for '${asset.name}'`,
+        maxAttempts: transferMaxAttempts,
+        baseDelayMs: transferRetryDelayMs,
+        logger,
+      },
+    );
 
     try {
       await fs.rm(downloaded.filePath, { force: true });
@@ -1025,6 +1154,7 @@ export async function syncSingleAssetToCnb({
       logger.warn(`Failed to remove staged file '${downloaded.filePath}': ${cleanupError.message}`);
     }
 
+    const verifyStartMs = Date.now();
     const verification = await verifyCnbAssetWithRetry(expectedMirrorUrl, {
       expectedSize: downloaded.size,
       fetchImpl,
@@ -1035,7 +1165,9 @@ export async function syncSingleAssetToCnb({
       throw new Error(`Anonymous CNB mirror verification failed for '${asset.name}': ${verification.reason}`);
     }
 
-    logger.log(`Uploaded and verified CNB mirror asset: ${asset.name}`);
+    logger.log(
+      `Uploaded and verified CNB mirror asset: ${asset.name} (anonymous check ${((Date.now() - verifyStartMs) / 1000).toFixed(1)}s).`,
+    );
     return {
       name: asset.name,
       status: "uploaded",
