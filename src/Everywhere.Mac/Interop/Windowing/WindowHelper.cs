@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using CoreAnimation;
 using Everywhere.Interop;
 using Everywhere.Utilities;
@@ -136,7 +137,7 @@ public sealed class WindowHelper : IWindowHelper
     /// <inheritdoc />
     public bool TryPrepareInput(Window window)
     {
-        Avalonia.Threading.Dispatcher.UIThread.VerifyAccess();
+        Dispatcher.UIThread.VerifyAccess();
         var nativeWindow = GetNativeWindow(window);
         if (!_windowProperties.TryGetValue(window, out var properties) ||
             properties.InputMode != WindowInputMode.NonActivatingTextInput ||
@@ -149,6 +150,7 @@ public sealed class WindowHelper : IWindowHelper
             return false;
         }
 
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         properties.PreparedSourcePid = NSWorkspace.SharedWorkspace.FrontmostApplication?.ProcessIdentifier;
         Log.Debug(
             "Prepared macOS panel input. Source {SourceProcessId}, native type {NativeWindowType}, style {NativeWindowStyle}",
@@ -159,8 +161,9 @@ public sealed class WindowHelper : IWindowHelper
     /// <inheritdoc />
     public IWindowInputCapture? TryCaptureInput(Window window)
     {
-        Avalonia.Threading.Dispatcher.UIThread.VerifyAccess();
+        Dispatcher.UIThread.VerifyAccess();
         _windowProperties.TryGetValue(window, out var properties);
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         var currentSourcePid = NSWorkspace.SharedWorkspace.FrontmostApplication?.ProcessIdentifier;
         var nativeWindow = GetNativeWindow(window);
         if (_inputCapture is not null || !window.IsVisible || window.WindowState == WindowState.Minimized ||
@@ -299,6 +302,7 @@ public sealed class WindowHelper : IWindowHelper
             nativeWindow.CollectionBehavior =
                 NSWindowCollectionBehavior.CanJoinAllSpaces |
                 NSWindowCollectionBehavior.FullScreenAuxiliary;
+            TitleBarTrafficLightsModifier.Attach(window);
 
             // Chat window will not be closed, so hide/show is treated as close/open for counting purposes.
             IsChatWindowCloaked = cloaked;
@@ -394,6 +398,7 @@ public sealed class WindowHelper : IWindowHelper
             nativeWindow.CollectionBehavior =
                 NSWindowCollectionBehavior.CanJoinAllSpaces |
                 NSWindowCollectionBehavior.FullScreenAuxiliary;
+            TitleBarTrafficLightsModifier.Attach(window);
         }
         else if (window is not VisualElementEffectWindow)
         {
@@ -637,6 +642,218 @@ public sealed class WindowHelper : IWindowHelper
 
             DisposeHelper.DisposeToDefault(ref _cornerRadiusOverride);
             DisposeHelper.DisposeToDefault(ref _borderThicknessOverride);
+            _subscriptions.Dispose();
+        }
+    }
+
+    private sealed class TitleBarTrafficLightsModifier : IDisposable
+    {
+        private const double FrameEpsilon = 0.5d;
+        private const double DefaultTitleBarHeight = 44d;
+        private const double DefaultButtonSpacing = 20d;
+        private const double DefaultButtonHeight = 12d;
+
+        private static readonly ConditionalWeakTable<Window, TitleBarTrafficLightsModifier> Modifiers = new();
+
+        private readonly Window _window;
+        private readonly NSWindow _nativeWindow;
+        private readonly CompositeDisposable _subscriptions = new(10);
+
+        private bool _isDisposed;
+        private bool _isFullScreen;
+        private bool _isUpdating;
+        private nfloat? _nativeButtonSpacing;
+        private NSView? _observedTitlebarContainer;
+        private NSView? _observedCloseButton;
+        private IDisposable? _titlebarContainerFrameObserver;
+        private IDisposable? _closeButtonFrameObserver;
+
+        private TitleBarTrafficLightsModifier(Window window, NSWindow nativeWindow)
+        {
+            _window = window;
+            _nativeWindow = nativeWindow;
+        }
+
+        public static void Attach(Window window)
+        {
+            if (GetNativeWindow(window) is not { } nativeWindow)
+            {
+                return;
+            }
+
+            if (Modifiers.TryGetValue(window, out var existing))
+            {
+                if (existing._nativeWindow.Handle == nativeWindow.Handle)
+                {
+                    existing.Update();
+                    return;
+                }
+
+                existing.Dispose();
+            }
+
+            var modifier = new TitleBarTrafficLightsModifier(window, nativeWindow);
+            modifier.Attach();
+            Modifiers.Add(window, modifier);
+        }
+
+        private void Attach()
+        {
+            _subscriptions.Add(_window.GetObservable(Window.WindowStateProperty).Subscribe(_ => Update()));
+            _subscriptions.Add(_window.GetObservable(Visual.IsVisibleProperty).Subscribe(_ => Update()));
+            _subscriptions.Add(_window.GetObservable(Window.ExtendClientAreaTitleBarHeightHintProperty).Subscribe(_ => Update()));
+            _subscriptions.Add(NSWindow.Notifications.ObserveDidResize(_nativeWindow, (_, _) => Update()));
+            _subscriptions.Add(NSWindow.Notifications.ObserveDidEndLiveResize(_nativeWindow, (_, _) => Update()));
+            _subscriptions.Add(NSWindow.Notifications.ObserveDidBecomeKey(_nativeWindow, (_, _) => Update()));
+            _subscriptions.Add(NSWindow.Notifications.ObserveDidResignKey(_nativeWindow, (_, _) => Update()));
+            _subscriptions.Add(NSWindow.Notifications.ObserveWillClose(_nativeWindow, (_, _) => Dispose()));
+            _subscriptions.Add(
+                NSWindow.Notifications.ObserveWillEnterFullScreen(
+                    _nativeWindow,
+                    (_, _) =>
+                    {
+                        _isFullScreen = true;
+                        Update();
+                    }));
+            _subscriptions.Add(
+                NSWindow.Notifications.ObserveDidExitFullScreen(
+                    _nativeWindow,
+                    (_, _) =>
+                    {
+                        _isFullScreen = false;
+                        Update();
+                    }));
+
+            Update();
+        }
+
+        private void Update()
+        {
+            if (_isDisposed || _isUpdating)
+            {
+                return;
+            }
+
+            var isFullScreen =
+                _isFullScreen ||
+                (_nativeWindow.StyleMask & NSWindowStyle.FullScreenWindow) != 0 ||
+                _window.WindowState == WindowState.FullScreen;
+            if (isFullScreen || !_window.IsVisible)
+            {
+                return;
+            }
+
+            var closeButton = _nativeWindow.StandardWindowButton(NSWindowButton.CloseButton);
+            var miniButton = _nativeWindow.StandardWindowButton(NSWindowButton.MiniaturizeButton);
+            var zoomButton = _nativeWindow.StandardWindowButton(NSWindowButton.ZoomButton);
+            // ReSharper disable ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+            // ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+            if (closeButton?.Superview is not { } titlebarView ||
+                miniButton is null ||
+                zoomButton is null ||
+                titlebarView.Superview is not { Superview: { } themeFrame } titlebarContainer)
+            {
+                return;
+            }
+
+            EnsureFrameObservers(titlebarContainer, closeButton);
+
+            var titleBarHint = _window.ExtendClientAreaTitleBarHeightHint;
+            var titleBarHeight = (nfloat)(double.IsFinite(titleBarHint) && titleBarHint > 0d ? titleBarHint : DefaultTitleBarHeight);
+
+            if (_nativeButtonSpacing is null)
+            {
+                var measuredSpacing = miniButton.Frame.X - closeButton.Frame.X;
+                _nativeButtonSpacing = measuredSpacing > 0 ? measuredSpacing : (nfloat)DefaultButtonSpacing;
+            }
+
+            var spacing = _nativeButtonSpacing.Value;
+
+            _isUpdating = true;
+            try
+            {
+                var themeBounds = themeFrame.Bounds;
+                var containerY = themeFrame.IsFlipped ? 0f : themeBounds.Height - titleBarHeight;
+                var targetContainerFrame = new CGRect(0, containerY, themeBounds.Width, titleBarHeight);
+                if (!AreFramesClose(titlebarContainer.Frame, targetContainerFrame))
+                {
+                    titlebarContainer.Frame = targetContainerFrame;
+                }
+
+                var targetTitlebarFrame = titlebarContainer.Bounds;
+                if (!AreFramesClose(titlebarView.Frame, targetTitlebarFrame))
+                {
+                    titlebarView.Frame = targetTitlebarFrame;
+                }
+
+                var buttonHeight = closeButton.Frame.Height > 0 ? closeButton.Frame.Height : (nfloat)DefaultButtonHeight;
+                var inset = (nfloat)Math.Round((titleBarHeight - buttonHeight) / 2.0);
+                var buttonY = titlebarView.IsFlipped ? inset : titlebarView.Bounds.Height - inset - buttonHeight;
+
+                SetButtonOrigin(closeButton, inset, buttonY);
+                SetButtonOrigin(miniButton, inset + spacing, buttonY);
+                SetButtonOrigin(zoomButton, inset + spacing * 2, buttonY);
+            }
+            finally
+            {
+                _isUpdating = false;
+            }
+        }
+
+        private void EnsureFrameObservers(NSView titlebarContainer, NSView closeButton)
+        {
+            if (_observedTitlebarContainer?.Handle != titlebarContainer.Handle)
+            {
+                DisposeHelper.DisposeToDefault(ref _titlebarContainerFrameObserver);
+                _observedTitlebarContainer = titlebarContainer;
+                titlebarContainer.PostsFrameChangedNotifications = true;
+                _titlebarContainerFrameObserver = NSView.Notifications.ObserveFrameChanged(titlebarContainer, (_, _) => Update());
+            }
+
+            if (_observedCloseButton?.Handle != closeButton.Handle)
+            {
+                DisposeHelper.DisposeToDefault(ref _closeButtonFrameObserver);
+                _observedCloseButton = closeButton;
+                closeButton.PostsFrameChangedNotifications = true;
+                _closeButtonFrameObserver = NSView.Notifications.ObserveFrameChanged(closeButton, (_, _) => Update());
+            }
+        }
+
+        private static void SetButtonOrigin(NSButton button, nfloat x, nfloat y)
+        {
+            var currentFrame = button.Frame;
+            var targetFrame = new CGRect(x, y, currentFrame.Width, currentFrame.Height);
+            if (!AreFramesClose(currentFrame, targetFrame))
+            {
+                button.Frame = targetFrame;
+            }
+        }
+
+        private static bool AreFramesClose(CGRect left, CGRect right)
+        {
+            return Math.Abs(left.X - right.X) <= FrameEpsilon &&
+                Math.Abs(left.Y - right.Y) <= FrameEpsilon &&
+                Math.Abs(left.Width - right.Width) <= FrameEpsilon &&
+                Math.Abs(left.Height - right.Height) <= FrameEpsilon;
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+            if (Modifiers.TryGetValue(_window, out var current) && ReferenceEquals(current, this))
+            {
+                Modifiers.Remove(_window);
+            }
+
+            DisposeHelper.DisposeToDefault(ref _titlebarContainerFrameObserver);
+            DisposeHelper.DisposeToDefault(ref _closeButtonFrameObserver);
+            _observedTitlebarContainer = null;
+            _observedCloseButton = null;
             _subscriptions.Dispose();
         }
     }

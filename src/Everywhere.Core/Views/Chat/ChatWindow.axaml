@@ -14,6 +14,7 @@
   Background="{DynamicResource AcrylicWindowBackgroundColor}"
   BorderBrush="{DynamicResource BorderColor}"
   ExtendClientAreaTitleBarHeightHint="44" ExtendClientAreaToDecorationsHint="True"
+  IsTitleBarOverlay="True"
   SizeToContent="WidthAndHeight" TransparencyLevelHint="AcrylicBlur,Blur,None"
   WindowStartupLocation="CenterScreen">
 
@@ -79,14 +80,6 @@
   </v:ReactiveShadWindow.Resources>
 
   <v:ReactiveShadWindow.Styles>
-    <Style Selector="shadui|ShadWindow#Self /template/ Panel#PART_DialogBackgroundRoot &gt; ContentPresenter">
-      <Setter Property="Margin" Value="0"/>
-    </Style>
-
-    <Style Selector="shadui|ShadWindow#Self /template/ Panel#PART_TitleBar">
-      <Setter Property="IsHitTestVisible" Value="False"/>
-    </Style>
-
     <Style Selector="shadui|ShadWindow#Self:maximized-chrome ToggleButton#PinWindowButton">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
@@ -273,7 +266,7 @@
               <Border.Padding>
                 <OnPlatform
                   x:TypeArguments="Thickness" Default="8,0"
-                  macOS="76,0,8,0"/>
+                  macOS="84,0,8,0"/>
               </Border.Padding>
 
               <Panel IsHitTestVisible="False"/>
@@ -554,7 +547,7 @@
                 x:Name="TitleBarDockPanel" LastChildFill="True">
                 <Panel
                   x:Name="MacTrafficLightsSpacer" DockPanel.Dock="Left"
-                  Width="{OnPlatform 0, macOS=68}"
+                  Width="{OnPlatform 0, macOS=76}"
                   IsHitTestVisible="False"/>
 
                 <Panel
@@ -1791,7 +1784,7 @@
       <Panel.Margin>
         <OnPlatform
           x:TypeArguments="Thickness" Default="8,8,0,0"
-          macOS="76,8,0,0"/>
+          macOS="84,8,0,0"/>
       </Panel.Margin>
 
       <ToggleButton
