@@ -2,14 +2,26 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Fissa finestra</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Chat temporanea</value>
+  </data>
   <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
     <value>Estensioni</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Controlli integrati</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>Nessuna estensione della chat registrata.</value>
   </data>
   <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
     <value>Estensioni della chat</value>
   </data>
-  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
-    <value>Nessuna estensione della chat registrata.</value>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Raccolta</value>
   </data>
   <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
     <value>Fissa alla barra del titolo</value>
@@ -17,47 +29,29 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Rimuovi dalla barra del titolo</value>
   </data>
-  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
-    <value>Raccolta</value>
-  </data>
-  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
-    <value>Controlli integrati</value>
-  </data>
-  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
-    <value>Chat temporanea</value>
-  </data>
-  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
-    <value>Fissa finestra</value>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Chiudi scheda</value>
   </data>
   <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
     <value>Nuova scheda</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Chiudi scheda</value>
-  </data>
-  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
-    <value>Cronologia</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
-    <value>Apri automaticamente la barra laterale destra in modalità espansa</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
-    <value>Apre automaticamente le schede dell'area di lavoro nella barra laterale destra che richiedono l'apertura automatica quando la finestra della chat si allarga in modalità espansa.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
-    <value>Estensioni della barra del titolo</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Gestisci quali estensioni registrate vengono fissate direttamente nella barra del titolo della chat o mantenute nel pannello delle estensioni.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
-    <value>Ripristina elementi fissati</value>
   </data>
   <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
     <value>Al momento non ci sono estensioni registrate per la barra del titolo.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
-    <value>Sostituzioni e decoratori di slot attivi</value>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Estensioni della barra del titolo</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Ripristina elementi fissati</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Apre automaticamente le schede dell'area di lavoro nella barra laterale destra che richiedono l'apertura automatica quando la finestra della chat si allarga in modalità espansa.</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Apri automaticamente la barra laterale destra in modalità espansa</value>
   </data>
   <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
     <value>Esamina le mod che attualmente sostituiscono o decorano gli slot integrati ed estesi dell'interfaccia di chat.</value>
@@ -65,10 +59,16 @@
   <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
     <value>Nessuna sostituzione o decoratore di slot attivo.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
-    <value>Sostituzione</value>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Sostituzioni e decoratori di slot attivi</value>
   </data>
   <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
     <value>Decoratore</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Sostituzione</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>Cronologia</value>
   </data>
 </root>

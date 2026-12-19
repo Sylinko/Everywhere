@@ -8,7 +8,6 @@ import re
 import sys
 import threading
 import xml.etree.ElementTree as ET
-from xml.dom import minidom
 
 try:
     import defusedxml.ElementTree as SafeET
@@ -28,6 +27,7 @@ from catalog import (
     locale_files,
     project_directories,
 )
+from format import write_resx_preserving_style
 
 
 COPY_PREFIXES = ("LocaleName_", "SettingsSelectionItem_Common_Language_")
@@ -103,19 +103,13 @@ def language_name(directory: Path, filename: str) -> str:
     return "English" if filename == ENGLISH_NAME else filename.removeprefix("Strings.").removesuffix(".resx")
 
 
-def write_resx(path: Path, source: ET.Element, values: dict[str, str], language: str) -> None:
-    root = ET.Element("root")
-    for header in source.findall("resheader"):
-        node = ET.SubElement(root, "resheader", header.attrib)
-        ET.SubElement(node, "value").text = header.findtext("value")
-    for key, value in values.items():
-        node = ET.SubElement(root, "data", {"name": key, "xml:space": "preserve"})
-        ET.SubElement(node, "value").text = value
-
-    # Match the existing RESX writer's escaping and indentation.
-    document = minidom.parseString(ET.tostring(root, encoding="utf-8"))
-    document.insertBefore(document.createComment(f" {language} "), document.documentElement)
-    path.write_bytes(document.toprettyxml(indent="    ", encoding="utf-8"))
+def write_resx(path: Path, values: dict[str, str], template_path: Path, language: str) -> None:
+    write_resx_preserving_style(
+        path=path,
+        values=values,
+        template_path=template_path,
+        language=language,
+    )
 
 
 def semantic_batches(keys: list[str], size: int) -> list[list[str]]:
@@ -533,7 +527,6 @@ def collect_locale_state(
 def sync_locale(
     filename: str,
     directories: list[Path],
-    sources_xml: dict[str, ET.Element],
     sources_values: dict[str, dict[str, str]],
     english_by_dir: dict[str, dict[str, str]] | None,
     glossary: dict,
@@ -552,6 +545,7 @@ def sync_locale(
     for directory in directories:
         rel_dir = _dir_key(directory)
         originals = sources_values[rel_dir]
+        ordered_keys = sorted(originals)
         existing = existing_by_dir[rel_dir]
         pending = pending_by_dir[rel_dir]
         values: dict[str, str] = {}
@@ -564,15 +558,16 @@ def sync_locale(
 
         path = directory / filename
         display_path = _display_path(path)
+        template_path = directory / SOURCE_NAME
         if not pending:
             if exists_by_dir[rel_dir] and list(existing.items()) == [
-                (key, values[key]) for key in originals
+                (key, values[key]) for key in ordered_keys
             ]:
                 continue
             if args.dry_run:
                 log(f"[dry-run] {display_path}: sync key order/metadata (0 translations)")
                 continue
-            write_resx(path, sources_xml[rel_dir], {key: values[key] for key in originals}, language)
+            write_resx(path, {key: values[key] for key in ordered_keys}, template_path, language)
             log(f"Updated {display_path} (key order/copy sync)")
             continue
 
@@ -612,7 +607,7 @@ def sync_locale(
             values.update(translated)
             memory.update(translated)
 
-        write_resx(path, sources_xml[rel_dir], {key: values[key] for key in originals}, language)
+        write_resx(path, {key: values[key] for key in ordered_keys}, template_path, language)
         log(f"Updated {display_path}")
 
 
@@ -754,7 +749,7 @@ def main(argv: list[str] | None = None) -> int:
 
         glossary = load_glossary()
         system_instruction = build_system_instruction(glossary)
-        sources_xml, sources_values = collect_project_states(directories)
+        _, sources_values = collect_project_states(directories)
 
         client = None if args.dry_run else build_client(args.api_key, args.base_url, args.timeout, args.max_retries)
         try:
@@ -764,7 +759,6 @@ def main(argv: list[str] | None = None) -> int:
                 sync_locale(
                     filename=ENGLISH_NAME,
                     directories=directories,
-                    sources_xml=sources_xml,
                     sources_values=sources_values,
                     english_by_dir=None,
                     glossary=glossary,
@@ -805,7 +799,6 @@ def main(argv: list[str] | None = None) -> int:
                             sync_locale(
                                 filename=filename,
                                 directories=directories,
-                                sources_xml=sources_xml,
                                 sources_values=sources_values,
                                 english_by_dir=english_by_dir,
                                 glossary=glossary,
@@ -822,7 +815,6 @@ def main(argv: list[str] | None = None) -> int:
                                     sync_locale,
                                     filename,
                                     directories,
-                                    sources_xml,
                                     sources_values,
                                     english_by_dir,
                                     glossary,

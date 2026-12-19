@@ -2,14 +2,26 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Fenster anheften</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Temporärer Chat</value>
+  </data>
   <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
     <value>Erweiterungen</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Integrierte Steuerung</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>Keine Chat-Erweiterungen registriert.</value>
   </data>
   <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
     <value>Chat-Erweiterungen</value>
   </data>
-  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
-    <value>Keine Chat-Erweiterungen registriert.</value>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Eingeklappt</value>
   </data>
   <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
     <value>An Titelleiste anheften</value>
@@ -17,47 +29,29 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Von Titelleiste lösen</value>
   </data>
-  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
-    <value>Eingeklappt</value>
-  </data>
-  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
-    <value>Integrierte Steuerung</value>
-  </data>
-  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
-    <value>Temporärer Chat</value>
-  </data>
-  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
-    <value>Fenster anheften</value>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Tab schließen</value>
   </data>
   <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
     <value>Neuer Tab</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Tab schließen</value>
-  </data>
-  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
-    <value>Verlauf</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
-    <value>Rechte Seitenleiste im erweiterten Fenster automatisch öffnen</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
-    <value>Öffnet automatisch Arbeitsbereich-Tabs der rechten Seitenleiste, die beim Erweitern des Chatfensters automatisch geöffnet werden sollen.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
-    <value>Titelleisten-Erweiterungen</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Verwalten Sie, welche registrierten Titelleisten-Erweiterungen direkt an der Chatfenster-Titelleiste angeheftet oder im Erweiterungsmenü aufbewahrt werden.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
-    <value>Anheftungen zurücksetzen</value>
   </data>
   <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
     <value>Derzeit sind keine Titelleisten-Erweiterungen registriert.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
-    <value>Aktive Slot-Überschreibungen &amp; Dekoratoren</value>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Titelleisten-Erweiterungen</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Anheftungen zurücksetzen</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Öffnet automatisch Arbeitsbereich-Tabs der rechten Seitenleiste, die beim Erweitern des Chatfensters automatisch geöffnet werden sollen.</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Rechte Seitenleiste im erweiterten Fenster automatisch öffnen</value>
   </data>
   <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
     <value>Zeigen Sie Mods an, die derzeit integrierte oder erweiterte Chat-UI-Slots überschreiben oder dekorieren.</value>
@@ -65,10 +59,16 @@
   <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
     <value>Keine aktiven Slot-Überschreibungen oder Dekoratoren.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
-    <value>Überschreibung</value>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Aktive Slot-Überschreibungen &amp; Dekoratoren</value>
   </data>
   <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
     <value>Dekorator</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Überschreibung</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>Verlauf</value>
   </data>
 </root>

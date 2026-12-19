@@ -2,14 +2,26 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Закрепить окно</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Временный чат</value>
+  </data>
   <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
     <value>Расширения</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Встроенное управление</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>Зарегистрированные расширения чата отсутствуют.</value>
   </data>
   <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
     <value>Расширения чата</value>
   </data>
-  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
-    <value>Зарегистрированные расширения чата отсутствуют.</value>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Скрыто</value>
   </data>
   <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
     <value>Закрепить на панели заголовка</value>
@@ -17,47 +29,29 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Открепить от панели заголовка</value>
   </data>
-  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
-    <value>Скрыто</value>
-  </data>
-  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
-    <value>Встроенное управление</value>
-  </data>
-  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
-    <value>Временный чат</value>
-  </data>
-  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
-    <value>Закрепить окно</value>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Закрыть вкладку</value>
   </data>
   <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
     <value>Новая вкладка</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Закрыть вкладку</value>
-  </data>
-  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
-    <value>История</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
-    <value>Автоматически открывать правую боковую панель в расширенном окне</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
-    <value>Автоматически открывает вкладки рабочего пространства на правой боковой панели, запрашивающие автооткрытие при переходе окна чата в расширенный режим.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
-    <value>Расширения панели заголовка</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Управляйте тем, какие зарегистрированные расширения закреплены непосредственно на панели заголовка окна чата, а какие скрыты в меню расширений.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
-    <value>Сбросить закрепление</value>
   </data>
   <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
     <value>В настоящее время нет зарегистрированных расширений панели заголовка.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
-    <value>Активные переопределения и декораторы слотов</value>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Расширения панели заголовка</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Сбросить закрепление</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Автоматически открывает вкладки рабочего пространства на правой боковой панели, запрашивающие автооткрытие при переходе окна чата в расширенный режим.</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Автоматически открывать правую боковую панель в расширенном окне</value>
   </data>
   <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
     <value>Просмотр модов, которые в данный момент переопределяют или декорируют встроенные и расширяемые слоты интерфейса чата.</value>
@@ -65,10 +59,16 @@
   <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
     <value>Нет активных переопределений или декораторов слотов.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
-    <value>Переопределение</value>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Активные переопределения и декораторы слотов</value>
   </data>
   <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
     <value>Декоратор</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Переопределение</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>История</value>
   </data>
 </root>

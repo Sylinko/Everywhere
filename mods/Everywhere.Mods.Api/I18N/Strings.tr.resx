@@ -2,14 +2,26 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Pencereyi sabitle</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Geçici sohbet</value>
+  </data>
   <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
     <value>Uzantılar</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Yerleşik kontroller</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>Kayıtlı sohbet uzantısı yok.</value>
   </data>
   <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
     <value>Sohbet uzantıları</value>
   </data>
-  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
-    <value>Kayıtlı sohbet uzantısı yok.</value>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Gizli</value>
   </data>
   <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
     <value>Başlık çubuğuna sabitle</value>
@@ -17,47 +29,29 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Başlık çubuğundan kaldır</value>
   </data>
-  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
-    <value>Gizli</value>
-  </data>
-  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
-    <value>Yerleşik kontroller</value>
-  </data>
-  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
-    <value>Geçici sohbet</value>
-  </data>
-  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
-    <value>Pencereyi sabitle</value>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Sekmeyi kapat</value>
   </data>
   <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
     <value>Yeni sekme</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Sekmeyi kapat</value>
-  </data>
-  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
-    <value>Geçmiş</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
-    <value>Genişletilmiş pencerede sağ kenar çubuğunu otomatik aç</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
-    <value>Sohbet penceresi genişletilmiş moda geçtiğinde, otomatik açılma talep eden sağ kenar çubuğu çalışma alanı sekmelerini otomatik olarak açar.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
-    <value>Başlık çubuğu uzantıları</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Kayıtlı başlık çubuğu uzantılarından hangilerinin doğrudan sohbet penceresi başlık çubuğuna sabitleneceğini veya Uzantılar çekmecesinde tutulacağını yönetin.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
-    <value>Sabitlemeleri sıfırla</value>
   </data>
   <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
     <value>Şu anda kayıtlı başlık çubuğu uzantısı yok.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
-    <value>Etkin yuva geçersiz kılmaları ve dekoratörler</value>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Başlık çubuğu uzantıları</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Sabitlemeleri sıfırla</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Sohbet penceresi genişletilmiş moda geçtiğinde, otomatik açılma talep eden sağ kenar çubuğu çalışma alanı sekmelerini otomatik olarak açar.</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Genişletilmiş pencerede sağ kenar çubuğunu otomatik aç</value>
   </data>
   <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
     <value>Yerleşik ve uzantı sohbet arayüzü yuvalarını şu anda geçersiz kılan veya süsleyen modları inceleyin.</value>
@@ -65,10 +59,16 @@
   <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
     <value>Etkin yuva geçersiz kılması veya dekoratör yok.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
-    <value>Geçersiz kılma</value>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Etkin yuva geçersiz kılmaları ve dekoratörler</value>
   </data>
   <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
     <value>Dekoratör</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Geçersiz kılma</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>Geçmiş</value>
   </data>
 </root>

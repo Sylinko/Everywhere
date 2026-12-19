@@ -2,14 +2,26 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
+  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
+    <value>Fijar ventana</value>
+  </data>
+  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
+    <value>Chat temporal</value>
+  </data>
   <data name="Api_ExtensionsButton_ToolTip" xml:space="preserve">
     <value>Extensiones</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
+    <value>Controles integrados</value>
+  </data>
+  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
+    <value>No hay extensiones de chat registradas.</value>
   </data>
   <data name="Api_ExtensionsDrawer_Header" xml:space="preserve">
     <value>Extensiones del chat</value>
   </data>
-  <data name="Api_ExtensionsDrawer_Empty" xml:space="preserve">
-    <value>No hay extensiones de chat registradas.</value>
+  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
+    <value>Oculto</value>
   </data>
   <data name="Api_ExtensionsDrawer_Pin_ToolTip" xml:space="preserve">
     <value>Fijar en la barra de título</value>
@@ -17,47 +29,29 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Desfijar de la barra de título</value>
   </data>
-  <data name="Api_ExtensionsDrawer_OverflowedBadge" xml:space="preserve">
-    <value>Oculto</value>
-  </data>
-  <data name="Api_ExtensionsDrawer_BuiltInHeader" xml:space="preserve">
-    <value>Controles integrados</value>
-  </data>
-  <data name="Api_BuiltInControl_TemporaryChat" xml:space="preserve">
-    <value>Chat temporal</value>
-  </data>
-  <data name="Api_BuiltInControl_PinWindow" xml:space="preserve">
-    <value>Fijar ventana</value>
+  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
+    <value>Cerrar pestaña</value>
   </data>
   <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
     <value>Nueva pestaña</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Cerrar pestaña</value>
-  </data>
-  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
-    <value>Historial</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
-    <value>Abrir automáticamente la barra lateral derecha en ventana expandida</value>
-  </data>
-  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
-    <value>Abre automáticamente las pestañas del espacio de trabajo en la barra lateral derecha que solicitan apertura automática cuando la ventana de chat se amplía al modo expandido.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
-    <value>Extensiones de la barra de título</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Administra qué extensiones registradas de la barra de título se fijan directamente en la barra de título del chat o se guardan dentro del panel de extensiones.</value>
-  </data>
-  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
-    <value>Restablecer fijaciones</value>
   </data>
   <data name="Api_Settings_PinnedExtensions_Empty" xml:space="preserve">
     <value>Actualmente no hay extensiones de barra de título registradas.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
-    <value>Anulaciones y decoradores de ranuras activos</value>
+  <data name="Api_Settings_PinnedExtensions_Header" xml:space="preserve">
+    <value>Extensiones de la barra de título</value>
+  </data>
+  <data name="Api_Settings_PinnedExtensions_ResetButton" xml:space="preserve">
+    <value>Restablecer fijaciones</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Description" xml:space="preserve">
+    <value>Abre automáticamente las pestañas del espacio de trabajo en la barra lateral derecha que solicitan apertura automática cuando la ventana de chat se amplía al modo expandido.</value>
+  </data>
+  <data name="Api_Settings_ShouldAutoOpenRightSidebar_Header" xml:space="preserve">
+    <value>Abrir automáticamente la barra lateral derecha en ventana expandida</value>
   </data>
   <data name="Api_Settings_SlotOverrides_Description" xml:space="preserve">
     <value>Inspecciona los mods que actualmente anulan o decoran las ranuras integradas y de extensión de la interfaz de chat.</value>
@@ -65,10 +59,16 @@
   <data name="Api_Settings_SlotOverrides_Empty" xml:space="preserve">
     <value>No hay anulaciones ni decoradores de ranuras activos.</value>
   </data>
-  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
-    <value>Anulación</value>
+  <data name="Api_Settings_SlotOverrides_Header" xml:space="preserve">
+    <value>Anulaciones y decoradores de ranuras activos</value>
   </data>
   <data name="Api_Settings_SlotOverrides_KindDecorator" xml:space="preserve">
     <value>Decorador</value>
+  </data>
+  <data name="Api_Settings_SlotOverrides_KindOverride" xml:space="preserve">
+    <value>Anulación</value>
+  </data>
+  <data name="Api_SidebarHistoryTab_Title" xml:space="preserve">
+    <value>Historial</value>
   </data>
 </root>

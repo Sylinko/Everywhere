@@ -1,24 +1,31 @@
-name: Sync i18n Resources
+name: Validate & Format i18n Resources
 
 on:
   workflow_dispatch:
-    inputs:
-      model_id:
-        description: 'Gemini model ID'
-        required: false
-        default: 'gemini-4-hydrogen'
-      thinking_level:
-        description: 'Gemini thinking level (minimal, low, medium, high, xhigh)'
-        required: false
-        default: 'medium'
-      locales:
-        description: 'Optional comma-separated locale filter (e.g. en,zh-hant,ja)'
-        required: false
-        default: ''
-      retranslate_prefix:
-        description: 'Optional comma-separated key prefix(es) to retranslate'
-        required: false
-        default: ''
+    # LLM-based auto-sync inputs are temporarily disabled while optimizing prompt/rate-limit handling.
+    # inputs:
+    #   model_id:
+    #     description: 'Gemini model ID'
+    #     required: false
+    #     default: 'gemini-4-hydrogen'
+    #   thinking_level:
+    #     description: 'Gemini thinking level (minimal, low, medium, high, xhigh)'
+    #     required: false
+    #     default: 'medium'
+    #   locales:
+    #     description: 'Optional comma-separated locale filter (e.g. en,zh-hant,ja)'
+    #     required: false
+    #     default: ''
+    #   retranslate_prefix:
+    #     description: 'Optional comma-separated key prefix(es) to retranslate'
+    #     required: false
+    #     default: ''
+  pull_request:
+    paths:
+      - 'src/**/I18N/Strings*.resx'
+      - 'mods/Everywhere.Mods.*/I18N/Strings*.resx'
+      - '.github/workflows/sync-i18n.yml'
+      - 'tools/i18n/**'
   push:
     branches:
       - main
@@ -28,9 +35,49 @@ on:
       - '.github/workflows/sync-i18n.yml'
       - 'tools/i18n/**'
 
+concurrency:
+  group: i18n-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  sync-and-pr:
+  validate:
+    name: Validate i18n resources
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Disable Git LFS
+        run: |
+          git lfs uninstall || true
+          git config --global --unset filter.lfs.clean || true
+          git config --global --unset filter.lfs.smudge || true
+          git config --global --unset filter.lfs.process || true
+          git config --global --unset filter.lfs.required || true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: false  # Disable LFS for bandwidth saving
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate i18n completeness and placeholders
+        run: python tools/i18n/validate.py
+
+      - name: Check i18n key ordering
+        if: github.event_name == 'pull_request'
+        run: python tools/i18n/format.py --check
+
+  format-and-pr:
+    name: Format i18n resources
+    needs: validate
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
@@ -53,44 +100,48 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: python -m pip install google-genai==3.9.0 defusedxml==0.7.1
+      # Temporarily disabled: LLM-based auto-sync can exceed Tier 1 TPM rate limits on large batches.
+      # - name: Install dependencies
+      #   run: python -m pip install google-genai==3.9.0 defusedxml==0.7.1
+      #
+      # - name: Run i18n Sync Script
+      #   shell: bash
+      #   run: |
+      #     args=(
+      #       --model-id "${MODEL_ID}"
+      #       --thinking-level "${THINKING_LEVEL}"
+      #     )
+      #     if [ -n "${LOCALES_FILTER}" ]; then
+      #       args+=(--locale "${LOCALES_FILTER}")
+      #     fi
+      #     if [ -n "${RETRANSLATE_PREFIX}" ]; then
+      #       args+=(--retranslate-prefix "${RETRANSLATE_PREFIX}")
+      #     fi
+      #     python tools/i18n/sync.py "${args[@]}"
+      #   env:
+      #     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     GEMINI_BASE_URL: ${{ secrets.GEMINI_BASE_URL }}
+      #     MODEL_ID: ${{ inputs.model_id || 'gemini-4-hydrogen' }}
+      #     THINKING_LEVEL: ${{ inputs.thinking_level || 'medium' }}
+      #     LOCALES_FILTER: ${{ inputs.locales || '' }}
+      #     RETRANSLATE_PREFIX: ${{ inputs.retranslate_prefix || '' }}
 
-      - name: Run i18n Sync Script
-        shell: bash
-        run: |
-          args=(
-            --model-id "${MODEL_ID}"
-            --thinking-level "${THINKING_LEVEL}"
-          )
-          if [ -n "${LOCALES_FILTER}" ]; then
-            args+=(--locale "${LOCALES_FILTER}")
-          fi
-          if [ -n "${RETRANSLATE_PREFIX}" ]; then
-            args+=(--retranslate-prefix "${RETRANSLATE_PREFIX}")
-          fi
-          python tools/i18n/sync.py "${args[@]}"
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_BASE_URL: ${{ secrets.GEMINI_BASE_URL }}
-          MODEL_ID: ${{ inputs.model_id || 'gemini-4-hydrogen' }}
-          THINKING_LEVEL: ${{ inputs.thinking_level || 'medium' }}
-          LOCALES_FILTER: ${{ inputs.locales || '' }}
-          RETRANSLATE_PREFIX: ${{ inputs.retranslate_prefix || '' }}
+      - name: Format i18n resources (ASCII key order)
+        run: python tools/i18n/format.py
 
-      - name: Validate synchronized resources
+      - name: Validate formatted resources
         run: python tools/i18n/validate.py
 
-      - name: Create Pull Request with Translations
+      - name: Create Pull Request with Formatted Resources
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'chore(i18n): Automatically sync localization files'
-          title: '🌐 AI-Powered i18n Synchronization'
+          commit-message: 'chore(i18n): Sort localization resource keys'
+          title: '🌐 Format i18n Resources'
           body: |
-            This PR was automatically generated by the `sync-i18n` workflow using Gemini (`${{ inputs.model_id || 'gemini-4-hydrogen' }}`).
+            This PR was automatically generated by the `sync-i18n` workflow after validating i18n completeness.
 
-            `Strings.resx` (English) is synchronized first from `Strings.zh-hans.resx`, followed by the remaining target locales using bilingual reference context across `src/` and built-in `mods/`. Target files follow the source key order.
-          branch: 'chore/i18n-sync'
+            All `Strings*.resx` `<data>` entries have been sorted in strict ASCII key order while preserving each project's indentation, encoding, and comment style.
+          branch: 'chore/i18n-format'
           branch-suffix: 'short-commit-hash'
           labels: 'i18n, automated'
