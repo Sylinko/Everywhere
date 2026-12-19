@@ -9,6 +9,8 @@
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereHost;EverywhereHostVersion;EverywhereModApiVersion;EverywhereModId;EverywhereModEntryType;EverywhereModPlatform;EverywhereModDefaultEnabled;EverywhereModPackagePath;EverywhereModToolsDirectory;EverywhereLocalConfiguration;EverywhereI18NNamespace;EverywhereEnableBundledAvalonia;EverywhereEnableBundledMvvmGenerator;EverywhereEnableBundledEverywhereGenerators;EverywhereEnableI18N;EverywhereModIncludeXmlDocumentation</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModAuthor;EverywhereModHomepage;EverywhereModRepository;EverywhereModRepositoryDirectory;EverywhereModIcon;EverywhereModLicense;EverywhereModLicenseFile;EverywhereModRequireLicenseAcceptance</_EverywhereHostPropertiesToRemove>
     <_EverywhereHostPropertiesToRemove>$(_EverywhereHostPropertiesToRemove);EverywhereModRole;EverywhereTestedMod;EverywhereTestDevMod;EverywhereTestHostDirectory;EverywhereEnableSourceHostPatches;IsTestProject</_EverywhereHostPropertiesToRemove>
+    <_EverywhereDepProjectPropertiesToRemove>$([System.String]::Copy('$(_EverywhereHostPropertiesToRemove)').Replace(';EverywhereHost;', ';'))</_EverywhereDepProjectPropertiesToRemove>
+    <_EverywhereResolvedHostFullPath Condition="'$(EverywhereHost)' != ''">$([System.IO.Path]::GetFullPath('$(EverywhereHost)', '$(MSBuildProjectDirectory)'))</_EverywhereResolvedHostFullPath>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(_EverywhereIsSourceHost)' == 'true'">
@@ -37,6 +39,46 @@
                       IsEverywhereHostReference="true"
                       GlobalPropertiesToRemove="$(_EverywhereHostPropertiesToRemove)"/>
   </ItemGroup>
+
+  <!-- Put explicit Project dependencies and matching source-host built-in mods into the standard
+       MSBuild restore graph so clean checkouts generate project.assets.json before EverywhereStage runs. -->
+  <Target Name="_EverywhereAddModDependencyProjectReferences"
+          BeforeTargets="_GenerateRestoreProjectPathItemsPerFramework;AssignProjectConfiguration;ResolveProjectReferences"
+          Condition="'@(EverywhereModDependency)' != ''">
+    <ItemGroup>
+      <_EverywhereExplicitDepProjectRef Include="@(EverywhereModDependency->'%(Project)')"
+                                        Condition="'%(EverywhereModDependency.Project)' != ''"/>
+      <_EverywhereImplicitDepId Include="@(EverywhereModDependency->'%(Identity)')"
+                                Condition="'%(EverywhereModDependency.Project)' == '' And '%(EverywhereModDependency.Package)' == '' And '%(EverywhereModDependency.Identity)' != '$(EverywhereModId)'"/>
+      <_EverywhereBuiltInByModId Include="@(EverywhereBuiltInMod->'%(ModId)')"
+                                 Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(EverywhereBuiltInMod)' != '' And '%(EverywhereBuiltInMod.ModId)' != '' And '%(EverywhereBuiltInMod.ModId)' != '$(EverywhereModId)'">
+        <ProjectPath>%(Identity)</ProjectPath>
+      </_EverywhereBuiltInByModId>
+    </ItemGroup>
+    <FindInList CaseSensitive="true"
+                List="@(_EverywhereBuiltInByModId)"
+                ItemSpecToFind="%(_EverywhereImplicitDepId.Identity)"
+                Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(_EverywhereImplicitDepId)' != ''">
+      <Output TaskParameter="ItemFound" ItemName="_EverywhereMatchedBuiltInByModId"/>
+    </FindInList>
+    <ItemGroup>
+      <_EverywhereBuiltInDepProjectRef Include="@(_EverywhereMatchedBuiltInByModId->'%(ProjectPath)')"/>
+      <_EverywhereAllModDepProjectRef Include="@(_EverywhereExplicitDepProjectRef);@(_EverywhereBuiltInDepProjectRef)"/>
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_EverywhereAllModDepProjectRef)">
+      <Output TaskParameter="Filtered" ItemName="_EverywhereUniqueModDepProjectRef"/>
+    </RemoveDuplicates>
+    <ItemGroup Condition="'@(_EverywhereUniqueModDepProjectRef)' != ''">
+      <ProjectReference Include="@(_EverywhereUniqueModDepProjectRef)"
+                        Exclude="@(ProjectReference)"
+                        ReferenceOutputAssembly="false"
+                        Private="false"
+                        ExcludeAssets="all"
+                        IsEverywhereModDependencyProject="true"
+                        AdditionalProperties="EverywhereHost=$(_EverywhereResolvedHostFullPath)"
+                        GlobalPropertiesToRemove="$(_EverywhereDepProjectPropertiesToRemove);TargetFramework"/>
+    </ItemGroup>
+  </Target>
 
   <PropertyGroup Condition="'$(_EverywhereIsSourceHost)' == 'true' And '$(EverywhereModRole)' == 'Test' And '$(EverywhereEnableSourceHostPatches)' == 'true'">
     <_EverywhereSourcePatchesTargets>$([System.IO.Path]::GetFullPath('$([System.IO.Path]::GetDirectoryName('$(EverywhereHost)'))/../Build.Patches.targets'))</_EverywhereSourcePatchesTargets>
@@ -145,35 +187,13 @@
           Condition="'@(EverywhereModDependency)' != '' And ('$(DesignTimeBuild)' != 'true' Or '$(_EverywhereIsSourceHost)' != 'true')">
     <PropertyGroup>
       <_EverywhereModDepsWorkDir>$(IntermediateOutputPath)everywhere-mod-deps</_EverywhereModDepsWorkDir>
-      <_EverywhereDepProjectPropertiesToRemove>$([System.String]::Copy('$(_EverywhereHostPropertiesToRemove)').Replace(';EverywhereHost;', ';'))</_EverywhereDepProjectPropertiesToRemove>
-      <_EverywhereResolvedHostFullPath Condition="'$(EverywhereHost)' != ''">$([System.IO.Path]::GetFullPath('$(EverywhereHost)', '$(MSBuildProjectDirectory)'))</_EverywhereResolvedHostFullPath>
     </PropertyGroup>
-    <ItemGroup>
-      <_EverywhereExplicitDepProject Include="@(EverywhereModDependency->'%(Project)')"
-                                     Condition="'%(EverywhereModDependency.Project)' != ''"/>
-      <_EverywhereImplicitModDep Include="@(EverywhereModDependency)"
-                                 Condition="'%(EverywhereModDependency.Project)' == '' And '%(EverywhereModDependency.Package)' == '' And '%(EverywhereModDependency.Identity)' != '$(EverywhereModId)'"/>
-      <_EverywhereBuiltInByModId Include="@(EverywhereBuiltInMod->'%(ModId)')"
-                                 Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(EverywhereBuiltInMod)' != '' And '%(EverywhereBuiltInMod.ModId)' != '$(EverywhereModId)'">
-        <ProjectPath>%(Identity)</ProjectPath>
-      </_EverywhereBuiltInByModId>
-    </ItemGroup>
-    <FindInList CaseSensitive="true"
-                List="@(_EverywhereBuiltInByModId)"
-                ItemSpecToFind="%(_EverywhereImplicitModDep.Identity)"
-                Condition="'$(_EverywhereIsSourceHost)' == 'true' And '@(_EverywhereImplicitModDep)' != ''">
-      <Output TaskParameter="ItemFound" ItemName="_EverywhereMatchedBuiltInByModId"/>
-    </FindInList>
-    <ItemGroup>
-      <_EverywhereBuiltInDepProject Include="@(_EverywhereMatchedBuiltInByModId->'%(ProjectPath)')"/>
-      <_EverywhereDepProjectsToStage Include="@(_EverywhereExplicitDepProject);@(_EverywhereBuiltInDepProject)"/>
-    </ItemGroup>
-    <MSBuild Projects="@(_EverywhereDepProjectsToStage)"
+    <MSBuild Projects="@(_MSBuildProjectReferenceExistent)"
              Targets="EverywhereStage"
-             Properties="EverywhereHost=$(_EverywhereResolvedHostFullPath)"
-             RemoveProperties="$(_EverywhereDepProjectPropertiesToRemove);TargetFramework"
+             Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration);%(_MSBuildProjectReferenceExistent.SetPlatform);%(_MSBuildProjectReferenceExistent.SetTargetFramework);EverywhereHost=$(_EverywhereResolvedHostFullPath)"
+             RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove);$(_GlobalPropertiesToRemoveFromProjectReferences)"
              BuildInParallel="$(BuildInParallel)"
-             Condition="'@(_EverywhereDepProjectsToStage)' != '' And '$(DesignTimeBuild)' != 'true'">
+             Condition="'%(_MSBuildProjectReferenceExistent.IsEverywhereModDependencyProject)' == 'true' And '$(DesignTimeBuild)' != 'true'">
       <Output TaskParameter="TargetOutputs" ItemName="_EverywhereStagedDepProject"/>
     </MSBuild>
     <ItemGroup>
