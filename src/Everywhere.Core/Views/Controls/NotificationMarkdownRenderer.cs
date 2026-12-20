@@ -1,4 +1,5 @@
-﻿using LiveMarkdown.Avalonia;
+﻿using Everywhere.Extensions;
+using LiveMarkdown.Avalonia;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -43,7 +44,7 @@ public sealed class NotificationMarkdownRenderer : MarkdownRenderer
     /// </summary>
     internal static MarkdownPipeline CreateRemoteSafePipeline()
     {
-        var builder = new MarkdownPipelineBuilder().UseAdvancedExtensions().DisableHtml();
+        var builder = new MarkdownPipelineBuilder().UseAdvancedExtensions().UseCjkAutoLinks().DisableHtml();
         builder.DocumentProcessed += document =>
         {
             // Markdown image sources otherwise support file:// and local paths. External documents

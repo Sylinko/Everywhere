@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Extensions;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
@@ -231,7 +232,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
         MarkdownNode.Register<MathInlineNode>();
         MarkdownNode.Register<MathBlockNode>();
 
-        MarkdownRenderer.ConfigurePipeline += x => x.UseMermaid().UseExtendedMathematics();
+        MarkdownRenderer.ConfigurePipeline += x => x.UseMermaid().UseExtendedMathematics().UseCjkAutoLinks();
         MarkdownNode.Register<MermaidBlockNode>();
         MarkdownReaderInteraction.Initialize();
 
