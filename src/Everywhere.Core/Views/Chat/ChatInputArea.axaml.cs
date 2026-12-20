@@ -17,6 +17,7 @@ namespace Everywhere.Views;
 [TemplatePart("PART_ChatTextEditor", typeof(ChatTextEditor), IsRequired = true)]
 [TemplatePart("PART_ChatAttachmentItemsControl", typeof(ChatAttachmentItemsControl), IsRequired = true)]
 [TemplatePart("PART_AttachmentScrollViewer", typeof(ScrollViewer), IsRequired = true)]
+[TemplatePart("PART_ResizeThumb", typeof(Thumb))]
 public sealed class ChatInputArea : TemplatedControl
 {
     public static readonly StyledProperty<ChatSendKeyMode> SendKeyModeProperty =
@@ -75,6 +76,15 @@ public sealed class ChatInputArea : TemplatedControl
 
     public static readonly StyledProperty<IDataTemplate?> LeadingContentTemplateProperty =
         ChatTextEditor.LeadingContentTemplateProperty.AddOwner<ChatInputArea>();
+
+    public static readonly StyledProperty<bool> IsHeightResizableProperty =
+        AvaloniaProperty.Register<ChatInputArea, bool>(nameof(IsHeightResizable));
+
+    public static readonly StyledProperty<double?> PreferredEditorHeightProperty =
+        ChatTextEditor.PreferredEditorHeightProperty.AddOwner<ChatInputArea>();
+
+    public static readonly StyledProperty<double> MaxEditorHeightProperty =
+        ChatTextEditor.MaxEditorHeightProperty.AddOwner<ChatInputArea>();
 
     public ChatSendKeyMode SendKeyMode
     {
@@ -186,7 +196,46 @@ public sealed class ChatInputArea : TemplatedControl
         set => SetValue(LeadingContentTemplateProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the user can drag the top handle to resize the editor height.
+    /// </summary>
+    public bool IsHeightResizable
+    {
+        get => GetValue(IsHeightResizableProperty);
+        set => SetValue(IsHeightResizableProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the preferred height of the inner text editor in device-independent pixels.
+    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// </summary>
+    public double? PreferredEditorHeight
+    {
+        get => GetValue(PreferredEditorHeightProperty);
+        set => SetValue(PreferredEditorHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum display height of the inner text editor without overwriting <see cref="PreferredEditorHeight"/>.
+    /// </summary>
+    public double MaxEditorHeight
+    {
+        get => GetValue(MaxEditorHeightProperty);
+        set => SetValue(MaxEditorHeightProperty, value);
+    }
+
+    internal double MinEditorHeight => _chatTextEditor?.MinEditorHeight ?? 21d;
+
+    internal double ActualEditorHeight => _chatTextEditor?.ActualEditorHeight ?? 0d;
+
+    private const double AutoResetSnapTolerance = 4d;
+
     private ChatTextEditor? _chatTextEditor;
+    private Thumb? _resizeThumb;
+    private Visual? _dragCoordinateRoot;
+    private double _dragStartPointerY;
+    private double _dragStartEditorHeight;
+    private bool _isResizing;
     private IDisposable? _attachmentScrollViewerPointerWheelChangedSubscription;
     private IDisposable? _attachmentScrollViewerPointerPressedSubscription;
     private ChatAttachmentItemsControl? _chatAttachmentItemsControl;
@@ -240,10 +289,19 @@ public sealed class ChatInputArea : TemplatedControl
 
         DisposeHelper.DisposeToDefault(ref _attachmentScrollViewerPointerWheelChangedSubscription);
         DisposeHelper.DisposeToDefault(ref _attachmentScrollViewerPointerPressedSubscription);
+        DetachResizeThumb();
 
         _chatTextEditor = e.NameScope.Find<ChatTextEditor>("PART_ChatTextEditor").NotNull();
         _chatAttachmentItemsControl = e.NameScope.Find<ChatAttachmentItemsControl>("PART_ChatAttachmentItemsControl").NotNull();
         var attachmentScrollViewer = e.NameScope.Find<ScrollViewer>("PART_AttachmentScrollViewer").NotNull();
+        _resizeThumb = e.NameScope.Find<Thumb>("PART_ResizeThumb");
+        if (_resizeThumb is not null)
+        {
+            _resizeThumb.AddHandler(PointerPressedEvent, HandleResizeThumbPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+            _resizeThumb.AddHandler(PointerMovedEvent, HandleResizeThumbPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
+            _resizeThumb.AddHandler(PointerReleasedEvent, HandleResizeThumbPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
+            _resizeThumb.PointerCaptureLost += HandleResizeThumbPointerCaptureLost;
+        }
         _attachmentScrollViewerPointerWheelChangedSubscription = attachmentScrollViewer.AddDisposableHandler(
             PointerWheelChangedEvent,
             (_, _) => AttachmentInteractionVersion++,
@@ -263,7 +321,106 @@ public sealed class ChatInputArea : TemplatedControl
             handledEventsToo: true);
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        CancelResize();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     public void Focus() => _chatTextEditor?.Focus();
+
+    private void DetachResizeThumb()
+    {
+        CancelResize();
+        if (_resizeThumb is null)
+        {
+            return;
+        }
+
+        _resizeThumb.RemoveHandler(PointerPressedEvent, HandleResizeThumbPointerPressed);
+        _resizeThumb.RemoveHandler(PointerMovedEvent, HandleResizeThumbPointerMoved);
+        _resizeThumb.RemoveHandler(PointerReleasedEvent, HandleResizeThumbPointerReleased);
+        _resizeThumb.PointerCaptureLost -= HandleResizeThumbPointerCaptureLost;
+        _resizeThumb = null;
+    }
+
+    private void CancelResize()
+    {
+        _isResizing = false;
+        _dragCoordinateRoot = null;
+    }
+
+    private double GetEffectiveMaxEditorHeight(double minHeight) =>
+        double.IsFinite(MaxEditorHeight) && MaxEditorHeight > 0d
+            ? Math.Max(minHeight, MaxEditorHeight)
+            : double.PositiveInfinity;
+
+    private void HandleResizeThumbPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!IsHeightResizable ||
+            _chatTextEditor is null ||
+            _resizeThumb is null ||
+            e.GetCurrentPoint(_resizeThumb).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.ClickCount >= 2)
+        {
+            CancelResize();
+            SetCurrentValue(PreferredEditorHeightProperty, null);
+            e.Handled = true;
+            return;
+        }
+
+        var coordinateRoot = TopLevel.GetTopLevel(this);
+        if (coordinateRoot is null)
+        {
+            return;
+        }
+
+        var minHeight = _chatTextEditor.MinEditorHeight;
+        var effectiveMax = GetEffectiveMaxEditorHeight(minHeight);
+
+        _dragCoordinateRoot = coordinateRoot;
+        _dragStartPointerY = e.GetPosition(coordinateRoot).Y;
+        _dragStartEditorHeight = PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d
+            ? Math.Clamp(preferred, minHeight, effectiveMax)
+            : Math.Max(minHeight, _chatTextEditor.ActualEditorHeight);
+        _isResizing = true;
+    }
+
+    private void HandleResizeThumbPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isResizing || _chatTextEditor is null || _dragCoordinateRoot is null)
+        {
+            return;
+        }
+
+        // Measure displacement relative to a stable ancestor because this bottom-docked panel moves the thumb as it grows.
+        var deltaY = _dragStartPointerY - e.GetPosition(_dragCoordinateRoot).Y;
+        var desiredHeight = _dragStartEditorHeight + deltaY;
+        var minHeight = _chatTextEditor.MinEditorHeight;
+        var effectiveMax = GetEffectiveMaxEditorHeight(minHeight);
+
+        if (desiredHeight <= minHeight + AutoResetSnapTolerance && _chatTextEditor.IsWithinSingleLineHeight())
+        {
+            SetCurrentValue(PreferredEditorHeightProperty, null);
+            return;
+        }
+
+        SetCurrentValue(PreferredEditorHeightProperty, Math.Clamp(desiredHeight, minHeight, effectiveMax));
+    }
+
+    private void HandleResizeThumbPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        CancelResize();
+    }
+
+    private void HandleResizeThumbPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        CancelResize();
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

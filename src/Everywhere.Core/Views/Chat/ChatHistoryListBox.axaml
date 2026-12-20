@@ -222,9 +222,14 @@
             Size="{DynamicResource FontSizeS}"
             ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_TemporaryNotice}}"/>
           <TextBlock
+            ClipToBounds="True"
             FontSize="{DynamicResource FontSizeM}"
             Text="{Binding ActualTopic}"
-            TextTrimming="CharacterEllipsis"/>
+            TextTrimming="None">
+            <Interaction.Behaviors>
+              <in:TextEdgeFadeBehavior IsOverflowToolTipEnabled="True"/>
+            </Interaction.Behaviors>
+          </TextBlock>
         </DockPanel>
 
         <StackPanel

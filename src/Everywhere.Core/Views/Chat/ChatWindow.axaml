@@ -638,9 +638,12 @@
                 <TextBlock
                   x:Name="TitleBarTitleTextBlock" Classes="Large"
                   Margin="8,0,8,0" VerticalAlignment="Center"
-                  IsHitTestVisible="False"
+                  ClipToBounds="True" IsHitTestVisible="False"
                   Text="{Binding CurrentTitleKey^}"
-                  TextTrimming="CharacterEllipsis">
+                  TextTrimming="None">
+                  <Interaction.Behaviors>
+                    <in:TextEdgeFadeBehavior/>
+                  </Interaction.Behaviors>
                   <TextBlock.Transitions>
                     <Transitions>
                       <shadui:StringTransition
@@ -1340,9 +1343,11 @@
                       ChatAttachmentItemsSource="{Binding ChatAttachments}"
                       Command="{Binding SendMessageCommand}"
                       CustomAssistantItemsSource="{Binding Settings.Model.CustomAssistants}"
+                      IsHeightResizable="True"
                       LeadingContent="{Binding SelectedStrategy, Mode=TwoWay}"
                       MaxLength="{Binding ChatInputAreaTextMaxLength}"
                       PlaceholderText="{Binding ChatInputAreaWatermarkKey^}"
+                      PreferredEditorHeight="{Binding PersistentState.ChatWindowInputEditorHeight, Mode=TwoWay}"
                       RemoveAttachmentCommand="{Binding RemoveAttachmentCommand}"
                       SelectedCustomAssistant="{Binding Settings.Model.SelectedCustomAssistant, Mode=TwoWay}"
                       SendKeyMode="{Binding Settings.ChatWindow.SendKeyMode}"

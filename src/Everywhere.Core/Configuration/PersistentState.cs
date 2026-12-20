@@ -78,10 +78,20 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
         set => Set(value);
     }
 
+    /// <summary>
+    /// Gets the default width of the left-hand history drawer in <see cref="Views.ChatWindow"/>.
+    /// </summary>
+    public const double DefaultChatWindowHistoryDrawerWidth = 260d;
+
+    /// <summary>
+    /// Gets the default width of the right-hand sidebar drawer in <see cref="Views.ChatWindow"/>.
+    /// </summary>
+    public const double DefaultChatWindowRightSidebarDrawerWidth = 340d;
+
     public double ChatWindowHistoryDrawerWidth
     {
-        get => Get(260d).FiniteOrDefault(260d);
-        set => Set(value.FiniteOrDefault(260d));
+        get => Get(DefaultChatWindowHistoryDrawerWidth).FiniteOrDefault(DefaultChatWindowHistoryDrawerWidth);
+        set => Set(value.FiniteOrDefault(DefaultChatWindowHistoryDrawerWidth));
     }
 
     /// <summary>
@@ -89,8 +99,22 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
     /// </summary>
     public double ChatWindowRightSidebarDrawerWidth
     {
-        get => Get(340d).FiniteOrDefault(340d);
-        set => Set(value.FiniteOrDefault(340d));
+        get => Get(DefaultChatWindowRightSidebarDrawerWidth).FiniteOrDefault(DefaultChatWindowRightSidebarDrawerWidth);
+        set => Set(value.FiniteOrDefault(DefaultChatWindowRightSidebarDrawerWidth));
+    }
+
+    /// <summary>
+    /// Gets or sets the user-selected height of the chat input text editor in <see cref="Views.ChatWindow"/>.
+    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// </summary>
+    public double? ChatWindowInputEditorHeight
+    {
+        get
+        {
+            var value = Get<double?>();
+            return value is > 0d && double.IsFinite(value.Value) ? value : null;
+        }
+        set => Set(value is > 0d && double.IsFinite(value.Value) ? value : null);
     }
 
     /// <summary>

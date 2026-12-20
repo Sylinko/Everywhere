@@ -2,6 +2,46 @@
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:in="clr-namespace:Everywhere.Interactions" xmlns:v="clr-namespace:Everywhere.Views">
   <ControlTheme
+    x:Key="ChatInputResizeThumbTheme" TargetType="Thumb">
+    <Setter Property="Height" Value="8"/>
+    <Setter Property="Cursor" Value="SizeNorthSouth"/>
+    <Setter Property="ClipToBounds" Value="False"/>
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template">
+      <ControlTemplate TargetType="Thumb">
+        <Panel Background="Transparent">
+          <Border
+            x:Name="PART_GripBar" Width="32"
+            Height="3" Margin="0,2,0,0"
+            HorizontalAlignment="Center" VerticalAlignment="Top"
+            Background="{DynamicResource MutedColor}"
+            CornerRadius="1.5" Opacity="0"/>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_GripBar">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition
+            Property="Opacity" Duration="0:0:0.15"/>
+          <BrushTransition
+            Property="Background" Duration="0:0:0.15"/>
+        </Transitions>
+      </Setter>
+    </Style>
+
+    <Style Selector="^:pointerover /template/ Border#PART_GripBar">
+      <Setter Property="Opacity" Value="0.6"/>
+    </Style>
+
+    <Style Selector="^:pressed /template/ Border#PART_GripBar">
+      <Setter Property="Opacity" Value="1"/>
+      <Setter Property="Background" Value="{DynamicResource PrimaryColor50}"/>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme
     x:Key="{x:Type v:ChatInputArea}"
     TargetType="v:ChatInputArea">
 
@@ -29,14 +69,24 @@
         <Grid
           x:Name="PART_RootGrid" ColumnDefinitions="Auto,*,Auto"
           RowDefinitions="*,Auto,Auto" RowSpacing="4">
+          <Thumb
+            x:Name="PART_ResizeThumb" Grid.Row="0"
+            Grid.Column="0" Grid.ColumnSpan="3"
+            VerticalAlignment="Top"
+            IsVisible="{TemplateBinding IsHeightResizable}"
+            Theme="{StaticResource ChatInputResizeThumbTheme}"
+            ZIndex="1"/>
+
           <v:ChatTextEditor
             x:Name="PART_ChatTextEditor" Grid.Row="0"
             Grid.Column="0" Grid.ColumnSpan="3"
             Padding="{TemplateBinding Padding}"
             LeadingContent="{TemplateBinding LeadingContent, Mode=TwoWay}"
             LeadingContentTemplate="{TemplateBinding LeadingContentTemplate}"
+            MaxEditorHeight="{TemplateBinding MaxEditorHeight}"
             MaxLength="{TemplateBinding MaxLength}"
             PlaceholderText="{TemplateBinding PlaceholderText}"
+            PreferredEditorHeight="{TemplateBinding PreferredEditorHeight}"
             Text="{TemplateBinding Text, Mode=TwoWay}"/>
 
           <v:ChatAttachmentSizeTransitionContainer
@@ -75,6 +125,12 @@
     </Setter>
 
     <Style Selector="^.Compact">
+      <Setter Property="IsHeightResizable" Value="False"/>
+
+      <Style Selector="^ /template/ Thumb#PART_ResizeThumb">
+        <Setter Property="IsVisible" Value="False"/>
+      </Style>
+
       <Style Selector="^ /template/ Grid#PART_RootGrid">
         <Setter Property="RowSpacing" Value="0"/>
       </Style>

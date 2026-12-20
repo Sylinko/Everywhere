@@ -7,6 +7,7 @@
     x:Key="{x:Type v:ChatTextEditor}"
     TargetType="v:ChatTextEditor">
     <Setter Property="ClipToBounds" Value="False"/>
+    <Setter Property="DefaultLineHeight" Value="{DynamicResource LineHeightM}"/>
     <Setter Property="Template">
       <ControlTemplate>
         <Panel Margin="{TemplateBinding Padding}">
@@ -30,17 +31,6 @@
                 AcceptsTab="False" AllowScrollBelowDocument="False"
                 EnableRectangularSelection="False" EnableTextDragDrop="False"/>
             </avaloniaEdit:TextEditor.Options>
-
-            <avaloniaEdit:TextEditor.MaxHeight>
-              <MultiBinding Converter="{x:Static vc:DoubleConverters.Product}">
-                <DynamicResource ResourceKey="LineHeightM"/>
-                <ReflectionBinding>
-                  <ReflectionBinding.Source>
-                    <system:Double>5</system:Double>
-                  </ReflectionBinding.Source>
-                </ReflectionBinding>
-              </MultiBinding>
-            </avaloniaEdit:TextEditor.MaxHeight>
 
             <avaloniaEdit:TextEditor.ContextFlyout>
               <MenuFlyout Placement="Bottom">

@@ -3,11 +3,13 @@ using System.ComponentModel;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.AI;
 using Everywhere.Chat;
@@ -107,6 +109,9 @@ public sealed partial class ChatWindow :
     /// </summary>
     public event EventHandler<ChatWindowMorphology>? MorphologyChanged;
 
+    private const double MaxInputEditorHeightRatio = 0.5d;
+    private const double MinChatMessageAreaHeight = 100d;
+
     private static Size DefaultSize => new(400d, 300d);
 
     private double EffectiveWidth =>
@@ -190,8 +195,12 @@ public sealed partial class ChatWindow :
         ViewModel.CaptureHost = this;
 
         ChatInputArea.AddDisposableHandler(TextBox.PastingFromClipboardEvent, HandleChatInputAreaPastingFromClipboard);
+        ChatMessageRootGrid.SizeChanged += HandleChatInputLayoutSizeChanged;
+        InputPanel.SizeChanged += HandleChatInputLayoutSizeChanged;
         TopRightChromeContainer.SizeChanged += HandleTopRightChromeSizeChanged;
         RightSidebarDrawer.PropertyChanged += HandleRightSidebarDrawerPropertyChanged;
+        LeftSidebarDrawer.AddHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed, RoutingStrategies.Tunnel);
+        RightSidebarDrawer.AddHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed, RoutingStrategies.Tunnel);
 
         _dragDropRegistration = DragDropManager.RegisterHandler(this, new ChatWindowDragDropHandler(this));
 
@@ -574,12 +583,72 @@ public sealed partial class ChatWindow :
         SyncTopRightChromeSpacers();
     }
 
+    private void HandleChatInputLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        UpdateChatInputMaxEditorHeight();
+    }
+
+    private void UpdateChatInputMaxEditorHeight()
+    {
+        var rootHeight = ChatMessageRootGrid.Bounds.Height;
+        if (!double.IsFinite(rootHeight) || rootHeight <= 0d)
+        {
+            return;
+        }
+
+        var inputPanelHeight = InputPanel.Bounds.Height + InputPanel.Margin.Top + InputPanel.Margin.Bottom;
+        var nonEditorHeight = Math.Max(0d, inputPanelHeight - ChatInputArea.ActualEditorHeight);
+        var maxByRatio = rootHeight * MaxInputEditorHeightRatio;
+        var maxByRemaining = rootHeight - nonEditorHeight - MinChatMessageAreaHeight;
+        var maxEditorHeight = Math.Max(ChatInputArea.MinEditorHeight, Math.Min(maxByRatio, maxByRemaining));
+
+        if (!double.IsFinite(ChatInputArea.MaxEditorHeight) ||
+            Math.Abs(ChatInputArea.MaxEditorHeight - maxEditorHeight) > 0.5d)
+        {
+            ChatInputArea.MaxEditorHeight = maxEditorHeight;
+        }
+    }
+
     private void HandleRightSidebarDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == Drawer.IsOpenedProperty || e.Property == Drawer.DisplayModeProperty)
         {
             SyncTopRightChromeSpacers();
         }
+    }
+
+    private void HandleDrawerSplitterPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Drawer { IsOpened: true, IsResizable: true } drawer ||
+            e.ClickCount < 2 ||
+            e.GetCurrentPoint(drawer).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed ||
+            e.Source is not Visual source)
+        {
+            return;
+        }
+
+        // Handle in Tunnel so Drawer's Bubble press handler captures the reset width if the pointer moves before release,
+        // and verify TemplatedParent because RightSidebarDrawer is nested inside LeftSidebarDrawer.
+        var thumb = source.FindAncestorOfType<Thumb>(includeSelf: true);
+        if (thumb is not { Name: "PART_Splitter" } || !ReferenceEquals(thumb.TemplatedParent, drawer))
+        {
+            return;
+        }
+
+        var defaultWidth = ReferenceEquals(drawer, LeftSidebarDrawer)
+            ? PersistentState.DefaultChatWindowHistoryDrawerWidth
+            : ReferenceEquals(drawer, RightSidebarDrawer)
+                ? PersistentState.DefaultChatWindowRightSidebarDrawerWidth
+                : double.NaN;
+        if (!double.IsFinite(defaultWidth))
+        {
+            return;
+        }
+
+        var minWidth = drawer.DrawerMinWidth;
+        var maxWidth = Math.Max(minWidth, drawer.DrawerMaxWidth);
+        drawer.SetCurrentValue(Drawer.DrawerWidthProperty, Math.Clamp(defaultWidth, minWidth, maxWidth));
+        e.Handled = true;
     }
 
     private void HandleRightSidebarTabsPointerWheelChanged(object? sender, PointerWheelEventArgs e)
@@ -751,8 +820,12 @@ public sealed partial class ChatWindow :
 
         DisposeHelper.DisposeToDefault(ref _pendingHiddenCompaction);
         DisposeHelper.DisposeToDefault(ref _dragDropRegistration);
+        ChatMessageRootGrid.SizeChanged -= HandleChatInputLayoutSizeChanged;
+        InputPanel.SizeChanged -= HandleChatInputLayoutSizeChanged;
         TopRightChromeContainer.SizeChanged -= HandleTopRightChromeSizeChanged;
         RightSidebarDrawer.PropertyChanged -= HandleRightSidebarDrawerPropertyChanged;
+        LeftSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);
+        RightSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);
         _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
         ViewModel.CancelSyncDialogs();

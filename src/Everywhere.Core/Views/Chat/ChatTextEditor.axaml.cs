@@ -32,6 +32,23 @@ public class ChatTextEditor : TemplatedControl
     /// </summary>
     public const char ObjectReplacementCharacter = MarkdownTextProjection.ObjectReplacementCharacter;
 
+    /// <summary>
+    /// The maximum number of lines shown before scrolling when the editor is in automatic height mode.
+    /// </summary>
+    public const int DefaultMaxAutoGrowLines = 5;
+
+    private const double FallbackLineHeight = 21d;
+    private const double SingleLineHeightTolerance = 2d;
+
+    public static readonly StyledProperty<double> DefaultLineHeightProperty =
+        AvaloniaProperty.Register<ChatTextEditor, double>(nameof(DefaultLineHeight), FallbackLineHeight);
+
+    public static readonly StyledProperty<double?> PreferredEditorHeightProperty =
+        AvaloniaProperty.Register<ChatTextEditor, double?>(nameof(PreferredEditorHeight));
+
+    public static readonly StyledProperty<double> MaxEditorHeightProperty =
+        AvaloniaProperty.Register<ChatTextEditor, double>(nameof(MaxEditorHeight), double.PositiveInfinity);
+
     public static readonly DirectProperty<ChatTextEditor, string?> TextProperty =
         AvaloniaProperty.RegisterDirect<ChatTextEditor, string?>(
             nameof(Text),
@@ -58,6 +75,40 @@ public class ChatTextEditor : TemplatedControl
             }
         }
     }
+
+    /// <summary>
+    /// Gets or sets the baseline height of a single editor line used for minimum height and automatic growth limits.
+    /// </summary>
+    public double DefaultLineHeight
+    {
+        get => GetValue(DefaultLineHeightProperty);
+        set => SetValue(DefaultLineHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the preferred height of the inner text editor in device-independent pixels.
+    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// </summary>
+    public double? PreferredEditorHeight
+    {
+        get => GetValue(PreferredEditorHeightProperty);
+        set => SetValue(PreferredEditorHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum display height of the inner text editor without overwriting <see cref="PreferredEditorHeight"/>.
+    /// </summary>
+    public double MaxEditorHeight
+    {
+        get => GetValue(MaxEditorHeightProperty);
+        set => SetValue(MaxEditorHeightProperty, value);
+    }
+
+    internal double MinEditorHeight =>
+        double.IsFinite(DefaultLineHeight) && DefaultLineHeight > 0d ? DefaultLineHeight : FallbackLineHeight;
+
+    internal double ActualEditorHeight =>
+        _textEditor is { Bounds.Height: > 0d } editor ? editor.Bounds.Height : MinEditorHeight;
 
     public static readonly StyledProperty<int> MaxLengthProperty =
         TextBox.MaxLengthProperty.AddOwner<ChatTextEditor>();
@@ -162,6 +213,7 @@ public class ChatTextEditor : TemplatedControl
             RoutingStrategies.Tunnel);
 
         _activeComposition?.AttachToEditor(_textEditor);
+        UpdateEditorHeightConstraints();
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -237,6 +289,61 @@ public class ChatTextEditor : TemplatedControl
         {
             RefreshTextViewVisuals();
         }
+        else if (change.Property == PreferredEditorHeightProperty ||
+                 change.Property == MaxEditorHeightProperty ||
+                 change.Property == DefaultLineHeightProperty)
+        {
+            UpdateEditorHeightConstraints();
+        }
+    }
+
+    internal bool IsWithinSingleLineHeight()
+    {
+        if (_textEditor is not { Document: { } document } editor)
+        {
+            return true;
+        }
+
+        if (document.LineCount > 1)
+        {
+            return false;
+        }
+
+        var textView = editor.TextArea.TextView;
+        if (textView.VisualLinesValid)
+        {
+            return textView.DocumentHeight <= MinEditorHeight + SingleLineHeightTolerance;
+        }
+
+        // Visual lines may not be constructed yet (for example, during initial layout or while detached).
+        return editor.Bounds.Height <= MinEditorHeight + SingleLineHeightTolerance;
+    }
+
+    private void UpdateEditorHeightConstraints()
+    {
+        if (_textEditor is not { } editor)
+        {
+            return;
+        }
+
+        var minHeight = MinEditorHeight;
+        var effectiveMax = double.IsFinite(MaxEditorHeight) && MaxEditorHeight > 0d
+            ? Math.Max(minHeight, MaxEditorHeight)
+            : double.PositiveInfinity;
+
+        if (PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d)
+        {
+            var clamped = Math.Clamp(preferred, minHeight, effectiveMax);
+            editor.Height = clamped;
+            editor.MaxHeight = clamped;
+        }
+        else
+        {
+            editor.Height = double.NaN;
+            editor.MaxHeight = Math.Min(minHeight * DefaultMaxAutoGrowLines, effectiveMax);
+        }
+
+        InvalidateMeasure();
     }
 
     /// <summary>
