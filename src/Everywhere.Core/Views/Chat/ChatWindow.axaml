@@ -145,18 +145,6 @@
       <Setter Property="Padding" Value="0"/>
     </Style>
 
-    <Style Selector="Expander:not(.CanExpand)">
-      <Style Selector="^ ToggleButton#PART_ToggleButton">
-        <Setter Property="IsEnabled" Value="False"/>
-      </Style>
-      <Style Selector="^ TablerIcon#PART_Icon">
-        <Setter Property="IsVisible" Value="False"/>
-      </Style>
-      <Style Selector="^ ContentControl#ContentExpandControlContainer">
-        <Setter Property="IsVisible" Value="False"/>
-      </Style>
-    </Style>
-
     <Style Selector=":is(Button).Rounded">
       <Setter Property="MinHeight" Value="{DynamicResource FontSize3Xl}"/>
       <Setter Property="Height" Value="{DynamicResource FontSize3Xl}"/>

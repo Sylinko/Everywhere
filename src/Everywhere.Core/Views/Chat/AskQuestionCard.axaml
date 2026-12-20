@@ -94,6 +94,7 @@
                       <ListBox
                         MaxHeight="320" Padding="3,0,3,3"
                         Background="Transparent" BorderThickness="0"
+                        CornerRadius="0"
                         ItemsSource="{Binding OptionWrappers}"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectionMode="{Binding SelectionMode}">
