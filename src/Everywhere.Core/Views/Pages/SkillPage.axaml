@@ -132,16 +132,20 @@
               </Interaction.Behaviors>
 
               <ItemsControl.Styles>
-                <Style Selector="Expander">
-                  <Setter Property="CornerRadius" Value="0,0,16,16"/>
-                </Style>
-                <Style Selector="ContentPresenter:nth-last-child(n+2) Expander">
+                <Style Selector="ContentPresenter > Expander">
                   <Setter Property="CornerRadius" Value="0"/>
                   <Setter Property="BorderThickness" Value="1,1,1,0"/>
                 </Style>
-                <Style Selector="ContentPresenter:nth-child(1) Expander">
+                <Style Selector="ContentPresenter:nth-child(1) > Expander">
                   <Setter Property="CornerRadius" Value="16,16,0,0"/>
-                  <Setter Property="BorderThickness" Value="1,1,1,0"/>
+                </Style>
+                <Style Selector="ContentPresenter:nth-last-child(1) > Expander">
+                  <Setter Property="CornerRadius" Value="0,0,16,16"/>
+                  <Setter Property="BorderThickness" Value="1"/>
+                </Style>
+                <Style Selector="ContentPresenter:nth-child(1):nth-last-child(1) > Expander">
+                  <Setter Property="CornerRadius" Value="16"/>
+                  <Setter Property="BorderThickness" Value="1"/>
                 </Style>
               </ItemsControl.Styles>
 
