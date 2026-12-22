@@ -109,7 +109,8 @@ public sealed class StatisticsBackfillerTests
                 Id = chatId,
                 Topic = "Tool history",
                 CreatedAt = now.AddMinutes(-1),
-                UpdatedAt = now
+                UpdatedAt = now,
+                LastUserMessageAt = now.AddMinutes(-1)
             });
             chatDb.Nodes.Add(new ChatV2NodeEntity
             {

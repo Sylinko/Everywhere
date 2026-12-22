@@ -247,7 +247,7 @@ public sealed partial class ChatContextManager :
         _historyConnection = _materializedHistorySource
             .Connect()
             .AddKey(static metadata => metadata.Id)
-            .AutoRefresh(static metadata => metadata.DateModified)
+            .AutoRefresh(static metadata => metadata.LastUserMessageAt)
             .ObserveOnAvaloniaDispatcher()
             .Group(GetHistorySection, _historyRegrouper)
             .Transform(static group => new ChatHistorySection(group))
@@ -385,6 +385,7 @@ public sealed partial class ChatContextManager :
                 });
                 break;
             }
+            case nameof(ChatMetadata.LastUserMessageAt):
             case nameof(ChatMetadata.DateModified):
             case nameof(ChatMetadata.Topic):
             {
@@ -1754,7 +1755,7 @@ public sealed partial class ChatContextManager :
                 if (_storageHistoryIds.Add(canonical.Id) && MatchesHistoryView(canonical, view))
                 {
                     // Keep the row's stored ordering key so the storage stream remains monotonic with its cursor.
-                    _storageHistoryCandidates.Add(new HistoryCandidate(canonical.Id, metadata.IsPinned, metadata.DateModified));
+                    _storageHistoryCandidates.Add(new HistoryCandidate(canonical.Id, metadata.IsPinned, metadata.LastUserMessageAt));
                 }
             }
 
@@ -1815,7 +1816,7 @@ public sealed partial class ChatContextManager :
         var result = new List<HistoryCandidate>(candidates.Count);
         foreach (var metadata in candidates.Values)
         {
-            result.Add(new HistoryCandidate(metadata.Id, metadata.IsPinned, metadata.DateModified));
+            result.Add(new HistoryCandidate(metadata.Id, metadata.IsPinned, metadata.LastUserMessageAt));
         }
 
         result.Sort(CompareHistoryCandidates);
@@ -1827,8 +1828,8 @@ public sealed partial class ChatContextManager :
         var pinned = right.IsPinned.CompareTo(left.IsPinned);
         if (pinned != 0) return pinned;
 
-        var modified = right.DateModified.CompareTo(left.DateModified);
-        return modified != 0 ? modified : right.Id.CompareTo(left.Id);
+        var lastUserMessage = right.LastUserMessageAt.CompareTo(left.LastUserMessageAt);
+        return lastUserMessage != 0 ? lastUserMessage : right.Id.CompareTo(left.Id);
     }
 
     private async ValueTask<bool> MatchesHistorySearchAsync(
@@ -1989,7 +1990,7 @@ public sealed partial class ChatContextManager :
             return ChatHistorySectionKind.Pinned;
         }
 
-        return (DateTimeOffset.UtcNow - metadata.DateModified).TotalDays switch
+        return (DateTimeOffset.UtcNow - metadata.LastUserMessageAt).TotalDays switch
         {
             < 1 => ChatHistorySectionKind.Today,
             < 2 => ChatHistorySectionKind.Yesterday,
@@ -2149,7 +2150,7 @@ public sealed partial class ChatContextManager :
         }
     }
 
-    private readonly record struct HistoryCandidate(Guid Id, bool IsPinned, DateTimeOffset DateModified);
+    private readonly record struct HistoryCandidate(Guid Id, bool IsPinned, DateTimeOffset LastUserMessageAt);
 
     private sealed record PendingSave(RootChatContext? Root, ChatMetadata Metadata, string? LocalAccountId);
 

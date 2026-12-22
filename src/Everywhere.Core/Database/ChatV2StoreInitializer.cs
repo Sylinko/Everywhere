@@ -45,6 +45,7 @@ public sealed partial class ChatV2StoreInitializer(
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
         LogCleanedTemporaryChats(deletedTemporaryChats, Stopwatch.GetElapsedTime(cleanupStart).TotalMilliseconds);
+        await PromoteExtensionLastUserMessageAtAsync(destination, cancellationToken).ConfigureAwait(false);
 
         await using var transaction = await destination.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         if (await destination.StoreInfo.AnyAsync(cancellationToken).ConfigureAwait(false))
@@ -116,8 +117,18 @@ public sealed partial class ChatV2StoreInitializer(
                 continue;
             }
 
+            var lastUserMessageAt = createdAt;
+            foreach (var node in prepared.Nodes)
+            {
+                if (node.MessageKind is ChatMessageKind.User or ChatMessageKind.UserStrategy or ChatMessageKind.UserAction &&
+                    node.CreatedAt.UtcTicks > lastUserMessageAt)
+                {
+                    lastUserMessageAt = node.CreatedAt.UtcTicks;
+                }
+            }
+
             await destination.Database.ExecuteSqlAsync(
-                $"INSERT INTO Chats (Id, Topic, CreatedAt, UpdatedAt, ArchivedAt) VALUES ({chatId}, {topic}, {createdAt}, {updatedAt}, {archivedAt})",
+                $"INSERT INTO Chats (Id, Topic, CreatedAt, UpdatedAt, LastUserMessageAt, ArchivedAt) VALUES ({chatId}, {topic}, {createdAt}, {updatedAt}, {lastUserMessageAt}, {archivedAt})",
                 cancellationToken);
             await WriteNodesAsync(destination, chatId, prepared, cancellationToken);
             importedCount++;
@@ -345,6 +356,64 @@ public sealed partial class ChatV2StoreInitializer(
             await destination.Database.ExecuteSqlAsync(
                 $"INSERT INTO Blobs (Sha256, LocalPath, MimeType, Size, CreatedAt, LastAccessAt) VALUES ({sha256}, {localPath}, {mimeType}, {size}, {createdAt}, {lastAccessAt})",
                 cancellationToken);
+        }
+    }
+
+    private async Task PromoteExtensionLastUserMessageAtAsync(ChatV2DbContext destination, CancellationToken cancellationToken)
+    {
+        var rows = await destination.Chats
+            .Where(row => row.ExtensionData != null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        var hasChanges = false;
+        foreach (var row in rows)
+        {
+            if (row.ExtensionData is not { } extensionBytes)
+            {
+                continue;
+            }
+
+            Dictionary<string, byte[]> extensions;
+            try
+            {
+                extensions = MessagePackSerializer.Deserialize<Dictionary<string, byte[]>>(extensionBytes, cancellationToken: cancellationToken);
+            }
+            catch (MessagePackSerializationException ex)
+            {
+                logger.LogWarning(ex, "Skipping ExtensionData promotion for chat {ChatId} because the payload could not be decoded.", row.Id);
+                continue;
+            }
+
+            if (!extensions.Remove(ChatMetadataFields.LastUserMessageAt.Key, out var rawValue))
+            {
+                continue;
+            }
+
+            try
+            {
+                var promoted = ChatMetadataFields.LastUserMessageAt.Deserialize(rawValue);
+                if (promoted > row.LastUserMessageAt)
+                {
+                    row.LastUserMessageAt = promoted;
+                }
+            }
+            catch (Exception ex) when (ex is MessagePackSerializationException or FormatException)
+            {
+                logger.LogWarning(ex, "Ignoring invalid ExtensionData value for {FieldKey} on chat {ChatId}.", ChatMetadataFields.LastUserMessageAt.Key, row.Id);
+            }
+
+            row.ExtensionData = extensions.Count == 0 ? null : MessagePackSerializer.Serialize(extensions, cancellationToken: cancellationToken);
+            hasChanges = true;
+        }
+
+        if (hasChanges)
+        {
+            await destination.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

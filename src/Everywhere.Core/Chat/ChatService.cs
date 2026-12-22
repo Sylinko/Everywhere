@@ -110,6 +110,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 var shouldCreateTitle = !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
                 var titleInput = shouldCreateTitle ? GetTitleInput(message) : null;
                 var node = chatData.StartTurn(message);
+                chatData.Metadata.TouchUserMessage();
                 if (titleInput is not null)
                 {
                     chatData.Metadata.Rename(string.Join(" ", titleInput.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
@@ -177,6 +178,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
         var effectiveMode = deliveryMode is ChatInputDeliveryMode.Queue or ChatInputDeliveryMode.Steer ? deliveryMode : ChatInputDeliveryMode.Queue;
         chatContext.PendingInputs.Enqueue(message, effectiveMode, customAssistant);
+        await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
 
         // Cover the narrow window where an active foreground operation finished while this item was being enqueued.
         TryAutoStartPendingDrain(chatContext);
@@ -196,7 +198,9 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             {
                 var tail = chatData.SelectedNodes[^1];
                 chatData.RecordPathChoices(tail);
-                return chatData.Append(tail, message);
+                var node = chatData.Append(tail, message);
+                chatData.Metadata.TouchUserMessage();
+                return node;
             },
             async (userNode, cancellationToken) =>
             {
@@ -230,7 +234,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             return false;
         }
 
-        return StartPendingDrainOperation(chatContext);
+        return StartPendingDrainOperation(chatContext, isUserInitiated: true);
     }
 
     /// <inheritdoc />
@@ -279,7 +283,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             var boundaryNode = chatData.SelectedTurns.LastOrDefault()?.UserNode ?? tail;
             if (boundaryNode is null)
             {
-                StartPendingDrainOperation(chatContext);
+                StartPendingDrainOperation(chatContext, isUserInitiated: true);
                 return;
             }
 
@@ -294,6 +298,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                     {
                         var selectedTail = chatData.SelectedNodes[^1];
                         chatData.RecordPathChoices(selectedTail);
+                        chatData.Metadata.TouchUserMessage();
                         return selectedTail;
                     });
 
@@ -328,7 +333,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             return;
         }
 
-        StartPendingDrainOperation(chatContext);
+        StartPendingDrainOperation(chatContext, isUserInitiated: true);
     }
 
     /// <inheritdoc />
@@ -364,7 +369,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var chatData = oldNode.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
         return chatContext.TryStartAsync(
-            () => chatData.CreateBranchOn(oldNode, newMessage),
+            () =>
+            {
+                var node = chatData.CreateBranchOn(oldNode, newMessage);
+                chatData.Metadata.TouchUserMessage();
+                return node;
+            },
             async (userNode, cancellationToken) =>
             {
                 using var activity = _activitySource.StartActivity();
@@ -434,6 +444,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
                 await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
+                await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
                 if (customAssistant is null)
                 {
                     await chatContext.DispatchAsync(() => chatData.CreateBranchOn(
@@ -510,6 +521,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 {
                     var tail = chatData.GetContinuationTail(node);
                     chatData.RecordPathChoices(tail);
+                    chatData.Metadata.TouchUserMessage();
                     return tail;
                 });
 
@@ -738,7 +750,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         StartPendingDrainOperation(chatContext);
     }
 
-    private bool StartPendingDrainOperation(ChatContext chatContext)
+    private bool StartPendingDrainOperation(ChatContext chatContext, bool isUserInitiated = false)
     {
         var canStart = chatContext.HasActiveBackgroundJobsForCurrentTurn
             ? chatContext.PendingInputs.HasPendingInTurnWork
@@ -749,7 +761,15 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
 
         return chatContext.TryExecute(
-            cancellationToken => DrainPendingWorkAsync(chatContext, cancellationToken),
+            async cancellationToken =>
+            {
+                if (isUserInitiated)
+                {
+                    await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
+                }
+
+                await DrainPendingWorkAsync(chatContext, cancellationToken);
+            },
             _logger.ToExceptionHandler());
     }
 

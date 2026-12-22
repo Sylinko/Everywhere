@@ -5,7 +5,7 @@ namespace Everywhere.Storage;
 /// <summary>
 /// Captures the database sort values at a page boundary, independently of later metadata changes or deletion.
 /// </summary>
-public sealed record ChatHistoryCursor(bool IsPinned, DateTimeOffset UpdatedAt, Guid Id);
+public sealed record ChatHistoryCursor(bool IsPinned, DateTimeOffset LastUserMessageAt, Guid Id);
 
 /// <summary>
 /// A detached, pinned-first metadata page. A null continuation marks the end of the listing.

@@ -209,9 +209,9 @@ partial class ChatContextManager
             }
             else if (items.Count > 0)
             {
-                var candidate = new HistoryCandidate(metadata.Id, metadata.IsPinned, metadata.DateModified);
+                var candidate = new HistoryCandidate(metadata.Id, metadata.IsPinned, metadata.LastUserMessageAt);
                 shouldAddMaterialized = items.AsValueEnumerable().Any(item =>
-                    CompareHistoryCandidates(candidate, new HistoryCandidate(item.Id, item.IsPinned, item.DateModified)) <= 0);
+                    CompareHistoryCandidates(candidate, new HistoryCandidate(item.Id, item.IsPinned, item.LastUserMessageAt)) <= 0);
             }
             else
             {

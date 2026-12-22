@@ -201,6 +201,14 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(manager.AllHistory.Single(), Is.SameAs(section), "Streaming timestamps must not clear a title-only result.");
+            Assert.That(Flatten(manager).Select(metadata => metadata.Topic), Is.EqualTo(new[] { "match one", "match two" }));
+        }
+
+        Flatten(manager)[1].LastUserMessageAt = DateTimeOffset.UtcNow;
+        await PumpDispatcherAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(manager.AllHistory.Single(), Is.SameAs(section), "User message timestamps must not clear a title-only result.");
             Assert.That(Flatten(manager).Select(metadata => metadata.Topic), Is.EqualTo(new[] { "match two", "match one" }));
         }
     }
@@ -612,12 +620,12 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             cancellationToken.ThrowIfCancellationRequested();
             var rows = metadata.Where(item => (view == ChatHistoryView.Archived ? item.IsArchived : !item.IsArchived && (view != ChatHistoryView.Temporary || item.IsTemporary)))
                 .Where(item => cursor is null || cursor.IsPinned && !item.IsPinned ||
-                    item.IsPinned == cursor.IsPinned && (item.DateModified < cursor.UpdatedAt ||
-                        item.DateModified == cursor.UpdatedAt && item.Id.CompareTo(cursor.Id) < 0))
-                .OrderByDescending(item => item.IsPinned).ThenByDescending(item => item.DateModified)
+                    item.IsPinned == cursor.IsPinned && (item.LastUserMessageAt < cursor.LastUserMessageAt ||
+                        item.LastUserMessageAt == cursor.LastUserMessageAt && item.Id.CompareTo(cursor.Id) < 0))
+                .OrderByDescending(item => item.IsPinned).ThenByDescending(item => item.LastUserMessageAt)
                 .ThenByDescending(item => item.Id).Take(take + 1).ToArray();
             var next = rows.Length > take
-                ? new ChatHistoryCursor(rows[take - 1].IsPinned, rows[take - 1].DateModified, rows[take - 1].Id)
+                ? new ChatHistoryCursor(rows[take - 1].IsPinned, rows[take - 1].LastUserMessageAt, rows[take - 1].Id)
                 : null;
             return new ChatHistoryPage(rows.Take(take).ToArray(), next);
         }

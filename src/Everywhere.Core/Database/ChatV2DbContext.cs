@@ -132,11 +132,11 @@ public sealed class ChatV2DbContext(DbContextOptions<ChatV2DbContext> options) :
             entity.Property(row => row.IsPinned).HasDefaultValue(false);
             entity.Property(row => row.IsTemporary).HasDefaultValue(false);
             entity.Property(row => row.IsSyncExcluded).HasDefaultValue(false);
-            entity.HasIndex(row => new { row.IsPinned, row.UpdatedAt, row.Id }, "IX_Chats_TemporaryHistory")
+            entity.HasIndex(row => new { row.IsPinned, row.LastUserMessageAt, row.Id }, "IX_Chats_TemporaryHistory")
                 .IsDescending().HasFilter("\"IsTemporary\" = 1 AND \"ArchivedAt\" IS NULL");
-            entity.HasIndex(row => new { row.IsPinned, row.UpdatedAt, row.Id }, "IX_Chats_ActiveHistory")
+            entity.HasIndex(row => new { row.IsPinned, row.LastUserMessageAt, row.Id }, "IX_Chats_ActiveHistory")
                 .IsDescending().HasFilter("\"ArchivedAt\" IS NULL");
-            entity.HasIndex(row => new { row.IsPinned, row.UpdatedAt, row.Id }, "IX_Chats_ArchivedHistory")
+            entity.HasIndex(row => new { row.IsPinned, row.LastUserMessageAt, row.Id }, "IX_Chats_ArchivedHistory")
                 .IsDescending().HasFilter("\"ArchivedAt\" IS NOT NULL");
         });
 
@@ -231,9 +231,15 @@ public sealed class ChatV2Entity
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>
-    /// Last durable content activity used for history and quota-recovery ordering.
+    /// Last durable content activity used for quota-recovery and synchronization ordering.
     /// </summary>
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Last user-initiated send, edit, steer, queue, retry, or continue time, stored as UTC ticks
+    /// and used for history ordering and date grouping.
+    /// </summary>
+    public DateTimeOffset LastUserMessageAt { get; set; }
 
     /// <summary>
     /// Archive time, or null while the conversation remains in active history.

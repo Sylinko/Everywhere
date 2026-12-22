@@ -35,7 +35,13 @@ public static class ChatMetadataMapper
             metadata => metadata.DateModified,
             (metadata, value) => metadata.DateModified = value,
             row => row.UpdatedAt,
-            (row, value) => row.UpdatedAt = value)
+            (row, value) => row.UpdatedAt = value),
+        Map(
+            ChatMetadataFields.LastUserMessageAt,
+            metadata => metadata.LastUserMessageAt,
+            (metadata, value) => metadata.LastUserMessageAt = value,
+            row => row.LastUserMessageAt,
+            (row, value) => row.LastUserMessageAt = value)
     ];
 
     /// <summary>
@@ -67,7 +73,7 @@ public static class ChatMetadataMapper
     /// </summary>
     public static ChatMetadata Materialize(ChatV2Entity row)
     {
-        var metadata = new ChatMetadata(row.Id, row.CreatedAt, row.UpdatedAt, row.Topic);
+        var metadata = new ChatMetadata(row.Id, row.CreatedAt, row.UpdatedAt, row.Topic, row.LastUserMessageAt);
         Publish(row, metadata);
         return metadata;
     }

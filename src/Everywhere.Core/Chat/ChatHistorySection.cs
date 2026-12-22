@@ -18,7 +18,7 @@ public sealed class ChatHistorySection : IDisposable
     public IDynamicLocaleKey HeaderKey { get; }
 
     /// <summary>
-    /// Gets the section's metadata ordered from most recently modified to least recently modified.
+    /// Gets the section's metadata ordered from most recently messaged by the user to least recent.
     /// </summary>
     public IReadOnlyBindableList<ChatMetadata> Items { get; }
 
@@ -43,7 +43,7 @@ public sealed class ChatHistorySection : IDisposable
             .SortAndBind(
                 out var items,
                 SortExpressionComparer<ChatMetadata>
-                    .Descending(static metadata => metadata.DateModified)
+                    .Descending(static metadata => metadata.LastUserMessageAt)
                     .ThenByDescending(static metadata => metadata.Id))
             .Subscribe();
         Items = items.ToReadOnlyBindableList();

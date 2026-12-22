@@ -343,7 +343,9 @@ public sealed class ChatV2MigrationTests
         foreach (var context in new[] { first, second, third })
         {
             context.StartTurn(new UserChatMessage("message", []));
-            context.Metadata.DateModified = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            var timestamp = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            context.Metadata.DateModified = timestamp;
+            context.Metadata.LastUserMessageAt = timestamp;
             context.Metadata.Topic = ReferenceEquals(context, first) ? null : "same";
             await storage.SaveDataAsync(context);
         }
@@ -361,7 +363,7 @@ public sealed class ChatV2MigrationTests
             }
 
             actual.Add(page[0]);
-            cursor = new ChatHistoryCursor(page[0].IsPinned, page[0].DateModified, page[0].Id);
+            cursor = new ChatHistoryCursor(page[0].IsPinned, page[0].LastUserMessageAt, page[0].Id);
             Assert.That(actual.Count, Is.LessThanOrEqualTo(3), "The cursor repeated a page.");
         }
         Assert.That(actual.Select(item => item.Id), Is.EqualTo(expected));

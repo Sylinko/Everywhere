@@ -165,7 +165,9 @@ partial class ChatContextManagerIncrementalLoadingTests
             {
                 var oldChat = Data(new UserChatMessage($"old {index}", []));
                 oldChat.Metadata.Rename(index == 104 ? "match old" : $"skip {index}");
-                oldChat.Metadata.DateModified = DateTimeOffset.UtcNow.AddMinutes(-10 - index);
+                var aged = DateTimeOffset.UtcNow.AddMinutes(-10 - index);
+                oldChat.Metadata.DateModified = aged;
+                oldChat.Metadata.LastUserMessageAt = aged;
                 await innerStorage.SaveDataAsync(oldChat);
             }
 
@@ -673,7 +675,8 @@ partial class ChatContextManagerIncrementalLoadingTests
             Id = olderSyncedId,
             Topic = "Older Synced Chat",
             CreatedAt = olderSyncedModified,
-            UpdatedAt = olderSyncedModified
+            UpdatedAt = olderSyncedModified,
+            LastUserMessageAt = olderSyncedModified
         };
         var storage = new InterceptingChatContextStorage(innerStorage)
         {
@@ -728,7 +731,8 @@ partial class ChatContextManagerIncrementalLoadingTests
             Id = syncedId,
             Topic = "Synced Chat",
             CreatedAt = syncedModified,
-            UpdatedAt = syncedModified
+            UpdatedAt = syncedModified,
+            LastUserMessageAt = syncedModified
         };
         storage.OnMergeSnapshotAsync = () =>
         {

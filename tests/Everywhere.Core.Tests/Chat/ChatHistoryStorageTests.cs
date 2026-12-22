@@ -21,6 +21,7 @@ public sealed class ChatHistoryStorageTests
             Id = Guid.Parse($"00000000-0000-0000-0000-{index:D12}"),
             CreatedAt = date,
             UpdatedAt = date,
+            LastUserMessageAt = date,
             IsPinned = index <= 2
         }).ToArray();
         db.Chats.AddRange(rows);
@@ -30,7 +31,7 @@ public sealed class ChatHistoryStorageTests
         Assert.That(first.Items.Single().Id, Is.EqualTo(rows[1].Id));
         await storage.SetPinnedAsync(rows[1].Id, false);
         await db.Chats.Where(row => row.Id == rows[1].Id)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.UpdatedAt, date.AddDays(1)));
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.LastUserMessageAt, date.AddDays(1)));
         var second = await storage.ReadHistoryPageAsync(1, first.NextCursor);
         Assert.That(second.Items.Single().Id, Is.EqualTo(rows[0].Id));
         db.Chats.Remove(rows[0]);

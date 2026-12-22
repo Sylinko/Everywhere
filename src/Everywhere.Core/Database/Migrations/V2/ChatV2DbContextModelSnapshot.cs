@@ -15,7 +15,7 @@ partial class ChatV2DbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261110122411_Initial";
+    public override string LastMigrationId => "20261222142000_AddLastUserMessageAt";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -266,6 +266,9 @@ partial class ChatV2DbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER")
                     .HasDefaultValue(false);
 
+                b.Property<long>("LastUserMessageAt")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("LocalAccountId")
                     .HasColumnType("TEXT");
 
@@ -281,15 +284,15 @@ partial class ChatV2DbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UpdatedAt", "Id")
                     .HasFilter("\"ArchivedAt\" IS NULL");
 
-                b.HasIndex(new[] { "IsPinned", "UpdatedAt", "Id" }, "IX_Chats_ActiveHistory")
+                b.HasIndex(new[] { "IsPinned", "LastUserMessageAt", "Id" }, "IX_Chats_ActiveHistory")
                     .IsDescending()
                     .HasFilter("\"ArchivedAt\" IS NULL");
 
-                b.HasIndex(new[] { "IsPinned", "UpdatedAt", "Id" }, "IX_Chats_ArchivedHistory")
+                b.HasIndex(new[] { "IsPinned", "LastUserMessageAt", "Id" }, "IX_Chats_ArchivedHistory")
                     .IsDescending()
                     .HasFilter("\"ArchivedAt\" IS NOT NULL");
 
-                b.HasIndex(new[] { "IsPinned", "UpdatedAt", "Id" }, "IX_Chats_TemporaryHistory")
+                b.HasIndex(new[] { "IsPinned", "LastUserMessageAt", "Id" }, "IX_Chats_TemporaryHistory")
                     .IsDescending()
                     .HasFilter("\"IsTemporary\" = 1 AND \"ArchivedAt\" IS NULL");
 

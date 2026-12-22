@@ -88,6 +88,8 @@ partial class ChatTurnStorage
                 return new ReceivedChatCommit(null, [], []);
             }
 
+            var isNewRemoteChat = chat is null;
+            var previousLastUserMessageAt = chat?.LastUserMessageAt;
             var isFirstMatch = chat is not null &&
                 download.SinceRevision == 0 &&
                 !await TrackedSyncStates(db).AnyAsync(state => state.AccountId == accountId && state.ChatId == chatId, cancellationToken);
@@ -98,7 +100,8 @@ partial class ChatTurnStorage
                     Id = chatId,
                     LocalAccountId = accountId,
                     CreatedAt = DateTimeOffset.UtcNow,
-                    UpdatedAt = DateTimeOffset.UtcNow
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                    LastUserMessageAt = DateTimeOffset.UtcNow
                 };
                 db.Chats.Add(chat);
                 await db.SaveChangesAsync(cancellationToken);
@@ -125,6 +128,7 @@ partial class ChatTurnStorage
                     }).ToArrayAsync(cancellationToken) :
                 null;
             var missingFields = isRebuilt || isFirstMatch ? fields.Keys.ToHashSet() : null;
+            var hasRemoteLastUserMessageAt = false;
             foreach (var (entry, bytes, _) in download.ReadEntries(cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -140,6 +144,11 @@ partial class ChatTurnStorage
                 }
                 else if (entry.Type == ChatSyncRecordKind.Field)
                 {
+                    if (key == ChatMetadataFields.LastUserMessageAt.Key)
+                    {
+                        hasRemoteLastUserMessageAt = true;
+                    }
+
                     missingFields?.Remove(key);
                 }
 
@@ -320,6 +329,11 @@ partial class ChatTurnStorage
             }
             if (missingFields is not null)
             {
+                if (isNewRemoteChat && !hasRemoteLastUserMessageAt)
+                {
+                    missingFields.Remove(ChatMetadataFields.LastUserMessageAt.Key);
+                }
+
                 foreach (var key in missingFields)
                 {
                     // Keep opaque bytes for the writer. An absent field is new to this copy.
@@ -327,6 +341,38 @@ partial class ChatTurnStorage
                 }
             }
             ChatMetadataMapper.ApplyFields(chat, fields);
+
+            // Derive LastUserMessageAt when the remote snapshot omits it (for example from an older client),
+            // without ever regressing a newer value already stored locally.
+            if (!hasRemoteLastUserMessageAt)
+            {
+                var maxUserNodeCreatedAt = await db.Nodes
+                    .Where(row =>
+                        row.ChatContextId == chatId &&
+                        (row.MessageKind == ChatMessageKind.User ||
+                            row.MessageKind == ChatMessageKind.UserStrategy ||
+                            row.MessageKind == ChatMessageKind.UserAction))
+                    .OrderByDescending(row => row.CreatedAt)
+                    .Select(row => (DateTimeOffset?)row.CreatedAt)
+                    .FirstOrDefaultAsync(cancellationToken);
+                var derived = chat.LastUserMessageAt;
+                if (isNewRemoteChat)
+                {
+                    derived = maxUserNodeCreatedAt ?? chat.CreatedAt;
+                }
+                else if (previousLastUserMessageAt is { } previous)
+                {
+                    derived = maxUserNodeCreatedAt is { } maxUser && maxUser > previous
+                        ? maxUser
+                        : previous;
+                }
+
+                if (chat.LastUserMessageAt != derived)
+                {
+                    chat.LastUserMessageAt = derived;
+                }
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             var nodes = await ReadTopologyAsync(db, chatId, cancellationToken);
             await BindToolFilesAsync(db, messages.Values, cancellationToken);

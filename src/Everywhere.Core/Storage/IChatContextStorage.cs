@@ -68,7 +68,7 @@ public interface IChatContextStorage : IChatTurnLoader
     Task DeletePermanentlyAsync(Guid chatId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads history in descending IsPinned/UpdatedAt/Id order, after the captured database values.
+    /// Reads history in descending IsPinned/LastUserMessageAt/Id order, after the captured database values.
     /// </summary>
     Task<ChatHistoryPage> ReadHistoryPageAsync(
         int take,

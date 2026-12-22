@@ -22,20 +22,22 @@ partial class ChatTurnStorage
         if (cursor is not null)
         {
             query = query.Where(row => cursor.IsPinned && !row.IsPinned ||
-                row.IsPinned == cursor.IsPinned && (row.UpdatedAt < cursor.UpdatedAt ||
+                row.IsPinned == cursor.IsPinned && (row.LastUserMessageAt < cursor.LastUserMessageAt ||
                     // EF's SQLite provider translates Guid.CompareTo to the same SQL comparison used by ORDER BY.
                     // ReSharper disable once EntityFramework.UnsupportedServerSideFunctionCall
-                    row.UpdatedAt == cursor.UpdatedAt && row.Id.CompareTo(cursor.Id) < 0));
+                    row.LastUserMessageAt == cursor.LastUserMessageAt && row.Id.CompareTo(cursor.Id) < 0));
         }
 
         var rows = await query
             .OrderByDescending(row => row.IsPinned)
-            .ThenByDescending(row => row.UpdatedAt)
+            .ThenByDescending(row => row.LastUserMessageAt)
             .ThenByDescending(row => row.Id)
             .Take(take + 1)
             .ToArrayAsync(cancellationToken);
         var items = rows.AsValueEnumerable().Take(take).Select(ChatMetadataMapper.Materialize).ToArray();
-        var nextCursor = rows.Length > take ? new ChatHistoryCursor(rows[take - 1].IsPinned, rows[take - 1].UpdatedAt, rows[take - 1].Id) : null;
+        var nextCursor = rows.Length > take
+            ? new ChatHistoryCursor(rows[take - 1].IsPinned, rows[take - 1].LastUserMessageAt, rows[take - 1].Id)
+            : null;
         return new ChatHistoryPage(items, nextCursor);
     }
 

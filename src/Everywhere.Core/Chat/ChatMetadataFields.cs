@@ -67,6 +67,13 @@ public static class ChatMetadataFields
     public static ChatMetadataField<DateTimeOffset> UpdatedAt { get; } = new("updatedAt", false, SerializeDate, DeserializeDate);
 
     /// <summary>
+    /// Last user-initiated send, edit, steer, queue, retry, or continue time,
+    /// used to order history consistently across devices without advancing ahead of content.
+    /// </summary>
+    public static ChatMetadataField<DateTimeOffset> LastUserMessageAt { get; } =
+        new("lastUserMessageAt", false, SerializeDate, DeserializeDate);
+
+    /// <summary>
     /// Defines a field using the ordinary MessagePack encoding for its type.
     /// </summary>
     public static ChatMetadataField<T> Create<T>(string key, bool isIndependent)

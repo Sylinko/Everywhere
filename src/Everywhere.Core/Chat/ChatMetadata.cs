@@ -19,7 +19,13 @@ public enum ChatContextMetadataStates
 /// committed values only publishes property changes and preserves this object's identity.
 /// </summary>
 [MessagePackObject(AllowPrivate = true, OnlyIncludeKeyedMembers = true)]
-public partial class ChatMetadata(Guid id, DateTimeOffset dateCreated, DateTimeOffset dateModified, string? topic) : ObservableObject
+public partial class ChatMetadata(
+    Guid id,
+    DateTimeOffset dateCreated,
+    DateTimeOffset dateModified,
+    string? topic,
+    DateTimeOffset lastUserMessageAt = default
+) : ObservableObject
 {
     /// <summary>
     /// Maximum title length for new local edits, shared with the storage model.
@@ -37,7 +43,7 @@ public partial class ChatMetadata(Guid id, DateTimeOffset dateCreated, DateTimeO
     public partial DateTimeOffset DateCreated { get; internal set; } = dateCreated;
 
     /// <summary>
-    /// Last durable content activity, used to order history and quota-recovery candidates.
+    /// Last durable content activity, used to order quota-recovery and synchronization candidates.
     /// </summary>
     [Key(2)]
     [ObservableProperty]
@@ -46,6 +52,19 @@ public partial class ChatMetadata(Guid id, DateTimeOffset dateCreated, DateTimeO
 
     [IgnoreMember]
     public DateTime LocalDateModified => DateModified.ToLocalTime().DateTime;
+
+    /// <summary>
+    /// Last user-initiated send, edit, steer, queue, retry, or continue time,
+    /// used to order history and assign date sections without drifting during parallel runs.
+    /// </summary>
+    [Key(4)]
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LocalLastUserMessageAt))]
+    public partial DateTimeOffset LastUserMessageAt { get; internal set; } =
+        lastUserMessageAt == default ? dateModified : lastUserMessageAt;
+
+    [IgnoreMember]
+    public DateTime LocalLastUserMessageAt => LastUserMessageAt.ToLocalTime().DateTime;
 
     [Key(3)]
     [field: IgnoreMember]
@@ -156,6 +175,12 @@ public partial class ChatMetadata(Guid id, DateTimeOffset dateCreated, DateTimeO
     {
         DateModified = DateTimeOffset.UtcNow;
         MarkChanged(ChatMetadataFields.UpdatedAt);
+    }
+
+    internal void TouchUserMessage()
+    {
+        LastUserMessageAt = DateTimeOffset.UtcNow;
+        MarkChanged(ChatMetadataFields.LastUserMessageAt);
     }
 
     internal ChatMetadataChange CaptureChanges()

@@ -7,7 +7,8 @@ namespace Everywhere.Messages;
 /// </summary>
 /// <param name="metadata">The metadata that has changed.</param>
 /// <param name="propertyName">
-/// DateModified -> refreshes history activity and ordering.
+/// LastUserMessageAt -> refreshes history ordering and date grouping.
+/// DateModified -> refreshes content activity metadata.
 /// Topic -> refreshes the displayed title.
 /// States -> indicates runtime activity or notification state has changed.
 /// </param>
