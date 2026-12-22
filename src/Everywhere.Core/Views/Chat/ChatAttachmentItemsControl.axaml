@@ -54,8 +54,7 @@
                   <Button
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
-                    VerticalAlignment="Center"
-                    Background="Transparent"
+                    VerticalAlignment="Center" Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"
@@ -69,32 +68,16 @@
 
                   <Button
                     Margin="0,4" Padding="0"
-                    VerticalAlignment="Center"
-                    Background="Transparent" BorderThickness="0"
-                    CornerRadius="4" Cursor="Hand"
-                    Focusable="False"
-                    IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    ToolTip.Placement="Top">
+                    VerticalAlignment="Center" Background="Transparent"
+                    BorderThickness="0" CornerRadius="4"
+                    Cursor="Hand" Focusable="False"
+                    IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Interaction.Behaviors>
                       <in:OpenImageViewerBehavior
                         AltText="{Binding HeaderKey^}"
                         Image="{Binding Image}"
                         Source="{Binding FilePath}"/>
                     </Interaction.Behaviors>
-
-                    <Button.Styles>
-                      <Style Selector="ToolTip">
-                        <Setter Property="MaxHeight" Value="200"/>
-                        <Setter Property="MaxWidth" Value="240"/>
-                        <Setter Property="Padding" Value="0"/>
-                      </Style>
-                    </Button.Styles>
-
-                    <ToolTip.Tip>
-                      <Image
-                        Source="{Binding Image}"
-                        Stretch="Uniform"/>
-                    </ToolTip.Tip>
 
                     <Image
                       MaxWidth="{DynamicResource LineHeightL}"
@@ -149,27 +132,12 @@
                     Background="Transparent" BorderThickness="0"
                     CornerRadius="4" Cursor="Hand"
                     Focusable="False"
-                    IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}"
-                    ToolTip.Placement="Top">
+                    IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Interaction.Behaviors>
                       <in:OpenImageViewerBehavior
                         AltText="{Binding HeaderKey^}"
                         Image="{Binding PreviewImage}"/>
                     </Interaction.Behaviors>
-
-                    <Button.Styles>
-                      <Style Selector="ToolTip">
-                        <Setter Property="MaxHeight" Value="200"/>
-                        <Setter Property="MaxWidth" Value="240"/>
-                        <Setter Property="Padding" Value="0"/>
-                      </Style>
-                    </Button.Styles>
-
-                    <ToolTip.Tip>
-                      <Image
-                        Source="{Binding PreviewImage}"
-                        Stretch="Uniform"/>
-                    </ToolTip.Tip>
 
                     <Image
                       MaxWidth="{DynamicResource LineHeightL}"
@@ -181,8 +149,7 @@
                   <Button
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
-                    VerticalAlignment="Center"
-                    Background="Transparent"
+                    VerticalAlignment="Center" Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"
@@ -236,8 +203,7 @@
                   <Button
                     x:Name="PART_RemoveButton" DockPanel.Dock="Right"
                     Margin="0,0,-2,0" Padding="1"
-                    VerticalAlignment="Center"
-                    Background="Transparent"
+                    VerticalAlignment="Center" Background="Transparent"
                     BorderThickness="0"
                     Command="{Binding $parent[v:ChatAttachmentItemsControl].RemoveCommand}"
                     CommandParameter="{Binding}"

@@ -191,8 +191,8 @@ public sealed class StatisticsHeatmap : UserControl
         {
             if (!rect.Contains(point)) continue;
 
-            ToolTip.SetTip(_toolTipHolder, day.ToolTipKey.ToString());
             _toolTipHolder.Arrange(new Rect(rect.Position, new Size(CellSize, CellSize)));
+            ToolTip.SetTip(_toolTipHolder, day.ToolTipKey.ToString());
             return;
         }
 

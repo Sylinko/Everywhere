@@ -76,7 +76,7 @@
                   IsVisible="{TemplateBinding HasNextPage}">
                   <ToolTip.Tip>
                     <v:KeyboardShortcutLabel
-                      Shortcut="{Binding SubmitShortcut, RelativeSource={RelativeSource TemplatedParent}}"
+                      Shortcut="{Binding ((v:AskQuestionCard)TemplatedParent).SubmitShortcut, ElementName=PART_Expander}"
                       Text="{I18N {x:Static LocaleKey.AskQuestionCard_NextButton_Content}}"/>
                   </ToolTip.Tip>
                 </Button>
@@ -88,7 +88,7 @@
                   IsVisible="{TemplateBinding HasNextPage, Converter={x:Static BoolConverters.Not}}">
                   <ToolTip.Tip>
                     <v:KeyboardShortcutLabel
-                      Shortcut="{Binding SubmitShortcut, RelativeSource={RelativeSource TemplatedParent}}"
+                      Shortcut="{Binding ((v:AskQuestionCard)TemplatedParent).SubmitShortcut, ElementName=PART_Expander}"
                       Text="{I18N {x:Static LocaleKey.Common_Submit}}"/>
                   </ToolTip.Tip>
                 </Button>
