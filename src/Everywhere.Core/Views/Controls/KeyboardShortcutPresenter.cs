@@ -36,7 +36,9 @@ public class KeyboardShortcutPresenter : KeyGesturePresenter
     /// Returns the localized display name for <paramref name="key"/> in the current UI language.
     /// </summary>
     public static string GetKeyName(Key key) =>
-        TryGetLocalizedKey(key) is { } localeKey ? localeKey.I18N() : DefaultKeyNameTransformer(key);
+        TryGetLocalizedKey(key) is { } localeKey
+            ? localeKey.I18N()
+            : TryGetStaticKeyName(key) ?? DefaultKeyNameTransformer(key);
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -65,7 +67,7 @@ public class KeyboardShortcutPresenter : KeyGesturePresenter
     {
         if (TryGetLocalizedKey(key) is not { } localeKey)
         {
-            return new Run(DefaultKeyNameTransformer(key));
+            return new Run(TryGetStaticKeyName(key) ?? DefaultKeyNameTransformer(key));
         }
 
         var run = new Run();
@@ -80,6 +82,35 @@ public class KeyboardShortcutPresenter : KeyGesturePresenter
         Key.Back => LocaleKey.Common_KeyboardKey_Backspace,
         Key.OemPlus or Key.Add => LocaleKey.Common_KeyboardKey_Plus,
         Key.OemMinus or Key.Subtract => LocaleKey.Common_KeyboardKey_Minus,
+        _ => null
+    };
+
+    private static string? TryGetStaticKeyName(Key key) => key switch
+    {
+        Key.Left => "←",
+        Key.Up => "↑",
+        Key.Right => "→",
+        Key.Down => "↓",
+        Key.OemTilde => "`",
+        Key.OemComma => ",",
+        Key.OemPeriod => ".",
+        Key.OemQuestion => "/",
+        Key.OemSemicolon => ";",
+        Key.OemQuotes => "'",
+        Key.OemOpenBrackets => "[",
+        Key.OemCloseBrackets => "]",
+        Key.OemPipe or Key.OemBackslash => "\\",
+        Key.PageUp => "PgUp",
+        Key.PageDown => "PgDn",
+        Key.Insert => "Ins",
+        Key.PrintScreen => "PrtSc",
+        Key.CapsLock => "CapsLock",
+        Key.Scroll => "ScrLk",
+        Key.NumLock => "NumLock",
+        >= Key.NumPad0 and <= Key.NumPad9 => $"Num {(int)key - (int)Key.NumPad0}",
+        Key.Multiply => "Num *",
+        Key.Divide => "Num /",
+        Key.Decimal => "Num .",
         _ => null
     };
 }
