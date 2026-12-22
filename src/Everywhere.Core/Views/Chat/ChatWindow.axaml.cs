@@ -111,6 +111,7 @@ public sealed partial class ChatWindow :
 
     private const double MaxInputEditorHeightRatio = 0.5d;
     private const double MinChatMessageAreaHeight = 100d;
+    private const double MinPluginHostHeight = 180d;
 
     private static Size DefaultSize => new(400d, 300d);
 
@@ -195,8 +196,9 @@ public sealed partial class ChatWindow :
         ViewModel.CaptureHost = this;
 
         ChatInputArea.AddDisposableHandler(TextBox.PastingFromClipboardEvent, HandleChatInputAreaPastingFromClipboard);
-        ChatMessageRootGrid.SizeChanged += HandleChatInputLayoutSizeChanged;
+        ChatMessageRootPanel.SizeChanged += HandleChatInputLayoutSizeChanged;
         InputPanel.SizeChanged += HandleChatInputLayoutSizeChanged;
+        ChatPluginUserInterfaceHost.SizeChanged += HandleChatInputLayoutSizeChanged;
         TopRightChromeContainer.SizeChanged += HandleTopRightChromeSizeChanged;
         RightSidebarDrawer.PropertyChanged += HandleRightSidebarDrawerPropertyChanged;
         LeftSidebarDrawer.AddHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed, RoutingStrategies.Tunnel);
@@ -585,21 +587,35 @@ public sealed partial class ChatWindow :
 
     private void HandleChatInputLayoutSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        UpdateChatInputMaxEditorHeight();
+        UpdateChatInputLayoutConstraints();
     }
 
-    private void UpdateChatInputMaxEditorHeight()
+    private void UpdateChatInputLayoutConstraints()
     {
-        var rootHeight = ChatMessageRootGrid.Bounds.Height;
+        var rootHeight = ChatMessageRootPanel.Bounds.Height;
         if (!double.IsFinite(rootHeight) || rootHeight <= 0d)
         {
             return;
         }
 
         var inputPanelHeight = InputPanel.Bounds.Height + InputPanel.Margin.Top + InputPanel.Margin.Bottom;
-        var nonEditorHeight = Math.Max(0d, inputPanelHeight - ChatInputArea.ActualEditorHeight);
+        var pluginHostHeight = ChatPluginUserInterfaceHost.IsVisible ? ChatPluginUserInterfaceHost.Bounds.Height : 0d;
+        var composerNonEditorHeight = Math.Max(0d, inputPanelHeight - ChatInputArea.ActualEditorHeight - pluginHostHeight);
+
+        var maxPluginHostHeight = Math.Max(
+            MinPluginHostHeight,
+            rootHeight - composerNonEditorHeight - ChatInputArea.ActualEditorHeight - MinChatMessageAreaHeight);
+        if (!double.IsFinite(ChatPluginUserInterfaceHost.MaxHeight) ||
+            Math.Abs(ChatPluginUserInterfaceHost.MaxHeight - maxPluginHostHeight) > 0.5d)
+        {
+            ChatPluginUserInterfaceHost.MaxHeight = maxPluginHostHeight;
+        }
+
+        var reservedAboveEditor = ChatPluginUserInterfaceHost.IsVisible
+            ? Math.Min(pluginHostHeight + MinChatMessageAreaHeight, Math.Max(MinChatMessageAreaHeight, MinPluginHostHeight))
+            : MinChatMessageAreaHeight;
         var maxByRatio = rootHeight * MaxInputEditorHeightRatio;
-        var maxByRemaining = rootHeight - nonEditorHeight - MinChatMessageAreaHeight;
+        var maxByRemaining = rootHeight - composerNonEditorHeight - reservedAboveEditor;
         var maxEditorHeight = Math.Max(ChatInputArea.MinEditorHeight, Math.Min(maxByRatio, maxByRemaining));
 
         if (!double.IsFinite(ChatInputArea.MaxEditorHeight) ||
@@ -820,8 +836,9 @@ public sealed partial class ChatWindow :
 
         DisposeHelper.DisposeToDefault(ref _pendingHiddenCompaction);
         DisposeHelper.DisposeToDefault(ref _dragDropRegistration);
-        ChatMessageRootGrid.SizeChanged -= HandleChatInputLayoutSizeChanged;
+        ChatMessageRootPanel.SizeChanged -= HandleChatInputLayoutSizeChanged;
         InputPanel.SizeChanged -= HandleChatInputLayoutSizeChanged;
+        ChatPluginUserInterfaceHost.SizeChanged -= HandleChatInputLayoutSizeChanged;
         TopRightChromeContainer.SizeChanged -= HandleTopRightChromeSizeChanged;
         RightSidebarDrawer.PropertyChanged -= HandleRightSidebarDrawerPropertyChanged;
         LeftSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);

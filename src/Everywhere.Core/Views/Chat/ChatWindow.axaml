@@ -14,9 +14,8 @@
   Background="{DynamicResource AcrylicWindowBackgroundColor}"
   BorderBrush="{DynamicResource BorderColor}"
   ExtendClientAreaTitleBarHeightHint="44" ExtendClientAreaToDecorationsHint="True"
-  IsTitleBarOverlay="True"
-  SizeToContent="WidthAndHeight" TransparencyLevelHint="AcrylicBlur,Blur,None"
-  WindowStartupLocation="CenterScreen">
+  IsTitleBarOverlay="True" SizeToContent="WidthAndHeight"
+  TransparencyLevelHint="AcrylicBlur,Blur,None" WindowStartupLocation="CenterScreen">
 
   <v:ReactiveShadWindow.WindowDecorations>
     <OnPlatform
@@ -650,9 +649,9 @@
           </Panel>
 
           <Panel x:Name="CenterConversationPanel">
-            <Grid
-              x:Name="ChatMessageRootGrid" RowDefinitions="*,Auto">
-              <Grid.Effect>
+            <DockPanel
+              x:Name="ChatMessageRootPanel" LastChildFill="True">
+              <DockPanel.Effect>
                 <BlurEffect>
                   <BlurEffect.Radius>
                     <MultiBinding Converter="{x:Static vc:DoubleConverters.Product}">
@@ -665,668 +664,23 @@
                     </MultiBinding>
                   </BlurEffect.Radius>
                 </BlurEffect>
-              </Grid.Effect>
+              </DockPanel.Effect>
 
-              <ScrollViewer
-                x:Name="ChatMessageScrollViewer" Grid.Row="0"
-                DockPanel.Dock="Top" HorizontalContentAlignment="Stretch"
-                BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                  <ItemsControl
-                    Margin="8,16" HorizontalAlignment="Center"
-                    ItemsSource="{Binding StrategiesSnapshot, FallbackValue={x:Null}}">
-                    <ItemsControl.IsVisible>
-                      <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding Path="!ChatContextManager.Current.Presentation.HasMultipleMessages"/>
-                        <Binding
-                          Converter="{x:Static vc:Int32Converters.GreaterThan}"
-                          ConverterParameter="0" Path="$self.ItemCount"/>
-                      </MultiBinding>
-                    </ItemsControl.IsVisible>
-
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel
-                          ItemSpacing="12" LineSpacing="8"/>
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="se:Strategy">
-                        <Button
-                          Classes="Outline" Width="240"
-                          Padding="12" HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Stretch"
-                          Command="{Binding #Self.ViewModel.SelectStrategyCommand, Mode=OneTime}"
-                          CommandParameter="{Binding Mode=OneTime}"
-                          CornerRadius="{DynamicResource 2XlCornerRadius}"
-                          Focusable="False">
-                          <Grid
-                            ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12"
-                            RowDefinitions="Auto,*" RowSpacing="4">
-                            <v:IconPresenter
-                              Grid.Row="0" Grid.Column="0"
-                              Margin="0,0,-4,0" VerticalAlignment="Center"
-                              Background="{DynamicResource PrimaryColor25}"
-                              Foreground="{DynamicResource PrimaryColor}"
-                              Icon="{Binding Icon, Mode=OneTime}"
-                              IconSize="{DynamicResource FontSizeM}"
-                              Size="{DynamicResource FontSizeXl}"/>
-
-                            <TextBlock
-                              Grid.Row="0" Grid.Column="1"
-                              Text="{Binding NameKey^}"
-                              TextTrimming="CharacterEllipsis">
-                              <Interaction.Behaviors>
-                                <shadui:TextTrimmedToolTipBehavior/>
-                              </Interaction.Behaviors>
-                            </TextBlock>
-                            <TextBlock
-                              Classes="Muted Caption" Grid.Row="1"
-                              Grid.Column="0" Grid.ColumnSpan="2"
-                              MaxLines="2"
-                              Text="{Binding DescriptionKey^}"
-                              TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
-                              <Interaction.Behaviors>
-                                <shadui:TextTrimmedToolTipBehavior/>
-                              </Interaction.Behaviors>
-                            </TextBlock>
-                          </Grid>
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-
-                  <v:ChatMessageItemsControl
-                    x:Name="ChatMessages" MaxWidth="800"
-                    Margin="12,8,12,0"
-                    md:MarkdownTextBlock.HighlightStyles="{x:Static in:ChatTextSearchHighlightStyles.Instance}"
-                    ChatContext="{Binding ChatContextManager.Current}"
-                    ChatContextManager="{Binding ChatContextManager}"
-                    ContinueMessageNodeCommand="{Binding ContinueMessageNodeCommand}"
-                    CopyMessageNodeCommand="{Binding CopyMessageNodeCommand}"
-                    EditMessageNodeCommand="{Binding EditMessageNodeCommand}"
-                    EditingMessageNode="{Binding EditingMessageNode, Mode=TwoWay}"
-                    IsReadonly="{Binding ChatContextManager.Current.Data.Metadata.IsArchived}"
-                    IsStreamingScrollAnimationEnabled="True"
-                    IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
-                    RetryMessageNodeCommand="{Binding RetryMessageNodeCommand}"
-                    ShowStatistics="{Binding Settings.ChatWindow.ShowChatStatistics}"
-                    TextSearch="{Binding TextSearch}"/>
-                </StackPanel>
-              </ScrollViewer>
-
-              <shadui:SmoothBorder
-                Grid.Row="0" Margin="8"
-                Padding="6" HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Background="{DynamicResource DialogBackgroundColor}"
-                BorderBrush="{DynamicResource BorderColor}"
-                BorderThickness="1" BoxShadow="0 2 11 0 #4D000000"
-                CornerRadius="{DynamicResource XlCornerRadius}"
-                IsVisible="{Binding TextSearch.IsOpen}"
-                ZIndex="10">
-                <Grid ColumnDefinitions="220,Auto,Auto,Auto,Auto">
-                  <TextBox
-                    x:Name="ChatTextSearchTextBox" Grid.Column="0"
-                    Padding="6,4,4,4" shadui:ControlAssist.MinHeight="0"
-                    PlaceholderText="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_PlaceholderText}}"
-                    Text="{Binding TextSearch.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                    <TextBox.InnerRightContent>
-                      <DockPanel HorizontalSpacing="4">
-                        <!--  ReSharper disable once Xaml.StaticResourceNotResolved  -->
-                        <Button
-                          DockPanel.Dock="Left"
-                          Command="{Binding $parent[TextBox].Clear}"
-                          Focusable="False"
-                          IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                          Theme="{StaticResource ClearButtonTheme}"/>
-                        <Button
-                          Classes="Ghost Compact"
-                          Command="{Binding TextSearch.CycleSearchScopeCommand}"
-                          Focusable="False"
-                          ToolTip.Tip="{Binding TextSearch.SearchScopeToolTipKey^}">
-                          <TablerIcon
-                            Kind="{Binding TextSearch.SearchScopeIcon}"
-                            Size="{DynamicResource FontSizeM}"/>
-                        </Button>
-                      </DockPanel>
-                    </TextBox.InnerRightContent>
-                    <TextBox.KeyBindings>
-                      <KeyBinding
-                        Command="{Binding TextSearch.PreviousResultCommand}"
-                        Gesture="Shift+Enter"/>
-                      <KeyBinding
-                        Command="{Binding TextSearch.NextResultCommand}"
-                        Gesture="Enter"/>
-                    </TextBox.KeyBindings>
-                  </TextBox>
-
-                  <v:ToggleBlock
-                    Grid.Column="1" MinWidth="48"
-                    VerticalAlignment="Center"
-                    IsChecked="{Binding TextSearch.IsBusy, Delay=300}">
-                    <v:ToggleBlock.FalseContent>
-                      <TextBlock
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Text="{Binding TextSearch.SearchResultCountText}"
-                        TextAlignment="Center"/>
-                    </v:ToggleBlock.FalseContent>
-
-                    <v:ToggleBlock.TrueContent>
-                      <shadui:Loading
-                        HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Size="{DynamicResource FontSizeM}"/>
-                    </v:ToggleBlock.TrueContent>
-                  </v:ToggleBlock>
-
-                  <Button
-                    Classes="Ghost Compact" Grid.Column="2"
-                    Command="{Binding TextSearch.PreviousResultCommand}"
-                    IsEnabled="{Binding TextSearch.HasMatches}">
-                    <ToolTip.Tip>
-                      <v:KeyboardShortcutLabel
-                        Shortcut="Shift+Enter"
-                        Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Previous_ToolTip}}"/>
-                    </ToolTip.Tip>
-                    <TablerIcon
-                      Kind="ChevronUp"
-                      Size="{DynamicResource FontSizeM}"/>
-                  </Button>
-                  <Button
-                    Classes="Ghost Compact" Grid.Column="3"
-                    Command="{Binding TextSearch.NextResultCommand}"
-                    IsEnabled="{Binding TextSearch.HasMatches}">
-                    <ToolTip.Tip>
-                      <v:KeyboardShortcutLabel
-                        Shortcut="Enter"
-                        Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Next_ToolTip}}"/>
-                    </ToolTip.Tip>
-                    <TablerIcon
-                      Kind="ChevronDown"
-                      Size="{DynamicResource FontSizeM}"/>
-                  </Button>
-                  <Button
-                    Classes="Ghost Compact" Grid.Column="4"
-                    Command="{Binding TextSearch.CloseSearchCommand}">
-                    <ToolTip.Tip>
-                      <v:KeyboardShortcutLabel
-                        Shortcut="Escape"
-                        Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Close_ToolTip}}"/>
-                    </ToolTip.Tip>
-                    <TablerIcon
-                      Kind="X"
-                      Size="{DynamicResource FontSizeM}"/>
-                  </Button>
-                </Grid>
-              </shadui:SmoothBorder>
-
-              <Panel
-                Grid.Row="0" MaxWidth="800"
-                Margin="8" VerticalAlignment="Bottom"
-                Background="{x:Null}">
-                <Button
-                  Classes="Secondary Rounded" Margin="0,0,5,0"
-                  HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                  Command="{Binding #ChatMessages.ShowLatestCommand}"
-                  Focusable="False"
-                  ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_ScrollToBottom_ToolTip}}">
-                  <Button.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                      <Binding
-                        Path="#ChatMessages.ChatContext?.Presentation.HasLaterTurns"
-                        TargetNullValue="{x:False}"/>
-                      <MultiBinding Converter="{x:Static vc:DoubleConverters.MultiSmallerThanAny}">
-                        <Binding
-                          Converter="{x:Static vc:DoubleConverters.Plus}"
-                          ConverterParameter="30" Path="#ChatMessageScrollViewer.Offset.Y"/>
-                        <Binding Path="#ChatMessageScrollViewer.ScrollBarMaximum.Y"/>
-                      </MultiBinding>
-                    </MultiBinding>
-                  </Button.IsVisible>
-
-                  <TablerIcon
-                    Kind="ArrowBarToDown"
-                    Size="{DynamicResource FontSizeXl}"/>
-                </Button>
-
-                <Button
-                  Classes="Secondary" Margin="0"
-                  HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                  Command="{Binding #ChatMessages.ShowSyncedBranchCommand}"
-                  Content="{I18N {x:Static LocaleKey.ChatWindow_ViewSyncedBranchButton_Content}}"
-                  IsVisible="{Binding ChatContextManager.Current.Data.HasSyncedBranchUpdate}"/>
-              </Panel>
-
-              <StackPanel
-                x:Name="InputPanel" Grid.Row="1"
+              <DockPanel
+                x:Name="InputPanel" DockPanel.Dock="Bottom"
                 MaxWidth="800" Margin="10"
                 IsEnabled="{Binding !ChatContextManager.Current.Data.Metadata.IsArchived}"
-                Orientation="Vertical" Spacing="8">
-                <StackPanel
-                  x:Name="ComposerAbovePanel"
-                  IsVisible="{Binding $self.Children.Count, Converter={x:Static vc:Int32Converters.IsNotZero}}"
-                  Orientation="Vertical" Spacing="4"/>
-                <DockPanel>
-                  <DockPanel.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                      <Binding
-                        Converter="{x:Static vc:Int32Converters.GreaterThan}"
-                        ConverterParameter="0" Path="#CompactStrategyCommandsItemsControl.ItemCount"/>
-                      <Binding Path="ChatContextManager.Current.Presentation.HasMultipleMessages"/>
-                    </MultiBinding>
-                  </DockPanel.IsVisible>
-
-                  <ScrollViewer
-                    HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                    <Interaction.Behaviors>
-                      <HorizontalScrollViewerBehavior/>
-                    </Interaction.Behaviors>
-
-                    <ItemsControl
-                      x:Name="CompactStrategyCommandsItemsControl" Padding="8,4"
-                      HorizontalAlignment="Left"
-                      ItemsSource="{Binding StrategiesSnapshot}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <StackPanel
-                            Orientation="Horizontal" Spacing="4"/>
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="se:Strategy">
-                          <Button
-                            Classes="Outline Compact" Padding="6,4"
-                            Command="{Binding #Self.ViewModel.SelectStrategyCommand, Mode=OneTime}"
-                            CommandParameter="{Binding Mode=OneTime}"
-                            Focusable="False">
-                            <ToolTip.Tip>
-                              <TextBlock
-                                MaxWidth="240"
-                                Text="{Binding DescriptionKey^, Mode=OneTime}"
-                                TextWrapping="Wrap"/>
-                            </ToolTip.Tip>
-
-                            <StackPanel
-                              Orientation="Horizontal" Spacing="4">
-                              <v:IconPresenter
-                                Width="{DynamicResource FontSizeM}"
-                                Height="{DynamicResource FontSizeM}"
-                                VerticalAlignment="Center"
-                                Background="{x:Null}"
-                                Icon="{Binding Icon, Mode=OneTime}"
-                                IconSize="{DynamicResource FontSizeM}"/>
-
-                              <TextBlock
-                                MaxWidth="120"
-                                Text="{Binding NameKey^, Mode=OneTime}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </ScrollViewer>
-                </DockPanel>
-
-                <ItemsControl
-                  IsVisible="{Binding ChatInputNotifications.Count, ElementName=Self, Converter={x:Static vc:Int32Converters.IsNotZero}}"
-                  ItemsSource="{Binding ChatInputNotifications, ElementName=Self}">
-                  <ItemsControl.Styles>
-                    <Style Selector="shadui|SmoothBorder#Notification">
-                      <Style Selector="^.Success">
-                        <Setter Property="Background" Value="{DynamicResource SuccessColor20}"/>
-                        <Style Selector="^ PathIcon#NotificationIcon">
-                          <Setter Property="Data" Value="{x:Static shadui:Icons.Success}"/>
-                          <Setter Property="Foreground" Value="{DynamicResource SuccessColor60}"/>
-                        </Style>
-                      </Style>
-                      <Style Selector="^.Info">
-                        <Setter Property="Background" Value="{DynamicResource InfoColor20}"/>
-                        <Style Selector="^ PathIcon#NotificationIcon">
-                          <Setter Property="Data" Value="{x:Static shadui:Icons.Info}"/>
-                          <Setter Property="Foreground" Value="{DynamicResource InfoColor60}"/>
-                        </Style>
-                      </Style>
-                      <Style Selector="^.Warning">
-                        <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
-                        <Style Selector="^ PathIcon#NotificationIcon">
-                          <Setter Property="Data" Value="{x:Static shadui:Icons.Warning}"/>
-                          <Setter Property="Foreground" Value="{DynamicResource WarningColor60}"/>
-                        </Style>
-                      </Style>
-                      <Style Selector="^.Error">
-                        <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
-                        <Style Selector="^ PathIcon#NotificationIcon">
-                          <Setter Property="Data" Value="{x:Static shadui:Icons.Error}"/>
-                          <Setter Property="Foreground" Value="{DynamicResource ErrorColor60}"/>
-                        </Style>
-                      </Style>
-                    </Style>
-                  </ItemsControl.Styles>
-
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Spacing="4"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="notification:DynamicNotification">
-                      <shadui:SmoothBorder
-                        x:Name="Notification" Padding="6,4"
-                        BorderBrush="{DynamicResource BorderColor60}"
-                        Classes.Error="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Error}, Mode=OneTime}"
-                        Classes.Info="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Information}, Mode=OneTime}"
-                        Classes.Success="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Success}, Mode=OneTime}"
-                        Classes.Warning="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Warning}, Mode=OneTime}"
-                        CornerRadius="12">
-                        <Grid
-                          ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="2">
-                          <PathIcon
-                            x:Name="NotificationIcon" Grid.Column="0"
-                            Width="{DynamicResource FontSizeL}"
-                            Height="{DynamicResource FontSizeL}"
-                            Margin="0,2,4,2" VerticalAlignment="Center"/>
-                          <TextBlock
-                            Classes="Caption" Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Text="{Binding ContentKey^, FallbackValue={x:Null}}"
-                            TextWrapping="Wrap"/>
-
-                          <Button
-                            Classes="Ghost Compact" Grid.Column="2"
-                            Padding="4,1" VerticalAlignment="Center"
-                            Command="{Binding ActionCommand, Mode=OneTime}"
-                            Content="{Binding ActionButtonContentKey^, FallbackValue={x:Null}}"
-                            CornerRadius="4"
-                            IsVisible="{Binding ActionCommand, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneTime}"/>
-
-                          <Button
-                            Classes="Ghost Compact" Grid.Column="3"
-                            Padding="1" VerticalAlignment="Center"
-                            Command="{Binding DismissCommand, Mode=OneTime}"
-                            CommandParameter="{Binding Mode=OneTime}"
-                            IsVisible="{Binding CanDismiss, Mode=OneTime}">
-                            <TablerIcon
-                              Kind="X"
-                              Size="{DynamicResource FontSizeL}"/>
-                          </Button>
-                        </Grid>
-                      </shadui:SmoothBorder>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <v:ChatPluginUserInterfaceHost
-                  IsVisible="{Binding !!$self.ItemsSource?.Count, TargetNullValue={x:False}}"
-                  ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.ChatPluginUserInterfaceItems}"/>
-
-                <shadui:ControlGroup
+                LastChildFill="True">
+                <shadui:SmoothBorder
+                  DockPanel.Dock="Bottom"
+                  Background="{DynamicResource LightCardBackgroundColor}"
                   BorderBrush="{DynamicResource BorderColor60}"
+                  BorderThickness="1" ClipToBounds="True"
                   CornerRadius="{DynamicResource 2XlCornerRadius}">
-                  <Expander
-                    Classes="ReverseIcon" Padding="8,4"
-                    IsVisible="{Binding ChatContextManager.Current.UserInterfaceBroker.TodoItems?.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0, TargetNullValue={x:False}}">
-                    <Expander.Header>
-                      <DockPanel
-                        HorizontalSpacing="4" IsHitTestVisible="False">
-                        <TablerIcon
-                          DockPanel.Dock="Left" Kind="ListCheck"
-                          Size="{DynamicResource FontSizeL}"/>
-
-                        <TextBlock VerticalAlignment="Center">
-                          <TextBlock.Text>
-                            <I18N Key="{x:Static LocaleKey.ChatWindow_TodoList_Header}">
-                              <Binding
-                                Path="ChatContextManager.Current.UserInterfaceBroker.TodoItems?.CompletedCount" TargetNullValue="0"/>
-                              <Binding
-                                Path="ChatContextManager.Current.UserInterfaceBroker.TodoItems?.Count" TargetNullValue="0"/>
-                            </I18N>
-                          </TextBlock.Text>
-                        </TextBlock>
-                      </DockPanel>
-                    </Expander.Header>
-
-                    <ItemsControl
-                      x:Name="TodoItemsControl"
-                      ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.TodoItems}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="p:ChatPluginTodoItem">
-                          <Grid
-                            ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4">
-                            <v:LazyIndexedContentControl
-                              Grid.Column="0" HorizontalAlignment="Center"
-                              VerticalAlignment="Center"
-                              ItemIndex="{Binding Status, Converter={x:Static vc:Int32Converters.FromEnum}}">
-
-                              <!--  NotStarted  -->
-                              <DataTemplate x:DataType="p:ChatPluginTodoItem">
-                                <TablerIcon
-                                  Foreground="{DynamicResource MutedColor}"
-                                  Kind="Circle"
-                                  Size="{DynamicResource FontSizeM}"/>
-                              </DataTemplate>
-
-                              <!--  In progress  -->
-                              <DataTemplate x:DataType="p:ChatPluginTodoItem">
-                                <TablerIcon
-                                  Foreground="{DynamicResource WarningColor60}"
-                                  Kind="CircleDashed"
-                                  Size="{DynamicResource FontSizeM}"/>
-                              </DataTemplate>
-
-                              <!--  Completed  -->
-                              <DataTemplate x:DataType="p:ChatPluginTodoItem">
-                                <TablerIcon
-                                  Foreground="{DynamicResource SuccessColor60}"
-                                  IsFilled="True" Kind="CircleCheck"
-                                  Size="{DynamicResource FontSizeM}"/>
-                              </DataTemplate>
-                            </v:LazyIndexedContentControl>
-
-                            <TextBlock
-                              Classes="Muted Caption" Grid.Column="1"
-                              VerticalAlignment="Center"
-                              Text="{Binding Title}"/>
-
-                            <TablerIcon
-                              Grid.Column="2" VerticalAlignment="Center"
-                              IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                              Kind="HelpCircle"
-                              Size="{DynamicResource FontSizeS}"
-                              ToolTip.Tip="{Binding Description}"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Expander>
-
-                  <shadui:SmoothBorder
-                    Padding="8,2"
-                    Background="{DynamicResource WarningColor20}"
-                    IsVisible="{Binding EditingMessageNode, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <DockPanel
-                      Margin="0,4,0,2" LastChildFill="True">
-                      <Button
-                        Classes="Ghost Compact" DockPanel.Dock="Right"
-                        Padding="1" VerticalAlignment="Center"
-                        Command="{Binding #Self.ViewModel.CancelEditingCommand}"
-                        CommandParameter="{Binding}"
-                        ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_CancelEditingButton_ToolTip}}">
-                        <TextBlock
-                          Classes="Caption"
-                          Text="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
-                      </Button>
-
-                      <StackPanel
-                        Orientation="Horizontal" Spacing="4">
-                        <TablerIcon
-                          Kind="Edit"
-                          Size="{DynamicResource FontSizeL}"/>
-                        <TextBlock
-                          Classes="Caption" VerticalAlignment="Center"
-                          Text="{I18N {x:Static LocaleKey.ChatWindow_EditingTextBlock_Text}}"/>
-                      </StackPanel>
-                    </DockPanel>
-                  </shadui:SmoothBorder>
-
-                  <shadui:SmoothBorder
-                    Margin="6,2" Padding="8,6"
-                    Background="{DynamicResource WarningColor20}"
-                    CornerRadius="{DynamicResource XlCornerRadius}"
-                    IsVisible="{Binding IsFullAccessApprovalWarningVisible}">
-                    <DockPanel HorizontalSpacing="8">
-                      <Button
-                        Classes="Ghost Compact" DockPanel.Dock="Right"
-                        Command="{Binding DismissFullAccessWarningCommand}"
-                        Content="{I18N {x:Static LocaleKey.ToolApproval_Dismiss}}"/>
-                      <TextBlock
-                        Classes="Caption" VerticalAlignment="Center"
-                        Text="{I18N {x:Static LocaleKey.ToolApproval_FullAccessWarning}}"
-                        TextWrapping="Wrap"/>
-                    </DockPanel>
-                  </shadui:SmoothBorder>
-
-                  <shadui:SmoothBorder
-                    Margin="6,2" Padding="8,6"
-                    Background="{DynamicResource LightCardBackgroundColor}"
-                    CornerRadius="{DynamicResource XlCornerRadius}"
-                    IsVisible="{Binding IsApprovalModeChangePending}">
-                    <DockPanel HorizontalSpacing="8">
-                      <Button
-                        Classes="Ghost Compact" DockPanel.Dock="Right"
-                        Command="{Binding SwitchApprovalModeNowCommand}"
-                        Content="{I18N {x:Static LocaleKey.ToolApproval_SwitchNow}}"/>
-                      <TextBlock
-                        Classes="Caption" VerticalAlignment="Center"
-                        Text="{Binding PendingApprovalMessageKey^}"
-                        TextWrapping="Wrap"/>
-                    </DockPanel>
-                  </shadui:SmoothBorder>
-
-                  <shadui:SmoothBorder
-                    Margin="6,2" Padding="8,6"
-                    Background="{DynamicResource LightCardBackgroundColor}"
-                    CornerRadius="{DynamicResource XlCornerRadius}"
-                    IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.WaitingItems.Count}">
-                    <StackPanel Spacing="4">
-                      <DockPanel
-                        HorizontalSpacing="6" LastChildFill="True">
-                        <Button
-                          Classes="Ghost Compact" DockPanel.Dock="Right"
-                          Padding="6,1" VerticalAlignment="Center"
-                          Command="{Binding ClearPendingInputsCommand}"
-                          Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ClearButton}}"/>
-                        <Button
-                          Classes="Primary Compact" DockPanel.Dock="Right"
-                          Padding="6,1" VerticalAlignment="Center"
-                          Command="{Binding ResumeConversationCommand}"
-                          Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ResumeButton}}"
-                          IsVisible="{Binding ChatContextManager.Current.PendingInputs.IsDrainPaused}"/>
-                        <Border
-                          DockPanel.Dock="Left" Padding="5,1"
-                          VerticalAlignment="Center"
-                          Background="{DynamicResource WarningColor20}"
-                          CornerRadius="{DynamicResource FullCornerRadius}"
-                          IsVisible="{Binding ChatContextManager.Current.PendingInputs.IsDrainPaused}">
-                          <TextBlock
-                            Classes="Caption"
-                            FontSize="{DynamicResource FontSizeXs}"
-                            Foreground="{DynamicResource WarningColor60}"
-                            Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_PausedBadge}}"/>
-                        </Border>
-                        <TextBlock
-                          Classes="Caption Muted" VerticalAlignment="Center">
-                          <Run Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_WaitingHeader}}"/>
-                          <Run Text=" ("/><Run Text="{Binding ChatContextManager.Current.PendingInputs.WaitingItems.Count}"/><Run Text=")"/>
-                        </TextBlock>
-                      </DockPanel>
-
-                      <ItemsControl ItemsSource="{Binding ChatContextManager.Current.PendingInputs.WaitingItems}">
-                        <ItemsControl.Styles>
-                          <Style Selector="DockPanel.PendingInputItem:not(:pointerover) Button#PART_PendingEditButton">
-                            <Setter Property="IsVisible" Value="False"/>
-                          </Style>
-                        </ItemsControl.Styles>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="chat:ChatPendingInputItem">
-                            <DockPanel
-                              Classes="PendingInputItem" Margin="0,1"
-                              Background="Transparent" HorizontalSpacing="4"
-                              LastChildFill="True">
-                              <Button
-                                Classes="Ghost Compact" DockPanel.Dock="Right"
-                                Padding="2" VerticalAlignment="Center"
-                                Command="{Binding #Self.ViewModel.RemovePendingInputCommand}"
-                                CommandParameter="{Binding}"
-                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_Delete_ToolTip}}">
-                                <TablerIcon
-                                  Kind="X"
-                                  Size="{DynamicResource FontSizeS}"/>
-                              </Button>
-                              <Button
-                                x:Name="PART_PendingEditButton" Classes="Ghost Compact"
-                                DockPanel.Dock="Right" Padding="2"
-                                VerticalAlignment="Center"
-                                Command="{Binding #Self.ViewModel.WithdrawPendingInputCommand}"
-                                CommandParameter="{Binding}"
-                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_Withdraw_ToolTip}}">
-                                <TablerIcon
-                                  Kind="Edit"
-                                  Size="{DynamicResource FontSizeS}"/>
-                              </Button>
-                              <Button
-                                Classes="Outline Compact" DockPanel.Dock="Left"
-                                Margin="0,0,2,0" Padding="6,2"
-                                VerticalAlignment="Center"
-                                shadui:ButtonAssist.HoverBackground="{DynamicResource SelectionColor}"
-                                Command="{Binding #Self.ViewModel.TogglePendingInputDeliveryModeCommand}"
-                                CommandParameter="{Binding}"
-                                CornerRadius="{DynamicResource FullCornerRadius}"
-                                Cursor="Hand"
-                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ToggleMode_ToolTip}}">
-                                <StackPanel
-                                  Orientation="Horizontal" Spacing="4">
-                                  <TablerIcon
-                                    VerticalAlignment="Center"
-                                    Foreground="{DynamicResource MutedColor}"
-                                    Kind="ArrowLeftRight"
-                                    Size="{DynamicResource FontSizeXs}"/>
-                                  <Panel>
-                                    <TextBlock
-                                      Classes="Caption" VerticalAlignment="Center"
-                                      FontSize="{DynamicResource FontSizeXs}"
-                                      FontWeight="Medium"
-                                      Foreground="{DynamicResource PrimaryColor}"
-                                      IsVisible="{Binding IsSteer}"
-                                      Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Steer}}"/>
-                                    <TextBlock
-                                      Classes="Caption Muted" VerticalAlignment="Center"
-                                      FontSize="{DynamicResource FontSizeXs}"
-                                      FontWeight="Medium"
-                                      IsVisible="{Binding IsQueue}"
-                                      Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
-                                  </Panel>
-                                </StackPanel>
-                              </Button>
-                              <TextBlock
-                                Classes="Caption" VerticalAlignment="Center"
-                                MaxLines="1"
-                                Text="{Binding PreviewText}"
-                                TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </StackPanel>
-                  </shadui:SmoothBorder>
-
-                  <shadui:SmoothBorder Background="{DynamicResource LightCardBackgroundColor}">
+                  <DockPanel LastChildFill="True">
                     <v:ChatInputArea
-                      x:Name="ChatInputArea" Padding="10,10,10,0"
+                      x:Name="ChatInputArea" DockPanel.Dock="Bottom"
+                      Padding="10,10,10,0"
                       AlternateCommand="{Binding SendMessageOppositeModeCommand}"
                       ChatAttachmentItemsSource="{Binding ChatAttachments}"
                       Command="{Binding SendMessageCommand}"
@@ -1742,10 +1096,680 @@
                         </DataTemplate>
                       </v:ChatInputArea.LeadingContentTemplate>
                     </v:ChatInputArea>
-                  </shadui:SmoothBorder>
-                </shadui:ControlGroup>
-              </StackPanel>
-            </Grid>
+
+                    <ScrollViewer
+                      MaxHeight="160" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+                      <StackPanel>
+                        <Expander
+                          Classes="ReverseIcon" Padding="8,4"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          BorderThickness="0,0,0,1" CornerRadius="0"
+                          IsVisible="{Binding ChatContextManager.Current.UserInterfaceBroker.TodoItems?.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0, TargetNullValue={x:False}}">
+                          <Expander.Header>
+                            <DockPanel
+                              HorizontalSpacing="4" IsHitTestVisible="False">
+                              <TablerIcon
+                                DockPanel.Dock="Left" Kind="ListCheck"
+                                Size="{DynamicResource FontSizeL}"/>
+
+                              <TextBlock VerticalAlignment="Center">
+                                <TextBlock.Text>
+                                  <I18N Key="{x:Static LocaleKey.ChatWindow_TodoList_Header}">
+                                    <Binding
+                                      Path="ChatContextManager.Current.UserInterfaceBroker.TodoItems?.CompletedCount" TargetNullValue="0"/>
+                                    <Binding
+                                      Path="ChatContextManager.Current.UserInterfaceBroker.TodoItems?.Count" TargetNullValue="0"/>
+                                  </I18N>
+                                </TextBlock.Text>
+                              </TextBlock>
+                            </DockPanel>
+                          </Expander.Header>
+
+                          <ItemsControl
+                            x:Name="TodoItemsControl"
+                            ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.TodoItems}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="p:ChatPluginTodoItem">
+                                <Grid
+                                  ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4">
+                                  <v:LazyIndexedContentControl
+                                    Grid.Column="0" HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    ItemIndex="{Binding Status, Converter={x:Static vc:Int32Converters.FromEnum}}">
+
+                                    <!--  NotStarted  -->
+                                    <DataTemplate x:DataType="p:ChatPluginTodoItem">
+                                      <TablerIcon
+                                        Foreground="{DynamicResource MutedColor}"
+                                        Kind="Circle"
+                                        Size="{DynamicResource FontSizeM}"/>
+                                    </DataTemplate>
+
+                                    <!--  In progress  -->
+                                    <DataTemplate x:DataType="p:ChatPluginTodoItem">
+                                      <TablerIcon
+                                        Foreground="{DynamicResource WarningColor60}"
+                                        Kind="CircleDashed"
+                                        Size="{DynamicResource FontSizeM}"/>
+                                    </DataTemplate>
+
+                                    <!--  Completed  -->
+                                    <DataTemplate x:DataType="p:ChatPluginTodoItem">
+                                      <TablerIcon
+                                        Foreground="{DynamicResource SuccessColor60}"
+                                        IsFilled="True" Kind="CircleCheck"
+                                        Size="{DynamicResource FontSizeM}"/>
+                                    </DataTemplate>
+                                  </v:LazyIndexedContentControl>
+
+                                  <TextBlock
+                                    Classes="Muted Caption" Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Title}"/>
+
+                                  <TablerIcon
+                                    Grid.Column="2" VerticalAlignment="Center"
+                                    IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    Kind="HelpCircle"
+                                    Size="{DynamicResource FontSizeS}"
+                                    ToolTip.Tip="{Binding Description}"/>
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </Expander>
+
+                        <shadui:SmoothBorder
+                          Padding="8,2"
+                          Background="{DynamicResource WarningColor20}"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          BorderThickness="0,0,0,1" CornerRadius="0"
+                          IsVisible="{Binding EditingMessageNode, Converter={x:Static ObjectConverters.IsNotNull}}">
+                          <DockPanel
+                            Margin="0,4,0,2" LastChildFill="True">
+                            <Button
+                              Classes="Ghost Compact" DockPanel.Dock="Right"
+                              Padding="1" VerticalAlignment="Center"
+                              Command="{Binding #Self.ViewModel.CancelEditingCommand}"
+                              CommandParameter="{Binding}"
+                              ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_CancelEditingButton_ToolTip}}">
+                              <TextBlock
+                                Classes="Caption"
+                                Text="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
+                            </Button>
+
+                            <StackPanel
+                              Orientation="Horizontal" Spacing="4">
+                              <TablerIcon
+                                Kind="Edit"
+                                Size="{DynamicResource FontSizeL}"/>
+                              <TextBlock
+                                Classes="Caption" VerticalAlignment="Center"
+                                Text="{I18N {x:Static LocaleKey.ChatWindow_EditingTextBlock_Text}}"/>
+                            </StackPanel>
+                          </DockPanel>
+                        </shadui:SmoothBorder>
+
+                        <shadui:SmoothBorder
+                          Padding="8,6"
+                          Background="{DynamicResource WarningColor20}"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          BorderThickness="0,0,0,1" CornerRadius="0"
+                          IsVisible="{Binding IsFullAccessApprovalWarningVisible}">
+                          <DockPanel HorizontalSpacing="8">
+                            <Button
+                              Classes="Ghost Compact" DockPanel.Dock="Right"
+                              Command="{Binding DismissFullAccessWarningCommand}"
+                              Content="{I18N {x:Static LocaleKey.ToolApproval_Dismiss}}"/>
+                            <TextBlock
+                              Classes="Caption" VerticalAlignment="Center"
+                              Text="{I18N {x:Static LocaleKey.ToolApproval_FullAccessWarning}}"
+                              TextWrapping="Wrap"/>
+                          </DockPanel>
+                        </shadui:SmoothBorder>
+
+                        <shadui:SmoothBorder
+                          Padding="8,6"
+                          Background="{DynamicResource LightCardBackgroundColor}"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          BorderThickness="0,0,0,1" CornerRadius="0"
+                          IsVisible="{Binding IsApprovalModeChangePending}">
+                          <DockPanel HorizontalSpacing="8">
+                            <Button
+                              Classes="Ghost Compact" DockPanel.Dock="Right"
+                              Command="{Binding SwitchApprovalModeNowCommand}"
+                              Content="{I18N {x:Static LocaleKey.ToolApproval_SwitchNow}}"/>
+                            <TextBlock
+                              Classes="Caption" VerticalAlignment="Center"
+                              Text="{Binding PendingApprovalMessageKey^}"
+                              TextWrapping="Wrap"/>
+                          </DockPanel>
+                        </shadui:SmoothBorder>
+
+                        <shadui:SmoothBorder
+                          Padding="8,6"
+                          Background="{DynamicResource LightCardBackgroundColor}"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          BorderThickness="0,0,0,1" CornerRadius="0"
+                          IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.WaitingItems.Count}">
+                          <StackPanel Spacing="4">
+                            <DockPanel
+                              HorizontalSpacing="6" LastChildFill="True">
+                              <Button
+                                Classes="Ghost Compact" DockPanel.Dock="Right"
+                                Padding="6,1" VerticalAlignment="Center"
+                                Command="{Binding ClearPendingInputsCommand}"
+                                Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ClearButton}}"/>
+                              <Button
+                                Classes="Primary Compact" DockPanel.Dock="Right"
+                                Padding="6,1" VerticalAlignment="Center"
+                                Command="{Binding ResumeConversationCommand}"
+                                Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ResumeButton}}"
+                                IsVisible="{Binding ChatContextManager.Current.PendingInputs.IsDrainPaused}"/>
+                              <Border
+                                DockPanel.Dock="Left" Padding="5,1"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource WarningColor20}"
+                                CornerRadius="{DynamicResource FullCornerRadius}"
+                                IsVisible="{Binding ChatContextManager.Current.PendingInputs.IsDrainPaused}">
+                                <TextBlock
+                                  Classes="Caption"
+                                  FontSize="{DynamicResource FontSizeXs}"
+                                  Foreground="{DynamicResource WarningColor60}"
+                                  Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_PausedBadge}}"/>
+                              </Border>
+                              <TextBlock
+                                Classes="Caption Muted" VerticalAlignment="Center">
+                                <Run Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_WaitingHeader}}"/>
+                                <Run Text=" ("/><Run Text="{Binding ChatContextManager.Current.PendingInputs.WaitingItems.Count}"/><Run Text=")"/>
+                              </TextBlock>
+                            </DockPanel>
+
+                            <ItemsControl ItemsSource="{Binding ChatContextManager.Current.PendingInputs.WaitingItems}">
+                              <ItemsControl.Styles>
+                                <Style Selector="DockPanel.PendingInputItem:not(:pointerover) Button#PART_PendingEditButton">
+                                  <Setter Property="IsVisible" Value="False"/>
+                                </Style>
+                              </ItemsControl.Styles>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="chat:ChatPendingInputItem">
+                                  <DockPanel
+                                    Classes="PendingInputItem" Margin="0,1"
+                                    Background="Transparent" HorizontalSpacing="4"
+                                    LastChildFill="True">
+                                    <Button
+                                      Classes="Ghost Compact" DockPanel.Dock="Right"
+                                      Padding="2" VerticalAlignment="Center"
+                                      Command="{Binding #Self.ViewModel.RemovePendingInputCommand}"
+                                      CommandParameter="{Binding}"
+                                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_Delete_ToolTip}}">
+                                      <TablerIcon
+                                        Kind="X"
+                                        Size="{DynamicResource FontSizeS}"/>
+                                    </Button>
+                                    <Button
+                                      x:Name="PART_PendingEditButton" Classes="Ghost Compact"
+                                      DockPanel.Dock="Right" Padding="2"
+                                      VerticalAlignment="Center"
+                                      Command="{Binding #Self.ViewModel.WithdrawPendingInputCommand}"
+                                      CommandParameter="{Binding}"
+                                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_Withdraw_ToolTip}}">
+                                      <TablerIcon
+                                        Kind="Edit"
+                                        Size="{DynamicResource FontSizeS}"/>
+                                    </Button>
+                                    <Button
+                                      Classes="Outline Compact" DockPanel.Dock="Left"
+                                      Margin="0,0,2,0" Padding="6,2"
+                                      VerticalAlignment="Center"
+                                      shadui:ButtonAssist.HoverBackground="{DynamicResource SelectionColor}"
+                                      Command="{Binding #Self.ViewModel.TogglePendingInputDeliveryModeCommand}"
+                                      CommandParameter="{Binding}"
+                                      CornerRadius="{DynamicResource FullCornerRadius}"
+                                      Cursor="Hand"
+                                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ToggleMode_ToolTip}}">
+                                      <StackPanel
+                                        Orientation="Horizontal" Spacing="4">
+                                        <TablerIcon
+                                          VerticalAlignment="Center"
+                                          Foreground="{DynamicResource MutedColor}"
+                                          Kind="ArrowLeftRight"
+                                          Size="{DynamicResource FontSizeXs}"/>
+                                        <Panel>
+                                          <TextBlock
+                                            Classes="Caption" VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSizeXs}"
+                                            FontWeight="Medium"
+                                            Foreground="{DynamicResource PrimaryColor}"
+                                            IsVisible="{Binding IsSteer}"
+                                            Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Steer}}"/>
+                                          <TextBlock
+                                            Classes="Caption Muted" VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSizeXs}"
+                                            FontWeight="Medium"
+                                            IsVisible="{Binding IsQueue}"
+                                            Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
+                                        </Panel>
+                                      </StackPanel>
+                                    </Button>
+                                    <TextBlock
+                                      Classes="Caption" VerticalAlignment="Center"
+                                      MaxLines="1"
+                                      Text="{Binding PreviewText}"
+                                      TextTrimming="CharacterEllipsis"/>
+                                  </DockPanel>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </StackPanel>
+                        </shadui:SmoothBorder>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </DockPanel>
+                </shadui:SmoothBorder>
+
+                <StackPanel
+                  x:Name="ComposerAbovePanel" DockPanel.Dock="Top"
+                  Margin="0,0,0,8"
+                  IsVisible="{Binding $self.Children.Count, Converter={x:Static vc:Int32Converters.IsNotZero}}"
+                  Orientation="Vertical" Spacing="4"/>
+
+                <DockPanel
+                  DockPanel.Dock="Top" Margin="0,0,0,8">
+                  <DockPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding
+                        Converter="{x:Static vc:Int32Converters.GreaterThan}"
+                        ConverterParameter="0" Path="#CompactStrategyCommandsItemsControl.ItemCount"/>
+                      <Binding Path="ChatContextManager.Current.Presentation.HasMultipleMessages"/>
+                    </MultiBinding>
+                  </DockPanel.IsVisible>
+
+                  <ScrollViewer
+                    HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                    <Interaction.Behaviors>
+                      <HorizontalScrollViewerBehavior/>
+                    </Interaction.Behaviors>
+
+                    <ItemsControl
+                      x:Name="CompactStrategyCommandsItemsControl" Padding="8,4"
+                      HorizontalAlignment="Left"
+                      ItemsSource="{Binding StrategiesSnapshot}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel
+                            Orientation="Horizontal" Spacing="4"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="se:Strategy">
+                          <Button
+                            Classes="Outline Compact" Padding="6,4"
+                            Command="{Binding #Self.ViewModel.SelectStrategyCommand, Mode=OneTime}"
+                            CommandParameter="{Binding Mode=OneTime}"
+                            Focusable="False">
+                            <ToolTip.Tip>
+                              <TextBlock
+                                MaxWidth="240"
+                                Text="{Binding DescriptionKey^, Mode=OneTime}"
+                                TextWrapping="Wrap"/>
+                            </ToolTip.Tip>
+
+                            <StackPanel
+                              Orientation="Horizontal" Spacing="4">
+                              <v:IconPresenter
+                                Width="{DynamicResource FontSizeM}"
+                                Height="{DynamicResource FontSizeM}"
+                                VerticalAlignment="Center"
+                                Background="{x:Null}"
+                                Icon="{Binding Icon, Mode=OneTime}"
+                                IconSize="{DynamicResource FontSizeM}"/>
+
+                              <TextBlock
+                                MaxWidth="120"
+                                Text="{Binding NameKey^, Mode=OneTime}"
+                                TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </DockPanel>
+
+                <ScrollViewer
+                  DockPanel.Dock="Top" MaxHeight="96"
+                  Margin="0,0,0,8" HorizontalScrollBarVisibility="Disabled"
+                  IsVisible="{Binding ChatInputNotifications.Count, ElementName=Self, Converter={x:Static vc:Int32Converters.IsNotZero}}"
+                  VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding ChatInputNotifications, ElementName=Self}">
+                    <ItemsControl.Styles>
+                      <Style Selector="shadui|SmoothBorder#Notification">
+                        <Style Selector="^.Success">
+                          <Setter Property="Background" Value="{DynamicResource SuccessColor20}"/>
+                          <Style Selector="^ PathIcon#NotificationIcon">
+                            <Setter Property="Data" Value="{x:Static shadui:Icons.Success}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource SuccessColor60}"/>
+                          </Style>
+                        </Style>
+                        <Style Selector="^.Info">
+                          <Setter Property="Background" Value="{DynamicResource InfoColor20}"/>
+                          <Style Selector="^ PathIcon#NotificationIcon">
+                            <Setter Property="Data" Value="{x:Static shadui:Icons.Info}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource InfoColor60}"/>
+                          </Style>
+                        </Style>
+                        <Style Selector="^.Warning">
+                          <Setter Property="Background" Value="{DynamicResource WarningColor20}"/>
+                          <Style Selector="^ PathIcon#NotificationIcon">
+                            <Setter Property="Data" Value="{x:Static shadui:Icons.Warning}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource WarningColor60}"/>
+                          </Style>
+                        </Style>
+                        <Style Selector="^.Error">
+                          <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
+                          <Style Selector="^ PathIcon#NotificationIcon">
+                            <Setter Property="Data" Value="{x:Static shadui:Icons.Error}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource ErrorColor60}"/>
+                          </Style>
+                        </Style>
+                      </Style>
+                    </ItemsControl.Styles>
+
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="4"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="notification:DynamicNotification">
+                        <shadui:SmoothBorder
+                          x:Name="Notification" Padding="6,4"
+                          BorderBrush="{DynamicResource BorderColor60}"
+                          Classes.Error="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Error}, Mode=OneTime}"
+                          Classes.Info="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Information}, Mode=OneTime}"
+                          Classes.Success="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Success}, Mode=OneTime}"
+                          Classes.Warning="{Binding Type, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static notifications:NotificationType.Warning}, Mode=OneTime}"
+                          CornerRadius="12">
+                          <Grid
+                            ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="2">
+                            <PathIcon
+                              x:Name="NotificationIcon" Grid.Column="0"
+                              Width="{DynamicResource FontSizeL}"
+                              Height="{DynamicResource FontSizeL}"
+                              Margin="0,2,4,2" VerticalAlignment="Center"/>
+                            <TextBlock
+                              Classes="Caption" Grid.Column="1"
+                              VerticalAlignment="Center"
+                              Text="{Binding ContentKey^, FallbackValue={x:Null}}"
+                              TextWrapping="Wrap"/>
+
+                            <Button
+                              Classes="Ghost Compact" Grid.Column="2"
+                              Padding="4,1" VerticalAlignment="Center"
+                              Command="{Binding ActionCommand, Mode=OneTime}"
+                              Content="{Binding ActionButtonContentKey^, FallbackValue={x:Null}}"
+                              CornerRadius="4"
+                              IsVisible="{Binding ActionCommand, Converter={x:Static ObjectConverters.IsNotNull}, Mode=OneTime}"/>
+
+                            <Button
+                              Classes="Ghost Compact" Grid.Column="3"
+                              Padding="1" VerticalAlignment="Center"
+                              Command="{Binding DismissCommand, Mode=OneTime}"
+                              CommandParameter="{Binding Mode=OneTime}"
+                              IsVisible="{Binding CanDismiss, Mode=OneTime}">
+                              <TablerIcon
+                                Kind="X"
+                                Size="{DynamicResource FontSizeL}"/>
+                            </Button>
+                          </Grid>
+                        </shadui:SmoothBorder>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <v:ChatPluginUserInterfaceHost
+                  x:Name="ChatPluginUserInterfaceHost" Margin="0,0,0,8"
+                  IsVisible="{Binding !!$self.ItemsSource?.Count, TargetNullValue={x:False}}"
+                  ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.ChatPluginUserInterfaceItems}"/>
+              </DockPanel>
+
+              <Panel>
+                <ScrollViewer
+                  x:Name="ChatMessageScrollViewer" HorizontalContentAlignment="Stretch"
+                  BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+                  <StackPanel>
+                    <ItemsControl
+                      Margin="8,16" HorizontalAlignment="Center"
+                      ItemsSource="{Binding StrategiesSnapshot, FallbackValue={x:Null}}">
+                      <ItemsControl.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding Path="!ChatContextManager.Current.Presentation.HasMultipleMessages"/>
+                          <Binding
+                            Converter="{x:Static vc:Int32Converters.GreaterThan}"
+                            ConverterParameter="0" Path="$self.ItemCount"/>
+                        </MultiBinding>
+                      </ItemsControl.IsVisible>
+
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel
+                            ItemSpacing="12" LineSpacing="8"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="se:Strategy">
+                          <Button
+                            Classes="Outline" Width="240"
+                            Padding="12" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Command="{Binding #Self.ViewModel.SelectStrategyCommand, Mode=OneTime}"
+                            CommandParameter="{Binding Mode=OneTime}"
+                            CornerRadius="{DynamicResource 2XlCornerRadius}"
+                            Focusable="False">
+                            <Grid
+                              ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12"
+                              RowDefinitions="Auto,*" RowSpacing="4">
+                              <v:IconPresenter
+                                Grid.Column="0" Margin="0,0,-4,0"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource PrimaryColor25}"
+                                Foreground="{DynamicResource PrimaryColor}"
+                                Icon="{Binding Icon, Mode=OneTime}"
+                                IconSize="{DynamicResource FontSizeM}"
+                                Size="{DynamicResource FontSizeXl}"/>
+
+                              <TextBlock
+                                Grid.Column="1"
+                                Text="{Binding NameKey^}"
+                                TextTrimming="CharacterEllipsis">
+                                <Interaction.Behaviors>
+                                  <shadui:TextTrimmedToolTipBehavior/>
+                                </Interaction.Behaviors>
+                              </TextBlock>
+                              <TextBlock
+                                Classes="Muted Caption" Grid.Row="1"
+                                Grid.Column="0" Grid.ColumnSpan="2"
+                                MaxLines="2"
+                                Text="{Binding DescriptionKey^}"
+                                TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                                <Interaction.Behaviors>
+                                  <shadui:TextTrimmedToolTipBehavior/>
+                                </Interaction.Behaviors>
+                              </TextBlock>
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <v:ChatMessageItemsControl
+                      x:Name="ChatMessages" MaxWidth="800"
+                      Margin="12,8,12,0"
+                      md:MarkdownTextBlock.HighlightStyles="{x:Static in:ChatTextSearchHighlightStyles.Instance}"
+                      ChatContext="{Binding ChatContextManager.Current}"
+                      ChatContextManager="{Binding ChatContextManager}"
+                      ContinueMessageNodeCommand="{Binding ContinueMessageNodeCommand}"
+                      CopyMessageNodeCommand="{Binding CopyMessageNodeCommand}"
+                      EditMessageNodeCommand="{Binding EditMessageNodeCommand}"
+                      EditingMessageNode="{Binding EditingMessageNode, Mode=TwoWay}"
+                      IsReadonly="{Binding ChatContextManager.Current.Data.Metadata.IsArchived}"
+                      IsStreamingScrollAnimationEnabled="True"
+                      IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+                      RetryMessageNodeCommand="{Binding RetryMessageNodeCommand}"
+                      ShowStatistics="{Binding Settings.ChatWindow.ShowChatStatistics}"
+                      TextSearch="{Binding TextSearch}"/>
+                  </StackPanel>
+                </ScrollViewer>
+
+                <shadui:SmoothBorder
+                  Margin="8" Padding="6"
+                  HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Background="{DynamicResource DialogBackgroundColor}"
+                  BorderBrush="{DynamicResource BorderColor}"
+                  BorderThickness="1" BoxShadow="0 2 11 0 #4D000000"
+                  CornerRadius="{DynamicResource XlCornerRadius}"
+                  IsVisible="{Binding TextSearch.IsOpen}"
+                  ZIndex="10">
+                  <Grid ColumnDefinitions="220,Auto,Auto,Auto,Auto">
+                    <TextBox
+                      x:Name="ChatTextSearchTextBox" Grid.Column="0"
+                      Padding="6,4,4,4" shadui:ControlAssist.MinHeight="0"
+                      PlaceholderText="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_PlaceholderText}}"
+                      Text="{Binding TextSearch.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                      <TextBox.InnerRightContent>
+                        <DockPanel HorizontalSpacing="4">
+                          <!--  ReSharper disable once Xaml.StaticResourceNotResolved  -->
+                          <Button
+                            DockPanel.Dock="Left"
+                            Command="{Binding $parent[TextBox].Clear}"
+                            Focusable="False"
+                            IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Theme="{StaticResource ClearButtonTheme}"/>
+                          <Button
+                            Classes="Ghost Compact"
+                            Command="{Binding TextSearch.CycleSearchScopeCommand}"
+                            Focusable="False"
+                            ToolTip.Tip="{Binding TextSearch.SearchScopeToolTipKey^}">
+                            <TablerIcon
+                              Kind="{Binding TextSearch.SearchScopeIcon}"
+                              Size="{DynamicResource FontSizeM}"/>
+                          </Button>
+                        </DockPanel>
+                      </TextBox.InnerRightContent>
+                      <TextBox.KeyBindings>
+                        <KeyBinding
+                          Command="{Binding TextSearch.PreviousResultCommand}"
+                          Gesture="Shift+Enter"/>
+                        <KeyBinding
+                          Command="{Binding TextSearch.NextResultCommand}"
+                          Gesture="Enter"/>
+                      </TextBox.KeyBindings>
+                    </TextBox>
+
+                    <v:ToggleBlock
+                      Grid.Column="1" MinWidth="48"
+                      VerticalAlignment="Center"
+                      IsChecked="{Binding TextSearch.IsBusy, Delay=300}">
+                      <v:ToggleBlock.FalseContent>
+                        <TextBlock
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Text="{Binding TextSearch.SearchResultCountText}"
+                          TextAlignment="Center"/>
+                      </v:ToggleBlock.FalseContent>
+
+                      <v:ToggleBlock.TrueContent>
+                        <shadui:Loading
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Size="{DynamicResource FontSizeM}"/>
+                      </v:ToggleBlock.TrueContent>
+                    </v:ToggleBlock>
+
+                    <Button
+                      Classes="Ghost Compact" Grid.Column="2"
+                      Command="{Binding TextSearch.PreviousResultCommand}"
+                      IsEnabled="{Binding TextSearch.HasMatches}">
+                      <ToolTip.Tip>
+                        <v:KeyboardShortcutLabel
+                          Shortcut="Shift+Enter"
+                          Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Previous_ToolTip}}"/>
+                      </ToolTip.Tip>
+                      <TablerIcon
+                        Kind="ChevronUp"
+                        Size="{DynamicResource FontSizeM}"/>
+                    </Button>
+                    <Button
+                      Classes="Ghost Compact" Grid.Column="3"
+                      Command="{Binding TextSearch.NextResultCommand}"
+                      IsEnabled="{Binding TextSearch.HasMatches}">
+                      <ToolTip.Tip>
+                        <v:KeyboardShortcutLabel
+                          Shortcut="Enter"
+                          Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Next_ToolTip}}"/>
+                      </ToolTip.Tip>
+                      <TablerIcon
+                        Kind="ChevronDown"
+                        Size="{DynamicResource FontSizeM}"/>
+                    </Button>
+                    <Button
+                      Classes="Ghost Compact" Grid.Column="4"
+                      Command="{Binding TextSearch.CloseSearchCommand}">
+                      <ToolTip.Tip>
+                        <v:KeyboardShortcutLabel
+                          Shortcut="Escape"
+                          Text="{I18N {x:Static LocaleKey.ChatWindow_TextSearch_Close_ToolTip}}"/>
+                      </ToolTip.Tip>
+                      <TablerIcon
+                        Kind="X"
+                        Size="{DynamicResource FontSizeM}"/>
+                    </Button>
+                  </Grid>
+                </shadui:SmoothBorder>
+
+                <Panel
+                  MaxWidth="800" Margin="8"
+                  VerticalAlignment="Bottom"
+                  Background="{x:Null}">
+                  <Button
+                    Classes="Secondary Rounded" Margin="0,0,5,0"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Command="{Binding #ChatMessages.ShowLatestCommand}"
+                    Focusable="False"
+                    ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_ScrollToBottom_ToolTip}}">
+                    <Button.IsVisible>
+                      <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding
+                          Path="#ChatMessages.ChatContext?.Presentation.HasLaterTurns"
+                          TargetNullValue="{x:False}"/>
+                        <MultiBinding Converter="{x:Static vc:DoubleConverters.MultiSmallerThanAny}">
+                          <Binding
+                            Converter="{x:Static vc:DoubleConverters.Plus}"
+                            ConverterParameter="30" Path="#ChatMessageScrollViewer.Offset.Y"/>
+                          <Binding Path="#ChatMessageScrollViewer.ScrollBarMaximum.Y"/>
+                        </MultiBinding>
+                      </MultiBinding>
+                    </Button.IsVisible>
+
+                    <TablerIcon
+                      Kind="ArrowBarToDown"
+                      Size="{DynamicResource FontSizeXl}"/>
+                  </Button>
+
+                  <Button
+                    Classes="Secondary" Margin="0"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Command="{Binding #ChatMessages.ShowSyncedBranchCommand}"
+                    Content="{I18N {x:Static LocaleKey.ChatWindow_ViewSyncedBranchButton_Content}}"
+                    IsVisible="{Binding ChatContextManager.Current.Data.HasSyncedBranchUpdate}"/>
+                </Panel>
+              </Panel>
+            </DockPanel>
 
             <Panel
               x:Name="ChatStageOverlayPanel"

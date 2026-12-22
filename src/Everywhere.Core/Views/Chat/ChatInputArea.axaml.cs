@@ -229,6 +229,7 @@ public sealed class ChatInputArea : TemplatedControl
     internal double ActualEditorHeight => _chatTextEditor?.ActualEditorHeight ?? 0d;
 
     private const double AutoResetSnapTolerance = 4d;
+    private const double ResizeDragThreshold = 3d;
 
     private ChatTextEditor? _chatTextEditor;
     private Thumb? _resizeThumb;
@@ -236,6 +237,7 @@ public sealed class ChatInputArea : TemplatedControl
     private double _dragStartPointerY;
     private double _dragStartEditorHeight;
     private bool _isResizing;
+    private bool _hasExceededDragThreshold;
     private IDisposable? _attachmentScrollViewerPointerWheelChangedSubscription;
     private IDisposable? _attachmentScrollViewerPointerPressedSubscription;
     private ChatAttachmentItemsControl? _chatAttachmentItemsControl;
@@ -297,7 +299,8 @@ public sealed class ChatInputArea : TemplatedControl
         _resizeThumb = e.NameScope.Find<Thumb>("PART_ResizeThumb");
         if (_resizeThumb is not null)
         {
-            _resizeThumb.AddHandler(PointerPressedEvent, HandleResizeThumbPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+            // Handle press in Tunnel so double-click resets height before Thumb captures the pointer or enters :pressed.
+            _resizeThumb.AddHandler(PointerPressedEvent, HandleResizeThumbPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
             _resizeThumb.AddHandler(PointerMovedEvent, HandleResizeThumbPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
             _resizeThumb.AddHandler(PointerReleasedEvent, HandleResizeThumbPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
             _resizeThumb.PointerCaptureLost += HandleResizeThumbPointerCaptureLost;
@@ -347,6 +350,7 @@ public sealed class ChatInputArea : TemplatedControl
     private void CancelResize()
     {
         _isResizing = false;
+        _hasExceededDragThreshold = false;
         _dragCoordinateRoot = null;
     }
 
@@ -387,6 +391,7 @@ public sealed class ChatInputArea : TemplatedControl
         _dragStartEditorHeight = PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d
             ? Math.Clamp(preferred, minHeight, effectiveMax)
             : Math.Max(minHeight, _chatTextEditor.ActualEditorHeight);
+        _hasExceededDragThreshold = false;
         _isResizing = true;
     }
 
@@ -399,6 +404,16 @@ public sealed class ChatInputArea : TemplatedControl
 
         // Measure displacement relative to a stable ancestor because this bottom-docked panel moves the thumb as it grows.
         var deltaY = _dragStartPointerY - e.GetPosition(_dragCoordinateRoot).Y;
+        if (!_hasExceededDragThreshold)
+        {
+            if (Math.Abs(deltaY) < ResizeDragThreshold)
+            {
+                return;
+            }
+
+            _hasExceededDragThreshold = true;
+        }
+
         var desiredHeight = _dragStartEditorHeight + deltaY;
         var minHeight = _chatTextEditor.MinEditorHeight;
         var effectiveMax = GetEffectiveMaxEditorHeight(minHeight);

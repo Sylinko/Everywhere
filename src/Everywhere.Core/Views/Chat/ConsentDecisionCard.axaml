@@ -43,38 +43,10 @@
               </DockPanel>
             </Expander.Header>
 
-            <StackPanel Spacing="8">
-              <ScrollViewer
-                MaxHeight="320" Margin="-12,0"
-                HorizontalScrollBarVisibility="Disabled">
-                <v:ChatPluginDisplayBlockPresenter
-                  Margin="12,0" Background="Transparent"
-                  Content="{TemplateBinding Content}"/>
-              </ScrollViewer>
-
-              <Border
-                Padding="10,8"
-                Background="{DynamicResource WarningColor20}"
-                BorderBrush="{DynamicResource WarningColor60}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource XlCornerRadius}"
-                IsVisible="{Binding ReviewFeedbackKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <DockPanel HorizontalSpacing="8">
-                  <TablerIcon
-                    DockPanel.Dock="Left" Margin="0,1,0,0"
-                    VerticalAlignment="Top"
-                    Foreground="{DynamicResource WarningColor}"
-                    Kind="AlertTriangle"
-                    Size="{DynamicResource FontSizeL}"/>
-                  <TextBlock
-                    Classes="Caption"
-                    Text="{Binding ReviewFeedbackKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
-                    TextWrapping="Wrap"/>
-                </DockPanel>
-              </Border>
-
+            <DockPanel LastChildFill="True">
               <StackPanel
-                Margin="-4,0" HorizontalAlignment="Right"
+                DockPanel.Dock="Bottom" Margin="-4,8,-4,0"
+                HorizontalAlignment="Right"
                 IsVisible="{TemplateBinding IsReasonInputVisible, Converter={x:Static BoolConverters.Not}}"
                 Orientation="Horizontal" Spacing="4">
                 <shadui:ControlGroup
@@ -194,8 +166,8 @@
               </StackPanel>
 
               <DockPanel
-                Margin="-4,0" HorizontalAlignment="Stretch"
-                HorizontalSpacing="4"
+                DockPanel.Dock="Bottom" Margin="-4,8,-4,0"
+                HorizontalAlignment="Stretch" HorizontalSpacing="4"
                 IsVisible="{TemplateBinding IsReasonInputVisible}">
                 <Button
                   Classes="Ghost Compact Uniform" DockPanel.Dock="Left"
@@ -219,7 +191,37 @@
                   Text="{TemplateBinding Reason, Mode=TwoWay}"
                   TextWrapping="NoWrap"/>
               </DockPanel>
-            </StackPanel>
+
+              <Border
+                DockPanel.Dock="Bottom" Margin="0,8,0,0"
+                Padding="10,8"
+                Background="{DynamicResource WarningColor20}"
+                BorderBrush="{DynamicResource WarningColor60}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource XlCornerRadius}"
+                IsVisible="{Binding ReviewFeedbackKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <DockPanel HorizontalSpacing="8">
+                  <TablerIcon
+                    DockPanel.Dock="Left" Margin="0,1,0,0"
+                    VerticalAlignment="Top"
+                    Foreground="{DynamicResource WarningColor}"
+                    Kind="AlertTriangle"
+                    Size="{DynamicResource FontSizeL}"/>
+                  <TextBlock
+                    Classes="Caption"
+                    Text="{Binding ReviewFeedbackKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
+                    TextWrapping="Wrap"/>
+                </DockPanel>
+              </Border>
+
+              <ScrollViewer
+                MaxHeight="320" Margin="-12,0"
+                HorizontalScrollBarVisibility="Disabled">
+                <v:ChatPluginDisplayBlockPresenter
+                  Margin="12,0" Background="Transparent"
+                  Content="{TemplateBinding Content}"/>
+              </ScrollViewer>
+            </DockPanel>
           </Expander>
         </ControlTemplate>
       </Setter.Value>

@@ -3,7 +3,7 @@
   xmlns:in="clr-namespace:Everywhere.Interactions" xmlns:v="clr-namespace:Everywhere.Views">
   <ControlTheme
     x:Key="ChatInputResizeThumbTheme" TargetType="Thumb">
-    <Setter Property="Height" Value="8"/>
+    <Setter Property="Height" Value="10"/>
     <Setter Property="Cursor" Value="SizeNorthSouth"/>
     <Setter Property="ClipToBounds" Value="False"/>
     <Setter Property="Focusable" Value="False"/>
@@ -11,9 +11,9 @@
       <ControlTemplate TargetType="Thumb">
         <Panel Background="Transparent">
           <Border
-            x:Name="PART_GripBar" Width="32"
-            Height="3" Margin="0,2,0,0"
-            HorizontalAlignment="Center" VerticalAlignment="Top"
+            x:Name="PART_GripBar" Width="36"
+            Height="3" HorizontalAlignment="Center"
+            VerticalAlignment="Center"
             Background="{DynamicResource MutedColor}"
             CornerRadius="1.5" Opacity="0"/>
         </Panel>
