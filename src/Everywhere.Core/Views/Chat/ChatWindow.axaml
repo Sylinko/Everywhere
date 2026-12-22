@@ -1132,7 +1132,7 @@
                             <ItemsControl.ItemTemplate>
                               <DataTemplate x:DataType="p:ChatPluginTodoItem">
                                 <Grid
-                                  ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="4">
+                                  ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                                   <v:LazyIndexedContentControl
                                     Grid.Column="0" HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
@@ -1166,7 +1166,12 @@
                                   <TextBlock
                                     Classes="Muted Caption" Grid.Column="1"
                                     VerticalAlignment="Center"
-                                    Text="{Binding Title}"/>
+                                    Text="{Binding Title}"
+                                    TextTrimming="CharacterEllipsis">
+                                    <Interaction.Behaviors>
+                                      <shadui:TextTrimmedToolTipBehavior/>
+                                    </Interaction.Behaviors>
+                                  </TextBlock>
 
                                   <TablerIcon
                                     Grid.Column="2" VerticalAlignment="Center"
@@ -1535,7 +1540,8 @@
                 <v:ChatPluginUserInterfaceHost
                   x:Name="ChatPluginUserInterfaceHost" Margin="0,0,0,8"
                   IsVisible="{Binding !!$self.ItemsSource?.Count, TargetNullValue={x:False}}"
-                  ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.ChatPluginUserInterfaceItems}"/>
+                  ItemsSource="{Binding ChatContextManager.Current.UserInterfaceBroker.ChatPluginUserInterfaceItems}"
+                  SendKeyMode="{Binding Settings.ChatWindow.SendKeyMode}"/>
               </DockPanel>
 
               <Panel>
@@ -1586,7 +1592,7 @@
                                 Size="{DynamicResource FontSizeXl}"/>
 
                               <TextBlock
-                                Grid.Column="1"
+                                Grid.Row="0" Grid.Column="1"
                                 Text="{Binding NameKey^}"
                                 TextTrimming="CharacterEllipsis">
                                 <Interaction.Behaviors>

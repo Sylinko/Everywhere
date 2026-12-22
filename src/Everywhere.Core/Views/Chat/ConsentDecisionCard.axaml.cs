@@ -1,4 +1,9 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Metadata;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
@@ -6,6 +11,7 @@ using ShadUI;
 
 namespace Everywhere.Views;
 
+[TemplatePart("PART_ReasonTextBox", typeof(TextBox))]
 public sealed partial class ConsentDecisionCard : Card
 {
     /// <summary>
@@ -155,10 +161,45 @@ public sealed partial class ConsentDecisionCard : Card
 
     private CancellationTokenSource? _confirmCts;
     private CancellationTokenSource? _reviewCts;
+    private TextBox? _reasonTextBox;
+
+    public ConsentDecisionCard()
+    {
+        AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    internal bool TryCancelReasonInput()
+    {
+        if (!IsReasonInputVisible)
+        {
+            return false;
+        }
+
+        IsReasonInputVisible = false;
+        return true;
+    }
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        _reasonTextBox = e.NameScope.Find<TextBox>("PART_ReasonTextBox");
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+
+        if (change.Property == IsReasonInputVisibleProperty && change.GetNewValue<bool>())
+        {
+            Dispatcher.UIThread.Post(
+                () =>
+                {
+                    _reasonTextBox?.Focus();
+                    _reasonTextBox?.SelectAll();
+                },
+                DispatcherPriority.Input);
+            return;
+        }
 
         if (change.Property != IsReviewingProperty && change.Property != ReviewHandlerProperty) return;
 
@@ -166,6 +207,31 @@ public sealed partial class ConsentDecisionCard : Card
         SetIsReasonInputVisibleCommand.NotifyCanExecuteChanged();
         ReviewOnceCommand.NotifyCanExecuteChanged();
         EnableAutoApprovalCommand.NotifyCanExecuteChanged();
+    }
+
+    private void HandleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!IsReasonInputVisible)
+        {
+            return;
+        }
+
+        switch (e)
+        {
+            case { Key: Key.Enter, KeyModifiers: KeyModifiers.None }
+                when !string.IsNullOrEmpty(Reason) && SubmitCommand.CanExecute(ConsentDecisionKind.Deny):
+            {
+                SubmitCommand.Execute(ConsentDecisionKind.Deny);
+                e.Handled = true;
+                break;
+            }
+            case { Key: Key.Escape, KeyModifiers: KeyModifiers.None }:
+            {
+                IsReasonInputVisible = false;
+                e.Handled = true;
+                break;
+            }
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)

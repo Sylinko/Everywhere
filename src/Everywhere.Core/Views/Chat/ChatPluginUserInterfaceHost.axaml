@@ -19,7 +19,8 @@
         <DataTemplate x:DataType="plugins:ChatPluginUserInterfaceAskQuestionItem">
           <v:AskQuestionCard
             Command="{Binding Command, Mode=OneTime}"
-            Questions="{Binding Questions, Mode=OneTime}"/>
+            Questions="{Binding Questions, Mode=OneTime}"
+            SendKeyMode="{Binding SendKeyMode, RelativeSource={RelativeSource AncestorType=v:ChatPluginUserInterfaceHost}}"/>
         </DataTemplate>
       </DataTemplates>
     </Setter>

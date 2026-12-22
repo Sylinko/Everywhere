@@ -173,7 +173,13 @@
                   Classes="Ghost Compact Uniform" DockPanel.Dock="Left"
                   shadui:ButtonAssist.Icon="{TablerIconContent ArrowLeft}"
                   Command="{Binding SetIsReasonInputVisibleCommand, RelativeSource={RelativeSource TemplatedParent}}"
-                  CommandParameter="{x:False}"/>
+                  CommandParameter="{x:False}">
+                  <ToolTip.Tip>
+                    <v:KeyboardShortcutLabel
+                      Shortcut="Escape"
+                      Text="{I18N {x:Static LocaleKey.Common_Cancel}}"/>
+                  </ToolTip.Tip>
+                </Button>
 
                 <Button
                   Classes="Primary Compact" DockPanel.Dock="Right"
@@ -181,12 +187,19 @@
                   CommandParameter="{x:Static permissions:ConsentDecisionKind.Deny}"
                   Content="{I18N {x:Static LocaleKey.Common_Submit}}"
                   CornerRadius="{DynamicResource FullCornerRadius}"
-                  IsEnabled="{Binding Reason, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                  IsEnabled="{Binding Reason, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <ToolTip.Tip>
+                    <v:KeyboardShortcutLabel
+                      Shortcut="Enter"
+                      Text="{I18N {x:Static LocaleKey.Common_Submit}}"/>
+                  </ToolTip.Tip>
+                </Button>
 
                 <TextBox
-                  Classes="Compact" VerticalAlignment="Stretch"
-                  VerticalContentAlignment="Stretch" AcceptsReturn="False"
-                  AcceptsTab="False" MaxLines="1"
+                  x:Name="PART_ReasonTextBox" Classes="Compact"
+                  VerticalAlignment="Stretch" VerticalContentAlignment="Stretch"
+                  AcceptsReturn="False" AcceptsTab="False"
+                  MaxLines="1"
                   PlaceholderText="{I18N {x:Static LocaleKey.ConsentDecisionCard_ReasonTextBox_PlaceholderText}}"
                   Text="{TemplateBinding Reason, Mode=TwoWay}"
                   TextWrapping="NoWrap"/>

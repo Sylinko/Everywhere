@@ -258,6 +258,9 @@ public sealed partial class ChatWindow :
                 {
                     ViewModel.TextSearch.CloseSearchCommand.Execute(null);
                 }
+                else if (TryCancelActivePluginUserInterfaceInput())
+                {
+                }
                 else if (ViewModel.EditingMessageNode is not null)
                 {
                     ViewModel.CancelEditing();
@@ -268,6 +271,18 @@ public sealed partial class ChatWindow :
                 }
 
                 e.Handled = true;
+                break;
+            }
+            case { Key: Key.Up or Key.Down, KeyModifiers: KeyModifiers.None }:
+            {
+                if (ChatPluginUserInterfaceHost.IsVisible &&
+                    ChatInputArea.IsKeyboardFocusWithin &&
+                    ChatInputArea.IsInputIdle &&
+                    ChatPluginUserInterfaceHost.GetVisualDescendants().OfType<AskQuestionCard>().FirstOrDefault() is { } askCard &&
+                    askCard.TryAcceptKeyboardFocusFromInput(e.Key))
+                {
+                    e.Handled = true;
+                }
                 break;
             }
             case { Key: Key.G } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
@@ -336,6 +351,10 @@ public sealed partial class ChatWindow :
             }
         }
     }
+
+    private bool TryCancelActivePluginUserInterfaceInput() =>
+        ChatPluginUserInterfaceHost.IsVisible &&
+        ChatPluginUserInterfaceHost.GetVisualDescendants().OfType<ConsentDecisionCard>().FirstOrDefault()?.TryCancelReasonInput() is true;
 
     private void HandleTextSearchFocusRequested(object? sender, EventArgs e)
     {

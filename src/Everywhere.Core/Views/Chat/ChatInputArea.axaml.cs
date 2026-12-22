@@ -228,6 +228,12 @@ public sealed class ChatInputArea : TemplatedControl
 
     internal double ActualEditorHeight => _chatTextEditor?.ActualEditorHeight ?? 0d;
 
+    internal bool IsInputIdle =>
+        string.IsNullOrEmpty(Text) &&
+        _chatTextEditor?.IsVisuallyEmpty() is not false &&
+        _chatTextEditor?.IsComposing is not true &&
+        (ChatAttachmentItemsSource?.Count ?? 0) == 0;
+
     private const double AutoResetSnapTolerance = 4d;
     private const double ResizeDragThreshold = 3d;
 

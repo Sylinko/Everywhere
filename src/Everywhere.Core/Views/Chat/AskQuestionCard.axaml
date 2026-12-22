@@ -9,7 +9,8 @@
       <Setter.Value>
         <ControlTemplate TargetType="v:AskQuestionCard">
           <Expander
-            Classes="ReverseIcon" Padding="12,8"
+            x:Name="PART_Expander" Classes="ReverseIcon"
+            Padding="12,8"
             BorderBrush="{DynamicResource BorderColor}"
             BorderThickness="1" ClipToBounds="True"
             CornerRadius="{DynamicResource 2XlCornerRadius}"
@@ -30,7 +31,7 @@
                   Size="{DynamicResource FontSizeL}"/>
 
                 <TextBlock TextWrapping="Wrap">
-                  <Run Text="{Binding CurrentQuestion?.MultiSelectHintKey, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  <Run Text="{Binding CurrentQuestion?.MultiSelectHintKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"/>
                   <Run Text="{Binding CurrentQuestion?.Question.Question, RelativeSource={RelativeSource TemplatedParent}}"/>
                 </TextBlock>
               </DockPanel>
@@ -60,41 +61,61 @@
                   Command="{Binding PreviousPageCommand, RelativeSource={RelativeSource TemplatedParent}}"
                   Content="{I18N {x:Static LocaleKey.AskQuestionCard_PreviousButton_Content}}"
                   CornerRadius="{DynamicResource FullCornerRadius}"
-                  IsVisible="{TemplateBinding HasPreviousPage}"/>
+                  IsVisible="{TemplateBinding HasPreviousPage}">
+                  <ToolTip.Tip>
+                    <v:KeyboardShortcutLabel
+                      Shortcut="Alt+Left"
+                      Text="{I18N {x:Static LocaleKey.AskQuestionCard_PreviousButton_Content}}"/>
+                  </ToolTip.Tip>
+                </Button>
                 <Button
                   Classes="Primary Compact" Grid.Column="2"
                   Command="{Binding NextPageCommand, RelativeSource={RelativeSource TemplatedParent}}"
                   Content="{I18N {x:Static LocaleKey.AskQuestionCard_NextButton_Content}}"
                   CornerRadius="{DynamicResource FullCornerRadius}"
-                  IsVisible="{TemplateBinding HasNextPage}"/>
+                  IsVisible="{TemplateBinding HasNextPage}">
+                  <ToolTip.Tip>
+                    <v:KeyboardShortcutLabel
+                      Shortcut="{Binding SubmitShortcut, RelativeSource={RelativeSource TemplatedParent}}"
+                      Text="{I18N {x:Static LocaleKey.AskQuestionCard_NextButton_Content}}"/>
+                  </ToolTip.Tip>
+                </Button>
                 <Button
                   Classes="Primary Compact" Grid.Column="2"
                   Command="{Binding NextPageCommand, RelativeSource={RelativeSource TemplatedParent}}"
                   Content="{I18N {x:Static LocaleKey.Common_Submit}}"
                   CornerRadius="{DynamicResource FullCornerRadius}"
-                  IsVisible="{TemplateBinding HasNextPage, Converter={x:Static BoolConverters.Not}}"/>
+                  IsVisible="{TemplateBinding HasNextPage, Converter={x:Static BoolConverters.Not}}">
+                  <ToolTip.Tip>
+                    <v:KeyboardShortcutLabel
+                      Shortcut="{Binding SubmitShortcut, RelativeSource={RelativeSource TemplatedParent}}"
+                      Text="{I18N {x:Static LocaleKey.Common_Submit}}"/>
+                  </ToolTip.Tip>
+                </Button>
               </Grid>
 
               <v:ConditionalContentControl
-                Margin="-12,0"
+                x:Name="PART_QuestionContent" Margin="-12,0"
                 Condition="{Binding !!CurrentQuestion?.OptionWrappers.Count, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:False}}"
                 ContentDataBinding="{Binding CurrentQuestion, RelativeSource={RelativeSource TemplatedParent}}">
                 <v:ConditionalContentControl.TrueContent>
                   <DataTemplate x:DataType="v:AskQuestionCard+QuestionWrapper">
                     <DockPanel Margin="8,0">
                       <TextBox
-                        Classes="Compact" DockPanel.Dock="Bottom"
-                        Margin="3,0" HorizontalAlignment="Stretch"
-                        AcceptsReturn="True" MaxLines="5"
+                        x:Name="PART_OptionalFreeformTextBox" Classes="Compact"
+                        DockPanel.Dock="Bottom" Margin="3,0"
+                        HorizontalAlignment="Stretch" AcceptsReturn="True"
+                        CornerRadius="{DynamicResource LgCornerRadius}"
+                        MaxLines="5"
                         PlaceholderText="{I18N {x:Static LocaleKey.AskQuestionCard_OptionalFreeformTextBox_PlaceholderText}}"
                         Text="{Binding FreeformText}"
                         TextWrapping="Wrap"/>
 
                       <!--  Options ListBox  -->
                       <ListBox
-                        MaxHeight="320" Padding="3,0,3,3"
-                        Background="Transparent" BorderThickness="0"
-                        CornerRadius="0"
+                        x:Name="PART_OptionsListBox" MaxHeight="320"
+                        Padding="3,0,3,3" Background="Transparent"
+                        BorderThickness="0" CornerRadius="0"
                         ItemsSource="{Binding OptionWrappers}"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                         SelectionMode="{Binding SelectionMode}">
@@ -107,7 +128,8 @@
                           <ControlTheme
                             x:DataType="v:AskQuestionCard+OptionWrapper" TargetType="ListBoxItem">
                             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Focusable" Value="True"/>
+                            <Setter Property="FocusAdorner" Value="{x:Null}"/>
                             <Setter Property="HorizontalAlignment" Value="Stretch"/>
                             <Setter Property="Background" Value="{DynamicResource SelectionColor}"/>
                             <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
@@ -124,7 +146,7 @@
                             <Setter Property="Template">
                               <ControlTemplate>
                                 <ContentPresenter
-                                  x:Name="PART_ContentPresenter" Padding="12,4"
+                                  x:Name="PART_ContentPresenter" Padding="10,4"
                                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
                                   Background="{TemplateBinding Background}"
                                   BorderBrush="{TemplateBinding BorderBrush}"
@@ -139,8 +161,18 @@
                               <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
                             </Style>
 
+                            <Style Selector="^:focus-visible /template/ ContentPresenter">
+                              <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
+                              <Setter Property="BorderBrush" Value="{DynamicResource ForegroundColor}"/>
+                            </Style>
+
                             <Style Selector="^:selected /template/ ContentPresenter">
                               <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
+                              <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+                            </Style>
+
+                            <Style Selector="^:selected:focus-visible /template/ ContentPresenter">
+                              <Setter Property="Background" Value="{DynamicResource PrimaryColor20}"/>
                               <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
                             </Style>
                           </ControlTheme>
@@ -178,10 +210,11 @@
                 <v:ConditionalContentControl.FalseContent>
                   <DataTemplate x:DataType="v:AskQuestionCard+QuestionWrapper">
                     <TextBox
-                      Classes="Compact" DockPanel.Dock="Bottom"
+                      x:Name="PART_FreeformTextBox" Classes="Compact"
                       Margin="11,0" HorizontalAlignment="Stretch"
-                      AcceptsReturn="True" MaxLines="5"
-                      MinLines="3"
+                      AcceptsReturn="True"
+                      CornerRadius="{DynamicResource LgCornerRadius}"
+                      MaxLines="5" MinLines="3"
                       PlaceholderText="{I18N {x:Static LocaleKey.AskQuestionCard_FreeformTextBox_PlaceholderText}}"
                       Text="{Binding FreeformText}"
                       TextWrapping="Wrap"/>
