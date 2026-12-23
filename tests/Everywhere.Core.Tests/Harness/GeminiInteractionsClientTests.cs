@@ -155,10 +155,10 @@ public sealed class GeminiInteractionsClientTests
             selected,
             Modalities.Text,
             null,
-            CancellationToken.None,
             null,
             GeminiInteractionsClient.DialectName,
-            supportsToolResultBlocks: true);
+            supportsToolResultBlocks: true,
+            cancellationToken: CancellationToken.None);
 
         var answer = await reader.GetResponseAsync(captured.History);
         Assert.That(answer.Text, Is.EqualTo("Sunny."));
@@ -200,10 +200,10 @@ public sealed class GeminiInteractionsClientTests
             [new UserChatMessage("Berlin?", []), foreignAssistant],
             Modalities.Text,
             null,
-            CancellationToken.None,
             null,
             GeminiInteractionsClient.DialectName,
-            supportsToolResultBlocks: true);
+            supportsToolResultBlocks: true,
+            cancellationToken: CancellationToken.None);
         await reader.GetResponseAsync(foreignInput.History);
         var degradedSteps = handler.Requests[2].GetProperty("input");
         Assert.That(degradedSteps.EnumerateArray().Select(static s => s.GetProperty("type").GetString()),

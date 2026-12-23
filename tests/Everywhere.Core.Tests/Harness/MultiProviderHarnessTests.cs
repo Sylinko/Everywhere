@@ -78,7 +78,6 @@ public sealed class MultiProviderHarnessTests
             [new UserChatMessage("Hi", []), reopened, new UserChatMessage("Next", [])],
             Modalities.Text,
             null,
-            CancellationToken.None,
             null,
             session.Dialect,
             session.SupportsToolResultBlocks);
@@ -137,7 +136,6 @@ public sealed class MultiProviderHarnessTests
             [new UserChatMessage("Solve", []), reopened, new UserChatMessage("Follow up", [])],
             Modalities.Text,
             null,
-            CancellationToken.None,
             null,
             session.Dialect,
             session.SupportsToolResultBlocks);

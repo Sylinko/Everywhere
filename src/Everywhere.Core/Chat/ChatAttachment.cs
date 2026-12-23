@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using Avalonia.Media.Imaging;
@@ -21,6 +22,7 @@ namespace Everywhere.Chat;
 [MessagePackUnion(1, typeof(TextSelectionAttachment))]
 [MessagePackUnion(2, typeof(TextAttachment))]
 [MessagePackUnion(3, typeof(FileAttachment))]
+[MessagePackUnion(4, typeof(ModAttachment))]
 public abstract partial class ChatAttachment(IDynamicLocaleKey headerKey) : ObservableObject
 {
     public abstract TablerIconKind Icon { get; }
@@ -142,17 +144,19 @@ public partial class VisualElementAttachment : ChatAttachment, IDisposable
         int maxTextCharacters = 0,
         CancellationToken cancellationToken = default)
     {
-        return Anchor is { } anchor ?
-            anchor.Context.GetElementSnapshotAsync(anchor, requestedFields, maxTextCharacters, cancellationToken) :
-            ValueTask.FromException<VisualElementSnapshot>(new InvalidOperationException("The visual attachment no longer owns a live Host anchor."));
+        return Anchor is { } anchor
+            ? anchor.Context.GetElementSnapshotAsync(anchor, requestedFields, maxTextCharacters, cancellationToken)
+            : ValueTask.FromException<VisualElementSnapshot>(
+                new InvalidOperationException("The visual attachment no longer owns a live Host anchor."));
     }
 
     /// <summary>Captures the current Host-owned visual element.</summary>
     public ValueTask<IVisualElementCapture> CaptureAsync(CancellationToken cancellationToken = default)
     {
-        return Anchor is { } anchor ?
-            anchor.Context.CaptureAnchorAsync(anchor, cancellationToken) :
-            ValueTask.FromException<IVisualElementCapture>(new InvalidOperationException("The visual attachment no longer owns a live Host anchor."));
+        return Anchor is { } anchor
+            ? anchor.Context.CaptureAnchorAsync(anchor, cancellationToken)
+            : ValueTask.FromException<IVisualElementCapture>(
+                new InvalidOperationException("The visual attachment no longer owns a live Host anchor."));
     }
 
     internal void ReplaceAnchor(RemoteVisualAnchor source, RemoteVisualAnchor destination)
@@ -397,8 +401,11 @@ public sealed partial class FileAttachment(
         }
         catch (Exception ex)
         {
-            Log.Logger.ForContext<FileAttachment>().Error(
-                HandledSystemException.Handle(ex), "Failed to load image from file: {FilePath}", path);
+            Log.Logger.ForContext<FileAttachment>()
+                .Error(
+                    HandledSystemException.Handle(ex),
+                    "Failed to load image from file: {FilePath}",
+                    path);
         }
 
         Dispatcher.UIThread.PostOnDemand(() =>
@@ -428,5 +435,110 @@ public sealed partial class FileAttachment(
             var width = Math.Max(1, (int)(image.PixelSize.Width * 512d / image.PixelSize.Height));
             return image.CreateScaledBitmap(new PixelSize(width, 512));
         }
+    }
+}
+
+/// <summary>
+/// Represents a durable, host-owned attachment contributed by a mod.
+/// Behavior and optional custom chip content are resolved dynamically via <see cref="IModAttachmentRegistry"/>
+/// using <see cref="TypeId"/> so persisted histories remain loadable and usable even after the mod is unloaded.
+/// </summary>
+[MessagePackObject(AllowPrivate = true, OnlyIncludeKeyedMembers = true)]
+public sealed partial class ModAttachment : ChatAttachment
+{
+    /// <summary>
+    /// Gets the namespaced attachment type identifier (<c>{modId}:{localTypeId}</c>).
+    /// </summary>
+    [Key(1)]
+    public string TypeId { get; }
+
+    /// <inheritdoc />
+    [Key(2)]
+    public override TablerIconKind Icon { get; }
+
+    /// <summary>
+    /// Gets the schema version of <see cref="PayloadJson"/> owned by the contributing mod.
+    /// </summary>
+    [Key(3)]
+    public int PayloadVersion { get; internal set; }
+
+    /// <summary>
+    /// Gets the UTF-8 JSON payload for this attachment.
+    /// Keep this compact (structured metadata and references only). Store large files, images, or binary
+    /// artifacts via <c>IBlobStorage</c> or the mod's <c>DataDirectory</c> and reference them here.
+    /// </summary>
+    [Key(4)]
+    public string PayloadJson { get; internal set; }
+
+    /// <summary>
+    /// Gets the optional model-facing text snapshot captured at creation or during pre-send preparation.
+    /// Used to preserve conversation continuity when the contributing mod is unloaded or unavailable on another device.
+    /// </summary>
+    [Key(5)]
+    public string? FallbackPrompt { get; internal set; }
+
+    /// <summary>
+    /// Gets the optional deduplication key scoped to <see cref="TypeId"/> when adding to a chat draft.
+    /// </summary>
+    [Key(6)]
+    public string? DeduplicationKey { get; }
+
+    /// <summary>
+    /// Gets whether this attachment should be dropped when restoring unsent drafts or pending queues across restarts.
+    /// </summary>
+    [Key(7)]
+    public bool IsEphemeralInDraft { get; }
+
+    [SerializationConstructor]
+    public ModAttachment(
+        IDynamicLocaleKey headerKey,
+        string typeId,
+        TablerIconKind icon,
+        int payloadVersion = 1,
+        string payloadJson = "{}",
+        string? fallbackPrompt = null,
+        string? deduplicationKey = null,
+        bool isEphemeralInDraft = false
+    ) : base(ValidateHeaderKey(headerKey))
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(typeId);
+        ArgumentOutOfRangeException.ThrowIfLessThan(payloadVersion, 1);
+
+        TypeId = typeId;
+        Icon = icon;
+        PayloadVersion = payloadVersion;
+        PayloadJson = string.IsNullOrEmpty(payloadJson) ? "{}" : payloadJson;
+        FallbackPrompt = fallbackPrompt;
+        DeduplicationKey = deduplicationKey;
+        IsEphemeralInDraft = isEphemeralInDraft;
+    }
+
+    public override string ToString()
+    {
+        var header = HeaderKey.ToString();
+        return string.IsNullOrEmpty(header) ? TypeId : header;
+    }
+
+    internal static string FormatFallbackPrompt(string typeId, string prompt)
+    {
+        var escapedTypeId = SecurityElement.Escape(typeId);
+        return $"""
+                <Attachment type="{escapedTypeId}">
+                {prompt}
+                </Attachment>
+                """;
+    }
+
+    private static IDynamicLocaleKey ValidateHeaderKey(IDynamicLocaleKey headerKey)
+    {
+        ArgumentNullException.ThrowIfNull(headerKey);
+        if (headerKey.GetType().Assembly.IsCollectible)
+        {
+            throw new ArgumentException(
+                "ModAttachment.HeaderKey must use a host-owned IDynamicLocaleKey type (such as DirectLocaleKey or JsonDynamicLocaleKey) so persisted attachments do not pin collectible mod assemblies.",
+                nameof(headerKey));
+        }
+
+        return headerKey;
     }
 }

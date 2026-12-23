@@ -117,7 +117,7 @@ public sealed class ImageViewRecoveryTests
         using var visual = new ChatVisualService(new UnusedHostConnectionSource());
         var chatService = new ChatService(
             manager, pluginManager, factory, specializations, blobStorage, settings, Substitute.For<IPromptService>(),
-            Substitute.For<ISkillPromptProvider>(), Substitute.For<IStatisticsRecorder>(), visual,
+            Substitute.For<ISkillPromptProvider>(), new ModAttachmentRegistry(), new ChatToolRulesetRegistry(), Substitute.For<IStatisticsRecorder>(), visual,
             Substitute.For<IVisualContextScanEffect>(), serviceProvider, NullLogger<ChatService>.Instance);
 
         await root.ExecuteAsync(async token =>

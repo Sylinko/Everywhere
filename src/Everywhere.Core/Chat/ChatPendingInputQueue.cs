@@ -130,13 +130,14 @@ public sealed record ChatBackgroundJobNotification(
     bool IsSuccess,
     string? Output,
     string? ErrorMessage,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt
+);
 
 /// <summary>
 /// Thread-safe FIFO buffer for queued/steered user messages and background job wake notifications
 /// scoped to a single <see cref="ChatContext"/>.
 /// </summary>
-public sealed partial class ChatPendingInputQueue : ObservableObject, IDisposable
+public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
 {
     /// <summary>
     /// Gets the conversation identifier owning this pending input queue.
@@ -377,9 +378,8 @@ public sealed partial class ChatPendingInputQueue : ObservableObject, IDisposabl
         List<ChatPendingInputItem>? taken = null;
         using (_sync.EnterScope())
         {
-            for (var i = 0; i < _userItems.Count; i++)
+            foreach (var item in _userItems)
             {
-                var item = _userItems[i];
                 if (item.DeliveryMode != ChatInputDeliveryMode.Steer) continue;
                 taken ??= [];
                 taken.Add(item);
@@ -587,21 +587,24 @@ public sealed partial class ChatPendingInputQueue : ObservableObject, IDisposabl
             }
 
             var attachments = snapshot.Content.Attachments
-                .Where(static attachment => attachment is not VisualElementAttachment { IsElementValid: false })
+                .AsValueEnumerable()
+                .Where(static attachment =>
+                    attachment is not VisualElementAttachment { IsElementValid: false } and not ModAttachment { IsEphemeralInDraft: true })
                 .ToArray();
             var text = snapshot.Content.Text ?? string.Empty;
-            UserChatMessage message = snapshot.Content.Strategy is { } strategy ?
-                new UserStrategyChatMessage(text, attachments, strategy) :
-                new UserChatMessage(text, attachments);
+            var message = snapshot.Content.Strategy is { } strategy
+                ? new UserStrategyChatMessage(text, attachments, strategy)
+                : new UserChatMessage(text, attachments);
             message.DeliveryMode = snapshot.DeliveryMode;
 
             var assistant = snapshot.CustomAssistantId is { } assistantId ? resolveAssistant(assistantId) : null;
-            restored.Add(new ChatPendingInputItem(
-                snapshot.Id,
-                message,
-                snapshot.DeliveryMode,
-                assistant,
-                snapshot.CreatedAt));
+            restored.Add(
+                new ChatPendingInputItem(
+                    snapshot.Id,
+                    message,
+                    snapshot.DeliveryMode,
+                    assistant,
+                    snapshot.CreatedAt));
         }
 
         if (restored.Count == 0)

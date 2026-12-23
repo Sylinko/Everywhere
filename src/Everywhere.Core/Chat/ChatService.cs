@@ -14,15 +14,16 @@ using Everywhere.Harness;
 using Everywhere.Messages;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.Prompting.Documents;
+using Everywhere.Serialization;
 using Everywhere.Skills;
 using Everywhere.Statistics;
 using Everywhere.Storage;
 using Everywhere.StrategyEngine;
 using Everywhere.Utilities;
 using Everywhere.Views;
-using Tabler.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Tabler.Avalonia;
 using MEAI = Microsoft.Extensions.AI;
 using PromptTemplateRenderer = Everywhere.AI.Prompts.PromptTemplateRenderer;
 
@@ -38,6 +39,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private readonly Settings _settings;
     private readonly IPromptService _promptService;
     private readonly ISkillPromptProvider _skillPromptProvider;
+    private readonly IModAttachmentRegistry _modAttachmentRegistry;
+    private readonly IChatToolRulesetRegistry _toolRulesetRegistry;
     private readonly IStatisticsRecorder _statisticsRecorder;
     private readonly ChatVisualService _visualService;
     private readonly IVisualContextScanEffect _visualContextScanEffect;
@@ -66,12 +69,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         Settings settings,
         IPromptService promptService,
         ISkillPromptProvider skillPromptProvider,
+        IModAttachmentRegistry modAttachmentRegistry,
+        IChatToolRulesetRegistry toolRulesetRegistry,
         IStatisticsRecorder statisticsRecorder,
         ChatVisualService visualService,
         IVisualContextScanEffect visualContextScanEffect,
         IServiceProvider serviceProvider,
-        ILogger<ChatService> logger
-    )
+        ILogger<ChatService> logger)
     {
         _chatContextManager = chatContextManager;
         _chatPluginManager = chatPluginManager;
@@ -81,6 +85,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         _settings = settings;
         _promptService = promptService;
         _skillPromptProvider = skillPromptProvider;
+        _modAttachmentRegistry = modAttachmentRegistry;
+        _toolRulesetRegistry = toolRulesetRegistry;
         _statisticsRecorder = statisticsRecorder;
         _visualService = visualService;
         _visualContextScanEffect = visualContextScanEffect;
@@ -150,8 +156,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         ChatContext chatContext,
         UserChatMessage message,
         CustomAssistant? customAssistant,
-        ChatInputDeliveryMode deliveryMode
-    )
+        ChatInputDeliveryMode deliveryMode)
     {
         EnsureDrainHook(chatContext);
 
@@ -188,8 +193,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private Task<bool> SendSteerInCurrentTurnAsync(
         ChatContext chatContext,
         UserChatMessage message,
-        CustomAssistant? customAssistant
-    )
+        CustomAssistant? customAssistant)
     {
         message.DeliveryMode = ChatInputDeliveryMode.Steer;
         var chatData = chatContext.Data;
@@ -685,8 +689,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private static async Task AppendBackgroundJobNotificationsAsync(
         ChatContext targetContext,
         IReadOnlyList<ChatBackgroundJobNotification> notifications,
-        Action? onFinally
-    )
+        Action? onFinally)
     {
         try
         {
@@ -822,8 +825,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private async Task ExecuteQueuedUserTurnAsync(
         ChatContext chatContext,
         ChatPendingInputItem item,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         var message = item.Message;
@@ -860,8 +862,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private async Task ExecuteSteersInCurrentTurnAsync(
         ChatContext chatContext,
         IReadOnlyList<ChatPendingInputItem> steers,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         var lastUserNode = default(ChatMessageNode);
@@ -938,8 +939,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         UserChatMessage message,
         ChatMessageNode userNode,
         CustomAssistant? customAssistant,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         var turnEventId = await _statisticsRecorder.RecordTurnAsync(
@@ -976,8 +976,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         string? summary,
         Assistant? assistant,
         StatisticsTurnKind turnKind,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         if (titleInput is { Length: > 0 } && assistant is not null && _settings.ChatWindow.AutomaticallyGenerateTitle)
@@ -1021,8 +1020,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private async Task ExecuteWakeTurnAsync(
         ChatContext chatContext,
         IReadOnlyList<ChatBackgroundJobNotification> wakes,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
@@ -1082,8 +1080,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         AssistantChatMessage currentAssistantMessage,
         ChatMessageNode currentAssistantNode,
         CompressionBoundary currentBoundary,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var wakes = chatContext.PendingInputs.TakeAllWakeNotifications();
         var steers = chatContext.PendingInputs.TakeAllSteers();
@@ -1176,14 +1173,15 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         ChatContext chatContext,
         Assistant assistant,
         ChatMessageNode userNode,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
         var userChatMessage = (UserChatMessage)userNode.Message;
         var appendTailNode = userNode;
         using var activity = _activitySource.StartActivity();
         activity?.SetTag("chat.context.id", chatData.Metadata.Id);
+
+        await PrepareModAttachmentsAsync(chatContext, userNode, userChatMessage, cancellationToken);
 
         var visualElementAttachments = userChatMessage
             .Attachments
@@ -1278,6 +1276,79 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         return appendTailNode;
     }
 
+    private async Task PrepareModAttachmentsAsync(
+        ChatContext chatContext,
+        ChatMessageNode userNode,
+        UserChatMessage userChatMessage,
+        CancellationToken cancellationToken)
+    {
+        var modAttachments = userChatMessage.Attachments.AsValueEnumerable().OfType<ModAttachment>().ToArray();
+        if (modAttachments.Length == 0)
+        {
+            return;
+        }
+
+        List<(ModAttachment Attachment, ModAttachmentPrepareContext Context)>? pendingUpdates = null;
+        foreach (var attachment in modAttachments)
+        {
+            if (!_modAttachmentRegistry.TryGetHandler(attachment.TypeId, out var handler))
+            {
+                continue;
+            }
+
+            var prepareContext = new ModAttachmentPrepareContext(chatContext, attachment);
+            try
+            {
+                await handler.PrepareAsync(attachment, prepareContext, cancellationToken);
+                if (prepareContext.HasChanges)
+                {
+                    (pendingUpdates ??= []).Add((attachment, prepareContext));
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to prepare mod attachment {TypeId}", attachment.TypeId);
+            }
+        }
+
+        if (pendingUpdates is not { Count: > 0 })
+        {
+            return;
+        }
+
+        await chatContext.DispatchAsync(() =>
+        {
+            foreach (var (attachment, prepareContext) in pendingUpdates)
+            {
+                prepareContext.ApplyTo(attachment);
+            }
+
+            userNode.NotifyMessageChanged(isDurable: true);
+        });
+    }
+
+    private string? GetModAttachmentSummary(ModAttachment attachment)
+    {
+        if (!_modAttachmentRegistry.TryGetHandler(attachment.TypeId, out var handler))
+        {
+            return null;
+        }
+
+        try
+        {
+            return handler.GetSummaryText(attachment);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to get summary text for mod attachment {TypeId}", attachment.TypeId);
+            return null;
+        }
+    }
+
     private static void DisposeVisualAnchors(UserChatMessage message)
     {
         foreach (var attachment in message.Attachments.OfType<VisualElementAttachment>()) attachment.Dispose();
@@ -1288,8 +1359,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         ChatContext chatContext,
         ChatMessageNode appendTailNode,
         Assistant assistant,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         using var activity = _activitySource.StartActivity();
 
@@ -1318,14 +1388,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var customAssistant = assistant as CustomAssistant;
         if (session.Configuration.SupportsToolCall && (customAssistant?.IsToolCallEnabled ?? true))
         {
-            var userMessage = appendTailNode.Turn?.UserNode.Message as UserChatMessage;
-            var strategyToolRulesets = userMessage?.As<UserStrategyChatMessage>()?.Strategy.ToolPatternRulesets;
-            var toolRulesets = new ToolRulesetsPipeline(
-            [
-                customAssistant?.ToolEnablementRulesets,
-                strategyToolRulesets,
-                chatContext.ToolPatternRulesets
-            ]);
+            var toolRulesets = _toolRulesetRegistry.BuildRulesets(
+                new ChatToolRulesetContext(session.Configuration, chatContext, appendTailNode, customAssistant));
 
             chatPluginScope = await _chatPluginManager.CreateScopeAsync(
                 session.Configuration,
@@ -1346,8 +1410,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         Assistant assistant,
         string? systemPromptOverride,
         CancellationToken cancellationToken,
-        bool isConversationTurn = true
-    )
+        bool isConversationTurn = true)
     {
         var approvalState = chatContext.InheritedApprovalState ?? new GenerationApprovalState(_settings.Plugin.ApprovalMode);
         var session = _modelSessionFactory.Create(assistant);
@@ -1424,8 +1487,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         string? systemPromptOverride = null,
         bool enableNotifications = true,
         StatisticsModelInvocationPurpose purpose = StatisticsModelInvocationPurpose.ChatResponse,
-        CancellationToken cancellationToken = default
-    )
+        CancellationToken cancellationToken = default)
     {
         var chatData = chatContext.Data;
         var assistantChatMessage = (AssistantChatMessage)assistantNode.Message;
@@ -1667,8 +1729,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         ChatContext chatContext,
         GenerationContext generationContext,
         AssistantChatMessage? assistantChatMessage,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var selection = await ChatHistoryBuilder.SelectContextMessagesAsync(
             chatContext,
@@ -1703,8 +1764,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         IList<MEAI.AITool>? toolDeclarations,
         AssistantChatMessage assistantChatMessage,
         StatisticsModelInvocationPurpose purpose,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var session = generationContext.Session;
         var chatData = chatContext.Data;
@@ -1894,8 +1954,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         MEAI.FunctionCallContent content,
         FunctionCallContext context,
         ChatPluginDisplayBlock? displayBlock,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var pluginName = context.ChatPlugin.Key;
         using var activity = _activitySource.StartChatActivity("execute_tool", session.Configuration);
@@ -1965,7 +2024,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             var completed = await context.Binding.InvokeAsync(context.Services, content, cancellationToken);
             var output = new ToolResultRecord(content.Name, pluginName, completed.CallId, completed.Result)
             {
-                Metadata = Serialization.MetadataDictionaryMessagePackFormatter.CaptureProperties(completed.AdditionalProperties)
+                Metadata = MetadataDictionaryMessagePackFormatter.CaptureProperties(completed.AdditionalProperties)
             };
             var autoSpillOptions = context.OutputTracker.HasCreatedWriters
                 ? ToolOutputSpillOptions.Unlimited
@@ -2063,7 +2122,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
     }
 
-    private static string GetTitleInput(UserChatMessage message)
+    private string GetTitleInput(UserChatMessage message)
     {
         var parts = new List<string>();
         if (message is UserStrategyChatMessage strategyMessage)
@@ -2078,6 +2137,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             {
                 TextSelectionAttachment selection => selection.Text,
                 TextAttachment textAttachment => textAttachment.Text,
+                ModAttachment modAttachment => GetModAttachmentSummary(modAttachment) ?? modAttachment.HeaderKey.ToString() ?? string.Empty,
                 _ => attachment.HeaderKey.ToString() ?? string.Empty
             };
             parts.Add(text.SafeSubstring(0, 1024));
@@ -2091,8 +2151,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         string userMessage,
         ChatContext chatContext,
         string? expectedTopic,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var metadata = chatContext.Data.Metadata;
         ModelSession? session = null;
@@ -2179,8 +2238,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         MEAI.FunctionCallContent content,
         ChatPlugin? plugin,
         StatisticsToolInvocationStatus status,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
         var invocationId = Guid.CreateVersion7();
         var startedAt = DateTimeOffset.UtcNow;

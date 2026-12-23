@@ -491,6 +491,8 @@ public sealed class ContextPrefixStateTests
             settings,
             promptService,
             skillProvider,
+            new ModAttachmentRegistry(),
+            new ChatToolRulesetRegistry(),
             Substitute.For<IStatisticsRecorder>(),
             visual,
             Substitute.For<IVisualContextScanEffect>(),

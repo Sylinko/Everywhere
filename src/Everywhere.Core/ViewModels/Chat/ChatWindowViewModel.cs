@@ -381,6 +381,24 @@ public sealed partial class ChatWindowViewModel :
                 ReferenceEquals(existingAnchor.Context, anchor.Context) &&
                 string.Equals(attachment.InitialSnapshot?.Id, anchor.Snapshot.Id, StringComparison.Ordinal));
 
+    /// <summary>
+    /// Adds an attachment to the active draft if the destination is still owned, under the attachment limit,
+    /// and not rejected by a scoped <see cref="ModAttachment.DeduplicationKey"/>.
+    /// </summary>
+    public bool TryAddAttachment(ChatAttachment attachment) =>
+        TryAddAttachment(ChatContextManager.Current, Input.ActiveDraft, attachment);
+
+    internal bool TryAddAttachment(ChatContext destination, ChatInputDraft draft, ChatAttachment attachment)
+    {
+        if (destination.Data.IsDisposed ||
+            (!ReferenceEquals(destination.Input.Draft, draft) && !ReferenceEquals(destination.Input.Edit?.Draft, draft)))
+        {
+            return false;
+        }
+
+        return draft.TryAddAttachment(attachment, PersistentState.MaxChatAttachmentCount);
+    }
+
     public bool TryAddVisualElementAttachment(VisualElementAttachment attachment) =>
         TryAddVisualElementAttachment(ChatContextManager.Current, Input.ActiveDraft, attachment);
 

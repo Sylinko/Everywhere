@@ -1,7 +1,9 @@
-﻿using System.Net;
+﻿using System.Diagnostics;
+using System.Net;
 using Everywhere.AI;
 using Everywhere.AI.Prompts;
 using Everywhere.AI.Prompts.Database;
+using Everywhere.Authentication;
 using Everywhere.Automation;
 using Everywhere.Chat;
 using Everywhere.Chat.Links;
@@ -240,7 +242,9 @@ public static class ServiceExtensions
                 .AddSingleton<ModelsDevPresetModelProvider>()
                 .AddSingleton<IPresetModelProvider>(x => x.GetRequiredService<ModelsDevPresetModelProvider>())
                 .AddAsyncInitializer<ModelsDevPresetModelProvider>()
-                .AddSingleton<Everywhere.Authentication.IAuthenticationProviderRegistry, Everywhere.Authentication.AuthenticationProviderRegistry>()
+                .AddSingleton<IAuthenticationProviderRegistry, AuthenticationProviderRegistry>()
+                .AddSingleton<IModAttachmentRegistry, ModAttachmentRegistry>()
+                .AddSingleton<IChatToolRulesetRegistry, ChatToolRulesetRegistry>()
                 .AddSingleton<AssistantCatalog>()
                 .AddSingleton<AssistantCatalogSynchronizer>()
                 .AddAsyncInitializer<AssistantCatalogSynchronizer>()
@@ -326,7 +330,7 @@ public static class ServiceExtensions
     {
         public Task<WatchdogRegistration?> RegisterProcessAsync(int processId) => Task.FromResult<WatchdogRegistration?>(null);
 
-        public Task<WatchdogRegistration?> RegisterProcessAsync(System.Diagnostics.Process process) =>
+        public Task<WatchdogRegistration?> RegisterProcessAsync(Process process) =>
             Task.FromResult<WatchdogRegistration?>(null);
     }
 }

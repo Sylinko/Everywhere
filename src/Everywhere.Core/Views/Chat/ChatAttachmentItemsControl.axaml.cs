@@ -3,9 +3,12 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat;
+using Everywhere.Common;
+using Serilog;
 
 namespace Everywhere.Views;
 
@@ -306,4 +309,228 @@ public sealed class ChatAttachmentSizeTransitionContainer : Decorator
 
     private static double ConstrainHeight(double height, double availableHeight) =>
         double.IsInfinity(availableHeight) ? height : Math.Min(height, availableHeight);
+}
+
+/// <summary>
+/// Hosts optional mod-provided chip content inside the standard attachment frame, falling back cleanly
+/// to <see cref="FallbackContent"/> whenever no handler is registered or the owning mod is unloaded.
+/// </summary>
+public sealed class ModAttachmentContentHost : Decorator
+{
+    /// <summary>
+    /// Defines the <see cref="Attachment"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ModAttachment?> AttachmentProperty =
+        AvaloniaProperty.Register<ModAttachmentContentHost, ModAttachment?>(nameof(Attachment));
+
+    /// <summary>
+    /// Defines the <see cref="IsReadOnly"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsReadOnlyProperty =
+        AvaloniaProperty.Register<ModAttachmentContentHost, bool>(nameof(IsReadOnly));
+
+    /// <summary>
+    /// Defines the <see cref="FallbackContent"/> property.
+    /// </summary>
+    public static readonly StyledProperty<Control?> FallbackContentProperty =
+        AvaloniaProperty.Register<ModAttachmentContentHost, Control?>(nameof(FallbackContent));
+
+    /// <summary>
+    /// Gets or sets the attachment whose handler may supply custom chip content.
+    /// </summary>
+    public ModAttachment? Attachment
+    {
+        get => GetValue(AttachmentProperty);
+        set => SetValue(AttachmentProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether this attachment is rendered in a read-only message history context.
+    /// </summary>
+    public bool IsReadOnly
+    {
+        get => GetValue(IsReadOnlyProperty);
+        set => SetValue(IsReadOnlyProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the host fallback visual shown when no custom control is active.
+    /// </summary>
+    public Control? FallbackContent
+    {
+        get => GetValue(FallbackContentProperty);
+        set => SetValue(FallbackContentProperty, value);
+    }
+
+    private IModAttachmentRegistry? _registry;
+    private Control? _customContent;
+    private string? _activeTypeId;
+    private bool _isAttached;
+    private bool _isSubscribed;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _isAttached = true;
+        EnsureRegistry();
+        SubscribeRegistry();
+        SyncContent();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _isAttached = false;
+        UnsubscribeRegistry();
+        DetachCustomContent(restoreFallback: true);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == AttachmentProperty || change.Property == IsReadOnlyProperty)
+        {
+            if (_isAttached)
+            {
+                SyncContent();
+            }
+            else if (_customContent is null && !ReferenceEquals(Child, FallbackContent))
+            {
+                Child = FallbackContent;
+            }
+        }
+        else if (change.Property == FallbackContentProperty && _customContent is null)
+        {
+            Child = FallbackContent;
+        }
+    }
+
+    private void EnsureRegistry()
+    {
+        if (_registry is not null || Design.IsDesignMode)
+        {
+            return;
+        }
+
+        _registry = ServiceLocator.Resolve<IModAttachmentRegistry>();
+    }
+
+    private void SubscribeRegistry()
+    {
+        if (_isSubscribed || _registry is null)
+        {
+            return;
+        }
+
+        _registry.Changed += HandleRegistryChanged;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeRegistry()
+    {
+        if (!_isSubscribed || _registry is null)
+        {
+            return;
+        }
+
+        _registry.Changed -= HandleRegistryChanged;
+        _isSubscribed = false;
+    }
+
+    private void HandleRegistryChanged(object? sender, ModAttachmentRegistryChangedEventArgs e)
+    {
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (!_isAttached)
+            {
+                return;
+            }
+
+            if (e.IsRegistered)
+            {
+                if (Attachment is { } attachment && string.Equals(e.TypeId, attachment.TypeId, StringComparison.Ordinal))
+                {
+                    SyncContent();
+                }
+
+                return;
+            }
+
+            if (string.Equals(e.TypeId, _activeTypeId, StringComparison.Ordinal) ||
+                (Attachment is { } current && string.Equals(e.TypeId, current.TypeId, StringComparison.Ordinal)))
+            {
+                DetachCustomContent(restoreFallback: true);
+            }
+        });
+    }
+
+    private void SyncContent()
+    {
+        DetachCustomContent(restoreFallback: false);
+
+        Control? created = null;
+        string? activeTypeId = null;
+        if (Attachment is { } attachment && _registry?.TryGetHandler(attachment.TypeId, out var handler) is true)
+        {
+            try
+            {
+                created = handler.CreateContent(attachment, new ModAttachmentViewContext(IsReadOnly));
+                if (created is not null)
+                {
+                    activeTypeId = attachment.TypeId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.ForContext<ModAttachmentContentHost>()
+                    .Warning(ex, "Failed to create custom content for mod attachment {TypeId}", attachment.TypeId);
+                created = null;
+            }
+        }
+
+        if (created is not null)
+        {
+            _customContent = created;
+            _activeTypeId = activeTypeId;
+            Child = created;
+        }
+        else
+        {
+            Child = FallbackContent;
+        }
+    }
+
+    private void DetachCustomContent(bool restoreFallback)
+    {
+        var previous = _customContent;
+        _customContent = null;
+        _activeTypeId = null;
+
+        if (previous is not null)
+        {
+            if (ReferenceEquals(Child, previous))
+            {
+                // Detach from the visual tree before disposing so mod controls run their normal teardown.
+                Child = null;
+            }
+
+            if (previous is IDisposable disposable)
+            {
+                try
+                {
+                    disposable.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    Log.ForContext<ModAttachmentContentHost>()
+                        .Warning(ex, "Failed to dispose custom mod attachment content");
+                }
+            }
+        }
+
+        if (restoreFallback && !ReferenceEquals(Child, FallbackContent))
+        {
+            Child = FallbackContent;
+        }
+    }
 }

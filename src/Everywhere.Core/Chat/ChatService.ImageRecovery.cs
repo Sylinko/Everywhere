@@ -22,10 +22,11 @@ partial class ChatService
                 messages,
                 generation.InputModalities,
                 offloaded,
-                cancellationToken,
                 chatContext,
                 generation.Session.Dialect,
-                generation.Session.SupportsToolResultBlocks);
+                generation.Session.SupportsToolResultBlocks,
+                _modAttachmentRegistry,
+                cancellationToken);
             try
             {
                 return await request(input.History);

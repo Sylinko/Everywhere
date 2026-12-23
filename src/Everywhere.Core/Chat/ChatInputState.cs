@@ -65,7 +65,9 @@ public sealed class ChatInputState : ObservableObject, IDisposable
             Text = message.Content,
             SelectedStrategy = message.As<UserStrategyChatMessage>()?.Strategy
         };
-        draft.BorrowAttachments(message.Attachments.Where(attachment => attachment is not VisualElementAttachment { IsElementValid: false }));
+        draft.BorrowAttachments(
+            message.Attachments.Where(attachment =>
+                attachment is not VisualElementAttachment { IsElementValid: false } and not ModAttachment { IsEphemeralInDraft: true }));
         draft.Changed += HandleDraftChanged;
         Edit = new ChatInputEdit(node.Id, draft);
         NotifyActiveDraftChanged();
@@ -265,6 +267,31 @@ public sealed partial class ChatInputDraft : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// Adds an attachment if the draft has capacity and no matching scoped <see cref="ModAttachment.DeduplicationKey"/> already exists.
+    /// </summary>
+    public bool TryAddAttachment(ChatAttachment attachment, int maxAttachmentCount)
+    {
+        if (AttachmentsSource.Count >= maxAttachmentCount)
+        {
+            return false;
+        }
+
+        if (attachment is ModAttachment { DeduplicationKey: { Length: > 0 } dedupKey } modAttachment &&
+            AttachmentsSource.Items
+                .AsValueEnumerable()
+                .OfType<ModAttachment>()
+                .Any(existing =>
+                    string.Equals(existing.TypeId, modAttachment.TypeId, StringComparison.Ordinal) &&
+                    string.Equals(existing.DeduplicationKey, dedupKey, StringComparison.Ordinal)))
+        {
+            return false;
+        }
+
+        AttachmentsSource.Add(attachment);
+        return true;
+    }
+
+    /// <summary>
     /// Removes a draft-owned attachment without disposing a historical attachment borrowed for editing.
     /// </summary>
     public void RemoveAttachment(ChatAttachment attachment)
@@ -281,7 +308,9 @@ public sealed partial class ChatInputDraft : ObservableObject, IDisposable
     internal static ChatInputDraft Restore(ChatInputDraftSnapshot snapshot)
     {
         var draft = new ChatInputDraft { Text = snapshot.Text, SelectedStrategy = snapshot.Strategy };
-        draft.AttachmentsSource.AddRange(snapshot.Attachments.Where(attachment => attachment is not VisualElementAttachment { IsElementValid: false }));
+        draft.AttachmentsSource.AddRange(
+            snapshot.Attachments.Where(attachment =>
+                attachment is not VisualElementAttachment { IsElementValid: false } and not ModAttachment { IsEphemeralInDraft: true }));
         return draft;
     }
 

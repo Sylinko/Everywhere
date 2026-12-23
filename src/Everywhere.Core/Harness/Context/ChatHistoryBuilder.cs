@@ -27,6 +27,7 @@ public static partial class ChatHistoryBuilder
         IReadOnlyList<ChatMessage> chatMessages,
         int maxContextRounds,
         Modalities supportedModalities,
+        IModAttachmentRegistry? modAttachmentRegistry = null,
         CancellationToken cancellationToken = default)
     {
         var selectedMessages = SelectContextMessages(chatMessages, maxContextRounds);
@@ -35,7 +36,8 @@ public static partial class ChatHistoryBuilder
             systemPrompt,
             selectedMessages,
             supportedModalities,
-            cancellationToken);
+            modAttachmentRegistry: modAttachmentRegistry,
+            cancellationToken: cancellationToken);
     }
 
     public static async ValueTask<IList<MEAI.ChatMessage>> BuildChatHistoryAsync(
@@ -45,6 +47,7 @@ public static partial class ChatHistoryBuilder
         int maxContextRounds,
         Modalities supportedModalities,
         int declaredContextLimit,
+        IModAttachmentRegistry? modAttachmentRegistry = null,
         CancellationToken cancellationToken = default)
     {
         var selectedMessages = SelectContextMessages(chatNodes, maxContextRounds, declaredContextLimit);
@@ -60,7 +63,8 @@ public static partial class ChatHistoryBuilder
             selectedMessages,
             supportedModalities,
             offloadedImages,
-            cancellationToken);
+            modAttachmentRegistry: modAttachmentRegistry,
+            cancellationToken: cancellationToken);
         return input.History;
     }
 
@@ -73,8 +77,9 @@ public static partial class ChatHistoryBuilder
         string systemPrompt,
         IReadOnlyList<ChatMessage> selectedMessages,
         Modalities supportedModalities,
-        CancellationToken cancellationToken = default,
-        ChatContext? context = null)
+        ChatContext? context = null,
+        IModAttachmentRegistry? modAttachmentRegistry = null,
+        CancellationToken cancellationToken = default)
     {
         var input = await BuildModelInputAsync(
             promptRenderer,
@@ -82,8 +87,9 @@ public static partial class ChatHistoryBuilder
             selectedMessages,
             supportedModalities,
             offloadedImages: null,
-            cancellationToken,
-            context);
+            context: context,
+            modAttachmentRegistry: modAttachmentRegistry,
+            cancellationToken: cancellationToken);
         return input.History;
     }
 
@@ -93,8 +99,9 @@ public static partial class ChatHistoryBuilder
         IReadOnlyList<ChatMessage> selectedMessages,
         Modalities supportedModalities,
         IReadOnlySet<ChatImageOccurrence>? offloadedImages,
-        CancellationToken cancellationToken,
-        ChatContext? context = null)
+        ChatContext? context = null,
+        IModAttachmentRegistry? modAttachmentRegistry = null,
+        CancellationToken cancellationToken = default)
     {
         return await CaptureModelInputAsync(
             promptRenderer,
@@ -102,8 +109,9 @@ public static partial class ChatHistoryBuilder
             selectedMessages,
             supportedModalities,
             offloadedImages,
-            cancellationToken,
-            context);
+            context,
+            modAttachmentRegistry: modAttachmentRegistry,
+            cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -116,10 +124,11 @@ public static partial class ChatHistoryBuilder
         IReadOnlyList<ChatMessage> selectedMessages,
         Modalities supportedModalities,
         IReadOnlySet<ChatImageOccurrence>? offloadedImages,
-        CancellationToken cancellationToken,
         ChatContext? context = null,
         string? targetDialect = null,
-        bool supportsToolResultBlocks = false)
+        bool supportsToolResultBlocks = false,
+        IModAttachmentRegistry? modAttachmentRegistry = null,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var (chatHistory, pendingImages) = context is null ? Capture() : await context.DispatchAsync(Capture).ConfigureAwait(false);
@@ -198,7 +207,8 @@ public static partial class ChatHistoryBuilder
                         images,
                         targetDialect,
                         supportsToolResultBlocks,
-                        workingDirectory));
+                        workingDirectory,
+                        modAttachmentRegistry));
             }
 
             return (history, images);
@@ -491,7 +501,8 @@ public static partial class ChatHistoryBuilder
         List<PendingMedia> pendingImages,
         string? targetDialect,
         bool supportsToolResultBlocks,
-        string? workingDirectory)
+        string? workingDirectory,
+        IModAttachmentRegistry? modAttachmentRegistry)
     {
         switch (chatMessage)
         {
@@ -581,6 +592,7 @@ public static partial class ChatHistoryBuilder
                                                 ref imageIndex),
                                             PromptNode promptNode => promptNode.ToString(),
                                             FileAttachment file => DescribeFile(file),
+                                            ModAttachment modAttachment => DescribeModAttachmentToolResult(modAttachment, modAttachmentRegistry),
                                             _ => modelResult,
                                         };
                                         resultItems.Add(new MEAI.FunctionResultContent(callId, capturedResult));
@@ -622,7 +634,7 @@ public static partial class ChatHistoryBuilder
                                         }
                                         case ChatAttachment attachment and not FileAttachment:
                                         {
-                                            CaptureAttachment(attachment, imageItems);
+                                            CaptureAttachment(attachment, imageItems, modAttachmentRegistry);
                                             break;
                                         }
                                     }
@@ -657,7 +669,7 @@ public static partial class ChatHistoryBuilder
                 var items = new List<MEAI.AIContent>();
                 foreach (var chatAttachment in userChatMessage.Attachments.AsValueEnumerable().ToArray())
                 {
-                    CaptureAttachment(chatAttachment, items);
+                    CaptureAttachment(chatAttachment, items, modAttachmentRegistry);
                 }
 
                 if (userChatMessage is UserStrategyChatMessage { Strategy.Body: { Length: > 0 } strategyBody } userStrategyMessage)
@@ -870,7 +882,10 @@ public static partial class ChatHistoryBuilder
         };
     }
 
-    private static void CaptureAttachment(ChatAttachment chatAttachment, List<MEAI.AIContent> contents)
+    private static void CaptureAttachment(
+        ChatAttachment chatAttachment,
+        List<MEAI.AIContent> contents,
+        IModAttachmentRegistry? modAttachmentRegistry)
     {
         switch (chatAttachment)
         {
@@ -908,7 +923,7 @@ public static partial class ChatHistoryBuilder
                     new MEAI.TextContent(
                         $"""
                          <Attachment type="text">
-                         {text}
+                         {text.Text}
                          </Attachment>
                          """));
                 break;
@@ -918,7 +933,56 @@ public static partial class ChatHistoryBuilder
                 contents.Add(new MEAI.TextContent(DescribeFile(file)));
                 break;
             }
+            case ModAttachment modAttachment:
+            {
+                var produced = new List<MEAI.AIContent>();
+                if (modAttachmentRegistry?.TryGetHandler(modAttachment.TypeId, out var handler) is true)
+                {
+                    try
+                    {
+                        handler.BuildModelContent(modAttachment, produced);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.ForContext(typeof(ChatHistoryBuilder))
+                            .Warning(ex, "Failed to build model content for mod attachment {TypeId}", modAttachment.TypeId);
+                        produced.Clear();
+                    }
+                }
+
+                if (produced.Count > 0)
+                {
+                    contents.AddRange(produced);
+                }
+                else if (!string.IsNullOrWhiteSpace(modAttachment.FallbackPrompt))
+                {
+                    contents.Add(new MEAI.TextContent(ModAttachment.FormatFallbackPrompt(modAttachment.TypeId, modAttachment.FallbackPrompt)));
+                }
+
+                break;
+            }
         }
+    }
+
+    private static string DescribeModAttachmentToolResult(ModAttachment modAttachment, IModAttachmentRegistry? modAttachmentRegistry)
+    {
+        if (modAttachmentRegistry?.TryGetHandler(modAttachment.TypeId, out var handler) is true)
+        {
+            try
+            {
+                if (handler.GetSummaryText(modAttachment) is { Length: > 0 } summary)
+                {
+                    return summary;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.ForContext(typeof(ChatHistoryBuilder))
+                    .Warning(ex, "Failed to summarize tool result mod attachment {TypeId}", modAttachment.TypeId);
+            }
+        }
+
+        return modAttachment.ToString();
     }
 
     private static string DescribeFile(FileAttachment file)

@@ -345,6 +345,8 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             settings,
             Substitute.For<IPromptService>(),
             Substitute.For<ISkillPromptProvider>(),
+            new ModAttachmentRegistry(),
+            new ChatToolRulesetRegistry(),
             Substitute.For<IStatisticsRecorder>(),
             visual,
             Substitute.For<IVisualContextScanEffect>(),

@@ -544,8 +544,8 @@ public sealed class ToolOutputWriterTests
             [new UserChatMessage("run", []), assistant],
             Modalities.Text,
             null,
-            CancellationToken.None,
-            supportsToolResultBlocks: true);
+            supportsToolResultBlocks: true,
+            cancellationToken: CancellationToken.None);
 
         var toolResultText = string.Join(
             "\n",

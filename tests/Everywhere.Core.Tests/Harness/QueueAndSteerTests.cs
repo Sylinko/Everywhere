@@ -1888,6 +1888,8 @@ public sealed partial class QueueAndSteerTests
                 Settings,
                 promptService,
                 skillProvider,
+                new ModAttachmentRegistry(),
+                new ChatToolRulesetRegistry(),
                 Substitute.For<IStatisticsRecorder>(),
                 visual,
                 Substitute.For<IVisualContextScanEffect>(),

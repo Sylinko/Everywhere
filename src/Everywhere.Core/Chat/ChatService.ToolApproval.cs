@@ -102,7 +102,7 @@ partial class ChatService
         }
     }
 
-    private static async Task<string> BuildApprovalInputWithLimitAsync(
+    private async Task<string> BuildApprovalInputWithLimitAsync(
         FunctionCallContext context,
         ToolApprovalScope? scope,
         int contextLimit,
@@ -153,6 +153,7 @@ partial class ChatService
                                 Text = selection.Text,
                                 IsTextIncomplete = selection.IsTextIncomplete
                             },
+                            ModAttachment modAttachment => CreateModAttachmentApprovalFact(modAttachment),
                             _ => new ToolApprovalAttachmentFact
                             {
                                 Header = attachment.HeaderKey.ToString()
@@ -584,5 +585,19 @@ partial class ChatService
                 };
             }
         }
+    }
+
+    private ToolApprovalAttachmentFact CreateModAttachmentApprovalFact(ModAttachment attachment)
+    {
+        var header = attachment.HeaderKey.ToString();
+        var summary = GetModAttachmentSummary(attachment);
+        var text = !string.IsNullOrWhiteSpace(summary) && !string.Equals(summary, header, StringComparison.Ordinal)
+            ? summary
+            : attachment.FallbackPrompt;
+        return new ToolApprovalAttachmentFact
+        {
+            Header = header,
+            Text = text
+        };
     }
 }

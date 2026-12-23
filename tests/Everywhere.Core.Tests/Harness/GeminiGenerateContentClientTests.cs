@@ -204,10 +204,10 @@ public sealed class GeminiGenerateContentClientTests
                 selected,
                 Modalities.Text,
                 null,
-                CancellationToken.None,
                 null,
                 GeminiGenerateContentClient.DialectName,
-                supportsToolResultBlocks: false);
+                supportsToolResultBlocks: false,
+                cancellationToken: CancellationToken.None);
 
             var answer = await reader.GetResponseAsync(captured.History);
             Assert.That(answer.Text, Is.EqualTo("Sunny."));
@@ -251,10 +251,10 @@ public sealed class GeminiGenerateContentClientTests
                 [new UserChatMessage("Berlin?", []), foreignAssistant],
                 Modalities.Text,
                 null,
-                CancellationToken.None,
                 null,
                 GeminiGenerateContentClient.DialectName,
-                supportsToolResultBlocks: false);
+                supportsToolResultBlocks: false,
+                cancellationToken: CancellationToken.None);
 
             await reader.GetResponseAsync(foreignInput.History);
             var degradedRaw = handler.Requests[2].GetProperty("contents").GetRawText();
@@ -282,10 +282,10 @@ public sealed class GeminiGenerateContentClientTests
             [new UserChatMessage("question", []), assistant],
             Modalities.Text,
             null,
-            CancellationToken.None,
             null,
             GeminiGenerateContentClient.DialectName,
-            supportsToolResultBlocks: false);
+            supportsToolResultBlocks: false,
+            cancellationToken: CancellationToken.None);
 
         using var wire = new WireHandler();
         using var http = new HttpClient(wire);

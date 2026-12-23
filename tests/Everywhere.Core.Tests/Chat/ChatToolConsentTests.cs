@@ -364,6 +364,8 @@ public sealed class ChatToolConsentTests
                 Settings,
                 Substitute.For<IPromptService>(),
                 Substitute.For<ISkillPromptProvider>(),
+                new ModAttachmentRegistry(),
+                new ChatToolRulesetRegistry(),
                 Substitute.For<IStatisticsRecorder>(),
                 null!,
                 Substitute.For<IVisualContextScanEffect>(),

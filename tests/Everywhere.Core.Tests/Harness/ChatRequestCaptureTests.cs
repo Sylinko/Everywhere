@@ -75,6 +75,6 @@ public sealed class ChatRequestCaptureTests
         cancellation.Cancel();
         var user = new UserChatMessage("message", [new FileAttachment(new DirectLocaleKey("file"), "missing.png", "missing", "image/png")]);
         await Assert.ThrowsAsync<OperationCanceledException>(async () => await ChatHistoryBuilder.BuildSelectedChatHistoryAsync(
-            Substitute.For<IPromptRenderer>(), "system", [user], Modalities.Image, cancellation.Token));
+            Substitute.For<IPromptRenderer>(), "system", [user], Modalities.Image, cancellationToken: cancellation.Token));
     }
 }
