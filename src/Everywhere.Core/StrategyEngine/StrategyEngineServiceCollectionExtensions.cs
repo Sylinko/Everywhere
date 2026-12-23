@@ -19,6 +19,7 @@ public static class StrategyEngineServiceCollectionExtensions
 
             // Register built-in strategies
             .AddSingleton<IStrategyProvider, GlobalStrategyProvider>()
+            .AddSingleton<IStrategyProvider, EmptyStateStrategyProvider>()
             .AddSingleton<IStrategyProvider, BrowserStrategyProvider>()
             .AddSingleton<IStrategyProvider, CodeEditorStrategyProvcider>()
             .AddSingleton<IStrategyProvider, TextSelectionStrategyProvider>()

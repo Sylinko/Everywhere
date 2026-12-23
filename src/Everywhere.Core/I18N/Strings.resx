@@ -1888,6 +1888,33 @@
     <data name="ChatWindow_EditingTextBlock_Text" xml:space="preserve">
         <value>Editing message...</value>
     </data>
+    <data name="ChatWindow_EmptyState_Greeting_Afternoon" xml:space="preserve">
+        <value>Good afternoon</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Evening" xml:space="preserve">
+        <value>Good evening</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_LateNight" xml:space="preserve">
+        <value>Still up?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Morning" xml:space="preserve">
+        <value>Good morning</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_1" xml:space="preserve">
+        <value>Where shall we start today?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_2" xml:space="preserve">
+        <value>How can I help you today?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_3" xml:space="preserve">
+        <value>Ask away — I'm ready whenever you are.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_4" xml:space="preserve">
+        <value>What's on your plate? Let's work on it together.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_5" xml:space="preserve">
+        <value>Tell me whatever's on your mind.</value>
+    </data>
     <data name="ChatWindow_HistoryAction_Rename" xml:space="preserve">
         <value>Rename</value>
     </data>
@@ -5817,6 +5844,39 @@ Release date: {2}</value>
     </data>
     <data name="Strategy_BuiltIn_CodeEditor_ReviewCommand_Name" xml:space="preserve">
         <value>Review Code</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_ArgumentHint" xml:space="preserve">
+        <value>Describe the feature you want to add to Everywhere</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Description" xml:space="preserve">
+        <value>Extend Everywhere's UI, tools, or workflows with natural language</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Name" xml:space="preserve">
+        <value>Create an Everywhere Mod</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_ArgumentHint" xml:space="preserve">
+        <value>Drop files or folders, or share the path and goal</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Description" xml:space="preserve">
+        <value>Read documents, inspect code, or organize local folders</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Name" xml:space="preserve">
+        <value>Work with local files</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Description" xml:space="preserve">
+        <value>Select any window or region on screen and ask about it</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Name" xml:space="preserve">
+        <value>Pick from screen</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_ArgumentHint" xml:space="preserve">
+        <value>Enter a topic, comparison, or link to research</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Description" xml:space="preserve">
+        <value>Search the latest info and organize takeaways with sources</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Name" xml:space="preserve">
+        <value>Web research</value>
     </data>
     <data name="Strategy_BuiltIn_File_AnalyzeCodeCommand_Description" xml:space="preserve">
         <value>Explains code and analyzes potential issues</value>

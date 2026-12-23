@@ -1888,6 +1888,33 @@
     <data name="ChatWindow_EditingTextBlock_Text" xml:space="preserve">
         <value>메시지 수정 중...</value>
     </data>
+    <data name="ChatWindow_EmptyState_Greeting_Afternoon" xml:space="preserve">
+        <value>좋은 오후예요</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Evening" xml:space="preserve">
+        <value>안녕하세요</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_LateNight" xml:space="preserve">
+        <value>늦은 밤이네요</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Morning" xml:space="preserve">
+        <value>좋은 아침이에요</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_1" xml:space="preserve">
+        <value>오늘은 어디서부터 시작할까요?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_2" xml:space="preserve">
+        <value>무엇을 도와드릴까요?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_3" xml:space="preserve">
+        <value>편하게 물어보세요. 언제든 준비되어 있어요.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_4" xml:space="preserve">
+        <value>지금 하시는 일이 있나요? 함께 해봐요.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_5" xml:space="preserve">
+        <value>떠오르는 게 있다면 무엇이든 말해 주세요.</value>
+    </data>
     <data name="ChatWindow_HistoryAction_Rename" xml:space="preserve">
         <value>이름 변경</value>
     </data>
@@ -5817,6 +5844,39 @@
     </data>
     <data name="Strategy_BuiltIn_CodeEditor_ReviewCommand_Name" xml:space="preserve">
         <value>검토</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_ArgumentHint" xml:space="preserve">
+        <value>Everywhere에 추가하고 싶은 기능을 설명해 주세요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Description" xml:space="preserve">
+        <value>자연어로 UI, 도구, 워크플로를 확장하세요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Name" xml:space="preserve">
+        <value>Everywhere 모드 만들기</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_ArgumentHint" xml:space="preserve">
+        <value>파일/폴더를 끌어놓거나 경로와 요청을 입력하세요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Description" xml:space="preserve">
+        <value>문서 읽기, 코드 분석, 폴더 정리를 도와드려요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Name" xml:space="preserve">
+        <value>로컬 파일 작업</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Description" xml:space="preserve">
+        <value>화면의 창이나 영역을 선택해 바로 질문하세요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Name" xml:space="preserve">
+        <value>화면에서 선택</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_ArgumentHint" xml:space="preserve">
+        <value>조사할 주제, 비교 대상 또는 링크를 입력하세요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Description" xml:space="preserve">
+        <value>최신 정보를 검색하고 출처와 함께 핵심을 정리해요</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Name" xml:space="preserve">
+        <value>웹 리서치</value>
     </data>
     <data name="Strategy_BuiltIn_File_AnalyzeCodeCommand_Description" xml:space="preserve">
         <value>코드를 설명하고 잠재적인 문제를 분석합니다</value>

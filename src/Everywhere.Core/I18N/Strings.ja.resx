@@ -1888,6 +1888,33 @@
     <data name="ChatWindow_EditingTextBlock_Text" xml:space="preserve">
         <value>メッセージを編集中...</value>
     </data>
+    <data name="ChatWindow_EmptyState_Greeting_Afternoon" xml:space="preserve">
+        <value>こんにちは</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Evening" xml:space="preserve">
+        <value>こんばんは</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_LateNight" xml:space="preserve">
+        <value>まだ起きていますか？</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Morning" xml:space="preserve">
+        <value>おはようございます</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_1" xml:space="preserve">
+        <value>今日はどこから始めましょうか？</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_2" xml:space="preserve">
+        <value>何かお手伝いできることはありますか？</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_3" xml:space="preserve">
+        <value>いつでもどうぞ。準備はできています。</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_4" xml:space="preserve">
+        <value>今取り組んでいることを一緒に進めましょう。</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_5" xml:space="preserve">
+        <value>思いついたことを気軽に話してください。</value>
+    </data>
     <data name="ChatWindow_HistoryAction_Rename" xml:space="preserve">
         <value>名前を変更</value>
     </data>
@@ -5817,6 +5844,39 @@ Mods ページからこの Mod を無効化または確認できます。</value
     </data>
     <data name="Strategy_BuiltIn_CodeEditor_ReviewCommand_Name" xml:space="preserve">
         <value>レビュー</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_ArgumentHint" xml:space="preserve">
+        <value>Everywhere に追加したい機能を説明してください</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Description" xml:space="preserve">
+        <value>自然言語で UI・ツール・ワークフローを拡張します</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Name" xml:space="preserve">
+        <value>Everywhere Mod を作成</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_ArgumentHint" xml:space="preserve">
+        <value>ファイルをドロップするか、パスと要望を入力</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Description" xml:space="preserve">
+        <value>文書の閲覧、コード確認、フォルダ整理を行います</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Name" xml:space="preserve">
+        <value>ローカルファイルを扱う</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Description" xml:space="preserve">
+        <value>画面上のウィンドウや領域を選んでそのまま質問します</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Name" xml:space="preserve">
+        <value>画面から選択</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_ArgumentHint" xml:space="preserve">
+        <value>調べたいテーマ・比較対象・リンクを入力</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Description" xml:space="preserve">
+        <value>最新情報を検索し、出典付きで要点を整理します</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Name" xml:space="preserve">
+        <value>Web リサーチ</value>
     </data>
     <data name="Strategy_BuiltIn_File_AnalyzeCodeCommand_Description" xml:space="preserve">
         <value>コードを解釈し、潜在的な問題を分析します</value>

@@ -1,0 +1,235 @@
+<UserControl
+  x:Class="Everywhere.Views.ChatEmptyStateView" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:motion="using:Motion.Avalonia"
+  xmlns:se="clr-namespace:Everywhere.StrategyEngine" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters"
+  x:Name="Self" x:DataType="v:ChatEmptyStateView">
+  <UserControl.Styles>
+    <Style Selector="Button.EmptyStateStrategyCard">
+      <Setter Property="Padding" Value="12,10"/>
+    </Style>
+    <Style Selector="v|ChatEmptyStateView:wide Button.EmptyStateStrategyCard">
+      <Setter Property="Padding" Value="14,12"/>
+    </Style>
+
+    <Style Selector="TextBlock.EmptyStateStrategyDescription">
+      <Setter Property="MaxLines" Value="1"/>
+    </Style>
+    <Style Selector="v|ChatEmptyStateView:wide TextBlock.EmptyStateStrategyDescription">
+      <Setter Property="MaxLines" Value="2"/>
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer
+    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+    BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled"
+    VerticalScrollBarVisibility="Auto">
+    <!--  ReSharper disable Xaml.RedundantResource  -->
+    <motion:MotionPanel
+      x:Name="EmptyStateMotionPanel" HorizontalAlignment="Stretch"
+      VerticalAlignment="Stretch" ClipToBounds="False">
+      <motion:MotionPanel.Motion>
+        <motion:StateMotion
+          Easing="CubicEaseInOut"
+          State="{Binding #Self.LayoutState}"
+          Duration="0:0:0.32">
+          <motion:MotionState Key="compact">
+            <DataTemplate>
+              <Grid
+                HorizontalAlignment="Stretch" RowDefinitions="*,Auto,*">
+                <StackPanel
+                  Grid.Row="1" MaxWidth="360"
+                  Margin="16,12" HorizontalAlignment="Stretch"
+                  Spacing="14">
+                  <StackPanel
+                    HorizontalAlignment="Center" Spacing="0">
+                    <StackPanel
+                      HorizontalAlignment="Center" Orientation="Horizontal"
+                      Spacing="10">
+                      <motion:MotionSlot
+                        x:Name="EmptyStateEvy" Width="34"
+                        Height="34" VerticalAlignment="Center"
+                        motion:Motion.Presence="1"/>
+                      <motion:MotionSlot
+                        x:Name="EmptyStateGreetingText" VerticalAlignment="Center"
+                        motion:Motion.Presence="1" RenderTransform="scale(0.95)"
+                        RenderTransformOrigin="50%,50%"/>
+                    </StackPanel>
+
+                    <Panel
+                      Height="0" ClipToBounds="False">
+                      <motion:MotionSlot
+                        x:Name="EmptyStateSubtitleText" MaxWidth="480"
+                        HorizontalAlignment="Center" VerticalAlignment="Top"
+                        motion:Motion.Presence="0" RenderTransform="translateY(6px)"/>
+                    </Panel>
+                  </StackPanel>
+
+                  <motion:MotionSlot
+                    x:Name="EmptyStateStrategiesHost" HorizontalAlignment="Stretch"
+                    motion:Motion.Presence="1"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </motion:MotionState>
+
+          <motion:MotionState Key="wide">
+            <DataTemplate>
+              <Grid
+                HorizontalAlignment="Stretch" RowDefinitions="*,Auto,*">
+                <StackPanel
+                  Grid.Row="1" MaxWidth="640"
+                  Margin="24,12,24,16" HorizontalAlignment="Stretch"
+                  Spacing="18">
+                  <StackPanel
+                    HorizontalAlignment="Center" Spacing="0">
+                    <StackPanel
+                      HorizontalAlignment="Center" Orientation="Horizontal"
+                      Spacing="12">
+                      <motion:MotionSlot
+                        x:Name="EmptyStateEvy" Width="38"
+                        Height="38" VerticalAlignment="Center"
+                        motion:Motion.Presence="1"/>
+                      <motion:MotionSlot
+                        x:Name="EmptyStateGreetingText" VerticalAlignment="Center"
+                        motion:Motion.Presence="1" RenderTransform="scale(1.08)"
+                        RenderTransformOrigin="50%,50%"/>
+                    </StackPanel>
+
+                    <Panel
+                      Height="0" ClipToBounds="False">
+                      <motion:MotionSlot
+                        x:Name="EmptyStateSubtitleText" MaxWidth="480"
+                        HorizontalAlignment="Center" VerticalAlignment="Top"
+                        motion:Motion.Presence="0" RenderTransform="translateY(6px)"/>
+                    </Panel>
+                  </StackPanel>
+
+                  <motion:MotionSlot
+                    x:Name="EmptyStateStrategiesHost" HorizontalAlignment="Stretch"
+                    motion:Motion.Presence="1"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </motion:MotionState>
+
+          <motion:MotionState Key="spacious">
+            <DataTemplate>
+              <Grid
+                HorizontalAlignment="Stretch" RowDefinitions="*,Auto,*">
+                <StackPanel
+                  Grid.Row="1" MaxWidth="640"
+                  Margin="24,16,24,48" HorizontalAlignment="Stretch"
+                  Spacing="24">
+                  <StackPanel
+                    HorizontalAlignment="Center" Spacing="8">
+                    <motion:MotionSlot
+                      x:Name="EmptyStateEvy" Width="48"
+                      Height="48" HorizontalAlignment="Center"
+                      motion:Motion.Presence="1"/>
+                    <motion:MotionSlot
+                      x:Name="EmptyStateGreetingText" Margin="0,4,0,4"
+                      HorizontalAlignment="Center" motion:Motion.Presence="1"
+                      RenderTransform="scale(1.33)" RenderTransformOrigin="50%,50%"/>
+                    <motion:MotionSlot
+                      x:Name="EmptyStateSubtitleText" MaxWidth="480"
+                      HorizontalAlignment="Center" motion:Motion.Presence="1"
+                      RenderTransform="translateY(0px)"/>
+                  </StackPanel>
+
+                  <motion:MotionSlot
+                    x:Name="EmptyStateStrategiesHost" HorizontalAlignment="Stretch"
+                    motion:Motion.Presence="1"/>
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </motion:MotionState>
+        </motion:StateMotion>
+        <!--  ReSharper restore Xaml.RedundantResource  -->
+      </motion:MotionPanel.Motion>
+
+      <v:Evy
+        x:Name="EmptyStateEvy"
+        IsFloatingEnabled="{Binding #Self.IsVisible}"
+        IsIdleAnimationEnabled="{Binding #Self.IsVisible}">
+        <v:Evy.Effect>
+          <DropShadowEffect
+            BlurRadius="12" OffsetX="0"
+            OffsetY="3" Opacity="0.22"/>
+        </v:Evy.Effect>
+      </v:Evy>
+
+      <TextBlock
+        x:Name="EmptyStateGreetingText" ClipToBounds="False"
+        FontSize="18" FontWeight="SemiBold"
+        Text="{Binding #Self.GreetingKey^}"
+        TextAlignment="Center"/>
+
+      <TextBlock
+        x:Name="EmptyStateSubtitleText" Classes="Muted"
+        Text="{Binding #Self.SubtitleKey^}"
+        TextAlignment="Center" TextWrapping="Wrap"/>
+
+      <Border x:Name="EmptyStateStrategiesHost">
+        <ItemsControl
+          x:Name="EmptyStateStrategiesItemsControl"
+          IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+          ItemsSource="{Binding #Self.Strategies}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid
+                ColumnSpacing="10"
+                Columns="{Binding #Self.StrategyColumns}"
+                RowSpacing="8"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="se:Strategy">
+              <Button
+                Classes="Outline EmptyStateStrategyCard" HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Center"
+                Command="{Binding #Self.ActivateStrategyCommand}"
+                CommandParameter="{Binding Mode=OneTime}"
+                CornerRadius="{DynamicResource 2XlCornerRadius}"
+                Focusable="False">
+                <Grid
+                  ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <v:IconPresenter
+                    Grid.Column="0" VerticalAlignment="Center"
+                    Background="{DynamicResource PrimaryColor25}"
+                    Foreground="{DynamicResource PrimaryColor}"
+                    Icon="{Binding Icon, Mode=OneTime}"
+                    IconSize="{DynamicResource FontSizeM}"
+                    Size="{DynamicResource FontSizeXl}"/>
+
+                  <StackPanel
+                    Grid.Column="1" VerticalAlignment="Center"
+                    Spacing="2">
+                    <TextBlock
+                      FontWeight="Medium"
+                      Text="{Binding NameKey^}"
+                      TextTrimming="CharacterEllipsis">
+                      <Interaction.Behaviors>
+                        <shadui:TextTrimmedToolTipBehavior/>
+                      </Interaction.Behaviors>
+                    </TextBlock>
+                    <TextBlock
+                      Classes="Muted Caption EmptyStateStrategyDescription"
+                      Text="{Binding DescriptionKey^}"
+                      TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                      <Interaction.Behaviors>
+                        <shadui:TextTrimmedToolTipBehavior/>
+                      </Interaction.Behaviors>
+                    </TextBlock>
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </motion:MotionPanel>
+  </ScrollViewer>
+</UserControl>

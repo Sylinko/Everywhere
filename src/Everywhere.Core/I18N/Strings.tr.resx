@@ -1888,6 +1888,33 @@
     <data name="ChatWindow_EditingTextBlock_Text" xml:space="preserve">
         <value>Mesaj düzenleniyor...</value>
     </data>
+    <data name="ChatWindow_EmptyState_Greeting_Afternoon" xml:space="preserve">
+        <value>Tünaydın</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Evening" xml:space="preserve">
+        <value>İyi akşamlar</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_LateNight" xml:space="preserve">
+        <value>Hâlâ uyanık mısın?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Greeting_Morning" xml:space="preserve">
+        <value>Günaydın</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_1" xml:space="preserve">
+        <value>Bugün nereden başlayalım?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_2" xml:space="preserve">
+        <value>Bugün sana nasıl yardımcı olabilirim?</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_3" xml:space="preserve">
+        <value>İstediğini sor — ne zaman hazırsan ben hazırım.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_4" xml:space="preserve">
+        <value>Üzerinde ne çalışıyorsun? Birlikte bakalım.</value>
+    </data>
+    <data name="ChatWindow_EmptyState_Subtitle_5" xml:space="preserve">
+        <value>Aklındakini doğrudan söyleyebilirsin.</value>
+    </data>
     <data name="ChatWindow_HistoryAction_Rename" xml:space="preserve">
         <value>Yeniden Adlandır</value>
     </data>
@@ -5817,6 +5844,39 @@ Yayın tarihi: {2}</value>
     </data>
     <data name="Strategy_BuiltIn_CodeEditor_ReviewCommand_Name" xml:space="preserve">
         <value>Gözden Geçir</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_ArgumentHint" xml:space="preserve">
+        <value>Everywhere'e eklemek istediğiniz özelliği tarif edin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Description" xml:space="preserve">
+        <value>Doğal dille arayüzü, araçları veya iş akışlarını genişletin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_CreateModCommand_Name" xml:space="preserve">
+        <value>Everywhere Modu Oluştur</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_ArgumentHint" xml:space="preserve">
+        <value>Dosya/klasör bırakın veya yol ve amacınızı belirtin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Description" xml:space="preserve">
+        <value>Belgeleri okuyun, kodu inceleyin veya yerel klasörleri düzenleyin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_LocalFilesCommand_Name" xml:space="preserve">
+        <value>Yerel dosyalarla çalış</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Description" xml:space="preserve">
+        <value>Ekrandaki bir pencereyi veya alanı seçip doğrudan soru sorun</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_PickVisualElementCommand_Name" xml:space="preserve">
+        <value>Ekrandan seç</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_ArgumentHint" xml:space="preserve">
+        <value>Araştırmak için bir konu, karşılaştırma veya bağlantı girin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Description" xml:space="preserve">
+        <value>Güncel bilgileri arayın ve kaynaklarıyla birlikte özetleyin</value>
+    </data>
+    <data name="Strategy_BuiltIn_EmptyState_WebResearchCommand_Name" xml:space="preserve">
+        <value>Web araştırması</value>
     </data>
     <data name="Strategy_BuiltIn_File_AnalyzeCodeCommand_Description" xml:space="preserve">
         <value>Kodu açıkla ve olası sorunları analiz et</value>

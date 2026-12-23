@@ -541,18 +541,6 @@
                   x:Name="TitleBarLeftButtonSpacer" DockPanel.Dock="Left"
                   Width="32" IsHitTestVisible="False"/>
 
-                <v:Evy
-                  x:Name="Evy" DockPanel.Dock="Left"
-                  Width="32" Height="32"
-                  IsThinking="{Binding IsBusy}"
-                  IsVisible="False" WindowDecorationProperties.ElementRole="User">
-                  <v:Evy.Effect>
-                    <DropShadowEffect
-                      OffsetX="1.5" OffsetY="1.5"
-                      Opacity="0.3"/>
-                  </v:Evy.Effect>
-                </v:Evy>
-
                 <Panel
                   x:Name="TitleBarRightChromeSpacer" DockPanel.Dock="Right"
                   IsHitTestVisible="False"/>
@@ -1387,7 +1375,7 @@
                       <Binding
                         Converter="{x:Static vc:Int32Converters.GreaterThan}"
                         ConverterParameter="0" Path="#CompactStrategyCommandsItemsControl.ItemCount"/>
-                      <Binding Path="ChatContextManager.Current.Presentation.HasMultipleMessages"/>
+                      <Binding Path="ChatContextManager.Current.Presentation.HasMessages"/>
                     </MultiBinding>
                   </DockPanel.IsVisible>
 
@@ -1545,76 +1533,18 @@
               </DockPanel>
 
               <Panel>
+                <v:ChatEmptyStateView
+                  x:Name="ChatEmptyStateView"
+                  ActivateStrategyCommand="{Binding SelectStrategyCommand}"
+                  IsVisible="{Binding !ChatContextManager.Current.Presentation.HasMessages}"
+                  Strategies="{Binding StrategiesSnapshot, FallbackValue={x:Null}}"/>
+
                 <ScrollViewer
                   x:Name="ChatMessageScrollViewer" HorizontalContentAlignment="Stretch"
                   BringIntoViewOnFocusChange="False" HorizontalScrollBarVisibility="Disabled"
+                  IsVisible="{Binding ChatContextManager.Current.Presentation.HasMessages}"
                   VerticalScrollBarVisibility="Auto">
                   <StackPanel>
-                    <ItemsControl
-                      Margin="8,16" HorizontalAlignment="Center"
-                      ItemsSource="{Binding StrategiesSnapshot, FallbackValue={x:Null}}">
-                      <ItemsControl.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                          <Binding Path="!ChatContextManager.Current.Presentation.HasMultipleMessages"/>
-                          <Binding
-                            Converter="{x:Static vc:Int32Converters.GreaterThan}"
-                            ConverterParameter="0" Path="$self.ItemCount"/>
-                        </MultiBinding>
-                      </ItemsControl.IsVisible>
-
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <WrapPanel
-                            ItemSpacing="12" LineSpacing="8"/>
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="se:Strategy">
-                          <Button
-                            Classes="Outline" Width="240"
-                            Padding="12" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            Command="{Binding #Self.ViewModel.SelectStrategyCommand, Mode=OneTime}"
-                            CommandParameter="{Binding Mode=OneTime}"
-                            CornerRadius="{DynamicResource 2XlCornerRadius}"
-                            Focusable="False">
-                            <Grid
-                              ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12"
-                              RowDefinitions="Auto,*" RowSpacing="4">
-                              <v:IconPresenter
-                                Grid.Column="0" Margin="0,0,-4,0"
-                                VerticalAlignment="Center"
-                                Background="{DynamicResource PrimaryColor25}"
-                                Foreground="{DynamicResource PrimaryColor}"
-                                Icon="{Binding Icon, Mode=OneTime}"
-                                IconSize="{DynamicResource FontSizeM}"
-                                Size="{DynamicResource FontSizeXl}"/>
-
-                              <TextBlock
-                                Grid.Row="0" Grid.Column="1"
-                                Text="{Binding NameKey^}"
-                                TextTrimming="CharacterEllipsis">
-                                <Interaction.Behaviors>
-                                  <shadui:TextTrimmedToolTipBehavior/>
-                                </Interaction.Behaviors>
-                              </TextBlock>
-                              <TextBlock
-                                Classes="Muted Caption" Grid.Row="1"
-                                Grid.Column="0" Grid.ColumnSpan="2"
-                                MaxLines="2"
-                                Text="{Binding DescriptionKey^}"
-                                TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
-                                <Interaction.Behaviors>
-                                  <shadui:TextTrimmedToolTipBehavior/>
-                                </Interaction.Behaviors>
-                              </TextBlock>
-                            </Grid>
-                          </Button>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
                     <v:ChatMessageItemsControl
                       x:Name="ChatMessages" MaxWidth="800"
                       Margin="12,8,12,0"

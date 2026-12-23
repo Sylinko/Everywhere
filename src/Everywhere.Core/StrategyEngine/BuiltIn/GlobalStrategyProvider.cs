@@ -1,13 +1,16 @@
+using Everywhere.StrategyEngine.Conditions;
 using Tabler.Avalonia;
 
 namespace Everywhere.StrategyEngine.BuiltIn;
 
 /// <summary>
-/// Global strategy that provides always-available commands.
-/// These commands work regardless of context and have lower priority.
+/// Global strategy that provides always-available commands when the user has attached context.
+/// These commands work regardless of specific attachment type and have lower priority.
 /// </summary>
 public sealed class GlobalStrategyProvider() : BuiltInStrategyProvider("global")
 {
+    private static readonly IStrategyCondition RequireAttachmentCondition = new HasAttachmentsCondition { MinCount = 1 };
+
     public override IEnumerable<Strategy> GetStrategies() =>
     [
         // "What is this?" - Universal explanation command
@@ -18,6 +21,7 @@ public sealed class GlobalStrategyProvider() : BuiltInStrategyProvider("global")
             DescriptionKey = new DynamicLocaleKey(LocaleKey.Strategy_BuiltIn_Global_WhatIsThisCommand_Description),
             Icon = TablerIconKind.InfoCircle,
             Priority = -100,
+            Condition = RequireAttachmentCondition,
             Body =
                 """
                 You are a helpful assistant that explains things clearly and concisely.
@@ -37,6 +41,7 @@ public sealed class GlobalStrategyProvider() : BuiltInStrategyProvider("global")
             DescriptionKey = new DynamicLocaleKey(LocaleKey.Strategy_BuiltIn_Global_SummarizeCommand_Description),
             Icon = TablerIconKind.FileText,
             Priority = -90,
+            Condition = RequireAttachmentCondition,
             Body =
                 """
                 You are a helpful assistant that creates clear, concise summaries.
@@ -54,6 +59,7 @@ public sealed class GlobalStrategyProvider() : BuiltInStrategyProvider("global")
             DescriptionKey = new DynamicLocaleKey(LocaleKey.Strategy_BuiltIn_Global_HelpCommand_Description),
             Icon = TablerIconKind.Sparkles,
             Priority = -80,
+            Condition = RequireAttachmentCondition,
             Body =
                 """
                 You are a helpful AI assistant.

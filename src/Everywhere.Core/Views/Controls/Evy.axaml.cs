@@ -9,7 +9,7 @@ using Avalonia.Media;
 
 namespace Everywhere.Views;
 
-[PseudoClasses(IdlePseudoClass, ThinkingPseudoClass, LookingPseudoClass)]
+[PseudoClasses(IdlePseudoClass, ThinkingPseudoClass, LookingPseudoClass, FloatingPseudoClass)]
 [TemplatePart(Name = EyesContainerPartName, Type = typeof(Control), IsRequired = true)]
 [TemplatePart(Name = PointerGazeLayerPartName, Type = typeof(Control), IsRequired = true)]
 [TemplatePart(Name = EyesPartName, Type = typeof(Control), IsRequired = true)]
@@ -22,6 +22,15 @@ public class Evy : TemplatedControl
     {
         get => GetValue(IsIdleAnimationEnabledProperty);
         set => SetValue(IsIdleAnimationEnabledProperty, value);
+    }
+
+    public static readonly StyledProperty<bool> IsFloatingEnabledProperty =
+        AvaloniaProperty.Register<Evy, bool>(nameof(IsFloatingEnabled));
+
+    public bool IsFloatingEnabled
+    {
+        get => GetValue(IsFloatingEnabledProperty);
+        set => SetValue(IsFloatingEnabledProperty, value);
     }
 
     public static readonly StyledProperty<bool> IsThinkingProperty =
@@ -40,6 +49,7 @@ public class Evy : TemplatedControl
     private const string IdlePseudoClass = ":idle";
     private const string ThinkingPseudoClass = ":thinking";
     private const string LookingPseudoClass = ":looking";
+    private const string FloatingPseudoClass = ":floating";
     private const double MaxPointerGazeOffset = 1.6;
 
     private Control? _eyesContainer;
@@ -58,6 +68,7 @@ public class Evy : TemplatedControl
         base.OnPropertyChanged(change);
 
         if (ReferenceEquals(change.Property, IsIdleAnimationEnabledProperty) ||
+            ReferenceEquals(change.Property, IsFloatingEnabledProperty) ||
             ReferenceEquals(change.Property, IsThinkingProperty))
         {
             if (!IsIdleAnimationEnabled)
@@ -133,6 +144,8 @@ public class Evy : TemplatedControl
 
     private void HandleTopLevelPointerEntered(object? sender, PointerEventArgs e)
     {
+        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible) return;
+
         _isPointerInWindow = true;
         UpdatePseudoClass();
         LookAt(e);
@@ -149,6 +162,8 @@ public class Evy : TemplatedControl
 
     private void HandleTopLevelPointerMoved(object? sender, PointerEventArgs e)
     {
+        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible) return;
+
         _isPointerInWindow = true;
         UpdatePseudoClass();
         LookAt(e);
@@ -195,9 +210,10 @@ public class Evy : TemplatedControl
     {
         PseudoClasses.Set(ThinkingPseudoClass, IsThinking);
 
-        var isIdleAnimationEnabled = IsIdleAnimationEnabled;
+        var isIdleAnimationEnabled = IsIdleAnimationEnabled && IsEffectivelyVisible;
         var isLooking = _isPointerInWindow || IsPointerOver || _topLevel is { IsPointerOver: true };
         PseudoClasses.Set(LookingPseudoClass, isIdleAnimationEnabled && isLooking);
         PseudoClasses.Set(IdlePseudoClass, isIdleAnimationEnabled && !isLooking);
+        PseudoClasses.Set(FloatingPseudoClass, IsFloatingEnabled && IsEffectivelyVisible);
     }
 }

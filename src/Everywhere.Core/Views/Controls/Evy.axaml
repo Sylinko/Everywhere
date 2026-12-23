@@ -15,7 +15,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="v:Evy">
           <Viewbox ClipToBounds="False">
-            <Panel>
+            <Panel x:Name="PART_FloatLayer">
               <Image
                 Width="30" Height="30"
                 HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -70,6 +70,21 @@
         </ControlTemplate>
       </Setter.Value>
     </Setter>
+
+    <Style Selector="^:floating /template/ Panel#PART_FloatLayer">
+      <Style.Animations>
+        <Animation
+          Easing="SineEaseInOut" IterationCount="INFINITE"
+          PlaybackDirection="Alternate" Duration="0:0:3.4">
+          <KeyFrame Cue="0%">
+            <Setter Property="TranslateTransform.Y" Value="1.2"/>
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="TranslateTransform.Y" Value="-1.2"/>
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
 
     <Style Selector="^:idle">
       <Style Selector="^ /template/ Panel#PART_IdleGazeLayer">

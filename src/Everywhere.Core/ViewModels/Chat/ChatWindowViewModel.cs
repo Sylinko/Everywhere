@@ -1,8 +1,11 @@
-﻿using System.ComponentModel;
+﻿using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics.Metrics;
 using System.Globalization;
+using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
@@ -14,6 +17,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.AI;
 using Everywhere.Automation;
 using Everywhere.Chat;
+using Everywhere.Chat.Plugins;
 using Everywhere.Cloud;
 using Everywhere.Collections;
 using Everywhere.Common;
@@ -237,6 +241,11 @@ public sealed partial class ChatWindowViewModel :
 
     public ISoftwareUpdater SoftwareUpdater { get; }
 
+    /// <summary>
+    /// Raised when an interaction requests keyboard focus for the chat input box.
+    /// </summary>
+    public event EventHandler? InputFocusRequested;
+
     private ChatInputState Input => ChatContextManager.Current.Input;
     private bool CanChangeDraft => !_submittingDrafts.Contains(Input.ActiveDraft);
     private SourceList<ChatAttachment> ChatAttachmentsSource => Input.ActiveDraft.AttachmentsSource;
@@ -250,12 +259,14 @@ public sealed partial class ChatWindowViewModel :
     private readonly IScreenSelectionService _screenSelectionService;
     private readonly IBlobStorage _blobStorage;
     private readonly IStrategyEngine _strategyEngine;
+    private readonly IChatPluginManager _chatPluginManager;
     private readonly ChatVisualService _visualService;
     private readonly TextSelectionToolbarService _toolbarService;
     private readonly ILogger<ChatWindowViewModel> _logger;
     private readonly DynamicLocaleKey _defaultWatermarkKey = new(LocaleKey.ChatInputArea_PlaceholderText);
     private readonly SerialDisposable _inputSubscriptions = new();
     private readonly SerialDisposable _contextSubscriptions = new();
+    private readonly Subject<Unit> _strategyRefreshSubject = new();
 
     // Protect drafts submitting or lending attachments until publication. Standalone toolbar
     // selections do not involve a draft; navigation must not redirect an actual handoff.
@@ -267,6 +278,7 @@ public sealed partial class ChatWindowViewModel :
     private ChatInputState? _observedInput;
 
     private int _textSelectionVersion;
+    private bool _isDisposed;
 
     public ChatWindowViewModel(
         Settings settings,
@@ -277,6 +289,7 @@ public sealed partial class ChatWindowViewModel :
         IScreenSelectionService screenSelectionService,
         IBlobStorage blobStorage,
         IStrategyEngine strategyEngine,
+        IChatPluginManager chatPluginManager,
         ChatVisualService visualService,
         TextSelectionToolbarService toolbarService,
         ILogger<ChatWindowViewModel> logger,
@@ -295,6 +308,7 @@ public sealed partial class ChatWindowViewModel :
         _screenSelectionService = screenSelectionService;
         _blobStorage = blobStorage;
         _strategyEngine = strategyEngine;
+        _chatPluginManager = chatPluginManager;
         _visualService = visualService;
         _toolbarService = toolbarService;
         _logger = logger;
@@ -305,6 +319,37 @@ public sealed partial class ChatWindowViewModel :
         CurrentTitleKey = ResolveTitleKey(ChatContextManager.Current);
         LifetimeDisposables.Add(_inputSubscriptions);
         LifetimeDisposables.Add(_contextSubscriptions);
+        LifetimeDisposables.Add(_strategyRefreshSubject);
+        _strategyEngine.Registry.Changed += HandleStrategyEnvironmentChanged;
+        _chatPluginManager.NativePlugins.CollectionChanged += HandleStrategyCollectionChanged;
+        _chatPluginManager.McpPlugins.CollectionChanged += HandleStrategyCollectionChanged;
+        Settings.Plugin.ToolEnablementRulesets.CollectionChanged += HandleStrategyCollectionChanged;
+        LifetimeDisposables.Add(
+            Disposable.Create(() =>
+            {
+                _strategyEngine.Registry.Changed -= HandleStrategyEnvironmentChanged;
+                _chatPluginManager.NativePlugins.CollectionChanged -= HandleStrategyCollectionChanged;
+                _chatPluginManager.McpPlugins.CollectionChanged -= HandleStrategyCollectionChanged;
+                Settings.Plugin.ToolEnablementRulesets.CollectionChanged -= HandleStrategyCollectionChanged;
+            }));
+        LifetimeDisposables.Add(
+            Settings.Model.WhenValueChanged(x => x.SelectedCustomAssistant)
+                .Select(assistant =>
+                    assistant is null
+                        ? Observable.Return<ObservableToolRulesets?>(null)
+                        : assistant.WhenValueChanged(x => x.ToolEnablementRulesets))
+                .Switch()
+                .Select(rulesets =>
+                    rulesets is not null
+                        ? Observable.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
+                                handler => rulesets.CollectionChanged += handler,
+                                handler => rulesets.CollectionChanged -= handler)
+                            .Select(_ => Unit.Default)
+                            .StartWith(Unit.Default)
+                        : Observable.Return(Unit.Default))
+                .Switch()
+                .ObserveOnAvaloniaDispatcher()
+                .Subscribe(_ => RequestStrategyRefresh()));
         LifetimeDisposables.Add(
             ChatContextManager.WhenValueChanged(manager => manager.Current)
                 .ObserveOnAvaloniaDispatcher()
@@ -355,6 +400,7 @@ public sealed partial class ChatWindowViewModel :
     {
         if (disposing)
         {
+            _isDisposed = true;
             WeakReferenceMessenger.Default.UnregisterAll(this);
             if (_observedInput is not null)
             {
@@ -1269,15 +1315,18 @@ public sealed partial class ChatWindowViewModel :
                 .ObserveOnAvaloniaDispatcher()
                 .Subscribe(_ => NotifyComposerStateChanged()));
         subscriptions.Add(
-            draft.AttachmentsSource.Connect()
-                .ToCollection()
-                // Empty lists do not emit an initial change set. Initialize both projections from
-                // this draft's current snapshot, including when switching back to an empty composer.
-                .StartWith(draft.AttachmentsSource.Items)
-                .Do(_toolbarService.ValidateChatSelection)
+            Observable.CombineLatest(
+                    draft.AttachmentsSource.Connect()
+                        .ToCollection()
+                        // Empty lists do not emit an initial change set. Initialize both projections from
+                        // this draft's current snapshot, including when switching back to an empty composer.
+                        .StartWith(draft.AttachmentsSource.Items)
+                        .Do(_toolbarService.ValidateChatSelection),
+                    _strategyRefreshSubject.StartWith(Unit.Default),
+                    (attachments, _) => (Attachments: attachments.ToArray(), EnabledPluginKeys: CaptureEnabledPluginKeys()))
                 .ThrottleWithLeadingEdge(TimeSpan.FromMilliseconds(250))
                 .ObserveOn(TaskPoolScheduler.Default)
-                .Select(GetAttachmentStrategies)
+                .Select(input => GetAttachmentStrategies(input.Attachments, input.EnabledPluginKeys))
                 .ObserveOnAvaloniaDispatcher()
                 .Subscribe(strategies => StrategiesSnapshot = strategies));
         _inputSubscriptions.Disposable = subscriptions;
@@ -1476,11 +1525,58 @@ public sealed partial class ChatWindowViewModel :
         }
     }
 
-    private IReadOnlyList<Strategy> GetAttachmentStrategies(IReadOnlyCollection<ChatAttachment> attachments)
+    private void HandleStrategyEnvironmentChanged(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.PostOnDemand(RequestStrategyRefresh);
+    }
+
+    private void HandleStrategyCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Dispatcher.UIThread.PostOnDemand(RequestStrategyRefresh);
+    }
+
+    private void RequestStrategyRefresh()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _strategyRefreshSubject.OnNext(Unit.Default);
+    }
+
+    private HashSet<string> CaptureEnabledPluginKeys()
+    {
+        var enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var assistantRulesets = Settings.Model.SelectedCustomAssistant?.ToolEnablementRulesets;
+        var globalRulesets = Settings.Plugin.ToolEnablementRulesets;
+
+        foreach (var nativePlugin in _chatPluginManager.NativePlugins)
+        {
+            if (assistantRulesets?.GetPluginRule(nativePlugin) ?? true)
+            {
+                enabled.Add(nativePlugin.Key);
+            }
+        }
+
+        foreach (var mcpPlugin in _chatPluginManager.McpPlugins)
+        {
+            if (assistantRulesets?.GetPluginRule(mcpPlugin) ?? globalRulesets.GetPluginRule(mcpPlugin) ?? false)
+            {
+                enabled.Add(mcpPlugin.Key);
+            }
+        }
+
+        return enabled;
+    }
+
+    private IReadOnlyList<Strategy> GetAttachmentStrategies(
+        IReadOnlyCollection<ChatAttachment> attachments,
+        IReadOnlySet<string> enabledPluginKeys)
     {
         try
         {
-            var context = StrategyContext.FromAttachments([.. attachments]);
+            var context = StrategyContext.FromAttachments([.. attachments], enabledPluginKeys);
             return _strategyEngine.GetStrategies(context);
         }
         catch (Exception ex)
@@ -1491,11 +1587,42 @@ public sealed partial class ChatWindowViewModel :
     }
 
     [RelayCommand]
-    private void SelectStrategy(Strategy strategy)
+    private async Task SelectStrategyAsync(Strategy strategy, CancellationToken cancellationToken)
     {
+        var activationContext = new ChatWindowStrategyActivationContext(this);
+        await _strategyEngine.ActivateAsync(strategy, activationContext, cancellationToken);
+        if (activationContext.IsHandled)
+        {
+            return;
+        }
+
         SelectedStrategy = strategy;
+        InputFocusRequested?.Invoke(this, EventArgs.Empty);
     }
 
     #endregion
+
+    private sealed class ChatWindowStrategyActivationContext(ChatWindowViewModel owner) : IStrategyActivationContext
+    {
+        public bool IsHandled { get; set; }
+
+        public Task PickVisualElementAsync(CancellationToken cancellationToken = default) =>
+            owner.PickVisualElementAsync(cancellationToken);
+
+        public Task TakeScreenshotAsync(CancellationToken cancellationToken = default) =>
+            owner.TakeScreenshotAsync(cancellationToken);
+
+        public void SelectStrategy(Strategy? strategy) =>
+            owner.SelectedStrategy = strategy;
+
+        public void SetInputText(string? text) =>
+            owner.ChatInputAreaText = text;
+
+        public void FocusInput() =>
+            owner.InputFocusRequested?.Invoke(owner, EventArgs.Empty);
+
+        public Task SubmitAsync(CancellationToken cancellationToken = default) =>
+            owner.CanSendMessage ? owner.SendMessage(owner.ChatInputAreaText) : Task.CompletedTask;
+    }
 
 }

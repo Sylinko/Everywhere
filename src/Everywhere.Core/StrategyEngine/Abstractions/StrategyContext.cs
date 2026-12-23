@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Everywhere.Chat;
-using ZLinq;
 
 namespace Everywhere.StrategyEngine;
 
@@ -25,10 +24,17 @@ public sealed class StrategyContext
     public IReadOnlyDictionary<string, object> Metadata { get; init; } = new Dictionary<string, object>();
 
     /// <summary>
-    /// Creates a StrategyContext from a list of attachments.
-    /// Automatically derives RootElements and ActiveProcess.
+    /// Keys of chat plugins currently enabled for the active assistant and global settings.
     /// </summary>
-    public static StrategyContext FromAttachments(IReadOnlyList<ChatAttachment> attachments)
+    public IReadOnlySet<string>? EnabledPluginKeys { get; init; }
+
+    /// <summary>
+    /// Creates a StrategyContext from a list of attachments and optional enabled plugin keys.
+    /// Automatically derives ActiveProcess from visual element snapshots.
+    /// </summary>
+    public static StrategyContext FromAttachments(
+        IReadOnlyList<ChatAttachment> attachments,
+        IReadOnlySet<string>? enabledPluginKeys = null)
     {
         var visualElements = attachments
             .AsValueEnumerable()
@@ -41,7 +47,8 @@ public sealed class StrategyContext
         return new StrategyContext
         {
             Attachments = attachments,
-            ActiveProcess = activeProcess
+            ActiveProcess = activeProcess,
+            EnabledPluginKeys = enabledPluginKeys
         };
     }
 

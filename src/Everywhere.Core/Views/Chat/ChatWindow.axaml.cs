@@ -192,6 +192,7 @@ public sealed partial class ChatWindow :
 
         AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel, true);
         ViewModel.TextSearch.FocusRequested += HandleTextSearchFocusRequested;
+        ViewModel.InputFocusRequested += HandleInputFocusRequested;
 
         ViewModel.CaptureHost = this;
 
@@ -794,6 +795,7 @@ public sealed partial class ChatWindow :
             }
 
             _windowHelper.SetCloaked(this, false);
+            ChatEmptyStateView.RefreshGreeting();
             ChatInputArea.Focus();
         }
     }
@@ -864,11 +866,17 @@ public sealed partial class ChatWindow :
         RightSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);
         _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
+        ViewModel.InputFocusRequested -= HandleInputFocusRequested;
         ViewModel.CancelSyncDialogs();
         _inputNotificationPresenter.Dispose();
         _modelAvailabilityPresenter.Dispose();
 
         base.OnClosed(e);
+    }
+
+    private void HandleInputFocusRequested(object? sender, EventArgs e)
+    {
+        ChatInputArea.Focus();
     }
 
     private sealed class ChatWindowDragDropHandler(ChatWindow owner) : IDragDropHandler

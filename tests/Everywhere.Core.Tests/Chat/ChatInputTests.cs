@@ -814,7 +814,7 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         var composer = new ChatWindowViewModel(settings, new PersistentState(new InMemoryKeyValueStorage()), manager,
             Substitute.For<ISoftwareUpdater>(), service, screenSelection ?? Substitute.For<IScreenSelectionService>(),
             blobStorage ?? Substitute.For<IBlobStorage>(),
-            strategies, visual, toolbar, NullLogger<ChatWindowViewModel>.Instance);
+            strategies, Substitute.For<Everywhere.Chat.Plugins.IChatPluginManager>(), visual, toolbar, NullLogger<ChatWindowViewModel>.Instance);
         lifetime.Add(composer);
         return composer;
     }
