@@ -26,7 +26,7 @@
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
     <PackageVersion Include="Grpc.Tools" Version="2.85.0" />
-    <PackageVersion Include="IgnoresAccessChecksToGenerator" Version="1.0.0" />
+    <PackageVersion Include="IgnoresAccessChecksToGenerator" Version="2.0.0" />
     <PackageVersion Include="JetBrains.Profiler.Api" Version="1.4.14" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
