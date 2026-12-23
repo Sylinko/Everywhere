@@ -963,11 +963,10 @@
                                 CornerRadius="{DynamicResource FullCornerRadius}"
                                 Focusable="False"
                                 ToolTip.Tip="{I18N {x:Static LocaleKey.ChatInputArea_CancelButton_ToolTip}}">
-                                <Border
-                                  Width="{DynamicResource FontSizeS}"
-                                  Height="{DynamicResource FontSizeS}"
-                                  Background="{DynamicResource PrimaryForegroundColor}"
-                                  CornerRadius="1"/>
+                                <TablerIcon
+                                  Foreground="{DynamicResource PrimaryForegroundColor}"
+                                  IsFilled="True" Kind="PlayerStop"
+                                  Size="{DynamicResource FontSizeL}"/>
                               </Button>
                             </Panel>
                           </StackPanel>
