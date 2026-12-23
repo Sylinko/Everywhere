@@ -178,7 +178,7 @@
         <DockPanel
           MaxWidth="1000" VerticalSpacing="12">
           <ItemsControl
-            DockPanel.Dock="Top"
+            DockPanel.Dock="Top" ClipToBounds="False"
             IsVisible="{Binding !!#Self.ViewModel.SelectedPromptDiagnostics.Count}"
             ItemsSource="{Binding #Self.ViewModel.SelectedPromptDiagnostics}">
             <ItemsControl.ItemsPanel>

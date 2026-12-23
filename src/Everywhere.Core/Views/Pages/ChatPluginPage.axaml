@@ -160,6 +160,10 @@
       <Setter Property="shadui:ExpanderAssist.HeaderHoverBackground" Value="{DynamicResource SettingsItemHoverBackgroundColor}"/>
     </Style>
 
+    <Style Selector="Expander#McpExpander /template/ shadui|ContentExpandControl#PART_ContentExpand">
+      <Setter Property="ClipToBounds" Value="False"/>
+    </Style>
+
     <Style Selector="Button.BuiltInPluginCard">
       <Setter Property="Padding" Value="18,16"/>
       <Setter Property="Background" Value="{DynamicResource SettingsItemBackgroundColor}"/>
@@ -734,6 +738,7 @@
                     <StackPanel
                       Margin="0,8,0,0" Spacing="10">
                       <ItemsControl
+                        ClipToBounds="False"
                         IsVisible="{Binding !!Plugin.Warnings.Count}"
                         ItemsSource="{Binding Plugin.Warnings}">
                         <ItemsControl.ItemsPanel>

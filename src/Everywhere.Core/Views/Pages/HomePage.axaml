@@ -164,7 +164,9 @@
       <StackPanel
         MaxWidth="1000" Margin="24,12"
         Spacing="16">
-        <ItemsControl ItemsSource="{Binding Notifications}">
+        <ItemsControl
+          ClipToBounds="False"
+          ItemsSource="{Binding Notifications}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Spacing="8"/>

@@ -4,7 +4,8 @@
   xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions"
   xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
   xmlns:vc="clr-namespace:Everywhere.ValueConverters" Width="560"
-  MaxHeight="620" x:DataType="v:ToolPluginPresentation">
+  MaxHeight="620" x:DataType="v:ToolPluginPresentation"
+  ClipToBounds="False">
   <UserControl.Styles>
     <Style Selector="ItemsControl.DetailFunctionPermissions">
       <Setter Property="ItemsPanel">
@@ -63,6 +64,7 @@
       </DockPanel>
 
       <ItemsControl
+        ClipToBounds="False"
         IsVisible="{Binding !!Plugin.Warnings.Count}"
         ItemsSource="{Binding Plugin.Warnings}">
         <ItemsControl.ItemsPanel>

@@ -86,7 +86,7 @@
 
           <Border
             MinHeight="52" Padding="32,12"
-            BorderBrush="{DynamicResource BorderColor}"
+            BorderBrush="{DynamicResource BorderColor30}"
             BorderThickness="0,1,0,0">
             <DockPanel
               HorizontalSpacing="12" LastChildFill="True">
@@ -111,7 +111,7 @@
 
           <Border
             MinHeight="52" Padding="32,12"
-            BorderBrush="{DynamicResource BorderColor}"
+            BorderBrush="{DynamicResource BorderColor30}"
             BorderThickness="0,1,0,0">
             <DockPanel
               HorizontalSpacing="12" LastChildFill="True">

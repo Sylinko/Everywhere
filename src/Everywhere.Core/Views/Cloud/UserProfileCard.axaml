@@ -6,9 +6,11 @@
   <ControlTheme
     x:Key="{x:Type v:UserProfileCard}"
     TargetType="v:UserProfileCard">
+    <Setter Property="ClipToBounds" Value="False"/>
     <Setter Property="Template">
       <ControlTemplate>
         <v:LazyIndexedContentControl
+          ClipToBounds="False"
           ContentDataBinding="{Binding RelativeSource={RelativeSource TemplatedParent}}"
           ItemIndex="{Binding CloudClient.LoginStatus, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static vc:Int32Converters.FromEnum}}">
           <!--  Logged Out State  -->
@@ -52,7 +54,9 @@
           <!--  Logged In State  -->
           <DataTemplate x:DataType="v:UserProfileCard">
             <StackPanel Spacing="4">
-              <ItemsControl ItemsSource="{Binding CloudClient?.Notifications}">
+              <ItemsControl
+                ClipToBounds="False"
+                ItemsSource="{Binding CloudClient?.Notifications}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <StackPanel

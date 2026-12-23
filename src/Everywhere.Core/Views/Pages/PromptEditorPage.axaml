@@ -51,7 +51,7 @@
         CornerRadius="{DynamicResource 2XlCornerRadius}"/>
     </Grid>
 
-    <motion:MotionPanel>
+    <motion:MotionPanel ClipToBounds="False">
       <motion:MotionPanel.Motion>
         <motion:StateMotion
           Easing="CubicEaseInOut"
@@ -207,6 +207,7 @@
         VerticalSpacing="12">
         <ItemsControl
           x:Name="PreviewDiagnostics" DockPanel.Dock="Bottom"
+          ClipToBounds="False"
           IsVisible="{Binding !!Diagnostics.Count}"
           ItemsSource="{Binding Diagnostics}">
           <ItemsControl.ItemsPanel>
