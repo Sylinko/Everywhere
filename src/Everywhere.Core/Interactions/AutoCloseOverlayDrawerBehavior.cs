@@ -2,24 +2,16 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactivity;
-using Everywhere.Views;
 using ShadUI;
 
 namespace Everywhere.Interactions;
 
 /// <summary>
 /// Automatically closes a <see cref="Drawer"/> when it is open in <see cref="DrawerDisplayMode.Overlay"/>
-/// mode and the user triggers an in-drawer navigation action such as selecting a conversation
-/// or clicking a marked action button.
+/// mode and the user clicks a marked action button.
 /// </summary>
 public sealed class AutoCloseOverlayDrawerBehavior : Behavior<Drawer>
 {
-    /// <summary>
-    /// Defines the <see cref="CloseOnConversationActivated"/> property.
-    /// </summary>
-    public static readonly StyledProperty<bool> CloseOnConversationActivatedProperty =
-        AvaloniaProperty.Register<AutoCloseOverlayDrawerBehavior, bool>(nameof(CloseOnConversationActivated), true);
-
     /// <summary>
     /// Defines the <see cref="CloseOnMarkedButtonClick"/> property.
     /// </summary>
@@ -32,16 +24,6 @@ public sealed class AutoCloseOverlayDrawerBehavior : Behavior<Drawer>
     /// </summary>
     public static readonly AttachedProperty<bool> ClosesDrawerOnClickProperty =
         AvaloniaProperty.RegisterAttached<AutoCloseOverlayDrawerBehavior, Button, bool>("ClosesDrawerOnClick");
-
-    /// <summary>
-    /// Gets or sets a value indicating whether activating a row in a descendant
-    /// <see cref="ChatHistoryListBox"/> closes the overlay drawer.
-    /// </summary>
-    public bool CloseOnConversationActivated
-    {
-        get => GetValue(CloseOnConversationActivatedProperty);
-        set => SetValue(CloseOnConversationActivatedProperty, value);
-    }
 
     /// <summary>
     /// Gets or sets a value indicating whether clicking a descendant <see cref="Button"/>
@@ -74,7 +56,6 @@ public sealed class AutoCloseOverlayDrawerBehavior : Behavior<Drawer>
             return;
         }
 
-        drawer.AddHandler(ChatHistoryListBox.ConversationActivatedEvent, HandleConversationActivated);
         drawer.AddHandler(Button.ClickEvent, HandleButtonClick, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
@@ -83,19 +64,10 @@ public sealed class AutoCloseOverlayDrawerBehavior : Behavior<Drawer>
     {
         if (AssociatedObject is { } drawer)
         {
-            drawer.RemoveHandler(ChatHistoryListBox.ConversationActivatedEvent, HandleConversationActivated);
             drawer.RemoveHandler(Button.ClickEvent, HandleButtonClick);
         }
 
         base.OnDetaching();
-    }
-
-    private void HandleConversationActivated(object? sender, RoutedEventArgs e)
-    {
-        if (CloseOnConversationActivated)
-        {
-            CloseOverlayDrawerIfNeeded();
-        }
     }
 
     private void HandleButtonClick(object? sender, RoutedEventArgs e)

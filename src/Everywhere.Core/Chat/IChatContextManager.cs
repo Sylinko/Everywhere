@@ -52,6 +52,19 @@ public interface IChatContextManager : IIncrementalLoader
     void RefreshHistorySections();
 
     /// <summary>
+    /// Tries to retrieve a last-turn preview from an already loaded conversation or the bounded preview cache.
+    /// Returns <see langword="false"/> when a cold storage read is required.
+    /// </summary>
+    bool TryGetLastTurnPreview(ChatMetadata metadata, out ChatTurnPreviewSnapshot? preview);
+
+    /// <summary>
+    /// Retrieves a last-turn preview, preferring live in-memory state and falling back to a lightweight storage read.
+    /// </summary>
+    Task<ChatTurnPreviewSnapshot?> GetLastTurnPreviewAsync(
+        ChatMetadata metadata,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the stable, dynamically grouped portion of history materialized so far.
     /// </summary>
     IReadOnlyBindableList<ChatHistorySection> AllHistory { get; }

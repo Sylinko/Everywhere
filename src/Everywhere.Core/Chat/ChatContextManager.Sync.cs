@@ -122,6 +122,7 @@ partial class ChatContextManager
                 hasStopped = false;
                 return true;
             }
+            RemovePreviewCache(chatId);
             var isAlreadyArchived = _metadataMap.TryGetValue(chatId, out var existingMetadata) && existingMetadata.IsArchived;
             var metadata = _metadataMap.GetOrAdd(chatId, _ => ChatMetadataMapper.Materialize(row));
             if (root is not null)

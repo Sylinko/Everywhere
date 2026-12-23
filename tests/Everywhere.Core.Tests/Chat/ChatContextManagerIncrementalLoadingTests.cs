@@ -641,6 +641,11 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
                 Task.FromResult(Contexts[chatContextId]);
         }
 
+        public Task<ChatTurnPreviewSnapshot?> ReadLastTurnPreviewAsync(
+            Guid chatId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<ChatTurnPreviewSnapshot?>(null);
+
         public Task SaveChatContextAsync(
             ChatWriteBatch batch,
             CancellationToken cancellationToken = default) => ContextSaver?.Invoke(batch) ?? Task.CompletedTask;

@@ -2,8 +2,8 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Selection;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Everywhere.Chat;
 using Everywhere.Collections;
@@ -24,21 +24,6 @@ public sealed partial class ChatHistoryListBox : ListBox
         AvaloniaProperty.Register<ChatHistoryListBox, IChatContextManager?>(nameof(ContextManager));
 
     /// <summary>
-    /// Identifies the <see cref="ConversationActivated"/> routed event.
-    /// </summary>
-    public static readonly RoutedEvent<RoutedEventArgs> ConversationActivatedEvent =
-        RoutedEvent.Register<ChatHistoryListBox, RoutedEventArgs>(nameof(ConversationActivated), RoutingStrategies.Bubble);
-
-    /// <summary>
-    /// Occurs when the user explicitly activates a conversation item in the list.
-    /// </summary>
-    public event EventHandler<RoutedEventArgs>? ConversationActivated
-    {
-        add => AddHandler(ConversationActivatedEvent, value);
-        remove => RemoveHandler(ConversationActivatedEvent, value);
-    }
-
-    /// <summary>
     /// Gets or sets the source of the visible history and the current conversation.
     /// </summary>
     public IChatContextManager? ContextManager
@@ -47,23 +32,36 @@ public sealed partial class ChatHistoryListBox : ListBox
         set => SetValue(ContextManagerProperty, value);
     }
 
+    /// <summary>
+    /// Gets the shared tooltip template reused by every conversation row in this list.
+    /// </summary>
+    public IDataTemplate PreviewTemplate { get; }
+
     /// <inheritdoc />
     protected override Type StyleKeyOverride => typeof(ListBox);
 
     internal ChatWindowViewModel? ViewModel => DataContext as ChatWindowViewModel;
 
+    private const int PreviewPrefetchRadius = 3;
+
     private readonly HistorySelectionModel _historySelection;
     private IChatContextManager? _manager;
     private IDisposable? _sectionSubscription;
-    private ListBoxItem? _pressedActivatedItem;
+    private ChatMetadata? _hoveredMetadata;
+    private CancellationTokenSource? _prefetchCancellation;
     private bool _isReflectingCurrent;
-    private bool _raisedActivationInSelectionChange;
 
     /// <summary>
     /// Creates a history list with separate section and conversation containers.
     /// </summary>
     public ChatHistoryListBox()
     {
+        PreviewTemplate = new FuncDataTemplate<ChatMetadata>(
+            (metadata, _) => new ChatHistoryPreviewView
+            {
+                ContextManager = ContextManager,
+                Metadata = metadata
+            });
         Selection = _historySelection = new HistorySelectionModel(this);
         SelectionChanged += HandleSelectionChanged;
         InitializeComponent();
@@ -117,72 +115,40 @@ public sealed partial class ChatHistoryListBox : ListBox
     }
 
     /// <inheritdoc />
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    protected override void OnPointerMoved(PointerEventArgs e)
     {
-        _raisedActivationInSelectionChange = false;
-        _pressedActivatedItem = null;
+        base.OnPointerMoved(e);
 
-        if (e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed &&
-            e.Source is Visual source &&
-            !IsInsideInteractiveChild(source) &&
-            source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: ChatMetadata } item)
+        if (e.Source is Visual source &&
+            source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: ChatMetadata metadata } item)
         {
-            _pressedActivatedItem = item;
+            if (!ReferenceEquals(metadata, _hoveredMetadata))
+            {
+                _hoveredMetadata = metadata;
+                StartPreviewPrefetch(metadata, item);
+            }
         }
-
-        base.OnPointerPressed(e);
-    }
-
-    /// <inheritdoc />
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
-    {
-        base.OnPointerReleased(e);
-
-        var pressedItem = _pressedActivatedItem;
-        var raisedInSelection = _raisedActivationInSelectionChange;
-        _pressedActivatedItem = null;
-        _raisedActivationInSelectionChange = false;
-
-        if (e.InitialPressMouseButton != MouseButton.Left ||
-            raisedInSelection ||
-            pressedItem is null ||
-            pressedItem.DataContext is not ChatMetadata metadata ||
-            !ReferenceEquals(SelectedItem, metadata))
+        else if (_hoveredMetadata is not null)
         {
-            return;
-        }
-
-        if (e.Source is Visual source && IsInsideInteractiveChild(source))
-        {
-            return;
-        }
-
-        var localPoint = e.GetPosition(pressedItem);
-        if (new Rect(pressedItem.Bounds.Size).Contains(localPoint))
-        {
-            RaiseConversationActivated();
+            _hoveredMetadata = null;
+            CancelPreviewPrefetch();
         }
     }
 
     /// <inheritdoc />
-    protected override void OnKeyDown(KeyEventArgs e)
+    protected override void OnPointerExited(PointerEventArgs e)
     {
-        base.OnKeyDown(e);
+        base.OnPointerExited(e);
 
-        if (!e.Handled &&
-            e.Key == Key.Enter &&
-            e.KeyModifiers == KeyModifiers.None &&
-            SelectedItem is ChatMetadata &&
-            e.Source is Visual source &&
-            !IsInsideInteractiveChild(source))
-        {
-            RaiseConversationActivated();
-        }
+        _hoveredMetadata = null;
+        CancelPreviewPrefetch();
     }
 
     private void BindHistory(IChatContextManager? manager)
     {
         if (ReferenceEquals(_manager, manager)) return;
+        CancelPreviewPrefetch();
+        _hoveredMetadata = null;
         if (_manager is not null) _manager.PropertyChanged -= HandleManagerPropertyChanged;
         _manager = null;
         _sectionSubscription?.Dispose();
@@ -247,32 +213,91 @@ public sealed partial class ChatHistoryListBox : ListBox
         {
             manager.CurrentMetadata = requested;
         }
-
-        _raisedActivationInSelectionChange = true;
-        RaiseConversationActivated();
     }
 
-    private void RaiseConversationActivated() => RaiseEvent(new RoutedEventArgs(ConversationActivatedEvent, this));
-
-    private bool IsInsideInteractiveChild(Visual? source)
+    private void StartPreviewPrefetch(ChatMetadata primary, ListBoxItem item)
     {
-        var current = source;
-        while (current is not null && !ReferenceEquals(current, this))
+        CancelPreviewPrefetch();
+        if (_manager is not { } manager)
         {
-            if (current is ListBoxItem)
-            {
-                return false;
-            }
-
-            if (current is Button or MenuItem or TextBox)
-            {
-                return true;
-            }
-
-            current = current.GetVisualParent();
+            return;
         }
 
-        return false;
+        var candidates = new List<ChatMetadata>(1 + PreviewPrefetchRadius * 2);
+        if (!manager.TryGetLastTurnPreview(primary, out _))
+        {
+            candidates.Add(primary);
+        }
+
+        var index = IndexFromContainer(item);
+        if (index >= 0)
+        {
+            var itemCount = ItemCount;
+            for (var offset = 1; offset <= PreviewPrefetchRadius; offset++)
+            {
+                AddCandidate(index + offset);
+                AddCandidate(index - offset);
+            }
+
+            void AddCandidate(int candidateIndex)
+            {
+                if (candidateIndex >= 0 &&
+                    candidateIndex < itemCount &&
+                    Items[candidateIndex] is ChatMetadata neighbor &&
+                    !manager.TryGetLastTurnPreview(neighbor, out _))
+                {
+                    candidates.Add(neighbor);
+                }
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _prefetchCancellation = cancellation;
+        PrefetchPreviewsAsync(manager, candidates, cancellation).Detach();
+    }
+
+    private async Task PrefetchPreviewsAsync(
+        IChatContextManager manager,
+        List<ChatMetadata> candidates,
+        CancellationTokenSource cancellation)
+    {
+        var cancellationToken = cancellation.Token;
+        try
+        {
+            foreach (var metadata in candidates)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await manager.GetLastTurnPreviewAsync(metadata, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_prefetchCancellation, cancellation))
+            {
+                _prefetchCancellation = null;
+            }
+
+            cancellation.Dispose();
+        }
+    }
+
+    private void CancelPreviewPrefetch()
+    {
+        if (_prefetchCancellation is not { } cancellation)
+        {
+            return;
+        }
+
+        _prefetchCancellation = null;
+        cancellation.Cancel();
     }
 
     private sealed class HistorySelectionModel(ChatHistoryListBox owner) : SelectionModel<object>

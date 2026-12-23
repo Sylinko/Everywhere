@@ -1,0 +1,85 @@
+<UserControl
+  x:Class="Everywhere.Views.ChatHistoryPreviewView" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  x:Name="Self" Width="288"
+  IsHitTestVisible="False">
+  <StackPanel Spacing="6">
+    <TextBlock
+      x:Name="Topic"
+      FontSize="{DynamicResource FontSizeM}"
+      FontWeight="SemiBold" MaxLines="2"
+      TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/>
+
+    <Border
+      x:Name="Divider" Height="1"
+      Background="{DynamicResource BorderColor30}"
+      IsVisible="False">
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition
+            Property="Opacity" Duration="0:0:0.15"/>
+        </Transitions>
+      </Border.Transitions>
+    </Border>
+
+    <StackPanel
+      x:Name="SkeletonPanel" IsVisible="False"
+      Opacity="0" Spacing="6">
+      <StackPanel.Transitions>
+        <Transitions>
+          <DoubleTransition
+            Property="Opacity" Duration="0:0:0.15"/>
+        </Transitions>
+      </StackPanel.Transitions>
+      <shadui:Skeleton
+        Width="176" Height="14"
+        HorizontalAlignment="Left"
+        CornerRadius="{DynamicResource SmCornerRadius}"/>
+      <StackPanel Spacing="4">
+        <shadui:Skeleton
+          Height="12" HorizontalAlignment="Stretch"
+          CornerRadius="{DynamicResource SmCornerRadius}"/>
+        <shadui:Skeleton
+          Width="204" Height="12"
+          HorizontalAlignment="Left"
+          CornerRadius="{DynamicResource SmCornerRadius}"/>
+      </StackPanel>
+    </StackPanel>
+
+    <StackPanel
+      x:Name="TurnContentPanel" IsVisible="False"
+      Spacing="3">
+      <StackPanel.Transitions>
+        <Transitions>
+          <DoubleTransition
+            Property="Opacity" Duration="0:0:0.12"/>
+        </Transitions>
+      </StackPanel.Transitions>
+      <StackPanel.Styles>
+        <Style Selector="TextBlock">
+          <Setter Property="FontSize" Value="{DynamicResource FontSizeS}"/>
+          <Setter Property="TextWrapping" Value="Wrap"/>
+          <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style Selector="Border.error">
+          <Setter Property="Background" Value="{DynamicResource ErrorColor20}"/>
+          <Setter Property="Padding" Value="4,2"/>
+        </Style>
+      </StackPanel.Styles>
+
+      <TextBlock
+        x:Name="Question" FontWeight="Medium"
+        MaxLines="2"/>
+      <TextBlock
+        x:Name="Answer" Classes="Muted"
+        MaxLines="3"/>
+      <Border
+        x:Name="StatusRegion"
+        CornerRadius="{DynamicResource SmCornerRadius}"
+        IsVisible="False">
+        <TextBlock
+          x:Name="Status" MaxLines="2"/>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

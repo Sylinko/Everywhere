@@ -2,7 +2,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Everywhere.Chat;
-using Markdig;
 
 namespace Everywhere.Views;
 
@@ -188,14 +187,7 @@ public sealed partial class ChatTurnPreview : UserControl
                 }
             }
         }
-        var question = entry.Node.Message switch
-        {
-            UserChatMessage user when !string.IsNullOrWhiteSpace(user.Content) => user.Content,
-            UserChatMessage user => string.Join(" · ", user.Attachments.Select(attachment => attachment.HeaderKey.ToString())),
-            UserActionChatMessage action => action.HeaderKey?.ToString() ?? action.Content ?? string.Empty,
-            _ => string.Empty
-        };
-        question = question.TruncateUtf16(512);
+        var question = ChatTurnPreviewExtractor.ExtractQuestionSource(entry.Node.Message);
         var answer = new StringBuilder();
         _answerDependencies.Clear();
         foreach (var span in _textSpans)
@@ -241,16 +233,16 @@ public sealed partial class ChatTurnPreview : UserControl
         if (_questionSource != question)
         {
             _questionSource = question;
-            Question.Text = Markdown.ToPlainText(question).Trim();
+            Question.Text = ChatTurnPreviewExtractor.FormatPlainText(question);
         }
         if (_answerSource != answerSource)
         {
             _answerSource = answerSource;
-            Answer.Text = Markdown.ToPlainText(answerSource).Trim();
+            Answer.Text = ChatTurnPreviewExtractor.FormatPlainText(answerSource);
         }
 
         Answer.IsVisible = !string.IsNullOrWhiteSpace(Answer.Text);
-        var (status, isError) = GetStatus(_assistants.LastOrDefault(), Answer.IsVisible);
+        var (status, isError) = ChatTurnPreviewExtractor.GetStatus(_assistants.LastOrDefault(), Answer.IsVisible);
         if (_assistants.Count == 0 && nodes.Select(node => node.Message).OfType<ActionChatMessage>().LastOrDefault() is { } pendingAction)
         {
             status = pendingAction.ErrorMessageKey?.ToString() ?? pendingAction.HeaderKey?.ToString();
@@ -262,45 +254,6 @@ public sealed partial class ChatTurnPreview : UserControl
         StatusRegion.Classes.Set("error", isError);
         ResponseLineCount = (Answer.IsVisible ? 3 : 0) + (StatusRegion.IsVisible ? 2 : 0);
     }
-
-    private static (string? Text, bool IsError) GetStatus(AssistantChatMessage? assistant, bool hasAnswer)
-    {
-        if (assistant is null) return (null, false);
-        if (assistant.ErrorMessageKey is { } error) return (error.ToString().TruncateUtf16(512), true);
-        var lastSpan = default(AssistantChatMessageSpan);
-        for (var index = assistant.Items.Count - 1; index >= 0; index--)
-        {
-            var candidate = assistant.Items[index];
-            if (candidate is AssistantChatMessageTextSpan { HasOutputContent: false })
-            {
-                continue;
-            }
-            lastSpan = candidate;
-            break;
-        }
-        if (lastSpan is AssistantChatMessageFunctionCallSpan functions)
-        {
-            var call = functions.Items.AsValueEnumerable().LastOrDefault();
-            if (call?.ErrorMessageKey is { } callError) return (callError.ToString().TruncateUtf16(512), true);
-            var header = call?.HeaderKey?.ToString() ?? LocaleKey.ChatTurnPreview_ToolActivity.I18N();
-            return (FormatActivityStatus(header, assistant.IsBusy), false);
-        }
-
-        if (lastSpan is AssistantChatMessageReasoningSpan)
-        {
-            return (FormatActivityStatus(LocaleKey.ChatMessageControl_Assistant_Reasoning.I18N(), assistant.IsBusy), false);
-        }
-        if (lastSpan is AssistantChatMessageImageSpan)
-            return (LocaleKey.Modalities_Image.I18N(), false);
-        if (lastSpan is AssistantChatMessageTextSpan && hasAnswer) return (null, false);
-        return (
-            assistant.IsBusy ? LocaleKey.ChatTurnPreview_Waiting.I18N() : LocaleKey.ChatPresentationRowPresenter_NoResponse.I18N(),
-            false);
-    }
-
-    private static string FormatActivityStatus(string header, bool isBusy) => isBusy
-        ? header
-        : new StringBuilder(header).Append('\n').Append(LocaleKey.ChatPresentationRowPresenter_NoResponse.I18N()).ToString();
 
     private void ReconcileContentSubscriptions()
     {

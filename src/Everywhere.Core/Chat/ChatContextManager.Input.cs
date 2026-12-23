@@ -28,22 +28,25 @@ partial class ChatContextManager
     public async Task InitializeAsync(CancellationToken cancellationToken)
     {
         var saved = await _chatContextStorage.ReadNewChatInputAsync(cancellationToken);
-        if (saved is null)
+        if (saved is not null)
         {
-            return;
+            await Dispatcher.UIThread.InvokeAsync(
+                () =>
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    var metadata = new ChatMetadata(saved.ChatId, now, now, null);
+                    var root = CreateRoot(new ChatData(metadata));
+                    RestoreLocalInput(root, saved.Snapshot);
+                    _newChatDraft = root;
+                },
+                DispatcherPriority.Normal,
+                cancellationToken);
         }
 
-        await Dispatcher.UIThread.InvokeAsync(
-            () =>
-            {
-                var now = DateTimeOffset.UtcNow;
-                var metadata = new ChatMetadata(saved.ChatId, now, now, null);
-                var root = CreateRoot(new ChatData(metadata));
-                RestoreLocalInput(root, saved.Snapshot);
-                _newChatDraft = root;
-            },
-            DispatcherPriority.Normal,
-            cancellationToken);
+        if (!_isClosing)
+        {
+            await LoadMoreHistoryAsync(InitialHistoryPageSize, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private void RestoreLocalInput(RootChatContext root, ChatInputSnapshot snapshot)

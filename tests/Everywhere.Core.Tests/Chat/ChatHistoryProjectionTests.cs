@@ -824,6 +824,11 @@ partial class ChatContextManagerIncrementalLoadingTests
         public Task<ChatData> GetChatContextAsync(ChatMetadata metadata, CancellationToken cancellationToken = default) =>
             inner.GetChatContextAsync(metadata, cancellationToken);
 
+        public Task<ChatTurnPreviewSnapshot?> ReadLastTurnPreviewAsync(
+            Guid chatId,
+            CancellationToken cancellationToken = default) =>
+            inner.ReadLastTurnPreviewAsync(chatId, cancellationToken);
+
         public Task<IReadOnlyDictionary<Guid, ChatMessage>> LoadMessagesAsync(
             Guid chatId,
             Guid? turnId,

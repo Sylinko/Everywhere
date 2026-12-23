@@ -177,6 +177,8 @@ public sealed partial class ChatContextManager :
 
     private readonly ConcurrentDictionary<Guid, ChatMetadata> _metadataMap = [];
     private const int DefaultHistoryPageSize = 100;
+    private const int InitialHistoryPageSize = 40;
+    private const int PreviewCacheCapacity = 96;
 
     private readonly SourceList<ChatMetadata> _materializedHistorySource = new();
     private readonly Subject<Unit> _historyRegrouper = new();
@@ -215,6 +217,11 @@ public sealed partial class ChatContextManager :
     private readonly Lock _rootsLock = new();
     private readonly Dictionary<Guid, ResilientReference<RootChatContext>> _roots = [];
     private readonly Dictionary<Task<RootChatContext>, PendingContextLoad> _loads = [];
+    private readonly Lock _previewCacheLock = new();
+    private readonly Dictionary<Guid, LinkedListNode<PreviewCacheEntry>> _previewCacheMap = [];
+    private readonly LinkedList<PreviewCacheEntry> _previewCacheLru = new();
+    private readonly Dictionary<PreviewLoadKey, Task<ChatTurnPreviewSnapshot?>> _inFlightPreviewLoads = [];
+    private long _previewCacheEpoch;
 
     private CancellationTokenSource _historyGenerationCancellation = new();
     private string? _normalizedHistorySearchQuery;
@@ -840,6 +847,116 @@ public sealed partial class ChatContextManager :
             }
         });
 
+    /// <inheritdoc />
+    public bool TryGetLastTurnPreview(ChatMetadata metadata, out ChatTurnPreviewSnapshot? preview)
+    {
+        var root = FindRoot(metadata);
+        if (root is { Data.IsDisposed: false })
+        {
+            var turns = root.Data.SelectedTurns;
+            if (!root.Data.HasHistory || turns.Count == 0)
+            {
+                preview = null;
+                return true;
+            }
+
+            var lastTurn = turns[^1];
+            var nodes = lastTurn.SelectedNodes;
+            if (nodes.Count > 0 && nodes.AsValueEnumerable().All(node => node.IsMessageLoaded))
+            {
+                preview = ChatTurnPreviewExtractor.Extract(nodes);
+                if (!root.IsBusy && !metadata.States.HasFlag(ChatContextMetadataStates.Busy))
+                {
+                    StorePreviewCache(metadata.Id, metadata.DateModified, metadata.LastUserMessageAt, preview);
+                }
+
+                return true;
+            }
+        }
+
+        if (!metadata.IsPersisted)
+        {
+            preview = null;
+            return true;
+        }
+
+        return TryReadPreviewCache(metadata.Id, metadata.DateModified, metadata.LastUserMessageAt, out preview);
+    }
+
+    /// <inheritdoc />
+    public async Task<ChatTurnPreviewSnapshot?> GetLastTurnPreviewAsync(
+        ChatMetadata metadata,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_isClosing)
+        {
+            return null;
+        }
+
+        if (TryGetLastTurnPreview(metadata, out var immediate))
+        {
+            return immediate;
+        }
+
+        Task<ChatTurnPreviewSnapshot?> loadTask;
+        using (_previewCacheLock.EnterScope())
+        {
+            if (_isClosing)
+            {
+                return null;
+            }
+
+            var key = new PreviewLoadKey(metadata.Id, metadata.DateModified, metadata.LastUserMessageAt, _previewCacheEpoch);
+            if (!_inFlightPreviewLoads.TryGetValue(key, out var existing))
+            {
+                // Run independently of individual caller cancellation so overlapping hover and prefetch
+                // requests share one SQLite read and still populate the cache.
+                existing = LoadAndCachePreviewAsync(key);
+                _inFlightPreviewLoads[key] = existing;
+            }
+
+            loadTask = existing;
+        }
+
+        return await loadTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ChatTurnPreviewSnapshot?> LoadAndCachePreviewAsync(PreviewLoadKey key)
+    {
+        var shutdownToken = _cleanupCancellation.Token;
+        try
+        {
+            // Microsoft.Data.Sqlite executes synchronously on the caller thread, so offload to the thread pool.
+            var snapshot = await Task.Run(
+                    () => _chatContextStorage.ReadLastTurnPreviewAsync(key.ChatId, shutdownToken),
+                    shutdownToken)
+                .ConfigureAwait(false);
+            if (!_isClosing)
+            {
+                StorePreviewCache(key.ChatId, key.DateModified, key.LastUserMessageAt, snapshot, key.Epoch);
+            }
+
+            return snapshot;
+        }
+        catch (OperationCanceledException) when (shutdownToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to read last-turn preview for chat {ChatContextId}", key.ChatId);
+            return null;
+        }
+        finally
+        {
+            using (_previewCacheLock.EnterScope())
+            {
+                _inFlightPreviewLoads.Remove(key);
+            }
+        }
+    }
+
     [MemberNotNull(nameof(_current))]
     private void CreateNew()
     {
@@ -1159,6 +1276,8 @@ public sealed partial class ChatContextManager :
                 }
             }
         }
+
+        RemovePreviewCache(chatId);
 
         await historyCancellation.CancelAsync().ConfigureAwait(false);
         if (root is not null && !ReferenceEquals(_current, root))
@@ -2092,13 +2211,19 @@ public sealed partial class ChatContextManager :
             var roots = _roots.Values.Select(reference => reference.Target).OfType<RootChatContext>().ToArray();
             var loads = _loads.Keys.ToArray();
             var cancellations = _loads.Values.Select(pending => pending.Cancellation.CancelAsync()).ToArray();
-            _disposeTask = Task.Run(() => DisposeCoreAsync(roots, loads, cancellations));
+            Task[] previewLoads;
+            using (_previewCacheLock.EnterScope())
+            {
+                previewLoads = [.. _inFlightPreviewLoads.Values];
+            }
+
+            _disposeTask = Task.Run(() => DisposeCoreAsync(roots, loads, previewLoads, cancellations));
         }
 
         return new ValueTask(_disposeTask);
     }
 
-    private async Task DisposeCoreAsync(RootChatContext[] roots, Task<RootChatContext>[] loads, Task[] cancellations)
+    private async Task DisposeCoreAsync(RootChatContext[] roots, Task<RootChatContext>[] loads, Task[] previewLoads, Task[] cancellations)
     {
         _saveDebounceExecutor.Dispose();
         CancelCurrentSwitch();
@@ -2108,7 +2233,7 @@ public sealed partial class ChatContextManager :
         await _cleanupTask.ConfigureAwait(false);
         try
         {
-            await Task.WhenAll(cancellations.Concat(loads)).ConfigureAwait(false);
+            await Task.WhenAll(cancellations.Concat(loads).Concat(previewLoads)).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -2140,6 +2265,7 @@ public sealed partial class ChatContextManager :
             }
 
             _roots.Clear();
+            ClearPreviewCache();
             _cleanupCancellation.Dispose();
             _historyGenerationCancellation.Dispose();
             _historyConnection.Dispose();
@@ -2151,6 +2277,102 @@ public sealed partial class ChatContextManager :
     }
 
     private readonly record struct HistoryCandidate(Guid Id, bool IsPinned, DateTimeOffset LastUserMessageAt);
+
+    private readonly record struct PreviewLoadKey(
+        Guid ChatId,
+        DateTimeOffset DateModified,
+        DateTimeOffset LastUserMessageAt,
+        long Epoch);
+
+    private readonly record struct PreviewCacheEntry(
+        Guid ChatId,
+        DateTimeOffset DateModified,
+        DateTimeOffset LastUserMessageAt,
+        ChatTurnPreviewSnapshot? Snapshot);
+
+    private bool TryReadPreviewCache(
+        Guid chatId,
+        DateTimeOffset dateModified,
+        DateTimeOffset lastUserMessageAt,
+        out ChatTurnPreviewSnapshot? snapshot)
+    {
+        using (_previewCacheLock.EnterScope())
+        {
+            if (_previewCacheMap.TryGetValue(chatId, out var node))
+            {
+                if (node.Value.DateModified == dateModified &&
+                    node.Value.LastUserMessageAt == lastUserMessageAt)
+                {
+                    _previewCacheLru.Remove(node);
+                    _previewCacheLru.AddFirst(node);
+                    snapshot = node.Value.Snapshot;
+                    return true;
+                }
+
+                _previewCacheLru.Remove(node);
+                _previewCacheMap.Remove(chatId);
+            }
+        }
+
+        snapshot = null;
+        return false;
+    }
+
+    private void StorePreviewCache(
+        Guid chatId,
+        DateTimeOffset dateModified,
+        DateTimeOffset lastUserMessageAt,
+        ChatTurnPreviewSnapshot? snapshot,
+        long? expectedEpoch = null)
+    {
+        var entry = new PreviewCacheEntry(chatId, dateModified, lastUserMessageAt, snapshot);
+        using (_previewCacheLock.EnterScope())
+        {
+            if (expectedEpoch is { } epoch && epoch != _previewCacheEpoch)
+            {
+                return;
+            }
+
+            if (_previewCacheMap.TryGetValue(chatId, out var existing))
+            {
+                existing.Value = entry;
+                _previewCacheLru.Remove(existing);
+                _previewCacheLru.AddFirst(existing);
+                return;
+            }
+
+            var node = _previewCacheLru.AddFirst(entry);
+            _previewCacheMap[chatId] = node;
+            while (_previewCacheMap.Count > PreviewCacheCapacity && _previewCacheLru.Last is { } evicted)
+            {
+                _previewCacheLru.RemoveLast();
+                _previewCacheMap.Remove(evicted.Value.ChatId);
+            }
+        }
+    }
+
+    private void RemovePreviewCache(Guid chatId)
+    {
+        using (_previewCacheLock.EnterScope())
+        {
+            // Advance the epoch so in-flight reads started before a delete or sync commit cannot repopulate stale state.
+            _previewCacheEpoch++;
+            if (_previewCacheMap.Remove(chatId, out var node))
+            {
+                _previewCacheLru.Remove(node);
+            }
+        }
+    }
+
+    private void ClearPreviewCache()
+    {
+        using (_previewCacheLock.EnterScope())
+        {
+            _previewCacheMap.Clear();
+            _previewCacheLru.Clear();
+            _inFlightPreviewLoads.Clear();
+        }
+    }
 
     private sealed record PendingSave(RootChatContext? Root, ChatMetadata Metadata, string? LocalAccountId);
 

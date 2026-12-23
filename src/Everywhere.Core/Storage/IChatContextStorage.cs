@@ -83,6 +83,14 @@ public interface IChatContextStorage : IChatTurnLoader
     Task SetPinnedAsync(Guid chatId, bool isPinned, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads a lightweight preview of the conversation's last turn along its selected branch
+    /// without loading earlier turns, attachment blobs, or building a runtime context.
+    /// </summary>
+    Task<ChatTurnPreviewSnapshot?> ReadLastTurnPreviewAsync(
+        Guid chatId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Loads detached lightweight topology for an active or archived conversation.
     /// Message bodies are loaded explicitly by turn.
     /// </summary>

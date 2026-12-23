@@ -17,7 +17,7 @@
             IsEnabled="{Binding #Self.ViewModel?.PersistentState.IsChatWindowHistoryOpened}"
             Loader="{Binding #Self.ViewModel?.ChatContextManager}"
             MaximumLoadCount="200" OverscanItemCount="2"
-            PageSize="100"/>
+            PageSize="40"/>
         </Interaction.Behaviors>
         <ItemsPresenter
           x:Name="PART_ItemsPresenter"
@@ -28,12 +28,15 @@
   </ListBox.Template>
 
   <ListBox.Styles>
-    <Style Selector="ListBoxItem">
+    <Style
+      x:DataType="chat:ChatMetadata" Selector="ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Padding" Value="10,2"/>
-      <Style Selector="^:not(:pointerover) StackPanel#ActionsPanel">
-        <Setter Property="IsVisible" Value="False"/>
-      </Style>
+      <Setter Property="ToolTip.Tip" Value="{Binding}"/>
+      <Setter Property="ToolTip.Placement" Value="Right"/>
+      <Setter Property="shadui:ToolTipAssist.MaxWidth" Value="320"/>
+      <Setter Property="shadui:ToolTipAssist.Padding" Value="12,10"/>
+      <Setter Property="shadui:ToolTipAssist.ContentTemplate" Value="{Binding #Self.PreviewTemplate}"/>
     </Style>
 
     <Style Selector="TablerIcon">
@@ -121,6 +124,63 @@
         Header="{I18N {x:Static LocaleKey.ChatHistory_Delete_Header}}"
         Icon="{TablerIconContent Trash}"/>
     </MenuFlyout>
+
+    <DataTemplate
+      x:Key="ChatItemActionsTemplate" x:DataType="chat:ChatMetadata">
+      <StackPanel
+        Margin="8,0,-8,0" Orientation="Horizontal"
+        Spacing="2">
+        <Button
+          Classes="Compact Uniform"
+          Command="{Binding #Self.ViewModel?.ToggleChatPinCommand}"
+          CommandParameter="{Binding}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Pin}}">
+          <Button.IsVisible>
+            <Binding Path="!IsPinned"/>
+          </Button.IsVisible>
+          <TablerIcon Kind="Pin"/>
+        </Button>
+        <Button
+          Classes="Compact Uniform" VerticalAlignment="Center"
+          Command="{Binding #Self.ViewModel?.ToggleChatPinCommand}"
+          CommandParameter="{Binding}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Unpin}}">
+          <Button.IsVisible>
+            <Binding Path="IsPinned"/>
+          </Button.IsVisible>
+          <TablerIcon Kind="PinnedOff"/>
+        </Button>
+        <Button
+          Classes="Compact Uniform" VerticalAlignment="Center"
+          Command="{Binding #Self.ViewModel?.ArchiveChatCommand}"
+          CommandParameter="{Binding}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Archive_Header}}">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsArchived"/>
+              <Binding Path="!IsTemporary"/>
+            </MultiBinding>
+          </Button.IsVisible>
+          <TablerIcon Kind="Archive"/>
+        </Button>
+        <Button
+          Classes="Compact Uniform" VerticalAlignment="Center"
+          Command="{Binding #Self.ViewModel?.RestoreChatCommand}"
+          CommandParameter="{Binding}"
+          IsVisible="{Binding IsArchived}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Unarchive_Header}}">
+          <TablerIcon Kind="ArchiveRestore"/>
+        </Button>
+        <Button
+          Classes="Compact Uniform" VerticalAlignment="Center"
+          Command="{Binding #Self.ViewModel?.PersistChatCommand}"
+          CommandParameter="{Binding}"
+          IsVisible="{Binding IsTemporary}"
+          ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Persist}}">
+          <TablerIcon Kind="DeviceFloppy"/>
+        </Button>
+      </StackPanel>
+    </DataTemplate>
   </ListBox.Resources>
 
   <ListBox.DataTemplates>
@@ -227,65 +287,16 @@
             Text="{Binding ActualTopic}"
             TextTrimming="None">
             <Interaction.Behaviors>
-              <in:TextEdgeFadeBehavior IsOverflowToolTipEnabled="True"/>
+              <in:TextEdgeFadeBehavior/>
             </Interaction.Behaviors>
           </TextBlock>
         </DockPanel>
 
-        <StackPanel
-          x:Name="ActionsPanel" Grid.Column="2"
-          DockPanel.Dock="Right" Margin="8,0,-8,0"
-          Orientation="Horizontal" Spacing="2">
-          <Button
-            Classes="Compact Uniform"
-            Command="{Binding #Self.ViewModel?.ToggleChatPinCommand}"
-            CommandParameter="{Binding}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Pin}}">
-            <Button.IsVisible>
-              <Binding Path="!IsPinned"/>
-            </Button.IsVisible>
-            <TablerIcon Kind="Pin"/>
-          </Button>
-          <Button
-            Classes="Compact Uniform" VerticalAlignment="Center"
-            Command="{Binding #Self.ViewModel?.ToggleChatPinCommand}"
-            CommandParameter="{Binding}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Unpin}}">
-            <Button.IsVisible>
-              <Binding Path="IsPinned"/>
-            </Button.IsVisible>
-            <TablerIcon Kind="PinnedOff"/>
-          </Button>
-          <Button
-            Classes="Compact Uniform" VerticalAlignment="Center"
-            Command="{Binding #Self.ViewModel?.ArchiveChatCommand}"
-            CommandParameter="{Binding}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Archive_Header}}">
-            <Button.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="!IsArchived"/>
-                <Binding Path="!IsTemporary"/>
-              </MultiBinding>
-            </Button.IsVisible>
-            <TablerIcon Kind="Archive"/>
-          </Button>
-          <Button
-            Classes="Compact Uniform" VerticalAlignment="Center"
-            Command="{Binding #Self.ViewModel?.RestoreChatCommand}"
-            CommandParameter="{Binding}"
-            IsVisible="{Binding IsArchived}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Unarchive_Header}}">
-            <TablerIcon Kind="ArchiveRestore"/>
-          </Button>
-          <Button
-            Classes="Compact Uniform" VerticalAlignment="Center"
-            Command="{Binding #Self.ViewModel?.PersistChatCommand}"
-            CommandParameter="{Binding}"
-            IsVisible="{Binding IsTemporary}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatHistory_Persist}}">
-            <TablerIcon Kind="DeviceFloppy"/>
-          </Button>
-        </StackPanel>
+        <v:ConditionalContentControl
+          Grid.Column="2" VerticalAlignment="Center"
+          Condition="{Binding $parent[ListBoxItem].IsPointerOver}"
+          PageTransition="{x:Null}"
+          TrueContent="{StaticResource ChatItemActionsTemplate}"/>
       </Grid>
     </DataTemplate>
   </ListBox.DataTemplates>
