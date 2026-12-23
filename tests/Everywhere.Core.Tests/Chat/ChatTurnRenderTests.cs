@@ -19,6 +19,7 @@ using ShadUI;
 
 namespace Everywhere.Core.Tests.Chat;
 
+[NonParallelizable]
 public sealed partial class ChatTurnRenderTests
 {
     private static async Task VerifyHistoryOpeningAndSwitchingAsync()
@@ -288,9 +289,12 @@ public sealed partial class ChatTurnRenderTests
                     Assert.That(marker.GetVisualDescendants().OfType<SelectableTextBlock>(), Is.Empty);
                 }
 
+                await Task.Delay(350);
+                SettleLayout(window);
                 var toggle = marker.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name == "PART_ToggleButton");
-                var point = toggle.TranslatePoint(new Point(40, toggle.Bounds.Height / 2), window)
+                var point = toggle.TranslatePoint(new Point(Math.Min(40, toggle.Bounds.Width / 2), toggle.Bounds.Height / 2), window)
                     ?? throw new AssertionException("The tool toggle is outside the window.");
+                window.MouseMove(point);
                 window.MouseDown(point, MouseButton.Left);
                 window.MouseUp(point, MouseButton.Left);
                 SettleLayout(window);

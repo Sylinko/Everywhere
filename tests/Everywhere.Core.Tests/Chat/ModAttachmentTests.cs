@@ -423,8 +423,13 @@ public sealed class ModAttachmentUiTests
             {
                 ItemsSource = new[] { attachment }
             };
+            var application = Application.Current ?? throw new InvalidOperationException("The test application is not initialized.");
+            if (!application.Styles.OfType<ShadTheme>().Any())
+            {
+                application.Styles.Add(new ShadTheme());
+            }
+
             window = new Window { Width = 400, Height = 200 };
-            window.Styles.Add(new ShadTheme());
             window.Resources.MergedDictionaries.Add(
                 (ResourceDictionary)AvaloniaXamlLoader.Load(new Uri("avares://Everywhere.Core/Assets/Resources.axaml")));
             window.Resources.MergedDictionaries.Add(

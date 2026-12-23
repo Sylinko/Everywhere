@@ -271,7 +271,12 @@ public sealed class ChatInputResizeAndLayoutTests
             Height = height
         };
 
-        window.Styles.Add(new ShadTheme());
+        var application = Application.Current ?? throw new InvalidOperationException("The test application is not initialized.");
+        if (!application.Styles.OfType<ShadTheme>().Any())
+        {
+            application.Styles.Add(new ShadTheme());
+        }
+
         window.Styles.Add((IStyle)AvaloniaXamlLoader.Load(new Uri("avares://Everywhere.Core/Assets/AvaloniaEditStyles.axaml")));
         window.Resources.MergedDictionaries.Add(
             (ResourceDictionary)AvaloniaXamlLoader.Load(new Uri("avares://Everywhere.Core/Assets/Resources.axaml")));
