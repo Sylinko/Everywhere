@@ -52,6 +52,12 @@ public static class ChatSlotIds
     public const string StageOverlay = "stage.overlay";
 
     /// <summary>
+    /// Vertical footer stack rendered beneath the starter strategies inside the blank-chat empty state.
+    /// Automatically collapses when empty.
+    /// </summary>
+    public const string EmptyStateFooter = "empty-state.footer";
+
+    /// <summary>
     /// Assistant turn row footer zone inside the chat transcript.
     /// </summary>
     public const string TranscriptMessageFooter = "transcript.message.footer";
@@ -205,4 +211,20 @@ public static class ChatSlotIds
     /// Built-in transcript copy turn response button slot.
     /// </summary>
     public const string BuiltInTranscriptCopy = "builtin.transcript.copy";
+
+    /// <summary>
+    /// Built-in blank-chat empty state view hosted when the active conversation has no messages.
+    /// </summary>
+    public const string BuiltInEmptyState = "builtin.empty-state";
+
+    /// <summary>
+    /// Built-in hero avatar control (<c>Evy</c>) inside the blank-chat empty state.
+    /// Replacements inherit the surrounding <c>MotionPanel</c> size and position transitions.
+    /// </summary>
+    public const string BuiltInEmptyStateAvatar = "builtin.empty-state.avatar";
+
+    /// <summary>
+    /// Built-in starter strategies <c>ItemsControl</c> inside the blank-chat empty state.
+    /// </summary>
+    public const string BuiltInEmptyStateStrategies = "builtin.empty-state.strategies";
 }

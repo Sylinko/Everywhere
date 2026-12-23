@@ -65,7 +65,6 @@ internal sealed class ChatUICoordinator :
     private Control? _titleBarLeftButtonSpacer;
     private Control? _titleBarRightChromeSpacer;
     private Control? _historyButtonContainer;
-    private Control? _evyControl;
     private Control? _titleBarTitleTextBlock;
     private Panel? _titleBarExtensionsHost;
     private StackPanel? _titleBarPinnedPanel;
@@ -80,6 +79,13 @@ internal sealed class ChatUICoordinator :
 
     private StackPanel? _composerAbovePanel;
     private Panel? _stageOverlayPanel;
+    private Panel? _emptyStateSlotHost;
+    private ChatEmptyStateView? _chatEmptyStateView;
+    private Panel? _emptyStateEvyHost;
+    private Control? _emptyStateEvyControl;
+    private Panel? _emptyStateStrategiesPanel;
+    private Control? _emptyStateStrategiesItemsControl;
+    private StackPanel? _emptyStateFooterPanel;
     private DockPanel? _composerLeadingPanel;
     private Button? _addAttachmentButton;
     private ItemsControl? _addAttachmentMenuItemsControl;
@@ -177,7 +183,6 @@ internal sealed class ChatUICoordinator :
         _titleBarLeftButtonSpacer = window.FindControl<Control>("TitleBarLeftButtonSpacer");
         _titleBarRightChromeSpacer = window.FindControl<Control>("TitleBarRightChromeSpacer");
         _historyButtonContainer = window.FindControl<Control>("HistoryButtonContainer");
-        _evyControl = window.FindControl<Control>("Evy");
         _titleBarTitleTextBlock = window.FindControl<Control>("TitleBarTitleTextBlock");
         _titleBarExtensionsHost = window.FindControl<Panel>("TitleBarExtensionsHost");
         _titleBarActionsPanel = window.FindControl<StackPanel>("TitleBarActionsPanel");
@@ -188,6 +193,13 @@ internal sealed class ChatUICoordinator :
 
         _composerAbovePanel = window.FindControl<StackPanel>("ComposerAbovePanel");
         _stageOverlayPanel = window.FindControl<Panel>("ChatStageOverlayPanel");
+        _emptyStateSlotHost = window.FindControl<Panel>("EmptyStateSlotHost");
+        _chatEmptyStateView = window.FindControl<ChatEmptyStateView>("ChatEmptyStateView");
+        _emptyStateEvyHost = _chatEmptyStateView?.FindControl<Panel>("EmptyStateEvy");
+        _emptyStateEvyControl = _chatEmptyStateView?.FindControl<Control>("EmptyStateEvyControl");
+        _emptyStateStrategiesPanel = _chatEmptyStateView?.FindControl<Panel>("EmptyStateStrategiesPanel");
+        _emptyStateStrategiesItemsControl = _chatEmptyStateView?.FindControl<Control>("EmptyStateStrategiesItemsControl");
+        _emptyStateFooterPanel = _chatEmptyStateView?.FindControl<StackPanel>("EmptyStateFooterPanel");
         _composerLeadingPanel = window.FindControl<DockPanel>("ComposerLeadingPanel");
         var addAttachmentButton = window.FindControl<Button>("AddAttachmentButton");
         _addAttachmentButton = addAttachmentButton;
@@ -263,6 +275,13 @@ internal sealed class ChatUICoordinator :
 
         _windowHooks.Dispose();
         TearDownAllUIMounts();
+        _emptyStateSlotHost = null;
+        _chatEmptyStateView = null;
+        _emptyStateEvyHost = null;
+        _emptyStateEvyControl = null;
+        _emptyStateStrategiesPanel = null;
+        _emptyStateStrategiesItemsControl = null;
+        _emptyStateFooterPanel = null;
         _window = null;
     }
 
@@ -622,6 +641,7 @@ internal sealed class ChatUICoordinator :
                 ChatSlotIds.ComposerLeading => _composerLeadingPanel,
                 ChatSlotIds.ComposerTrailing => _composerTrailingPanel,
                 ChatSlotIds.StageOverlay => _stageOverlayPanel,
+                ChatSlotIds.EmptyStateFooter => _emptyStateFooterPanel,
                 _ => null
             };
         });
@@ -1112,6 +1132,21 @@ internal sealed class ChatUICoordinator :
                 null);
         }
 
+        if (_emptyStateSlotHost is not null)
+        {
+            AddBuiltInAnchor(ChatSlotIds.EmptyStateFooter, ChatSlotIds.BuiltInEmptyState, _chatEmptyStateView, _emptyStateSlotHost);
+        }
+
+        if (_emptyStateEvyHost is not null)
+        {
+            AddBuiltInAnchor(ChatSlotIds.EmptyStateFooter, ChatSlotIds.BuiltInEmptyStateAvatar, _emptyStateEvyControl, _emptyStateEvyHost);
+        }
+
+        if (_emptyStateStrategiesPanel is not null)
+        {
+            AddBuiltInAnchor(ChatSlotIds.EmptyStateFooter, ChatSlotIds.BuiltInEmptyStateStrategies, _emptyStateStrategiesItemsControl, _emptyStateStrategiesPanel);
+        }
+
         if (_contextUsageFlyoutPanel is not null)
         {
             AddBuiltInAnchor(
@@ -1280,6 +1315,7 @@ internal sealed class ChatUICoordinator :
         ReconcileLinearZone(ChatSlotIds.ComposerLeading, _composerLeadingPanel, isTitleBarButton: false);
         ReconcileLinearZone(ChatSlotIds.ComposerTrailing, _composerTrailingPanel, isTitleBarButton: false);
         ReconcileLinearZone(ChatSlotIds.StageOverlay, _stageOverlayPanel, isTitleBarButton: false);
+        ReconcileLinearZone(ChatSlotIds.EmptyStateFooter, _emptyStateFooterPanel, isTitleBarButton: false);
         ReconcileAttachmentsMenu();
         if (_isContextUsageFlyoutOpen)
         {
@@ -1325,6 +1361,9 @@ internal sealed class ChatUICoordinator :
                 break;
             case ChatSlotIds.StageOverlay:
                 ReconcileLinearZone(zoneId, _stageOverlayPanel, isTitleBarButton: false);
+                break;
+            case ChatSlotIds.EmptyStateFooter:
+                ReconcileLinearZone(zoneId, _emptyStateFooterPanel, isTitleBarButton: false);
                 break;
             case ChatSlotIds.TranscriptMessageFooter:
                 ReconcileTurnFooters();
@@ -1506,11 +1545,6 @@ internal sealed class ChatUICoordinator :
         if (_titleBarLeftButtonSpacer is { IsVisible: true })
         {
             leftWidth += Math.Max(0d, _titleBarLeftButtonSpacer.Width);
-        }
-
-        if (_evyControl is { IsVisible: true } evy)
-        {
-            leftWidth += evy.Bounds.Width > 0 ? evy.Bounds.Width : 32d;
         }
 
         var pinnableElements = new HashSet<Control>();
@@ -3911,6 +3945,12 @@ internal sealed class ChatUICoordinator :
         [
             ChatSlotIds.BuiltInContextUsageSummary,
             ChatSlotIds.BuiltInContextUsageCompact
+        ],
+        ChatSlotIds.EmptyStateFooter =>
+        [
+            ChatSlotIds.BuiltInEmptyState,
+            ChatSlotIds.BuiltInEmptyStateAvatar,
+            ChatSlotIds.BuiltInEmptyStateStrategies
         ],
         _ => []
     };

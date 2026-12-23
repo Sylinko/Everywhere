@@ -1533,11 +1533,15 @@
               </DockPanel>
 
               <Panel>
-                <v:ChatEmptyStateView
-                  x:Name="ChatEmptyStateView"
-                  ActivateStrategyCommand="{Binding SelectStrategyCommand}"
-                  IsVisible="{Binding !ChatContextManager.Current.Presentation.HasMessages}"
-                  Strategies="{Binding StrategiesSnapshot, FallbackValue={x:Null}}"/>
+                <Panel
+                  x:Name="EmptyStateSlotHost"
+                  IsVisible="{Binding !ChatContextManager.Current.Presentation.HasMessages}">
+                  <v:ChatEmptyStateView
+                    x:Name="ChatEmptyStateView"
+                    ActivateStrategyCommand="{Binding SelectStrategyCommand}"
+                    IsVisible="{Binding !ChatContextManager.Current.Presentation.HasMessages}"
+                    Strategies="{Binding StrategiesSnapshot, FallbackValue={x:Null}}"/>
+                </Panel>
 
                 <ScrollViewer
                   x:Name="ChatMessageScrollViewer" HorizontalContentAlignment="Stretch"

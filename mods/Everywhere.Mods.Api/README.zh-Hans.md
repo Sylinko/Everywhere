@@ -6,7 +6,7 @@
 
 - **类浏览器标题栏扩展抽屉 (`titlebar.extensions`)**：提供统一的扩展抽屉入口、模组及次级内置控制按钮的持久化置顶管理，并在窄窗口下自适应右向左折叠收纳。
 - **四级可逆聊天界面插槽引擎 (`IChatUIRegistry`)**：
-  1. `Contribute`：支持按 `Before` / `After` / `AtOrder` 向 `titlebar.extensions`、`titlebar.actions`、`left-sidebar.header`、`left-sidebar.footer`、`right-sidebar.actions`、`right-sidebar.footer`、`composer.above`、`composer.leading`、`composer.trailing`、`stage.overlay` 与 `transcript.message.footer` 插入动作或视图。
+  1. `Contribute`：支持按 `Before` / `After` / `AtOrder` 向 `titlebar.extensions`、`titlebar.actions`、`left-sidebar.header`、`left-sidebar.footer`、`right-sidebar.actions`、`right-sidebar.footer`、`composer.above`、`composer.leading`、`composer.trailing`、`stage.overlay`、`empty-state.footer` 与 `transcript.message.footer` 插入动作或视图。
   2. `ContributeMenuItem` / `ContributeFlyoutSection`：直接扩展附件菜单（`composer.attachments.menu`）与上下文用量弹层（`composer.context-usage.flyout`）。
   3. `OverrideSlot`：基于优先级的插槽替换栈，弹出或卸载时无损恢复底层原生控件及其绑定。
   4. `DecorateSlot`：对真实渲染控件挂载可逆装饰器与交互行为，保证卸载时对称清理（也可通过 `TryGetSlotControl` / `TryGetZoneHost` 获取宿主控件与区域容器）。

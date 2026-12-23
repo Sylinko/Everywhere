@@ -361,7 +361,7 @@ internal static class ContributionControlRealizer
             disposables.Add(lease);
         }
 
-        var isStageOrAbove = zoneId is ChatSlotIds.ComposerAbove or ChatSlotIds.StageOverlay;
+        var isStageOrAbove = zoneId is ChatSlotIds.ComposerAbove or ChatSlotIds.StageOverlay or ChatSlotIds.EmptyStateFooter;
         var container = new Border
         {
             Child = viewLease.View,

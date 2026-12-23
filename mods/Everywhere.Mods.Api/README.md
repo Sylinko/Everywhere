@@ -6,7 +6,7 @@ Provides the official standard extension API layer for Everywhere mods, analogou
 
 - **Chrome-Style TitleBar Extensions (`titlebar.extensions`)**: Managed extension drawer (`Extensions`), persisted user pin toggles for mod extensions and secondary built-in controls, and width-adaptive overflow.
 - **Four-Level Reversible Chat UI Slots (`IChatUIRegistry`)**:
-  1. `Contribute` — relative ordering (`Before`/`After`/`AtOrder`) across `titlebar.extensions`, `titlebar.actions`, `left-sidebar.header`, `left-sidebar.footer`, `right-sidebar.actions`, `right-sidebar.footer`, `composer.above`, `composer.leading`, `composer.trailing`, `stage.overlay`, and `transcript.message.footer`.
+  1. `Contribute` — relative ordering (`Before`/`After`/`AtOrder`) across `titlebar.extensions`, `titlebar.actions`, `left-sidebar.header`, `left-sidebar.footer`, `right-sidebar.actions`, `right-sidebar.footer`, `composer.above`, `composer.leading`, `composer.trailing`, `stage.overlay`, `empty-state.footer`, and `transcript.message.footer`.
   2. `ContributeMenuItem` / `ContributeFlyoutSection` — extend `composer.attachments.menu` and `composer.context-usage.flyout`.
   3. `OverrideSlot` — priority-stacked replacement with non-destructive restoration of the underlying built-in control.
   4. `DecorateSlot` — live realized-control decoration with symmetric detach/unload cleanup (also inspect host controls directly via `TryGetSlotControl` / `TryGetZoneHost`).

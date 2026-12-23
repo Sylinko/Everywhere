@@ -1012,6 +1012,120 @@ public sealed class ApiModTests
         }
     }
 
+    /// <summary>
+    /// Verifies that empty-state Level 1 footer contributions, Level 3 avatar and full empty-state overrides,
+    /// and Level 4 strategies decorations integrate with <see cref="ChatEmptyStateView"/>'s <c>MotionPanel</c>
+    /// and reverse cleanly on collectible hot unload.
+    /// </summary>
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public async Task EmptyStateSlots_ContributeOverrideDecorateAndUnload_ReversesCleanly()
+    {
+        var tempRoot = CreateTempDirectory("EmptyStateSlots");
+        try
+        {
+            var host = ModTestHost.Current;
+            var chatWindow = host.Services.GetRequiredService<ChatWindow>();
+            chatWindow.SizeToContent = SizeToContent.Manual;
+            chatWindow.Width = 960d;
+            chatWindow.Height = 720d;
+            chatWindow.Show();
+            try
+            {
+                var apiStagePath = host.StagedModPaths.Single();
+                var consumerDir = BuildConsumerMod(tempRoot, ConsumerModId, apiStagePath, EmptyStateConsumerSource);
+                var overrideDir = BuildConsumerMod(tempRoot, HighOverrideModId, apiStagePath, EmptyStateFullOverrideSource);
+
+                var loaded = await host.ModManager.ImportLocalBatchAsync(
+                [
+                    new ModLocalImportItem(apiStagePath, ModLocalImportKind.Directory),
+                    new ModLocalImportItem(consumerDir, ModLocalImportKind.Directory)
+                ]);
+                Assert.That(loaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loaded));
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+
+                var emptyStateSlotHost = chatWindow.FindControl<Panel>("EmptyStateSlotHost")!;
+                var emptyStateView = chatWindow.FindControl<ChatEmptyStateView>("ChatEmptyStateView")!;
+                var evyHost = emptyStateView.FindControl<Panel>("EmptyStateEvy")!;
+                var evyControl = emptyStateView.FindControl<Control>("EmptyStateEvyControl")!;
+                var strategiesItemsControl = emptyStateView.FindControl<Control>("EmptyStateStrategiesItemsControl")!;
+                var footerPanel = emptyStateView.FindControl<StackPanel>("EmptyStateFooterPanel")!;
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(footerPanel.IsVisible, Is.True);
+                    Assert.That(footerPanel.Children, Has.Count.EqualTo(1));
+                    Assert.That(evyControl.IsVisible, Is.False);
+                    Assert.That(evyHost.Children.Any(static c => c is Border { Child: TextBlock { Name: "ConsumerEmptyStateAvatar" } }), Is.True);
+                    Assert.That(strategiesItemsControl.Classes.Contains("consumer-decorated-strategies"), Is.True);
+                }
+
+                // Trigger a responsive MotionPanel resize while the avatar override is mounted.
+                chatWindow.Width = 420d;
+                chatWindow.Height = 320d;
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+
+                var unloadedConsumer = await host.ModManager.SetEnabledAsync(ConsumerModId, isEnabled: false);
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(unloadedConsumer.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloadedConsumer));
+                    Assert.That(footerPanel.Children, Is.Empty);
+                    Assert.That(footerPanel.IsVisible, Is.False);
+                    Assert.That(evyControl.IsVisible, Is.True);
+                    Assert.That(evyHost.Children, Has.Count.EqualTo(1));
+                    Assert.That(strategiesItemsControl.Classes.Contains("consumer-decorated-strategies"), Is.False);
+                }
+
+                var loadedOverride = await host.ModManager.ImportLocalBatchAsync(
+                [
+                    new ModLocalImportItem(overrideDir, ModLocalImportKind.Directory)
+                ]);
+                Assert.That(loadedOverride.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loadedOverride));
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(emptyStateView.IsVisible, Is.False);
+                    Assert.That(emptyStateSlotHost.Children.Any(static c => c is Border { Child: TextBlock { Name: "ConsumerFullEmptyState" } }), Is.True);
+                }
+
+                var unloadedOverride = await host.ModManager.SetEnabledAsync(HighOverrideModId, isEnabled: false);
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(unloadedOverride.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloadedOverride));
+                    Assert.That(emptyStateView.IsVisible, Is.True);
+                    Assert.That(emptyStateSlotHost.Children, Has.Count.EqualTo(1));
+                }
+
+                var unloadedApi = await host.ModManager.SetEnabledAsync(ApiModId, isEnabled: false);
+                await host.DrainUIAsync();
+
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(unloadedApi.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(unloadedApi));
+                    Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                    Assert.That(host.ModManager.RestartDiagnostics, Is.Empty);
+                }
+            }
+            finally
+            {
+                chatWindow.Close();
+            }
+        }
+        finally
+        {
+            TryDeleteDirectory(tempRoot);
+        }
+    }
+
     private static string BuildConsumerMod(
         string tempRoot,
         string modId,
@@ -1618,6 +1732,7 @@ public sealed class ApiModTests
                         chat.UI.TryGetZoneHost(ChatSlotIds.RightSidebarFooter)?.Name != "RightSidebarFooterPanel" ||
                         chat.UI.TryGetZoneHost(ChatSlotIds.ComposerAbove)?.Name != "ComposerAbovePanel" ||
                         chat.UI.TryGetZoneHost(ChatSlotIds.StageOverlay)?.Name != "ChatStageOverlayPanel" ||
+                        chat.UI.TryGetZoneHost(ChatSlotIds.EmptyStateFooter)?.Name != "EmptyStateFooterPanel" ||
                         chat.UI.TryGetZoneHost(ChatSlotIds.TranscriptMessageFooter) is not null ||
                         chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInTitleBarTitle) is not { Name: "TitleBarTitleTextBlock", IsVisible: true } ||
                         chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInLeftSidebarNewChat) is null ||
@@ -1628,6 +1743,125 @@ public sealed class ApiModTests
                     {
                         throw new InvalidOperationException("Unexpected zone host or slot lookup result.");
                     }
+                });
+            }
+        }
+        """;
+
+    private const string EmptyStateConsumerSource = """
+        using System;
+        using System.Reactive.Disposables;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Avalonia.Controls;
+        using Avalonia.Threading;
+        using Everywhere.Common;
+        using Everywhere.I18N;
+        using Everywhere.Modding.Abstractions;
+        using Everywhere.Mods.Api;
+
+        namespace ApiConsumer;
+
+        public sealed class ConsumerMod : IMod
+        {
+            public async ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!EverywhereApi.TryGetChat(out var chat))
+                    {
+                        throw new InvalidOperationException("everywhere.api chat service unavailable.");
+                    }
+
+                    if (chat.UI.TryGetZoneHost(ChatSlotIds.EmptyStateFooter)?.Name != "EmptyStateFooterPanel" ||
+                        chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInEmptyState)?.Name != "ChatEmptyStateView" ||
+                        chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInEmptyStateAvatar)?.Name != "EmptyStateEvyControl" ||
+                        chat.UI.TryGetSlotControl(ChatSlotIds.BuiltInEmptyStateStrategies)?.Name != "EmptyStateStrategiesItemsControl")
+                    {
+                        throw new InvalidOperationException("Unexpected empty-state zone host or built-in slot control.");
+                    }
+
+                    context.Register(chat.UI.Contribute(
+                        ChatSlotIds.EmptyStateFooter,
+                        new ChatViewContribution
+                        {
+                            Id = "api.consumer.empty-state.footer",
+                            TitleKey = new DirectLocaleKey("Empty State Footer"),
+                            ViewFactory = _ => new ChatSurfaceViewLease(new TextBlock
+                            {
+                                Name = "ConsumerEmptyStateFooter",
+                                Text = "Empty State Footer"
+                            })
+                        }));
+
+                    context.Register(chat.UI.OverrideSlot(
+                        ChatSlotIds.BuiltInEmptyStateAvatar,
+                        new ChatSlotOverride(
+                            "api.consumer.empty-state.avatar",
+                            new ChatViewContribution
+                            {
+                                Id = "api.consumer.empty-state.avatar.view",
+                                TitleKey = new DirectLocaleKey("Custom Avatar"),
+                                ViewFactory = _ => new ChatSurfaceViewLease(new TextBlock
+                                {
+                                    Name = "ConsumerEmptyStateAvatar",
+                                    Text = "Custom Avatar"
+                                })
+                            },
+                            Priority: 10)));
+
+                    context.Register(chat.UI.DecorateSlot(
+                        ChatSlotIds.BuiltInEmptyStateStrategies,
+                        new ChatSlotDecorator(
+                            "api.consumer.empty-state.strategies",
+                            ctx =>
+                            {
+                                ctx.Control.Classes.Add("consumer-decorated-strategies");
+                                return Disposable.Create(() => ctx.Control.Classes.Remove("consumer-decorated-strategies"));
+                            })));
+                });
+            }
+        }
+        """;
+
+    private const string EmptyStateFullOverrideSource = """
+        using System;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Avalonia.Controls;
+        using Avalonia.Threading;
+        using Everywhere.I18N;
+        using Everywhere.Modding.Abstractions;
+        using Everywhere.Mods.Api;
+
+        namespace ApiConsumer;
+
+        public sealed class ConsumerMod : IMod
+        {
+            public async ValueTask InitializeAsync(IModContext context, CancellationToken cancellationToken)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!EverywhereApi.TryGetChat(out var chat))
+                    {
+                        throw new InvalidOperationException("everywhere.api chat service unavailable.");
+                    }
+
+                    context.Register(chat.UI.OverrideSlot(
+                        ChatSlotIds.BuiltInEmptyState,
+                        new ChatSlotOverride(
+                            "api.high.override.empty-state",
+                            new ChatViewContribution
+                            {
+                                Id = "api.high.override.empty-state.view",
+                                TitleKey = new DirectLocaleKey("Custom Empty State"),
+                                ViewFactory = _ => new ChatSurfaceViewLease(new TextBlock
+                                {
+                                    Name = "ConsumerFullEmptyState",
+                                    Text = "Custom Empty State"
+                                })
+                            },
+                            Priority: 100)));
                 });
             }
         }

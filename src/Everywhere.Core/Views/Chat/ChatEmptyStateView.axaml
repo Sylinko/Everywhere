@@ -148,16 +148,19 @@
         <!--  ReSharper restore Xaml.RedundantResource  -->
       </motion:MotionPanel.Motion>
 
-      <v:Evy
-        x:Name="EmptyStateEvy"
-        IsFloatingEnabled="{Binding #Self.IsVisible}"
-        IsIdleAnimationEnabled="{Binding #Self.IsVisible}">
-        <v:Evy.Effect>
-          <DropShadowEffect
-            BlurRadius="12" OffsetX="0"
-            OffsetY="3" Opacity="0.22"/>
-        </v:Evy.Effect>
-      </v:Evy>
+      <Panel
+        x:Name="EmptyStateEvy" ClipToBounds="False">
+        <v:Evy
+          x:Name="EmptyStateEvyControl"
+          IsFloatingEnabled="{Binding #Self.IsVisible}"
+          IsIdleAnimationEnabled="{Binding #Self.IsVisible}">
+          <v:Evy.Effect>
+            <DropShadowEffect
+              BlurRadius="12" OffsetX="0"
+              OffsetY="3" Opacity="0.22"/>
+          </v:Evy.Effect>
+        </v:Evy>
+      </Panel>
 
       <TextBlock
         x:Name="EmptyStateGreetingText" ClipToBounds="False"
@@ -170,11 +173,14 @@
         Text="{Binding #Self.SubtitleKey^}"
         TextAlignment="Center" TextWrapping="Wrap"/>
 
-      <Border x:Name="EmptyStateStrategiesHost">
-        <ItemsControl
-          x:Name="EmptyStateStrategiesItemsControl"
-          IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
-          ItemsSource="{Binding #Self.Strategies}">
+      <StackPanel
+        x:Name="EmptyStateStrategiesHost" Orientation="Vertical"
+        Spacing="12">
+        <Panel x:Name="EmptyStateStrategiesPanel">
+          <ItemsControl
+            x:Name="EmptyStateStrategiesItemsControl"
+            IsVisible="{Binding $self.ItemCount, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=0}"
+            ItemsSource="{Binding #Self.Strategies}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <UniformGrid
@@ -228,8 +234,14 @@
               </Button>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </Border>
+          </ItemsControl>
+        </Panel>
+
+        <StackPanel
+          x:Name="EmptyStateFooterPanel" Orientation="Vertical"
+          IsVisible="{Binding $self.Children.Count, Converter={x:Static vc:Int32Converters.IsNotZero}}"
+          Spacing="6"/>
+      </StackPanel>
     </motion:MotionPanel>
   </ScrollViewer>
 </UserControl>
