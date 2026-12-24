@@ -27,7 +27,8 @@ public sealed partial class WebSearchEngineSelection : ObservableObject, IDispos
         nameof(AvailableProviders),
         DataTemplateKey = typeof(IWebSearchEngineProvider),
         Group = LocaleKey.BuiltInChatPlugin_Web_WebSearch_Header,
-        DocumentUrlBindingPath = $"{nameof(SelectedProvider)}.{nameof(IWebSearchEngineProvider.DocumentsUrl)}")]
+        DocumentUrlBindingPath = $"{nameof(SelectedProvider)}.{nameof(IWebSearchEngineProvider.DocumentsUrl)}",
+        DocumentTextKey = LocaleKey.Common_OfficialWebsite)]
     [SettingsItems(IsExpanded = true)]
     public IWebSearchEngineProvider? SelectedProvider
     {
