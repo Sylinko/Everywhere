@@ -101,11 +101,13 @@ public class PresetModelDefinitionSelectorTests
             window.UpdateLayout();
             Assert.That(selector.SelectedProvider?.Id, Is.EqualTo("deepseek"));
             Assert.That(configuration.ModelId, Is.EqualTo("saved"));
-            _ = provider.DidNotReceive().Catalog;
+            Assert.That(configuration.ContextLimit, Is.EqualTo(32000));
+            // Selector reads Catalog.Providers to track dynamic cloud providers, but never refreshes or applies models on attach.
+            _ = provider.DidNotReceiveWithAnyArgs().RefreshAsync();
 
             configuration.ProviderId = "anthropic";
             Assert.That(configuration.ModelId, Is.EqualTo("saved"));
-            _ = provider.DidNotReceive().Catalog;
+            Assert.That(configuration.ContextLimit, Is.EqualTo(32000));
 
             var openaiChoice = PresetModelTemplates.Providers.Single(choice => choice.Id == "openai");
             selector.SelectVariantCommand.Execute(openaiChoice);
@@ -261,6 +263,111 @@ public class PresetModelDefinitionSelectorTests
     }
 
     [AvaloniaTest]
+    public async Task DefinitionSelector_SearchAndRefresh_FiltersByNameAndIdAndPreservesQuery()
+    {
+        var gpt6 = new ModelDefinitionTemplate
+        {
+            ModelId = "gpt-6.3-astra",
+            Name = "GPT-6.3 Astra",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 1_050_000,
+            OutputLimit = 128_000,
+            IsDefault = true
+        };
+        var claude = new ModelDefinitionTemplate
+        {
+            ModelId = "claude-sonnet-5-6",
+            Name = "Claude Sonnet 5.6",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 1_000_000,
+            OutputLimit = 128_000
+        };
+        var deepseek = new ModelDefinitionTemplate
+        {
+            ModelId = "deepseek-v4.1-flash",
+            Name = "DeepSeek V4.1 Flash",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 1_048_576,
+            OutputLimit = 393_216
+        };
+        var currentModels = new List<ModelDefinitionTemplate> { gpt6, claude };
+
+        var configuration = new PresetAssistantConfiguration
+        {
+            ProviderId = "deepseek",
+            ModelId = gpt6.ModelId,
+            Name = gpt6.Name
+        };
+        var provider = Substitute.For<IPresetModelProvider>();
+        // ReSharper disable once AccessToModifiedClosure -- NSubstitute returns the updated catalog snapshot dynamically.
+        provider.Catalog.Returns(_ => CreateCatalog("deepseek", currentModels));
+        provider.RefreshAsync(Arg.Any<Everywhere.Common.IExceptionHandler?>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                currentModels = [gpt6, claude, deepseek];
+                provider.CatalogChanged += Raise.Event<EventHandler>(provider, EventArgs.Empty);
+                return Task.CompletedTask;
+            });
+
+        var assistantCatalog = CreateAssistantCatalog(provider, out var authRegistry);
+        var selector = new PresetModelDefinitionSelector(provider, assistantCatalog, configuration, authRegistry);
+        var window = new Window { Content = selector, Width = 480, Height = 160 };
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://Everywhere.Core/"))
+        {
+            Source = new Uri("avares://Everywhere.Core/Views/Configuration/PresetModelDefinitionSelector.axaml")
+        });
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+
+            selector.IsDropDownOpen = true;
+            selector.SearchQuery = "sonnet 5";
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(selector.HasFilteredItems, Is.True);
+                Assert.That(selector.FilteredItems.Select(static i => i.ModelId), Is.EqualTo((string[])["claude-sonnet-5-6"]));
+            }
+
+            selector.SearchQuery = "no-such-model";
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(selector.HasFilteredItems, Is.False);
+                Assert.That(selector.FilteredItems, Is.Empty);
+            }
+
+            selector.SearchQuery = "deepseek";
+            await selector.RefreshCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(selector.SearchQuery, Is.EqualTo("deepseek"));
+                Assert.That(selector.FilteredItems.Select(static i => i.ModelId), Is.EqualTo((string[])["deepseek-v4.1-flash"]));
+            }
+
+            selector.SelectItemCommand.Execute(selector.FilteredItems.Single());
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(selector.SelectedItem?.ModelId, Is.EqualTo("deepseek-v4.1-flash"));
+                Assert.That(configuration.ModelId, Is.EqualTo("deepseek-v4.1-flash"));
+                Assert.That(selector.IsDropDownOpen, Is.False);
+                Assert.That(selector.SearchQuery, Is.Null);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void PopupAssist_OpenAndClose_WorksCleanlyWithPlacementAndOptOut()
     {
         PopupAssist.SetIsOpenAnimationEnabled(new Popup(), true);
@@ -320,11 +427,14 @@ public class PresetModelDefinitionSelectorTests
         string providerId,
         IReadOnlyList<ModelDefinitionTemplate> definitions)
     {
-        var models = ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
-            definitions.Select(static model => KeyValuePair.Create(model.ModelId, model)));
+        var provider = PresetModelTemplates.Providers.Single(template => template.Id == providerId);
+        var models = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+            definitions.Select(model => KeyValuePair.Create(
+                model.ModelId,
+                PresetModelCatalogMapping.CreateDefinition(provider, model))));
         return new PresetModelCatalog(
             [new PresetModelProviderCatalog(
-                providerId,
+                provider,
                 models,
                 PresetModelSourceStatus.Available,
                 definitions.Select(static model => model.ModelId).ToHashSet(StringComparer.Ordinal))],
