@@ -2077,6 +2077,9 @@
     <data name="Common_Cancel" xml:space="preserve">
         <value>取消</value>
     </data>
+    <data name="Common_ClickToGet" xml:space="preserve">
+        <value>点击获取</value>
+    </data>
     <data name="Common_CloudNotConfigured" xml:space="preserve">
     <value>此构建未配置官方云服务。</value>
   </data>
@@ -2142,6 +2145,9 @@
     </data>
     <data name="Common_OK" xml:space="preserve">
         <value>确定</value>
+    </data>
+    <data name="Common_OfficialWebsite" xml:space="preserve">
+        <value>官方网站</value>
     </data>
     <data name="Common_OpenLink" xml:space="preserve">
         <value>打开链接</value>
@@ -4876,6 +4882,12 @@
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>只对部分模型有效，如果出错请还原到默认值。</value>
     </data>
+    <data name="PresetModelDefinitionSelector_NoResults" xml:space="preserve">
+        <value>未找到匹配的模型</value>
+    </data>
+    <data name="PresetModelDefinitionSelector_SearchPlaceholder" xml:space="preserve">
+        <value>搜索模型...</value>
+    </data>
     <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
         <value>未找到匹配的提供商</value>
     </data>
@@ -4938,6 +4950,9 @@
     </data>
     <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
         <value>标准 API</value>
+    </data>
+    <data name="PresetModelProvider_Badge_Sponsor" xml:space="preserve">
+        <value>赞助商</value>
     </data>
     <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
         <value>Token Plan (中国)</value>
