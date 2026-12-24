@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Everywhere.Automation;
 using Everywhere.Common;
+using Everywhere.Configuration;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
@@ -10,7 +11,7 @@ using SkiaSharp;
 namespace Everywhere.Views;
 
 /// <summary>Owns the shared cross-monitor overlay windows and pooled particles used by visual-element effects.</summary>
-public sealed class VisualElementEffect(IWindowHelper windowHelper, ILogger<VisualElementEffect> logger) : IVisualContextScanEffect
+public sealed class VisualElementEffect(IWindowHelper windowHelper, Settings settings, ILogger<VisualElementEffect> logger) : IVisualContextScanEffect
 {
     private readonly List<VisualElementEffectWindow> _effectWindows = [];
 
@@ -45,7 +46,9 @@ public sealed class VisualElementEffect(IWindowHelper windowHelper, ILogger<Visu
 
     /// <inheritdoc />
     public IVisualContextScanScope Begin(CancellationToken cancellationToken) =>
-        new ScanEffectScope(this, logger, cancellationToken);
+        settings.ChatWindow.EnableVisualContextAnimation
+            ? new ScanEffectScope(this, logger, cancellationToken)
+            : NoOpScanEffectScope.Instance;
 
     /// <summary>Creates, removes, and positions passive effect windows for the current displays.</summary>
     public void ArrangeEffectWindows()
@@ -187,6 +190,21 @@ public sealed class VisualElementEffect(IWindowHelper windowHelper, ILogger<Visu
         private void Drain()
         {
             while (_captures.Reader.TryRead(out var capture)) capture.Dispose();
+        }
+    }
+
+    private sealed class NoOpScanEffectScope : IVisualContextScanScope
+    {
+        public static readonly NoOpScanEffectScope Instance = new();
+
+        public void AddCapture(IVisualElementCapture capture) => capture.Dispose();
+
+        public void Complete()
+        {
+        }
+
+        public void Dispose()
+        {
         }
     }
 }

@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Platform;
 using Everywhere.Automation;
+using Everywhere.Configuration;
 using Everywhere.Interop;
 using Everywhere.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -83,11 +85,25 @@ public sealed class VisualQueryCaptureTests
     {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var effect = new VisualElementEffect(Substitute.For<IWindowHelper>(), NullLogger<VisualElementEffect>.Instance);
+        var settings = new Settings(new ServiceCollection().BuildServiceProvider());
+        var effect = new VisualElementEffect(Substitute.For<IWindowHelper>(), settings, NullLogger<VisualElementEffect>.Instance);
         using var canceledScope = effect.Begin(cancellation.Token);
         var rejected = new TestCapture();
         canceledScope.AddCapture(rejected);
         Assert.That(rejected.DisposeCount, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ScanScope_WhenVisualContextAnimationDisabled_DisposesCaptureWithoutScanning()
+    {
+        var settings = new Settings(new ServiceCollection().BuildServiceProvider());
+        settings.ChatWindow.EnableVisualContextAnimation = false;
+        var effect = new VisualElementEffect(Substitute.For<IWindowHelper>(), settings, NullLogger<VisualElementEffect>.Instance);
+        using var scope = effect.Begin(CancellationToken.None);
+        var capture = new TestCapture();
+        scope.AddCapture(capture);
+        scope.Complete();
+        Assert.That(capture.DisposeCount, Is.EqualTo(1));
     }
 
     [Test]
