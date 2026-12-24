@@ -229,6 +229,11 @@ public sealed class OpenAIModelSession : ModelSession
                 return options.ThinkingToggleFormat;
             }
 
+            if (configuration.DefaultOpenAIReasoningToggleFormat != OpenAIReasoningToggleFormat.Auto)
+            {
+                return configuration.DefaultOpenAIReasoningToggleFormat;
+            }
+
             return configuration is PresetAssistantConfiguration preset
                 ? preset.ModelProviderTemplate?.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto
                 : OpenAIReasoningToggleFormat.Auto;

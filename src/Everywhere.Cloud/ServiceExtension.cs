@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using Everywhere.AI;
 using Everywhere.Authentication;
 using Everywhere.Initialization;
 using Everywhere.Navigation;
@@ -42,6 +43,35 @@ public static class ServiceExtension
                         allowAutoRedirect: true,
                         useCookies: true))
                 .AddHttpMessageHandler(_ => new UserAgentHandler());
+
+            services.AddHttpClient(
+                    CloudPresetModelCatalogSource.HttpClientName,
+                    client =>
+                    {
+                        if (Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var address))
+                        {
+                            client.BaseAddress = address;
+                        }
+                        client.Timeout = TimeSpan.FromSeconds(30);
+                    })
+                .ConfigurePrimaryHttpMessageHandler(provider =>
+                    NetworkExtension.CreatePrimaryHttpHandler(
+                        provider.GetRequiredService<IWebProxy>(),
+                        useProxy: true,
+                        allowAutoRedirect: true,
+                        useCookies: true))
+                .AddHttpMessageHandler(_ => new UserAgentHandler());
+            if (!isOffline)
+            {
+                var cloudCatalogBaseUri = Uri.TryCreate(CloudConstants.CloudBaseUrl, UriKind.Absolute, out var catalogAddress)
+                    ? catalogAddress
+                    : null;
+                services.AddSingleton(provider => new CloudPresetModelCatalogSource(
+                    provider.GetRequiredService<IHttpClientFactory>(),
+                    provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CloudPresetModelCatalogSource>>(),
+                    cloudCatalogBaseUri));
+                services.AddSingleton<IPresetModelCatalogSource>(x => x.GetRequiredService<CloudPresetModelCatalogSource>());
+            }
 
             services.AddSingleton<OAuthCloudClient>();
             services.AddSingleton<ICloudClient>(x => x.GetRequiredService<OAuthCloudClient>());

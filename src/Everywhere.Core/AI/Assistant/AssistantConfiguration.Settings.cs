@@ -23,14 +23,40 @@ public sealed partial class PresetAssistantConfiguration
     [SettingsItemIgnore]
     [MapperIgnore]
     public ModelProviderTemplate? ModelProviderTemplate =>
-        PresetModelTemplates.Providers.FirstOrDefault(template => template.Id == ProviderId);
+        CatalogProviderTemplate is { } cached && string.Equals(cached.Id, ProviderId, StringComparison.Ordinal)
+            ? cached
+            : PresetModelTemplates.Providers.FirstOrDefault(template => template.Id == ProviderId);
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public string? ProviderWebsiteUrl =>
+        ModelProviderTemplate?.OfficialWebsiteUrl ?? ModelProviderTemplate?.DocumentationUrl;
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public string? ProviderApiKeyUrl =>
+        ModelProviderTemplate?.ApiKeyUrl ?? ModelProviderTemplate?.OfficialWebsiteUrl ?? ModelProviderTemplate?.DocumentationUrl;
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public string? ProviderDocumentationUrl =>
+        ModelProviderTemplate?.DocumentationUrl is { Length: > 0 } doc &&
+        !StringComparer.OrdinalIgnoreCase.Equals(doc, ProviderWebsiteUrl)
+            ? doc
+            : null;
 
     [JsonIgnore]
     [MapperIgnore]
     [DynamicLocaleKey(
         LocaleKey.CustomAssistant_ModelProviderTemplate_Header,
         LocaleKey.CustomAssistant_ModelProviderTemplate_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(
+        Group = "_",
+        DocumentUrlBindingPath = nameof(ProviderWebsiteUrl),
+        DocumentTextKey = LocaleKey.Common_OfficialWebsite)]
     public SettingsControl<PresetModelProviderSelector> ModelProviderSelector =>
         new(() => new PresetModelProviderSelector(
             this,
@@ -53,7 +79,7 @@ public sealed partial class PresetAssistantConfiguration
     [DynamicLocaleKey(
         LocaleKey.CustomAssistant_ModelDefinitionTemplate_Header,
         LocaleKey.CustomAssistant_ModelDefinitionTemplate_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(Group = "_", DocumentUrlBindingPath = nameof(ProviderDocumentationUrl))]
     public SettingsControl<PresetModelDefinitionSelector> ModelDefinitionSelector =>
         new(() => new PresetModelDefinitionSelector(
             ServiceLocator.Resolve<IPresetModelProvider>(),

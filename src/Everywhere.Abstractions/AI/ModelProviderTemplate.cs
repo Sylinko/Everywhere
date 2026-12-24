@@ -1,6 +1,15 @@
 ﻿namespace Everywhere.AI;
 
 /// <summary>
+/// Identifies the authoritative source responsible for populating a preset provider's models.
+/// </summary>
+public enum PresetModelCatalogSource
+{
+    ModelsDev,
+    Cloud
+}
+
+/// <summary>
 /// Represents a provider template for customizing assistant.
 /// This used for both online and local models.
 /// </summary>
@@ -16,7 +25,7 @@ public sealed record ModelProviderTemplate
     /// Localized display name of the model provider, used for UI.
     /// This name is shown to the user in the application's settings or model selection UI.
     /// </summary>
-    public DynamicLocaleKey DisplayNameKey { get; init; } = DirectLocaleKey.Empty;
+    public IDynamicLocaleKey DisplayNameKey { get; init; } = DirectLocaleKey.Empty;
 
     /// <summary>
     /// Optional brand group identifier used by provider selectors to group regional or plan variants together.
@@ -27,12 +36,22 @@ public sealed record ModelProviderTemplate
     /// <summary>
     /// Optional localized display name for the brand group. Defaults to <see cref="DisplayNameKey"/> when omitted.
     /// </summary>
-    public DynamicLocaleKey? GroupDisplayNameKey { get; init; }
+    public IDynamicLocaleKey? GroupDisplayNameKey { get; init; }
 
     /// <summary>
     /// Optional localized short label distinguishing variants within a brand group (e.g., China, International, Token Plan).
     /// </summary>
-    public DynamicLocaleKey? VariantDisplayNameKey { get; init; }
+    public IDynamicLocaleKey? VariantDisplayNameKey { get; init; }
+
+    /// <summary>
+    /// Optional lightweight badge displayed next to the provider name (for example, Sponsor).
+    /// </summary>
+    public IDynamicLocaleKey? BadgeKey { get; init; }
+
+    /// <summary>
+    /// Identifies which catalog source manages this provider's model list and remote updates.
+    /// </summary>
+    public PresetModelCatalogSource CatalogSource { get; init; } = PresetModelCatalogSource.ModelsDev;
 
     /// <summary>
     /// Optional additional search keywords for filtering in the provider selector.
@@ -47,7 +66,7 @@ public sealed record ModelProviderTemplate
     /// <summary>
     /// Gets the effective brand group display name key.
     /// </summary>
-    public DynamicLocaleKey EffectiveGroupDisplayNameKey => GroupDisplayNameKey ?? DisplayNameKey;
+    public IDynamicLocaleKey EffectiveGroupDisplayNameKey => GroupDisplayNameKey ?? DisplayNameKey;
 
     /// <summary>
     /// This icon is displayed next to the provider's name in the UI.
@@ -71,6 +90,11 @@ public sealed record ModelProviderTemplate
     /// This URL is displayed to the user for more information about the provider.
     /// </summary>
     public string? OfficialWebsiteUrl { get; set; }
+
+    /// <summary>
+    /// Direct URL where users can create or manage API keys for this provider, if available.
+    /// </summary>
+    public string? ApiKeyUrl { get; set; }
 
     /// <summary>
     /// Documentation URL for the model provider, if available.
@@ -102,6 +126,11 @@ public sealed record ModelProviderTemplate
     /// including its capabilities and limitations.
     /// </summary>
     public required IReadOnlyList<ModelDefinitionTemplate> ModelDefinitions { get; set; }
+
+    /// <summary>
+    /// Optional per-model connection overrides applied to built-in fallback models before remote catalog updates arrive.
+    /// </summary>
+    public IReadOnlyDictionary<string, PresetModelOverride>? ModelOverrides { get; init; }
 
     public bool Equals(ModelProviderTemplate? other) => Id == other?.Id;
 
