@@ -1,40 +1,239 @@
 <ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:ai="using:Everywhere.AI" xmlns:v="using:Everywhere.Views">
+  xmlns:ai="using:Everywhere.AI" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="using:Everywhere.Views">
   <ControlTheme
     x:Key="{x:Type v:PresetModelDefinitionSelector}"
     TargetType="v:PresetModelDefinitionSelector">
-    <Setter Property="MinWidth" Value="280"/>
+    <Setter Property="MinWidth" Value="240"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeM}"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Background" Value="{DynamicResource InputBackgroundColor}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+    <Setter Property="Padding" Value="12,4"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
+    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+    <Setter Property="Focusable" Value="True"/>
+    <Setter Property="shadui:ControlAssist.MinHeight" Value="36"/>
+    <Setter Property="PlaceholderText" Value="{I18N {x:Static LocaleKey.CustomAssistant_ModelDefinitionTemplate_Header}}"/>
     <Setter Property="Template">
       <ControlTemplate>
         <StackPanel Spacing="4">
-          <DockPanel LastChildFill="True">
-            <Button
-              Classes="Ghost Rounded" DockPanel.Dock="Right"
-              Width="32" Height="32"
-              Margin="6,0,0,0" VerticalAlignment="Center"
-              Command="{Binding RefreshCommand, RelativeSource={RelativeSource TemplatedParent}}"
-              IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource TemplatedParent}}"
-              ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Refresh}}">
-              <TablerIcon
-                Classes.ReverseSpinning="{Binding IsBusy, RelativeSource={RelativeSource TemplatedParent}}"
-                Kind="Refresh"
-                Size="{DynamicResource FontSizeM}"/>
-            </Button>
-            <ComboBox
-              HorizontalAlignment="Stretch"
-              ItemsSource="{TemplateBinding Items}"
-              MaxDropDownHeight="480"
-              SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="ai:AssistantCatalogItem">
-                  <TextBlock
-                    Text="{Binding Model.Name}"
-                    TextTrimming="CharacterEllipsis"/>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </DockPanel>
+          <Panel Background="Transparent">
+            <shadui:SmoothBorder
+              x:Name="PART_Trigger"
+              MinWidth="{TemplateBinding MinWidth}"
+              MinHeight="{TemplateBinding shadui:ControlAssist.MinHeight}"
+              Padding="{TemplateBinding Padding}"
+              Background="{TemplateBinding Background}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding CornerRadius}">
+              <shadui:SmoothBorder.Transitions>
+                <Transitions>
+                  <BrushTransition
+                    Property="Background" Duration="0:0:0.15"/>
+                  <BrushTransition
+                    Property="BorderBrush" Duration="0:0:0.15"/>
+                </Transitions>
+              </shadui:SmoothBorder.Transitions>
+
+              <Grid
+                Background="Transparent" ColumnDefinitions="*,Auto"
+                ColumnSpacing="6">
+                <TextBlock
+                  Grid.Column="0" VerticalAlignment="Center"
+                  Foreground="{DynamicResource MutedColor}"
+                  IsVisible="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNull}}"
+                  Text="{TemplateBinding PlaceholderText}"
+                  TextTrimming="CharacterEllipsis"/>
+
+                <TextBlock
+                  Grid.Column="0" VerticalAlignment="Center"
+                  Foreground="{DynamicResource ForegroundColor}"
+                  IsVisible="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  Text="{Binding SelectedItem?.Model.Name, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"
+                  TextTrimming="CharacterEllipsis"/>
+
+                <Path
+                  x:Name="PART_ChevronUpDown" Grid.Column="1"
+                  Width="8" HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Data="{x:Static shadui:Icons.ChevronUpDown}"
+                  Fill="{DynamicResource MutedColor}"
+                  Stretch="Uniform">
+                  <Path.Transitions>
+                    <Transitions>
+                      <BrushTransition
+                        Property="Fill" Duration="0:0:0.15"/>
+                    </Transitions>
+                  </Path.Transitions>
+                </Path>
+
+                <Popup
+                  x:Name="PART_Popup" Grid.Column="0"
+                  MinWidth="{Binding #PART_Trigger.Bounds.Width}"
+                  IsLightDismissEnabled="True"
+                  IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                  Placement="BottomEdgeAlignedLeft"
+                  PlacementTarget="{Binding #PART_Trigger}"
+                  VerticalOffset="5" WindowManagerAddShadowHint="False">
+                  <shadui:SmoothBorder
+                    x:Name="PART_PopupShell" MinWidth="300"
+                    MaxWidth="400"
+                    Margin="{DynamicResource PopupCompactShadowMargin}"
+                    HorizontalAlignment="Stretch"
+                    Background="{DynamicResource PopupBackgroundColor}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="{DynamicResource PopupBorderThickness}"
+                    BoxShadow="{DynamicResource Shadow}"
+                    ClipToBounds="True"
+                    CornerRadius="{DynamicResource 2XlCornerRadius}">
+                    <DockPanel LastChildFill="True">
+                      <DockPanel
+                        DockPanel.Dock="Top" Margin="4,4,4,2"
+                        HorizontalSpacing="4" LastChildFill="True">
+                        <Button
+                          x:Name="PART_RefreshButton" Classes="Ghost Compact"
+                          DockPanel.Dock="Right" Width="32"
+                          Height="32" Padding="0"
+                          VerticalAlignment="Center"
+                          Command="{Binding RefreshCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                          CornerRadius="{DynamicResource XlCornerRadius}"
+                          IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource TemplatedParent}}"
+                          ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Refresh}}">
+                          <TablerIcon
+                            Classes.ReverseSpinning="{Binding IsBusy, RelativeSource={RelativeSource TemplatedParent}}"
+                            Kind="Refresh" Size="14"/>
+                        </Button>
+
+                        <TextBox
+                          x:Name="PART_SearchTextBox" Classes="Clearable ModelSearchInput"
+                          Padding="8,4" shadui:ControlAssist.MinHeight="32"
+                          Background="Transparent" BorderThickness="0"
+                          CornerRadius="{DynamicResource XlCornerRadius}"
+                          FontSize="{DynamicResource FontSizeS}"
+                          PlaceholderText="{I18N {x:Static LocaleKey.PresetModelDefinitionSelector_SearchPlaceholder}}"
+                          Text="{Binding SearchQuery, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                          <TextBox.Styles>
+                            <Style Selector="TextBox.ModelSearchInput /template/ shadui|SmoothBorder#RootBorder">
+                              <Setter Property="Background" Value="{DynamicResource SecondaryColor50}"/>
+                              <Setter Property="BorderBrush" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="TextBox.ModelSearchInput:pointerover /template/ shadui|SmoothBorder#RootBorder">
+                              <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+                              <Setter Property="BorderBrush" Value="Transparent"/>
+                            </Style>
+                            <Style Selector="TextBox.ModelSearchInput:focus /template/ shadui|SmoothBorder#RootBorder">
+                              <Setter Property="Background" Value="{DynamicResource SecondaryColor}"/>
+                              <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+                            </Style>
+                          </TextBox.Styles>
+                          <TextBox.InnerLeftContent>
+                            <TablerIcon
+                              Margin="4,0,-2,0" Kind="Search"
+                              Opacity="0.58" Size="14"/>
+                          </TextBox.InnerLeftContent>
+                        </TextBox>
+                      </DockPanel>
+
+                      <TextBlock
+                        Classes="Muted Caption" Margin="12,18"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding !HasFilteredItems, RelativeSource={RelativeSource TemplatedParent}}"
+                        Text="{I18N {x:Static LocaleKey.PresetModelDefinitionSelector_NoResults}}"/>
+
+                      <ListBox
+                        x:Name="PART_ModelsListBox" MaxHeight="360"
+                        Margin="0,0,-4,0" Padding="4,2,8,4"
+                        Background="Transparent" BorderThickness="0"
+                        IsVisible="{Binding HasFilteredItems, RelativeSource={RelativeSource TemplatedParent}}"
+                        ItemsSource="{Binding FilteredItems, RelativeSource={RelativeSource TemplatedParent}}"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerTheme>
+                          <ControlTheme TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Padding" Value="10,7"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Template">
+                              <ControlTemplate>
+                                <Border
+                                  Name="PART_LayoutRoot"
+                                  Padding="{TemplateBinding Padding}"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}">
+                                  <ContentPresenter
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"/>
+                                </Border>
+                              </ControlTemplate>
+                            </Setter>
+                            <Style Selector="^:pointerover /template/ Border#PART_LayoutRoot">
+                              <Setter Property="Background" Value="{DynamicResource GhostColor}"/>
+                            </Style>
+                            <Style Selector="^:pressed /template/ Border#PART_LayoutRoot">
+                              <Setter Property="Background" Value="{DynamicResource GhostHoverColor}"/>
+                            </Style>
+                            <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
+                              <Setter Property="Background" Value="{DynamicResource SecondaryColor50}"/>
+                            </Style>
+                          </ControlTheme>
+                        </ListBox.ItemContainerTheme>
+
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="ai:AssistantCatalogItem">
+                            <DockPanel
+                              Background="Transparent" HorizontalSpacing="6"
+                              LastChildFill="True">
+                              <TablerIcon
+                                DockPanel.Dock="Right" VerticalAlignment="Center"
+                                Foreground="{DynamicResource PrimaryColor}"
+                                Kind="Check" Size="14">
+                                <TablerIcon.IsVisible>
+                                  <MultiBinding Converter="{x:Static v:PresetModelDefinitionSelector.IsSelectedItemConverter}">
+                                    <Binding/>
+                                    <Binding
+                                      Path="SelectedItem"
+                                      RelativeSource="{RelativeSource AncestorType=v:PresetModelDefinitionSelector}"/>
+                                  </MultiBinding>
+                                </TablerIcon.IsVisible>
+                              </TablerIcon>
+
+                              <TablerIcon
+                                DockPanel.Dock="Right" VerticalAlignment="Center"
+                                Foreground="{DynamicResource WarningColor}"
+                                IsFilled="True"
+                                IsVisible="{Binding Model.DeprecationDate, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Kind="AlertTriangle" Size="14"/>
+
+                              <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource FontSizeM}"
+                                FontWeight="Medium"
+                                Text="{Binding Model.Name}"
+                                TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </DockPanel>
+                  </shadui:SmoothBorder>
+                </Popup>
+              </Grid>
+            </shadui:SmoothBorder>
+          </Panel>
+
           <TextBlock
             FontSize="12"
             IsVisible="{TemplateBinding IsUnlisted}"
@@ -43,5 +242,21 @@
         </StackPanel>
       </ControlTemplate>
     </Setter>
+
+    <Style Selector="^:pointerover /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="^:focus-visible /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+    </Style>
+    <Style Selector="^:dropdownopen /template/ shadui|SmoothBorder#PART_Trigger">
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+      <Setter Property="Background" Value="{DynamicResource SelectionHoverColor}"/>
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.50"/>
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

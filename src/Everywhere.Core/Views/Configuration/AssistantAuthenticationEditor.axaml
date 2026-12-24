@@ -15,8 +15,9 @@
 
           <!--  Multi-method segmented selector + contextual credential sub-card  -->
           <StackPanel
-            MinWidth="380" Spacing="10"
-            IsVisible="{Binding ShowMethodSelector, RelativeSource={RelativeSource TemplatedParent}}">
+            MinWidth="380"
+            IsVisible="{Binding ShowMethodSelector, RelativeSource={RelativeSource TemplatedParent}}"
+            Spacing="10">
             <ListBox
               Padding="3" HorizontalAlignment="Left"
               Background="{DynamicResource CardBackgroundColor}"
@@ -24,8 +25,7 @@
               BorderThickness="1"
               CornerRadius="{DynamicResource 2XlCornerRadius}"
               ItemsSource="{Binding Choices, RelativeSource={RelativeSource TemplatedParent}}"
-              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-              ScrollViewer.VerticalScrollBarVisibility="Disabled"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
               SelectedItem="{Binding SelectedChoice, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
               <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -95,10 +95,30 @@
 
                 <StackPanel
                   VerticalAlignment="Center" Spacing="2">
-                  <TextBlock
-                    FontWeight="Medium"
-                    Text="{Binding CredentialHeaderKey^, RelativeSource={RelativeSource TemplatedParent}}"
-                    TextWrapping="Wrap"/>
+                  <DockPanel
+                    HorizontalAlignment="Left" HorizontalSpacing="6">
+                    <HyperlinkButton
+                      DockPanel.Dock="Right" VerticalAlignment="Center"
+                      IsVisible="{Binding ApiKeyDocumentUrl, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      NavigateUri="{Binding ApiKeyDocumentUrl, RelativeSource={RelativeSource TemplatedParent}}"
+                      ToolTip.Tip="{Binding ApiKeyDocumentUrl, RelativeSource={RelativeSource TemplatedParent}}">
+                      <StackPanel
+                        VerticalAlignment="Center" Orientation="Horizontal"
+                        Spacing="4">
+                        <TextBlock
+                          VerticalAlignment="Center"
+                          FontSize="{DynamicResource FontSizeS}"
+                          Text="{I18N {x:Static LocaleKey.Common_ClickToGet}}"/>
+                        <TablerIcon
+                          VerticalAlignment="Center" Kind="ExternalLink"
+                          Size="{DynamicResource FontSizeM}"/>
+                      </StackPanel>
+                    </HyperlinkButton>
+                    <TextBlock
+                      VerticalAlignment="Center" FontWeight="Medium"
+                      Text="{Binding CredentialHeaderKey^, RelativeSource={RelativeSource TemplatedParent}}"
+                      TextWrapping="Wrap"/>
+                  </DockPanel>
                   <TextBlock
                     Classes="Muted Caption"
                     IsVisible="{Binding HasCredentialDescription, RelativeSource={RelativeSource TemplatedParent}}"
