@@ -139,6 +139,11 @@ public sealed class WelcomeAmbientBackground : Control
 
         protected override void OnStateChanged(object message) => _palette = (Palette)message;
 
+        protected override void OnReducedMotionChanged(bool isReducedMotion)
+        {
+            if (isReducedMotion) _elapsedSeconds = 0;
+        }
+
         protected override void Advance(double dt) => _elapsedSeconds += dt;
 
         protected override void Draw(ISkiaSharpApiLease lease, Vector size)

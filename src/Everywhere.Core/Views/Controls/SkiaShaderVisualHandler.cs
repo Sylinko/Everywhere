@@ -13,6 +13,8 @@ internal abstract class SkiaShaderVisualHandler : CompositionCustomVisualHandler
 {
     protected abstract bool IsAnimating { get; }
 
+    protected bool IsReducedMotion { get; private set; }
+
     private bool _isShown;
     private TimeSpan? _lastTick;
     private ShaderResources? _resources;
@@ -31,26 +33,34 @@ internal abstract class SkiaShaderVisualHandler : CompositionCustomVisualHandler
             case ShaderVisualMessage.Hide:
                 _isShown = false;
                 break;
+            case ShaderVisualMessage.ReducedMotionOn:
+                IsReducedMotion = true;
+                OnReducedMotionChanged(true);
+                break;
+            case ShaderVisualMessage.ReducedMotionOff:
+                IsReducedMotion = false;
+                OnReducedMotionChanged(false);
+                break;
             default:
                 OnStateChanged(message);
                 break;
         }
 
         Invalidate();
-        if (_isShown && IsAnimating) RegisterForNextAnimationFrameUpdate();
+        if (_isShown && !IsReducedMotion && IsAnimating) RegisterForNextAnimationFrameUpdate();
         else _lastTick = null;
     }
 
     public sealed override void OnAnimationFrameUpdate()
     {
-        if (!_isShown || !IsAnimating) return;
+        if (!_isShown || IsReducedMotion || !IsAnimating) return;
 
         var now = CompositionNow;
         var dt = Math.Clamp((now - (_lastTick ?? now)).TotalSeconds, 0, 0.1);
         _lastTick = now;
         Advance(dt);
         Invalidate();
-        if (IsAnimating) RegisterForNextAnimationFrameUpdate();
+        if (!IsReducedMotion && IsAnimating) RegisterForNextAnimationFrameUpdate();
         else _lastTick = null;
     }
 
@@ -69,6 +79,10 @@ internal abstract class SkiaShaderVisualHandler : CompositionCustomVisualHandler
     }
 
     protected abstract void OnStateChanged(object message);
+
+    protected virtual void OnReducedMotionChanged(bool isReducedMotion)
+    {
+    }
 
     protected abstract void Advance(double dt);
 

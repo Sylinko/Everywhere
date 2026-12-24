@@ -1,6 +1,7 @@
 ﻿using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Media;
+using ShadUI;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace Everywhere.Views;
@@ -149,7 +150,7 @@ public class ConfettiEffect : Canvas
     /// </summary>
     public void Start()
     {
-        if (_isRunning)
+        if (_isRunning || MotionAssist.GetIsReducedMotion(this))
         {
             return;
         }
@@ -181,6 +182,15 @@ public class ConfettiEffect : Canvas
         _runToken++;
         _particles.Clear();
         Children.Clear();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == MotionAssist.IsReducedMotionProperty && change.NewValue is true && _isRunning)
+        {
+            Stop();
+        }
     }
 
     /// <inheritdoc />

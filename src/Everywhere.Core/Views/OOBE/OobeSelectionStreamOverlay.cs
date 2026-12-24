@@ -337,6 +337,24 @@ public sealed class OobeSelectionStreamOverlay : Control
         protected override void OnStateChanged(object message)
         {
             _state = (State)message;
+            if (IsReducedMotion)
+            {
+                _elapsedSeconds = 0;
+                if (_state.Target is { } reducedTarget)
+                {
+                    _lastTarget = reducedTarget;
+                    _currentEnd = reducedTarget.End;
+                    _currentHalfWidth = reducedTarget.HalfWidth;
+                    _opacity = 1f;
+                }
+                else
+                {
+                    _opacity = 0f;
+                }
+
+                return;
+            }
+
             // Fade out at the last valid target instead of snapping to the origin when selection clears.
             if (_state.Target is not { } target) return;
 
@@ -345,6 +363,23 @@ public sealed class OobeSelectionStreamOverlay : Control
             {
                 _currentEnd = target.End;
                 _currentHalfWidth = target.HalfWidth;
+            }
+        }
+
+        protected override void OnReducedMotionChanged(bool isReducedMotion)
+        {
+            if (!isReducedMotion) return;
+            _elapsedSeconds = 0;
+            if (_state.Target is { } target)
+            {
+                _lastTarget = target;
+                _currentEnd = target.End;
+                _currentHalfWidth = target.HalfWidth;
+                _opacity = 1f;
+            }
+            else
+            {
+                _opacity = 0f;
             }
         }
 

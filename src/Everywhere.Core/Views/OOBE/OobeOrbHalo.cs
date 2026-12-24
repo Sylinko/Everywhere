@@ -194,8 +194,15 @@ public sealed class OobeOrbHalo : Control
         protected override void OnStateChanged(object message)
         {
             var state = (State)message;
-            if (_state is null) _successMix = state.IsSuccess ? 1 : 0;
+            if (_state is null || IsReducedMotion) _successMix = state.IsSuccess ? 1 : 0;
             _state = state;
+        }
+
+        protected override void OnReducedMotionChanged(bool isReducedMotion)
+        {
+            if (!isReducedMotion) return;
+            _elapsedSeconds = 0;
+            _successMix = _state is { IsSuccess: true } ? 1 : 0;
         }
 
         protected override void Advance(double dt)

@@ -2,6 +2,8 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Everywhere.StrategyEngine;
+using Motion.Avalonia;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -171,6 +173,7 @@ public sealed partial class ChatEmptyStateView : UserControl
 
         RefreshGreeting();
         UpdateResponsiveState(Bounds.Size);
+        ApplyStateMotionDuration();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -180,6 +183,18 @@ public sealed partial class ChatEmptyStateView : UserControl
         if (ReferenceEquals(change.Property, IsVisibleProperty) && change.GetNewValue<bool>())
         {
             RefreshGreeting();
+        }
+        else if (ReferenceEquals(change.Property, MotionAssist.IsReducedMotionProperty))
+        {
+            ApplyStateMotionDuration();
+        }
+    }
+
+    private void ApplyStateMotionDuration()
+    {
+        if (EmptyStateMotionPanel.Motion is StateMotion motion)
+        {
+            motion.Duration = MotionAssist.GetIsReducedMotion(this) ? TimeSpan.Zero : TimeSpan.FromMilliseconds(320);
         }
     }
 

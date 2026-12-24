@@ -134,6 +134,11 @@ public sealed class GlowBorderOverlay : Control
             _hasCachedShader = false;
         }
 
+        protected override void OnReducedMotionChanged(bool isReducedMotion)
+        {
+            _hasCachedShader = false;
+        }
+
         protected override void Advance(double dt)
         {
             if (_state is null) return;

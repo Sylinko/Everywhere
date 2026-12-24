@@ -97,13 +97,17 @@
                   Foreground="{TemplateBinding Foreground}"
                   Kind="ChevronDown" RenderTransform="rotate(0deg)"
                   RenderTransformOrigin="50%,50%">
-                  <TablerIcon.Transitions>
-                    <Transitions>
-                      <TransformOperationsTransition
-                        Easing="CubicEaseOut" Property="RenderTransform"
-                        Duration="0:0:0.16"/>
-                    </Transitions>
-                  </TablerIcon.Transitions>
+                  <TablerIcon.Styles>
+                    <Style Selector="TablerIcon[(shadui|MotionAssist.IsReducedMotion)=False]">
+                      <Setter Property="Transitions">
+                        <Transitions>
+                          <TransformOperationsTransition
+                            Easing="CubicEaseOut" Property="RenderTransform"
+                            Duration="0:0:0.16"/>
+                        </Transitions>
+                      </Setter>
+                    </Style>
+                  </TablerIcon.Styles>
                 </TablerIcon>
 
                 <Popup
@@ -281,13 +285,17 @@
                   Foreground="{DynamicResource MutedColor}"
                   Kind="ChevronDown" RenderTransform="rotate(0deg)"
                   RenderTransformOrigin="50%,50%" Size="17">
-                  <TablerIcon.Transitions>
-                    <Transitions>
-                      <TransformOperationsTransition
-                        Easing="CubicEaseOut" Property="RenderTransform"
-                        Duration="0:0:0.16"/>
-                    </Transitions>
-                  </TablerIcon.Transitions>
+                  <TablerIcon.Styles>
+                    <Style Selector="TablerIcon[(shadui|MotionAssist.IsReducedMotion)=False]">
+                      <Setter Property="Transitions">
+                        <Transitions>
+                          <TransformOperationsTransition
+                            Easing="CubicEaseOut" Property="RenderTransform"
+                            Duration="0:0:0.16"/>
+                        </Transitions>
+                      </Setter>
+                    </Style>
+                  </TablerIcon.Styles>
                 </TablerIcon>
 
                 <Popup
@@ -506,13 +514,15 @@
         </Border>
       </ControlTemplate>
     </Setter>
-    <Setter Property="Transitions">
-      <Transitions>
-        <TransformOperationsTransition
-          Easing="CubicEaseOut" Property="RenderTransform"
-          Duration="0:0:0.14"/>
-      </Transitions>
-    </Setter>
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition
+            Easing="CubicEaseOut" Property="RenderTransform"
+            Duration="0:0:0.14"/>
+        </Transitions>
+      </Setter>
+    </Style>
 
     <Style Selector="^:pointerover">
       <Setter Property="Cursor" Value="Hand"/>

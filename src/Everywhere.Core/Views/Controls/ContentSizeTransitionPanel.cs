@@ -1,6 +1,7 @@
 ﻿using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -110,7 +111,8 @@ public sealed class ContentSizeTransitionPanel : Panel
             change.Property == ContentSizeTransitionDurationProperty ||
             change.Property == ContentSizeTransitionEasingProperty ||
             change.Property == IsEnabledProperty ||
-            change.Property == IsVisibleProperty)
+            change.Property == IsVisibleProperty ||
+            change.Property == MotionAssist.IsReducedMotionProperty)
         {
             InvalidateMeasure();
         }
@@ -154,7 +156,8 @@ public sealed class ContentSizeTransitionPanel : Panel
             }
         }
 
-        if (!_hasArranged || _topLevel is null || !IsEnabled || !IsEffectivelyVisible || ContentSizeTransitionDuration <= TimeSpan.Zero)
+        if (!_hasArranged || _topLevel is null || !IsEnabled || !IsEffectivelyVisible ||
+            MotionAssist.GetIsReducedMotion(this) || ContentSizeTransitionDuration <= TimeSpan.Zero)
         {
             _isAnimating = false;
             _startedAt = null;
@@ -215,7 +218,8 @@ public sealed class ContentSizeTransitionPanel : Panel
             return;
         }
 
-        if (!AnimateContentSize || !IsEnabled || !IsEffectivelyVisible || ContentSizeTransitionDuration <= TimeSpan.Zero)
+        if (!AnimateContentSize || !IsEnabled || !IsEffectivelyVisible ||
+            MotionAssist.GetIsReducedMotion(this) || ContentSizeTransitionDuration <= TimeSpan.Zero)
         {
             _currentSize = _targetSize;
             _isAnimating = false;

@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Motion.Avalonia;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -144,8 +146,28 @@ public sealed partial class WelcomeView : UserControl
         if (LeftDecisionHost.RenderTransform is TranslateTransform cards) cards.Changed += HandleStreamAnchorMoved;
         _isAttached = true;
         ResetCrossLayoutOpacityState(Flow.CurrentStep, Flow.IsSplitLayout, Flow.CompanionLayoutKey);
+        ApplyStateMotionDuration();
         UpdateVerticalSlideAndCompanionOffset();
         UpdateSelectionStream(isStepTransition: false);
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (ReferenceEquals(change.Property, MotionAssist.IsReducedMotionProperty))
+        {
+            ApplyStateMotionDuration();
+            UpdateVerticalSlideAndCompanionOffset();
+        }
+    }
+
+    private void ApplyStateMotionDuration()
+    {
+        if (CompanionMotionPanel.Motion is StateMotion motion)
+        {
+            motion.Duration = MotionAssist.GetIsReducedMotion(this) ? TimeSpan.Zero : TimeSpan.FromMilliseconds(420);
+        }
     }
 
     /// <inheritdoc />
@@ -207,7 +229,7 @@ public sealed partial class WelcomeView : UserControl
         var nextConfigure = nextStep is WelcomeConfigurationStep;
         var nextCompanionKey = Flow.CompanionLayoutKey;
 
-        if (nextSplit == IsSplitPresented && nextConfigure == IsConfigurePresented)
+        if (nextSplit == IsSplitPresented && nextConfigure == IsConfigurePresented || MotionAssist.GetIsReducedMotion(this))
         {
             ResetCrossLayoutOpacityState(nextStep, nextSplit, nextCompanionKey);
             return;
@@ -344,19 +366,22 @@ public sealed partial class WelcomeView : UserControl
 
         var arrangedHostY = LeftDecisionHost.Bounds.Y;
 
+        var isReducedMotion = MotionAssist.GetIsReducedMotion(this);
+        var slideTransitions = isReducedMotion ? null : VerticalSlideTransitions;
+
         if (!_hasLayoutAnchor)
         {
             _hasLayoutAnchor = true;
             _lastHostArrangedY = arrangedHostY;
             hostTransform.Transitions = null;
             hostTransform.Y = 0d;
-            hostTransform.Transitions = VerticalSlideTransitions;
+            hostTransform.Transitions = slideTransitions;
 
             var initialCompanionY = TryResolveArrangedCompanionY() ?? 0d;
             _lastCompanionY = initialCompanionY;
             companionTransform.Transitions = null;
             companionTransform.Y = initialCompanionY;
-            companionTransform.Transitions = VerticalSlideTransitions;
+            companionTransform.Transitions = slideTransitions;
             return;
         }
 
@@ -370,22 +395,31 @@ public sealed partial class WelcomeView : UserControl
             {
                 hostTransform.Transitions = null;
                 hostTransform.Y = 0d;
-                hostTransform.Transitions = VerticalSlideTransitions;
+                hostTransform.Transitions = slideTransitions;
             }
         }
         else if (Math.Abs(hostDeltaY) > 0.5)
         {
             _lastHostArrangedY = arrangedHostY;
-            var startOffset = hostTransform.Y + hostDeltaY;
-            hostTransform.Transitions = null;
-            hostTransform.Y = startOffset;
-            hostTransform.Transitions = VerticalSlideTransitions;
-            hostTransform.Y = 0d;
+            if (isReducedMotion)
+            {
+                hostTransform.Transitions = null;
+                hostTransform.Y = 0d;
+            }
+            else
+            {
+                var startOffset = hostTransform.Y + hostDeltaY;
+                hostTransform.Transitions = null;
+                hostTransform.Y = startOffset;
+                hostTransform.Transitions = slideTransitions;
+                hostTransform.Y = 0d;
+            }
         }
 
         if (TryResolveArrangedCompanionY() is not { } targetY) return;
         if (Math.Abs(_lastCompanionY - targetY) <= 0.5) return;
         _lastCompanionY = targetY;
+        companionTransform.Transitions = slideTransitions;
         companionTransform.Y = targetY;
     }
 

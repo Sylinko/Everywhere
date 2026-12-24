@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Rendering.Composition;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -49,6 +50,7 @@ internal sealed class ShaderVisualHost
         _visual = compositor.CreateCustomVisual(_createHandler());
         ElementComposition.SetElementChildVisual(_owner, _visual);
         UpdateSize();
+        Send(MotionAssist.GetIsReducedMotion(_owner) ? ShaderVisualMessage.ReducedMotionOn : ShaderVisualMessage.ReducedMotionOff);
         _sendInitialState();
     }
 
@@ -67,6 +69,10 @@ internal sealed class ShaderVisualHost
     {
         if (change.Property == Visual.BoundsProperty) UpdateSize();
         else if (change.Property == Visual.OpacityProperty) UpdateVisibility();
+        else if (change.Property == MotionAssist.IsReducedMotionProperty && _visual is not null)
+        {
+            Send(change.NewValue is true ? ShaderVisualMessage.ReducedMotionOn : ShaderVisualMessage.ReducedMotionOff);
+        }
     }
 
     private void OnWindowChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
@@ -108,5 +114,7 @@ internal enum ShaderVisualMessage
 {
     Show,
     Hide,
-    Dispose
+    Dispose,
+    ReducedMotionOn,
+    ReducedMotionOff,
 }

@@ -51,7 +51,8 @@
         CornerRadius="{DynamicResource 2XlCornerRadius}"/>
     </Grid>
 
-    <motion:MotionPanel ClipToBounds="False">
+    <motion:MotionPanel
+      x:Name="EditorMotionPanel" ClipToBounds="False">
       <motion:MotionPanel.Motion>
         <motion:StateMotion
           Easing="CubicEaseInOut"

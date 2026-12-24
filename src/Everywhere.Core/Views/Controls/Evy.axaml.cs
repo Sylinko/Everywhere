@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -69,9 +70,10 @@ public class Evy : TemplatedControl
 
         if (ReferenceEquals(change.Property, IsIdleAnimationEnabledProperty) ||
             ReferenceEquals(change.Property, IsFloatingEnabledProperty) ||
-            ReferenceEquals(change.Property, IsThinkingProperty))
+            ReferenceEquals(change.Property, IsThinkingProperty) ||
+            ReferenceEquals(change.Property, MotionAssist.IsReducedMotionProperty))
         {
-            if (!IsIdleAnimationEnabled)
+            if (!IsIdleAnimationEnabled || MotionAssist.GetIsReducedMotion(this))
             {
                 ResetPointerGaze();
             }
@@ -144,7 +146,7 @@ public class Evy : TemplatedControl
 
     private void HandleTopLevelPointerEntered(object? sender, PointerEventArgs e)
     {
-        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible) return;
+        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible || MotionAssist.GetIsReducedMotion(this)) return;
 
         _isPointerInWindow = true;
         UpdatePseudoClass();
@@ -162,7 +164,7 @@ public class Evy : TemplatedControl
 
     private void HandleTopLevelPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible) return;
+        if (!IsIdleAnimationEnabled || !IsEffectivelyVisible || MotionAssist.GetIsReducedMotion(this)) return;
 
         _isPointerInWindow = true;
         UpdatePseudoClass();
@@ -210,10 +212,11 @@ public class Evy : TemplatedControl
     {
         PseudoClasses.Set(ThinkingPseudoClass, IsThinking);
 
-        var isIdleAnimationEnabled = IsIdleAnimationEnabled && IsEffectivelyVisible;
+        var allowMotion = !MotionAssist.GetIsReducedMotion(this);
+        var isIdleAnimationEnabled = allowMotion && IsIdleAnimationEnabled && IsEffectivelyVisible;
         var isLooking = _isPointerInWindow || IsPointerOver || _topLevel is { IsPointerOver: true };
         PseudoClasses.Set(LookingPseudoClass, isIdleAnimationEnabled && isLooking);
         PseudoClasses.Set(IdlePseudoClass, isIdleAnimationEnabled && !isLooking);
-        PseudoClasses.Set(FloatingPseudoClass, IsFloatingEnabled && IsEffectivelyVisible);
+        PseudoClasses.Set(FloatingPseudoClass, allowMotion && IsFloatingEnabled && IsEffectivelyVisible);
     }
 }

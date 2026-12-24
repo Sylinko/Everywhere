@@ -3,6 +3,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -82,6 +83,12 @@ public sealed class ChatPresentationRowPresenter : ContentControl
         }
 
         _animateInsertionPending = false;
+        if (MotionAssist.GetIsReducedMotion(this))
+        {
+            ResetPresenter();
+            return;
+        }
+
         var transitions = presenter.Transitions;
         presenter.Transitions = null;
         presenter.Opacity = 0;

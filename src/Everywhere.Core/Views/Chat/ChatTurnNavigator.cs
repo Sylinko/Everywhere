@@ -366,24 +366,40 @@ public sealed class ChatTurnNavigator : Decorator, ICustomHitTest
 
         var elapsed = _lastFrame is { } previous ? Math.Clamp((time - previous).TotalSeconds, 0, 0.05) : 1d / 60;
         _lastFrame = time;
-        var isMoving = _offset.Step(elapsed, 22);
+        var isReducedMotion = ShadUI.MotionAssist.GetIsReducedMotion(this);
         if (_isHovering) _focus.Target = PointerPosition;
-        isMoving |= _focus.Step(elapsed, 28);
-        isMoving |= _presence.Step(elapsed, 22);
-        PreviewPresence = Math.Clamp(_presence.Value, 0, 1);
-        isMoving |= _previewY.Step(elapsed, 28);
-        isMoving |= _previews.Step(elapsed);
-        for (var i = _wakes.Count - 1; i >= 0; i--)
+
+        bool isMoving;
+        if (isReducedMotion)
         {
-            var wake = _wakes[i];
-            wake.Age += elapsed;
-            if (wake.Age > 0.45) _wakes.RemoveAt(i);
-            else _wakes[i] = wake;
+            _offset.Reset(_offset.Target);
+            _focus.Reset(_focus.Target);
+            _presence.Reset(_presence.Target);
+            _previewY.Reset(_previewY.Target);
+            _wakes.Clear();
+            isMoving = false;
+            PreviewPresence = Math.Clamp(_presence.Value, 0, 1);
+        }
+        else
+        {
+            isMoving = _offset.Step(elapsed, 22);
+            isMoving |= _focus.Step(elapsed, 28);
+            isMoving |= _presence.Step(elapsed, 22);
+            PreviewPresence = Math.Clamp(_presence.Value, 0, 1);
+            isMoving |= _previewY.Step(elapsed, 28);
+            isMoving |= _previews.Step(elapsed);
+            for (var i = _wakes.Count - 1; i >= 0; i--)
+            {
+                var wake = _wakes[i];
+                wake.Age += elapsed;
+                if (wake.Age > 0.45) _wakes.RemoveAt(i);
+                else _wakes[i] = wake;
+            }
         }
 
         isMoving |= UpdateCards();
         InvalidateVisual();
-        if (isMoving || _wakes.Count > 0) RequestFrame();
+        if (!isReducedMotion && (isMoving || _wakes.Count > 0)) RequestFrame();
         else _lastFrame = null;
     }
 
@@ -718,7 +734,8 @@ public sealed class ChatTurnNavigator : Decorator, ICustomHitTest
         {
             if (_orderedItems.Count == 0) return false;
 
-            var isFluid = _owner.Mode == ChatTurnNavigationMode.Fluid;
+            var isReducedMotion = ShadUI.MotionAssist.GetIsReducedMotion(_owner);
+            var isFluid = _owner.Mode == ChatTurnNavigationMode.Fluid && !isReducedMotion;
             var lowerTurnIndex = Math.Clamp((int)Math.Floor(center), 0, index.Turns.Count - 1);
             var lowerState = _items[index.Turns[lowerTurnIndex]];
             var upperState = lowerTurnIndex + 1 < index.Turns.Count ? _items[index.Turns[lowerTurnIndex + 1]] : null;
@@ -753,10 +770,14 @@ public sealed class ChatTurnNavigator : Decorator, ICustomHitTest
                 if (!state.IsMeasured) continue;
 
                 var targetY = anchorY + state.CenterY - state.VisibleHeight / 2;
-                if (preservePositions && state.HasRendered)
+                if (!isReducedMotion && preservePositions && state.HasRendered)
                 {
                     state.LayoutCorrection.Reset(state.LastRenderedY - targetY);
                     isMoving = true;
+                }
+                else if (isReducedMotion)
+                {
+                    state.LayoutCorrection.Reset(0);
                 }
 
                 var y = targetY + state.LayoutCorrection.Value;

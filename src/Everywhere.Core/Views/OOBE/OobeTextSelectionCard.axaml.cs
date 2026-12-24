@@ -293,16 +293,18 @@ public sealed partial class OobeTextSelectionCard : UserControl
             Math.Max(-10d, DemoStagePanel.Bounds.Width - toolbarWidth + 10d));
         var targetY = targetRect.Top - toolbarHeight + 4d;
 
+        var transitions = ShadUI.MotionAssist.GetIsReducedMotion(this) ? null : ToolbarPositionTransitions;
         if (!_hasToolbarPosition)
         {
             _hasToolbarPosition = true;
             _toolbarTransform.Transitions = null;
             _toolbarTransform.X = targetX;
             _toolbarTransform.Y = targetY;
-            _toolbarTransform.Transitions = ToolbarPositionTransitions;
+            _toolbarTransform.Transitions = transitions;
             return;
         }
 
+        _toolbarTransform.Transitions = transitions;
         _toolbarTransform.X = targetX;
         _toolbarTransform.Y = targetY;
     }

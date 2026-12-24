@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using LiveMarkdown.Avalonia;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -26,8 +27,8 @@ public sealed partial class ChatMessageItemsControl
         set => SetValue(IsStreamingScrollAnimationEnabledProperty, value);
     }
 
-    private bool CanAnimateStreamingLayout => IsStreamingScrollAnimationEnabled && _isTailPinned &&
-        _navigationTarget is null && CanUseViewport && ChatContext?.Presentation.IsAtLatest == true;
+    private bool CanAnimateStreamingLayout => IsStreamingScrollAnimationEnabled && !MotionAssist.GetIsReducedMotion(this) &&
+        _isTailPinned && _navigationTarget is null && CanUseViewport && ChatContext?.Presentation.IsAtLatest == true;
 
     private readonly Dictionary<ChatPresentationRow, StreamingRowLayout> _streamingRowLayouts = new(ReferenceEqualityComparer.Instance);
     private Size? _streamingScrollViewport;

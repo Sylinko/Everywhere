@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary
-  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI">
   <ResourceDictionary.MergedDictionaries>
     <MergeResourceInclude Source="avares://Everywhere.Core/Assets/StudioPalette.axaml"/>
   </ResourceDictionary.MergedDictionaries>
@@ -170,13 +171,15 @@
         </Border>
       </ControlTemplate>
     </Setter>
-    <Setter Property="Transitions">
-      <Transitions>
-        <TransformOperationsTransition
-          Easing="CubicEaseOut" Property="RenderTransform"
-          Duration="0:0:0.14"/>
-      </Transitions>
-    </Setter>
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition
+            Easing="CubicEaseOut" Property="RenderTransform"
+            Duration="0:0:0.14"/>
+        </Transitions>
+      </Setter>
+    </Style>
 
     <Style Selector="^:pointerover">
       <Setter Property="Cursor" Value="Hand"/>
@@ -186,7 +189,7 @@
       </Style>
     </Style>
 
-    <Style Selector="^:pressed">
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:pressed">
       <Setter Property="RenderTransform" Value="scale(0.97)"/>
     </Style>
 

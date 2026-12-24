@@ -620,7 +620,7 @@
                   settled. OpacityMask avoids layout work while making both separators and the label
                   read as one running operation.
                 -->
-                <Style Selector="TextBlock.Busy">
+                <Style Selector="TextBlock.Busy[(shadui|MotionAssist.IsReducedMotion)=False]">
                   <Style.Animations>
                     <Animation
                       IterationCount="Infinite" Duration="0:0:1.8">
@@ -701,7 +701,7 @@
                 </shadui:Badge.IsVisible>
 
                 <shadui:Badge.Styles>
-                  <Style Selector="ContentPresenter">
+                  <Style Selector="ContentPresenter[(shadui|MotionAssist.IsReducedMotion)=False]">
                     <Style.Animations>
                       <Animation
                         IterationCount="Infinite" Duration="0:0:2">

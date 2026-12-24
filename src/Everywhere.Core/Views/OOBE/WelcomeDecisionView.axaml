@@ -112,8 +112,11 @@
         </Transitions>
       </Setter>
 
-      <Style Selector="^:pressed /template/ shadui|SmoothBorder#PART_TileSurface">
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:pressed /template/ shadui|SmoothBorder#PART_TileSurface">
         <Setter Property="RenderTransform" Value="scale(0.985, 0.985)"/>
+      </Style>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True] /template/ shadui|SmoothBorder#PART_TileSurface">
+        <Setter Property="Transitions" Value="{x:Null}"/>
       </Style>
     </Style>
 
@@ -165,27 +168,43 @@
       <Setter Property="WindowDecorationProperties.ElementRole" Value="User"/>
       <Setter Property="RenderTransform" Value="translateY(0px) scale(1)"/>
       <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition
-            Easing="CubicEaseOut" Property="Background"
-            Duration="0:0:0.20"/>
-          <BrushTransition
-            Easing="CubicEaseOut" Property="BorderBrush"
-            Duration="0:0:0.20"/>
-          <BoxShadowsTransition
-            Easing="CubicEaseOut" Property="BoxShadow"
-            Duration="0:0:0.22"/>
-          <TransformOperationsTransition
-            Easing="CubicEaseOut" Property="RenderTransform"
-            Duration="0:0:0.22"/>
-        </Transitions>
-      </Setter>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+        <Setter Property="Transitions">
+          <Transitions>
+            <BrushTransition
+              Easing="CubicEaseOut" Property="Background"
+              Duration="0:0:0.20"/>
+            <BrushTransition
+              Easing="CubicEaseOut" Property="BorderBrush"
+              Duration="0:0:0.20"/>
+            <BoxShadowsTransition
+              Easing="CubicEaseOut" Property="BoxShadow"
+              Duration="0:0:0.22"/>
+            <TransformOperationsTransition
+              Easing="CubicEaseOut" Property="RenderTransform"
+              Duration="0:0:0.22"/>
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True]">
+        <Setter Property="Transitions">
+          <Transitions>
+            <BrushTransition
+              Easing="CubicEaseOut" Property="Background"
+              Duration="0:0:0.10"/>
+            <BrushTransition
+              Easing="CubicEaseOut" Property="BorderBrush"
+              Duration="0:0:0.10"/>
+          </Transitions>
+        </Setter>
+      </Style>
 
       <Style Selector="^:pointerover">
         <Setter Property="Background" Value="{DynamicResource StudioElevatedSurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource OobeCardBorderBrush}"/>
         <Setter Property="BoxShadow" Value="0 10 26 0 #26000000"/>
+      </Style>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:pointerover">
         <Setter Property="RenderTransform" Value="translateY(-4px) scale(1.016)"/>
       </Style>
 
@@ -208,16 +227,27 @@
       <Setter Property="Opacity" Value="0.92"/>
       <Setter Property="RenderTransform" Value="scale(1)"/>
       <Setter Property="RenderTransformOrigin" Value="50%,35%"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <DoubleTransition
-            Easing="CubicEaseOut" Property="Opacity"
-            Duration="0:0:0.22"/>
-          <TransformOperationsTransition
-            Easing="CubicEaseOut" Property="RenderTransform"
-            Duration="0:0:0.24"/>
-        </Transitions>
-      </Setter>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+        <Setter Property="Transitions">
+          <Transitions>
+            <DoubleTransition
+              Easing="CubicEaseOut" Property="Opacity"
+              Duration="0:0:0.22"/>
+            <TransformOperationsTransition
+              Easing="CubicEaseOut" Property="RenderTransform"
+              Duration="0:0:0.24"/>
+          </Transitions>
+        </Setter>
+      </Style>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True]">
+        <Setter Property="Transitions">
+          <Transitions>
+            <DoubleTransition
+              Easing="CubicEaseOut" Property="Opacity"
+              Duration="0:0:0.10"/>
+          </Transitions>
+        </Setter>
+      </Style>
       <Setter Property="OpacityMask">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
           <GradientStop Offset="0" Color="#FFFFFFFF"/>
@@ -353,30 +383,34 @@
         <Setter Property="Width" Value="0"/>
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="Margin" Value="0"/>
-        <Setter Property="Transitions">
-          <Transitions>
-            <DoubleTransition
-              Easing="CubicEaseOut" Property="Width"
-              Duration="0:0:0.18"/>
-            <DoubleTransition
-              Easing="CubicEaseOut" Property="Opacity"
-              Duration="0:0:0.16"/>
-            <ThicknessTransition
-              Easing="CubicEaseOut" Property="Margin"
-              Duration="0:0:0.18"/>
-          </Transitions>
-        </Setter>
+        <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+          <Setter Property="Transitions">
+            <Transitions>
+              <DoubleTransition
+                Easing="CubicEaseOut" Property="Width"
+                Duration="0:0:0.18"/>
+              <DoubleTransition
+                Easing="CubicEaseOut" Property="Opacity"
+                Duration="0:0:0.16"/>
+              <ThicknessTransition
+                Easing="CubicEaseOut" Property="Margin"
+                Duration="0:0:0.18"/>
+            </Transitions>
+          </Setter>
+        </Style>
       </Style>
 
       <Style Selector="^ TablerIcon#ActionArrowIcon">
         <Setter Property="RenderTransform" Value="translateX(-6px)"/>
-        <Setter Property="Transitions">
-          <Transitions>
-            <TransformOperationsTransition
-              Easing="CubicEaseOut" Property="RenderTransform"
-              Duration="0:0:0.18"/>
-          </Transitions>
-        </Setter>
+        <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]">
+          <Setter Property="Transitions">
+            <Transitions>
+              <TransformOperationsTransition
+                Easing="CubicEaseOut" Property="RenderTransform"
+                Duration="0:0:0.18"/>
+            </Transitions>
+          </Setter>
+        </Style>
       </Style>
 
       <Style Selector="^:pointerover:not(.busy):not(:disabled) Panel#ActionArrowHost">

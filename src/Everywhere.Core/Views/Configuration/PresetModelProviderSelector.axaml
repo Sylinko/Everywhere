@@ -120,13 +120,17 @@
                 IsVisible="False" Kind="ChevronDown"
                 Opacity="0.68" RenderTransform="rotate(0deg)"
                 RenderTransformOrigin="50%,50%" Size="15">
-                <TablerIcon.Transitions>
-                  <Transitions>
-                    <TransformOperationsTransition
-                      Easing="CubicEaseOut" Property="RenderTransform"
-                      Duration="0:0:0.16"/>
-                  </Transitions>
-                </TablerIcon.Transitions>
+                <TablerIcon.Styles>
+                  <Style Selector="TablerIcon[(shadui|MotionAssist.IsReducedMotion)=False]">
+                    <Setter Property="Transitions">
+                      <Transitions>
+                        <TransformOperationsTransition
+                          Easing="CubicEaseOut" Property="RenderTransform"
+                          Duration="0:0:0.16"/>
+                      </Transitions>
+                    </Setter>
+                  </Style>
+                </TablerIcon.Styles>
               </TablerIcon>
 
               <Popup
@@ -216,9 +220,7 @@
                             <Setter Property="Padding" Value="10,6"/>
                             <Setter Property="FontSize" Value="{DynamicResource FontSizeS}"/>
                           </Style>
-                          <Style Selector="TablerIcon.GroupChevron">
-                            <Setter Property="RenderTransform" Value="rotate(0deg)"/>
-                            <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+                          <Style Selector="TablerIcon.GroupChevron[(shadui|MotionAssist.IsReducedMotion)=False]">
                             <Setter Property="Transitions">
                               <Transitions>
                                 <TransformOperationsTransition
@@ -227,10 +229,14 @@
                               </Transitions>
                             </Setter>
                           </Style>
+                          <Style Selector="TablerIcon.GroupChevron">
+                            <Setter Property="RenderTransform" Value="rotate(0deg)"/>
+                            <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+                          </Style>
                           <Style Selector="TablerIcon.GroupChevron.Expanded">
                             <Setter Property="RenderTransform" Value="rotate(180deg)"/>
                           </Style>
-                          <Style Selector="shadui|ExpandableDecorator.AccordionBranch">
+                          <Style Selector="shadui|ExpandableDecorator.AccordionBranch[(shadui|MotionAssist.IsReducedMotion)=False]">
                             <Setter Property="Transitions">
                               <Transitions>
                                 <DoubleTransition

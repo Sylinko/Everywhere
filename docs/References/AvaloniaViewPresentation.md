@@ -49,3 +49,8 @@ Read this reference before modifying Avalonia controls, Views, Presentation obje
 - Use `RenderTransform` and opacity for visual-only movement and fading. These do not participate in measure or arrange and should be preferred over changing layout dimensions for animation.
 - Do not rebuild controls merely to animate a state change. Maintain stable control identity and animate the visual properties that changed.
 - Keep animation state minimal and tied to the real control lifetime. Avoid speculative fallback state machines unless the product requirement calls for them.
+- Respect reduced motion (`ShadUI.MotionAssist.IsReducedMotion` / `MotionAssist.IsReducedMotionProperty`):
+  - Disable infinite decorative/ambient loops (glows, shimmers, breathing masks, mascot motion) with a calm static fallback; keep functional indeterminate busy indicators (for example `Loading`, `ProgressRing`, `ProgressBar:indeterminate`) running.
+  - Eliminate spatial movement, scaling, rotation, overshoot, blur transitions, and layout-size interpolation under reduced motion; degrade overlay/view transitions to a short pure-opacity cross-fade (`MotionAssist.ReducedFadeDuration`, 100 ms `CubicEaseOut`) or instant cut, and keep safe color/opacity micro-feedback at ≤100 ms.
+  - Define spatial `Transitions` inside `<Style>` selectors gated on `[(shadui|MotionAssist.IsReducedMotion)=False]` rather than inline `LocalValue` property elements so reduced-motion rules can override them at runtime.
+  - For imperative C#, RAF, `Motion.Avalonia`, and compositor-shader animations, read the flag and subscribe while attached (unregistering on detach) to freeze loops immediately; always apply the final visual state and execute completion, visibility, and cleanup callbacks synchronously.

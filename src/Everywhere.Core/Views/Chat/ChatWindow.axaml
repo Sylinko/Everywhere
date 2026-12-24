@@ -639,20 +639,24 @@
           <Panel x:Name="CenterConversationPanel">
             <DockPanel
               x:Name="ChatMessageRootPanel" LastChildFill="True">
-              <DockPanel.Effect>
-                <BlurEffect>
-                  <BlurEffect.Radius>
-                    <MultiBinding Converter="{x:Static vc:DoubleConverters.Product}">
-                      <Binding Path="#TurnNavigator.PreviewPresence"/>
-                      <Binding>
-                        <Binding.Source>
-                          <system:Double>13</system:Double>
-                        </Binding.Source>
-                      </Binding>
-                    </MultiBinding>
-                  </BlurEffect.Radius>
-                </BlurEffect>
-              </DockPanel.Effect>
+              <DockPanel.Styles>
+                <Style Selector="DockPanel#ChatMessageRootPanel[(shadui|MotionAssist.IsReducedMotion)=False]">
+                  <Setter Property="Effect">
+                    <BlurEffect>
+                      <BlurEffect.Radius>
+                        <MultiBinding Converter="{x:Static vc:DoubleConverters.Product}">
+                          <Binding Path="#TurnNavigator.PreviewPresence"/>
+                          <Binding>
+                            <Binding.Source>
+                              <system:Double>13</system:Double>
+                            </Binding.Source>
+                          </Binding>
+                        </MultiBinding>
+                      </BlurEffect.Radius>
+                    </BlurEffect>
+                  </Setter>
+                </Style>
+              </DockPanel.Styles>
 
               <DockPanel
                 x:Name="InputPanel" DockPanel.Dock="Bottom"
@@ -846,16 +850,20 @@
                               Classes.has-stop="{Binding IsBusy}"
                               Classes.tucked="{Binding !IsPrimaryButtonVisible}"
                               ClipToBounds="False" ZIndex="1">
-                              <Panel.Transitions>
-                                <Transitions>
-                                  <DoubleTransition
-                                    Easing="CubicEaseOut" Property="Width"
-                                    Duration="0:0:0.22"/>
-                                  <ThicknessTransition
-                                    Easing="CubicEaseOut" Property="Margin"
-                                    Duration="0:0:0.22"/>
-                                </Transitions>
-                              </Panel.Transitions>
+                              <Panel.Styles>
+                                <Style Selector="Panel#PART_PrimaryComposerSlot[(shadui|MotionAssist.IsReducedMotion)=False]">
+                                  <Setter Property="Transitions">
+                                    <Transitions>
+                                      <DoubleTransition
+                                        Easing="CubicEaseOut" Property="Width"
+                                        Duration="0:0:0.22"/>
+                                      <ThicknessTransition
+                                        Easing="CubicEaseOut" Property="Margin"
+                                        Duration="0:0:0.22"/>
+                                    </Transitions>
+                                  </Setter>
+                                </Style>
+                              </Panel.Styles>
 
                               <Button
                                 x:Name="PART_PrimaryComposerButton" Classes="Primary"
@@ -869,16 +877,29 @@
                                 IsEnabled="{Binding IsPrimaryButtonEnabled}"
                                 IsHitTestVisible="{Binding IsPrimaryButtonVisible}"
                                 UseLayoutRounding="False">
-                                <Button.Transitions>
-                                  <Transitions>
-                                    <TransformOperationsTransition
-                                      Easing="{x:Static shadui:EaseOutBack.Soft}"
-                                      Property="RenderTransform" Duration="0:0:0.28"/>
-                                    <DoubleTransition
-                                      Easing="CubicEaseOut" Property="Opacity"
-                                      Duration="0:0:0.16"/>
-                                  </Transitions>
-                                </Button.Transitions>
+                                <Button.Styles>
+                                  <Style Selector="Button#PART_PrimaryComposerButton[(shadui|MotionAssist.IsReducedMotion)=False]">
+                                    <Setter Property="Transitions">
+                                      <Transitions>
+                                        <TransformOperationsTransition
+                                          Easing="{x:Static shadui:EaseOutBack.Soft}"
+                                          Property="RenderTransform" Duration="0:0:0.28"/>
+                                        <DoubleTransition
+                                          Easing="CubicEaseOut" Property="Opacity"
+                                          Duration="0:0:0.16"/>
+                                      </Transitions>
+                                    </Setter>
+                                  </Style>
+                                  <Style Selector="Button#PART_PrimaryComposerButton[(shadui|MotionAssist.IsReducedMotion)=True]">
+                                    <Setter Property="Transitions">
+                                      <Transitions>
+                                        <DoubleTransition
+                                          Easing="CubicEaseOut" Property="Opacity"
+                                          Duration="0:0:0.10"/>
+                                      </Transitions>
+                                    </Setter>
+                                  </Style>
+                                </Button.Styles>
 
                                 <ToolTip.Tip>
                                   <v:LazyIndexedContentControl
@@ -940,19 +961,32 @@
                               x:Name="PART_StopComposerSlot"
                               Classes.visible="{Binding IsBusy}"
                               ClipToBounds="False" ZIndex="2">
-                              <Panel.Transitions>
-                                <Transitions>
-                                  <DoubleTransition
-                                    Easing="CubicEaseOut" Property="Width"
-                                    Duration="0:0:0.2"/>
-                                  <DoubleTransition
-                                    Easing="CubicEaseOut" Property="Opacity"
-                                    Duration="0:0:0.16"/>
-                                  <TransformOperationsTransition
-                                    Easing="{x:Static shadui:EaseOutBack.Soft}"
-                                    Property="RenderTransform" Duration="0:0:0.22"/>
-                                </Transitions>
-                              </Panel.Transitions>
+                              <Panel.Styles>
+                                <Style Selector="Panel#PART_StopComposerSlot[(shadui|MotionAssist.IsReducedMotion)=False]">
+                                  <Setter Property="Transitions">
+                                    <Transitions>
+                                      <DoubleTransition
+                                        Easing="CubicEaseOut" Property="Width"
+                                        Duration="0:0:0.2"/>
+                                      <DoubleTransition
+                                        Easing="CubicEaseOut" Property="Opacity"
+                                        Duration="0:0:0.16"/>
+                                      <TransformOperationsTransition
+                                        Easing="{x:Static shadui:EaseOutBack.Soft}"
+                                        Property="RenderTransform" Duration="0:0:0.22"/>
+                                    </Transitions>
+                                  </Setter>
+                                </Style>
+                                <Style Selector="Panel#PART_StopComposerSlot[(shadui|MotionAssist.IsReducedMotion)=True]">
+                                  <Setter Property="Transitions">
+                                    <Transitions>
+                                      <DoubleTransition
+                                        Easing="CubicEaseOut" Property="Opacity"
+                                        Duration="0:0:0.10"/>
+                                    </Transitions>
+                                  </Setter>
+                                </Style>
+                              </Panel.Styles>
 
                               <Button
                                 x:Name="PART_StopComposerButton" Classes="Primary"

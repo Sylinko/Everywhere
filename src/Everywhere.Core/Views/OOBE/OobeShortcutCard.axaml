@@ -1,7 +1,8 @@
 <UserControl
   x:Class="Everywhere.Views.OobeShortcutCard" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="clr-namespace:Everywhere.Views"
   d:DesignWidth="400" x:Name="CardHost"
   MaxWidth="400" HorizontalAlignment="Stretch"
   VerticalAlignment="Top" x:DataType="v:OobeShortcutCard"
@@ -149,7 +150,7 @@
           <Setter Property="Opacity" Value="1"/>
         </Style>
 
-        <Style Selector="^[IsRecording=True] /template/ Ellipse#RecordingDot1">
+        <Style Selector="^[IsRecording=True][(shadui|MotionAssist.IsReducedMotion)=False] /template/ Ellipse#RecordingDot1">
           <Style.Animations>
             <Animation
               Easing="CubicEaseInOut" IterationCount="INFINITE"
@@ -178,7 +179,7 @@
           </Style.Animations>
         </Style>
 
-        <Style Selector="^[IsRecording=True] /template/ Ellipse#RecordingDot2">
+        <Style Selector="^[IsRecording=True][(shadui|MotionAssist.IsReducedMotion)=False] /template/ Ellipse#RecordingDot2">
           <Style.Animations>
             <Animation
               Easing="CubicEaseInOut" IterationCount="INFINITE"
@@ -212,7 +213,7 @@
           </Style.Animations>
         </Style>
 
-        <Style Selector="^[IsRecording=True] /template/ Ellipse#RecordingDot3">
+        <Style Selector="^[IsRecording=True][(shadui|MotionAssist.IsReducedMotion)=False] /template/ Ellipse#RecordingDot3">
           <Style.Animations>
             <Animation
               Easing="CubicEaseInOut" IterationCount="INFINITE"

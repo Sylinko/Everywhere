@@ -2,6 +2,7 @@ using System.Numerics;
 using Avalonia.Animation.Easings;
 using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -23,7 +24,10 @@ internal sealed class OobePreviewPlaybackController(
     {
         if (_isAttached) return;
         _isAttached = true;
+        MotionAssist.IsReducedMotionChanged += HandleReducedMotionChanged;
         resetCore();
+
+        if (MotionAssist.IsReducedMotion) return;
 
         _isPlayPending = true;
         Dispatcher.UIThread.Post(
@@ -40,7 +44,18 @@ internal sealed class OobePreviewPlaybackController(
     {
         _isAttached = false;
         _isPlayPending = false;
+        MotionAssist.IsReducedMotionChanged -= HandleReducedMotionChanged;
         Stop();
+    }
+
+    private void HandleReducedMotionChanged(object? sender, bool isReducedMotion)
+    {
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (!_isAttached) return;
+            if (isReducedMotion) Reset();
+            else Play();
+        });
     }
 
     public void Play()
@@ -48,6 +63,13 @@ internal sealed class OobePreviewPlaybackController(
         if (!_isAttached) return;
 
         _isPlayPending = false;
+        if (MotionAssist.IsReducedMotion)
+        {
+            CancelPlayback();
+            stopCore();
+            resetCore();
+            return;
+        }
 
         CancelPlayback();
         stopCore();

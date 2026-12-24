@@ -244,7 +244,7 @@ public sealed class ChatAttachmentSizeTransitionContainer : Decorator
         child.Measure(availableSize);
         var targetSize = child.DesiredSize;
         var targetHeight = ConstrainHeight(targetSize.Height, availableSize.Height);
-        if (!_hasArranged || _topLevel is null)
+        if (!_hasArranged || _topLevel is null || ShadUI.MotionAssist.GetIsReducedMotion(this))
         {
             _currentHeight = _targetHeight = targetHeight;
             _isAnimating = false;
@@ -283,7 +283,7 @@ public sealed class ChatAttachmentSizeTransitionContainer : Decorator
         _frameRequested = false;
         if (!_isAnimating || _topLevel is null) return;
 
-        if (!IsEffectivelyVisible)
+        if (!IsEffectivelyVisible || ShadUI.MotionAssist.GetIsReducedMotion(this))
         {
             _currentHeight = _targetHeight;
             _isAnimating = false;

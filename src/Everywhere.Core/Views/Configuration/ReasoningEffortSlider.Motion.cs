@@ -93,9 +93,10 @@ public sealed partial class ReasoningEffortSlider
 
     private void MoveIndicator(bool animate)
     {
-        if (!animate) _motionTransitions.Remove(_selectionTransition);
+        var shouldAnimate = animate && !MotionAssist.GetIsReducedMotion(this);
+        if (!shouldAnimate) _motionTransitions.Remove(_selectionTransition);
         IndicatorPosition = GetFraction(Value) * _trackLength;
-        if (!animate) _motionTransitions.Add(_selectionTransition);
+        if (!shouldAnimate) _motionTransitions.Add(_selectionTransition);
         // During normal selection changes this transition stays installed and retargets from its current value.
     }
 
@@ -123,6 +124,7 @@ public sealed partial class ReasoningEffortSlider
     private void HandlePressed(object? sender, PointerPressedEventArgs e)
     {
         if (!IsEnabled || !HasMultipleValues || _trackLength <= 0 || _dragPointer is not null ||
+            MotionAssist.GetIsReducedMotion(this) ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         // Removing a transition exposes its base target. Sample the displayed value first, then commit it
@@ -182,7 +184,10 @@ public sealed partial class ReasoningEffortSlider
     {
         _dragPointer = null;
         _interruptedPull = 0;
-        _motionTransitions.Add(_reboundTransition);
+        if (!MotionAssist.GetIsReducedMotion(this))
+        {
+            _motionTransitions.Add(_reboundTransition);
+        }
         EdgeStretch = 0;
     }
 

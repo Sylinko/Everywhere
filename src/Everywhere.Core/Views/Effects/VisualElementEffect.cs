@@ -6,6 +6,7 @@ using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Interop;
 using Microsoft.Extensions.Logging;
+using ShadUI;
 using SkiaSharp;
 
 namespace Everywhere.Views;
@@ -46,7 +47,7 @@ public sealed class VisualElementEffect(IWindowHelper windowHelper, Settings set
 
     /// <inheritdoc />
     public IVisualContextScanScope Begin(CancellationToken cancellationToken) =>
-        settings.ChatWindow.EnableVisualContextAnimation
+        settings.ChatWindow.EnableVisualContextAnimation && !MotionAssist.IsReducedMotion
             ? new ScanEffectScope(this, logger, cancellationToken)
             : NoOpScanEffectScope.Instance;
 

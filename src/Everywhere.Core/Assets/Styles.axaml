@@ -186,7 +186,7 @@ ul, ol { padding-left: 2em; }
         </BehaviorCollection>
       </BehaviorCollectionTemplate>
     </Setter>
-    <Style Selector="^:not(:dragging)">
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:not(:dragging)">
       <Setter Property="Transitions">
         <Setter.Value>
           <Transitions>

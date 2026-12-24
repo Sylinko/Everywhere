@@ -765,15 +765,16 @@
                           <Setter Property="RenderTransform" Value="rotate(90deg)"/>
                         </Style>
                       </Style>
+                      <Style Selector="TablerIcon[(shadui|MotionAssist.IsReducedMotion)=False]">
+                        <Setter Property="Transitions">
+                          <Transitions>
+                            <TransformOperationsTransition
+                              Easing="CubicEaseOut" Property="RenderTransform"
+                              Duration="0:0:0.2"/>
+                          </Transitions>
+                        </Setter>
+                      </Style>
                     </TablerIcon.Styles>
-
-                    <TablerIcon.Transitions>
-                      <Transitions>
-                        <TransformOperationsTransition
-                          Easing="CubicEaseOut" Property="RenderTransform"
-                          Duration="0:0:0.2"/>
-                      </Transitions>
-                    </TablerIcon.Transitions>
                   </TablerIcon>
                 </StackPanel>
               </Button>
@@ -790,18 +791,23 @@
                       <Setter Property="RenderTransform" Value="translateY(0)"/>
                     </Style>
                   </Style>
+                  <Style Selector="Border#SectionExpandBorder[(shadui|MotionAssist.IsReducedMotion)=False]">
+                    <Setter Property="Transitions">
+                      <Transitions>
+                        <DoubleTransition
+                          Easing="CubicEaseOut" Property="Opacity"
+                          Duration="0:0:0.25"/>
+                        <TransformOperationsTransition
+                          Easing="CubicEaseOut" Property="RenderTransform"
+                          Duration="0:0:0.3"/>
+                      </Transitions>
+                    </Setter>
+                  </Style>
+                  <Style Selector="Border#SectionExpandBorder[(shadui|MotionAssist.IsReducedMotion)=True]">
+                    <Setter Property="Opacity" Value="1"/>
+                    <Setter Property="RenderTransform" Value="translateY(0)"/>
+                  </Style>
                 </Border.Styles>
-
-                <Border.Transitions>
-                  <Transitions>
-                    <DoubleTransition
-                      Easing="CubicEaseOut" Property="Opacity"
-                      Duration="0:0:0.25"/>
-                    <TransformOperationsTransition
-                      Easing="CubicEaseOut" Property="RenderTransform"
-                      Duration="0:0:0.3"/>
-                  </Transitions>
-                </Border.Transitions>
 
                 <StackPanel
                   IsVisible="{Binding IsExpanded}"
@@ -1159,11 +1165,23 @@
     </DockPanel>
 
     <TransitioningContentControl
+      x:Name="DetailTransitionHost"
       Content="{Binding #Self.ActiveDetailView}"
       IsVisible="{Binding #Self.ActiveDetailView, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <TransitioningContentControl.PageTransition>
-        <CrossFade Duration="0:0:0.2"/>
-      </TransitioningContentControl.PageTransition>
+      <TransitioningContentControl.Styles>
+        <Style Selector="TransitioningContentControl#DetailTransitionHost[(shadui|MotionAssist.IsReducedMotion)=False]">
+          <Setter Property="PageTransition">
+            <CrossFade Duration="0:0:0.2"/>
+          </Setter>
+        </Style>
+        <Style Selector="TransitioningContentControl#DetailTransitionHost[(shadui|MotionAssist.IsReducedMotion)=True]">
+          <Setter Property="PageTransition">
+            <CrossFade
+              FadeInEasing="CubicEaseOut" FadeOutEasing="CubicEaseOut"
+              Duration="0:0:0.10"/>
+          </Setter>
+        </Style>
+      </TransitioningContentControl.Styles>
     </TransitioningContentControl>
   </Panel>
 </UserControl>

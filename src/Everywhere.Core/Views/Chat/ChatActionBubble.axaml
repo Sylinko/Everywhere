@@ -132,5 +132,10 @@
         <Setter Property="RenderTransform" Value="translateY(0)"/>
       </Style>
     </Style>
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True] /template/ Border#ContentBorder">
+      <Setter Property="Opacity" Value="1"/>
+      <Setter Property="RenderTransform" Value="translateY(0)"/>
+      <Setter Property="Transitions" Value="{x:Null}"/>
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

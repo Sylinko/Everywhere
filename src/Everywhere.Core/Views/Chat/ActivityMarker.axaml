@@ -133,6 +133,17 @@
       </Style>
     </Style>
 
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True]">
+      <Style Selector="^ /template/ Border#ContentBorder">
+        <Setter Property="RenderTransform" Value="translateY(0)"/>
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="Transitions" Value="{x:Null}"/>
+      </Style>
+      <Style Selector="^ /template/ shadui|ContentExpandControl#PART_ContentExpand">
+        <Setter Property="Transitions" Value="{x:Null}"/>
+      </Style>
+    </Style>
+
     <Style Selector="^:interactive /template/ Border#PART_HeaderBorder:pointerover">
       <Setter Property="Background" Value="{DynamicResource GhostHoverColor50}"/>
     </Style>
@@ -151,7 +162,7 @@
       The high-opacity band starts and finishes outside the header,
       so every cycle returns to the same quiet base opacity instead of visibly jumping at the repeat boundary.
     -->
-    <Style Selector="^[IsRunning=True] /template/ DockPanel#PART_HeaderPanel">
+    <Style Selector="^[IsRunning=True][(shadui|MotionAssist.IsReducedMotion)=False] /template/ DockPanel#PART_HeaderPanel">
       <Style.Animations>
         <Animation
           IterationCount="Infinite" Duration="0:0:1.8">

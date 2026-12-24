@@ -3,6 +3,7 @@ using Avalonia.Animation.Easings;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using ShadUI;
 
 namespace Everywhere.Interactions;
 
@@ -47,6 +48,12 @@ public sealed class OobeSlideFadeTransition : IPageTransition
     {
         if (cancellationToken.IsCancellationRequested) return;
 
+        if ((to ?? from) is { } target && MotionAssist.GetIsReducedMotion(target))
+        {
+            await RunReducedFadeAsync(from, to, cancellationToken);
+            return;
+        }
+
         if (!IsSlideEnabled)
         {
             if (to is not null)
@@ -89,6 +96,31 @@ public sealed class OobeSlideFadeTransition : IPageTransition
         if (from is not null && !cancellationToken.IsCancellationRequested)
         {
             from.IsVisible = false;
+        }
+    }
+
+    private static async Task RunReducedFadeAsync(Visual? from, Visual? to, CancellationToken cancellationToken)
+    {
+        if (from is not null)
+        {
+            from.IsVisible = false;
+        }
+
+        if (to is not null)
+        {
+            to.IsVisible = true;
+            var fade = new Animation
+            {
+                Duration = MotionAssist.ReducedFadeDuration,
+                Easing = MotionAssist.ReducedFadeEasing,
+                FillMode = FillMode.None,
+                Children =
+                {
+                    new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(Visual.OpacityProperty, 0d) } },
+                    new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(Visual.OpacityProperty, 1d) } },
+                }
+            };
+            await fade.RunAsync(to, cancellationToken);
         }
     }
 

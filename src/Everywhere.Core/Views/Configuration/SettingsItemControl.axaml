@@ -430,5 +430,18 @@
     <Style Selector="^.FullWidth /template/ ContentControl#PART_SettingsItemContentControl">
       <Setter Property="DockPanel.Dock" Value="Bottom"/>
     </Style>
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True]">
+      <Style Selector="^ /template/ PathIcon#PART_Icon">
+        <Setter Property="Transitions" Value="{x:Null}"/>
+      </Style>
+      <Style Selector="^ /template/ Border#ContentBorder">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="RenderTransform" Value="translateY(0)"/>
+        <Setter Property="Transitions" Value="{x:Null}"/>
+      </Style>
+      <Style Selector="^ /template/ shadui|ContentExpandControl#PART_ContentExpand">
+        <Setter Property="Transitions" Value="{x:Null}"/>
+      </Style>
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

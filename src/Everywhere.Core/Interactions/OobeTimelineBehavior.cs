@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Xaml.Interactivity;
 using Motion.Avalonia;
+using ShadUI;
 
 namespace Everywhere.Interactions;
 
@@ -101,7 +102,7 @@ public sealed class OobeTimelineBehavior : Behavior<MotionPanel>
 
     private void HandlePanelChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.Property == Visual.IsVisibleProperty)
+        if (args.Property == Visual.IsVisibleProperty || args.Property == MotionAssist.IsReducedMotionProperty)
         {
             UpdatePlayback();
         }
@@ -119,6 +120,14 @@ public sealed class OobeTimelineBehavior : Behavior<MotionPanel>
     private void UpdatePlayback()
     {
         if (AssociatedObject?.Motion is not TimelineMotion timeline) return;
+        if (MotionAssist.GetIsReducedMotion(AssociatedObject))
+        {
+            timeline.Player.Pause();
+            // Looping decorative timelines settle calmly at zero; one-shot timelines jump to their finished state.
+            timeline.Time = timeline.Loop ? TimeSpan.Zero : timeline.Duration;
+            return;
+        }
+
         if (IsEnabled &&
             IsPlaying &&
             AssociatedObject.IsEffectivelyVisible &&

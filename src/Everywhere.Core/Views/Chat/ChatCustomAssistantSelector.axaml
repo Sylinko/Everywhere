@@ -89,16 +89,27 @@
                 DataContext="{Binding #PART_AssistantSelectionButton.TemplatedParent}"
                 IsCached="True"
                 IsTransitionReversed="{Binding SelectedSettingsItem, Converter={x:Static ObjectConverters.IsNull}}">
-                <v:ConditionalContentControl.PageTransition>
-                  <CompositePageTransition>
-                    <PageSlide
-                      FillMode="None" SlideInEasing="CubicEaseInOut"
-                      SlideOutEasing="CubicEaseInOut" Duration="0:0:0.4"/>
-                    <CrossFade
-                      FadeInEasing="CubicEaseInOut" FadeOutEasing="CubicEaseInOut"
-                      FillMode="None" Duration="0:0:0.5"/>
-                  </CompositePageTransition>
-                </v:ConditionalContentControl.PageTransition>
+                <v:ConditionalContentControl.Styles>
+                  <Style Selector="v|ConditionalContentControl#TransitioningContentControl[(shadui|MotionAssist.IsReducedMotion)=False]">
+                    <Setter Property="PageTransition">
+                      <CompositePageTransition>
+                        <PageSlide
+                          FillMode="None" SlideInEasing="CubicEaseInOut"
+                          SlideOutEasing="CubicEaseInOut" Duration="0:0:0.4"/>
+                        <CrossFade
+                          FadeInEasing="CubicEaseInOut" FadeOutEasing="CubicEaseInOut"
+                          FillMode="None" Duration="0:0:0.5"/>
+                      </CompositePageTransition>
+                    </Setter>
+                  </Style>
+                  <Style Selector="v|ConditionalContentControl#TransitioningContentControl[(shadui|MotionAssist.IsReducedMotion)=True]">
+                    <Setter Property="PageTransition">
+                      <CrossFade
+                        FadeInEasing="CubicEaseOut" FadeOutEasing="CubicEaseOut"
+                        FillMode="None" Duration="0:0:0.10"/>
+                    </Setter>
+                  </Style>
+                </v:ConditionalContentControl.Styles>
 
                 <v:ConditionalContentControl.FalseContent>
                   <DataTemplate>

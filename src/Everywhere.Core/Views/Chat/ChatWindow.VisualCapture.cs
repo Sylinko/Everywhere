@@ -6,6 +6,7 @@ using Everywhere.Common;
 using Everywhere.Interop;
 using Everywhere.ProcessIsolation.Automation;
 using Microsoft.Extensions.Logging;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -140,7 +141,7 @@ partial class ChatWindow : IChatWindowCaptureHost, IDisposable
 
             var previewAttachment = VisualElementAttachment.FromRemoteAnchor(anchor);
             CapturedVisualElement? capture = null;
-            if (ViewModel.Settings.ChatWindow.EnableVisualElementPickAnimation)
+            if (ViewModel.Settings.ChatWindow.EnableVisualElementPickAnimation && !MotionAssist.GetIsReducedMotion(this))
             {
                 _visualElementEffect.ArrangeEffectWindows();
                 capture = await CaptureElementAsync(previewAttachment, operationCancellation);

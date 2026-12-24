@@ -43,16 +43,27 @@
         ContentSizeTransitionEasing="{x:Static shadui:EaseOutBack.Soft}"
         IsCached="True"
         IsTransitionReversed="{Binding !#Self.IsFreeformChat}">
-        <v:ConditionalContentControl.PageTransition>
-          <CompositePageTransition>
-            <PageSlide
-              FillMode="None" SlideInEasing="CubicEaseInOut"
-              SlideOutEasing="CubicEaseInOut" Duration="0:0:0.2"/>
-            <CrossFade
-              FadeInEasing="CubicEaseInOut" FadeOutEasing="CubicEaseInOut"
-              FillMode="None" Duration="0:0:0.25"/>
-          </CompositePageTransition>
-        </v:ConditionalContentControl.PageTransition>
+        <v:ConditionalContentControl.Styles>
+          <Style Selector="v|ConditionalContentControl#ModeContent[(shadui|MotionAssist.IsReducedMotion)=False]">
+            <Setter Property="PageTransition">
+              <CompositePageTransition>
+                <PageSlide
+                  FillMode="None" SlideInEasing="CubicEaseInOut"
+                  SlideOutEasing="CubicEaseInOut" Duration="0:0:0.2"/>
+                <CrossFade
+                  FadeInEasing="CubicEaseInOut" FadeOutEasing="CubicEaseInOut"
+                  FillMode="None" Duration="0:0:0.25"/>
+              </CompositePageTransition>
+            </Setter>
+          </Style>
+          <Style Selector="v|ConditionalContentControl#ModeContent[(shadui|MotionAssist.IsReducedMotion)=True]">
+            <Setter Property="PageTransition">
+              <CrossFade
+                FadeInEasing="CubicEaseOut" FadeOutEasing="CubicEaseOut"
+                FillMode="None" Duration="0:0:0.10"/>
+            </Setter>
+          </Style>
+        </v:ConditionalContentControl.Styles>
 
         <v:ConditionalContentControl.FalseContent>
           <DataTemplate>

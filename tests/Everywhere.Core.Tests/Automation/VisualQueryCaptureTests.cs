@@ -107,6 +107,32 @@ public sealed class VisualQueryCaptureTests
     }
 
     [Test]
+    public void ScanScope_WhenReducedMotionEnabled_OverridesRuntimeWithoutMutatingSetting()
+    {
+        var previous = ShadUI.MotionAssist.IsReducedMotion;
+        try
+        {
+            ShadUI.MotionAssist.IsReducedMotion = true;
+            var settings = new Settings(new ServiceCollection().BuildServiceProvider());
+            var effect = new VisualElementEffect(Substitute.For<IWindowHelper>(), settings, NullLogger<VisualElementEffect>.Instance);
+            using var scope = effect.Begin(CancellationToken.None);
+            var capture = new TestCapture();
+            scope.AddCapture(capture);
+            scope.Complete();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(capture.DisposeCount, Is.EqualTo(1));
+                Assert.That(settings.ChatWindow.EnableVisualContextAnimation, Is.True);
+            });
+        }
+        finally
+        {
+            ShadUI.MotionAssist.IsReducedMotion = previous;
+        }
+    }
+
+    [Test]
     public void Image_WhenSharedByScreens_DisposesOnlyAfterLastReference()
     {
         var resource = new TestCapture();

@@ -1,6 +1,6 @@
 <ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:v="using:Everywhere.Views">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
   <ControlTheme
     x:Key="ReasoningSliderInputButton" TargetType="RepeatButton">
     <Setter Property="Focusable" Value="False"/>
@@ -43,22 +43,34 @@
                 VerticalAlignment="Center"
                 Background="{TemplateBinding Foreground}"
                 CornerRadius="12">
-                <Border.Transitions>
-                  <Transitions>
-                    <TransformOperationsTransition
-                      Property="RenderTransform" Duration="0:0:0.10"/>
-                    <BrushTransition
-                      Property="Background" Duration="0:0:0.15"/>
-                  </Transitions>
-                </Border.Transitions>
-
                 <Border.Styles>
+                  <Style Selector="Border">
+                    <Setter Property="Transitions">
+                      <Transitions>
+                        <TransformOperationsTransition
+                          Property="RenderTransform" Duration="0:0:0.10"/>
+                        <BrushTransition
+                          Property="Background" Duration="0:0:0.15"/>
+                      </Transitions>
+                    </Setter>
+                  </Style>
                   <Style Selector="Border:pointerover">
                     <Setter Property="Background" Value="{DynamicResource PrimaryColor75}"/>
                   </Style>
-                  <Style Selector="Border:pressed">
+                  <Style Selector="Border[(shadui|MotionAssist.IsReducedMotion)=False]:pressed">
                     <Setter Property="Background" Value="{DynamicResource PrimaryColor75}"/>
                     <Setter Property="RenderTransform" Value="scale(0.9, 0.9)"/>
+                  </Style>
+                  <Style Selector="Border[(shadui|MotionAssist.IsReducedMotion)=True]">
+                    <Setter Property="Transitions">
+                      <Transitions>
+                        <BrushTransition
+                          Property="Background" Duration="0:0:0.10"/>
+                      </Transitions>
+                    </Setter>
+                  </Style>
+                  <Style Selector="Border[(shadui|MotionAssist.IsReducedMotion)=True]:pressed">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryColor75}"/>
                   </Style>
                 </Border.Styles>
               </Border>

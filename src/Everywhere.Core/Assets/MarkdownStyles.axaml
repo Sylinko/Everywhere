@@ -819,6 +819,10 @@
     <Setter Property="CodeBlockColorTheme" Value="{DynamicResource ColorTheme}"/>
     <Setter Property="StreamingRevealMode" Value="Character"/>
 
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=True]">
+      <Setter Property="StreamingRevealMode" Value="None"/>
+    </Style>
+
     <Setter Property="ContextFlyout">
       <MenuFlyout Placement="Pointer">
         <MenuItem

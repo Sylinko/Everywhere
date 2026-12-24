@@ -117,13 +117,17 @@
                   Classes.Checked="{Binding $parent[ToggleButton].IsChecked}"
                   Kind="ChevronRight"
                   Size="{DynamicResource FontSizeM}">
-                  <TablerIcon.Transitions>
-                    <Transitions>
-                      <TransformOperationsTransition
-                        Easing="CubicEaseInOut" Property="RenderTransform"
-                        Duration="0:0:0.3"/>
-                    </Transitions>
-                  </TablerIcon.Transitions>
+                  <TablerIcon.Styles>
+                    <Style Selector="TablerIcon[(shadui|MotionAssist.IsReducedMotion)=False]">
+                      <Setter Property="Transitions">
+                        <Transitions>
+                          <TransformOperationsTransition
+                            Easing="CubicEaseInOut" Property="RenderTransform"
+                            Duration="0:0:0.3"/>
+                        </Transitions>
+                      </Setter>
+                    </Style>
+                  </TablerIcon.Styles>
                 </TablerIcon>
               </StackPanel>
             </ToggleButton>

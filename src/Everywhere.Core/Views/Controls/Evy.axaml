@@ -1,6 +1,6 @@
 ﻿<ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:v="using:Everywhere.Views">
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views">
   <Design.PreviewWith>
     <v:Evy
       Width="128" Height="128"/>
@@ -159,7 +159,7 @@
     </Style>
 
     <Style Selector="^:thinking">
-      <Style Selector="^:not(:looking) /template/ Panel#PART_IdleGazeLayer">
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:not(:looking) /template/ Panel#PART_IdleGazeLayer">
         <Style.Animations>
           <Animation
             Easing="CubicEaseInOut" IterationCount="INFINITE"
@@ -196,7 +196,7 @@
         </Style.Animations>
       </Style>
 
-      <Style Selector="^ /template/ Image#PART_Eyes">
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False] /template/ Image#PART_Eyes">
         <Style.Animations>
           <Animation
             Easing="QuarticEaseInOut" IterationCount="INFINITE"
@@ -231,6 +231,8 @@
 
       <Style Selector="^ /template/ TextBlock#PART_ThinkingGesture">
         <Setter Property="IsVisible" Value="True"/>
+      </Style>
+      <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False] /template/ TextBlock#PART_ThinkingGesture">
         <Style.Animations>
           <Animation
             Easing="CubicEaseInOut" IterationCount="INFINITE"
@@ -291,6 +293,8 @@
 
     <Style Selector="^:searching /template/ TextBlock#PART_SearchingScope">
       <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="^[(shadui|MotionAssist.IsReducedMotion)=False]:searching /template/ TextBlock#PART_SearchingScope">
       <Style.Animations>
         <Animation
           Easing="CubicEaseInOut" IterationCount="INFINITE"
