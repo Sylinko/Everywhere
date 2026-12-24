@@ -14,6 +14,7 @@ public sealed class SettingsControlPresenter : Decorator
         set => SetValue(ItemProperty, value);
     }
 
+    private ISettingsItemAware? _attachedAware;
     private bool _isAttached;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -37,6 +38,8 @@ public sealed class SettingsControlPresenter : Decorator
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _isAttached = false;
+        _attachedAware?.AttachSettingsItem(null);
+        _attachedAware = null;
         Child = null;
 
         base.OnDetachedFromVisualTree(e);
@@ -44,6 +47,24 @@ public sealed class SettingsControlPresenter : Decorator
 
     private void ApplyItem()
     {
-        Child = _isAttached && Item is { } item ? item.CreateControl() : null;
+        var nextItem = _isAttached ? Item : null;
+        if (nextItem is null)
+        {
+            _attachedAware?.AttachSettingsItem(null);
+            _attachedAware = null;
+            Child = null;
+            return;
+        }
+
+        var nextControl = nextItem.CreateControl();
+        var nextAware = nextControl as ISettingsItemAware;
+        if (!ReferenceEquals(_attachedAware, nextAware))
+        {
+            _attachedAware?.AttachSettingsItem(null);
+            _attachedAware = nextAware;
+        }
+
+        _attachedAware?.AttachSettingsItem(nextItem);
+        Child = nextControl;
     }
 }

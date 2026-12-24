@@ -61,6 +61,11 @@ public class SettingsItemAttribute : Attribute
     public string? DocumentUrlBindingPath { get; set; }
 
     /// <summary>
+    /// Optional localization key displayed next to the documentation hyperlink icon.
+    /// </summary>
+    public string? DocumentTextKey { get; set; }
+
+    /// <summary>
     /// An optional method name used to modify or replace the generated settings item before it is added to the UI.
     /// </summary>
     public string? Modifier { get; set; }
