@@ -293,6 +293,15 @@
                                     IsVisible="{Binding IsSelectedSingle}"
                                     Kind="Check" Size="14"/>
 
+                                  <shadui:Badge
+                                    DockPanel.Dock="Right" Padding="5,1"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimaryColor25}"
+                                    Content="{Binding Group.BadgeKey^, FallbackValue={x:Null}}"
+                                    CornerRadius="4" FontSize="10"
+                                    Foreground="{DynamicResource PrimaryColor}"
+                                    IsVisible="{Binding Group.BadgeKey, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
                                   <StackPanel
                                     DockPanel.Dock="Right" VerticalAlignment="Center"
                                     IsVisible="{Binding HasMultipleVariants}"

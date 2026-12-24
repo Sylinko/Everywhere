@@ -14,6 +14,11 @@ public sealed class AssistantCatalog(
     IAuthenticationProviderRegistry authProviders)
 {
     /// <summary>
+    /// Exposes the underlying preset model provider so UI controls sharing this catalog can observe updates.
+    /// </summary>
+    internal IPresetModelProvider PresetModels => presetModels;
+
+    /// <summary>
     /// Resolves the selected model without constructing presentation rows for a selector.
     /// </summary>
     public AssistantModelResolution ResolveModel(AssistantConfiguration configuration)
@@ -91,9 +96,10 @@ public sealed class AssistantCatalog(
     {
         lock (configuration)
         {
-            if (configuration.ProviderId != provider.Id)
+            var effectiveProvider = presetModels.Catalog.GetProviderTemplate(provider.Id) ?? provider;
+            if (configuration.ProviderId != effectiveProvider.Id)
             {
-                if (provider.Schema == ModelProviderSchema.Ollama)
+                if (effectiveProvider.Schema == ModelProviderSchema.Ollama)
                 {
                     configuration.SelectNoAuthentication();
                 }
@@ -103,29 +109,39 @@ public sealed class AssistantCatalog(
                 }
             }
 
-            configuration.ProviderId = provider.Id;
-            configuration.Endpoint = provider.Endpoint;
-            configuration.Schema = provider.Schema;
+            configuration.ProviderId = effectiveProvider.Id;
+            configuration.CatalogProviderTemplate = effectiveProvider;
+            configuration.Endpoint = effectiveProvider.Endpoint;
+            configuration.Schema = effectiveProvider.Schema;
+            configuration.DefaultOpenAIReasoningToggleFormat = effectiveProvider.OpenAIReasoningToggleFormat;
             SyncAuthenticationCapabilities(configuration);
 
             var resolution = ResolvePresetCatalog(configuration);
-            configuration.Apply(SelectPresetProviderDefaultModel(resolution.Models));
+            var selected = SelectPresetProviderDefaultModel(resolution.Definitions);
+            if (selected is not null)
+            {
+                configuration.Schema = selected.Schema;
+                configuration.Endpoint = selected.Endpoint;
+                configuration.DefaultOpenAIReasoningToggleFormat = selected.OpenAIReasoningToggleFormat;
+            }
+
+            configuration.Apply(selected?.Model);
         }
     }
 
-    private static ModelDefinitionTemplate? SelectPresetProviderDefaultModel(IReadOnlyList<ModelDefinitionTemplate> models)
+    private static PresetModelDefinition? SelectPresetProviderDefaultModel(IReadOnlyList<PresetModelDefinition> models)
     {
-        var defaultModel = models.FirstOrDefault(static model => model.IsDefault && model.DeprecationDate is null);
-        var newestGeneralModel = models.FirstOrDefault(static model =>
-            model.DeprecationDate is null &&
-            model.Specializations == ModelSpecializations.Default);
-        var newestModel = newestGeneralModel ?? models.FirstOrDefault(static model => model.DeprecationDate is null);
-        if (newestModel is null) return models.FirstOrDefault();
+        var defaultModel = models.AsValueEnumerable().FirstOrDefault(static model => model.Model is { IsDefault: true, DeprecationDate: null });
+        var newestGeneralModel = models.AsValueEnumerable().FirstOrDefault(static model =>
+            model.Model.DeprecationDate is null &&
+            model.Model.Specializations == ModelSpecializations.Default);
+        var newestModel = newestGeneralModel ?? models.AsValueEnumerable().FirstOrDefault(static model => model.Model.DeprecationDate is null);
+        if (newestModel is null) return models.AsValueEnumerable().FirstOrDefault();
         if (defaultModel is null) return newestModel;
 
         // Live catalogs (such as models.dev) sort newest ReleaseDate first; prefer a newer live release
         // over a hardcoded template default so newly launched generations are selected automatically.
-        return newestModel.ReleaseDate is { } newestDate && (defaultModel.ReleaseDate is not { } defaultDate || newestDate > defaultDate)
+        return newestModel.Model.ReleaseDate is { } newestDate && (defaultModel.Model.ReleaseDate is not { } defaultDate || newestDate > defaultDate)
             ? newestModel
             : defaultModel;
     }
@@ -139,10 +155,16 @@ public sealed class AssistantCatalog(
                 SyncAuthenticationCapabilities(userConfig);
             }
 
+            if (configuration is PresetAssistantConfiguration presetConfig)
+            {
+                presetConfig.CatalogProviderTemplate = presetModels.Catalog.GetProviderTemplate(presetConfig.ProviderId);
+            }
+
             var current = ResolveModelCore(configuration);
             if (current.Model is not { } model || current.Schema is not { } schema) return false;
 
             configuration.Schema = schema;
+            configuration.DefaultOpenAIReasoningToggleFormat = current.OpenAIReasoningToggleFormat;
             configuration.Apply(model);
             if (configuration is PresetAssistantConfiguration preset) preset.Endpoint = current.Endpoint;
             return true;
@@ -192,13 +214,13 @@ public sealed class AssistantCatalog(
         PresetAssistantConfiguration configuration,
         PresetCatalogView resolvedCatalog)
     {
-        var model = configuration.ModelId is { } modelId
-            ? resolvedCatalog.Models.AsValueEnumerable().FirstOrDefault(m => string.Equals(m.ModelId, modelId, StringComparison.Ordinal))
+        var definition = configuration.ModelId is { } modelId
+            ? resolvedCatalog.Definitions.AsValueEnumerable().FirstOrDefault(m => string.Equals(m.ModelId, modelId, StringComparison.Ordinal))
             : null;
         var hasModelId = !configuration.ModelId.IsNullOrWhiteSpace();
         var missingIsAuthoritative = resolvedCatalog.IsFilteredByAccount
-            ? resolvedCatalog.IsAuthoritative && hasModelId && model is null
-            : resolvedCatalog.IsAuthoritative && hasModelId && model is null && resolvedCatalog.BaseProvider switch
+            ? resolvedCatalog.IsAuthoritative && hasModelId && definition is null
+            : resolvedCatalog.IsAuthoritative && hasModelId && definition is null && resolvedCatalog.BaseProvider switch
             {
                 null => true,
                 { SourceStatus: PresetModelSourceStatus.Missing } => true,
@@ -208,13 +230,14 @@ public sealed class AssistantCatalog(
             };
 
         return new AssistantModelResolution(
-            model,
-            resolvedCatalog.Schema,
-            resolvedCatalog.Endpoint,
+            definition?.Model,
+            definition?.Schema ?? resolvedCatalog.Schema,
+            definition?.Endpoint ?? resolvedCatalog.Endpoint,
             resolvedCatalog.IsAuthoritative,
             missingIsAuthoritative,
             resolvedCatalog.SignInRequired,
-            resolvedCatalog.ProviderUnavailable);
+            resolvedCatalog.ProviderUnavailable,
+            definition?.OpenAIReasoningToggleFormat ?? resolvedCatalog.OpenAIReasoningToggleFormat);
     }
 
     private AssistantModelResolution ResolveOfficialSpecializedModel(ModelSpecializations specialization)
@@ -238,18 +261,19 @@ public sealed class AssistantCatalog(
         ModelSpecializations specialization)
     {
         var resolvedCatalog = ResolvePresetCatalog(configuration);
-        var model = resolvedCatalog.Models.AsValueEnumerable()
-            .FirstOrDefault(candidate => candidate.Specializations.HasFlag(specialization));
-        if (model is null) return AssistantModelResolution.Empty;
+        var definition = resolvedCatalog.Definitions.AsValueEnumerable()
+            .FirstOrDefault(candidate => candidate.Model.Specializations.HasFlag(specialization));
+        if (definition is null) return AssistantModelResolution.Empty;
 
         return new AssistantModelResolution(
-            model,
-            resolvedCatalog.Schema,
-            resolvedCatalog.Endpoint,
+            definition.Model,
+            definition.Schema,
+            definition.Endpoint,
             resolvedCatalog.IsAuthoritative,
             false,
             resolvedCatalog.SignInRequired,
-            resolvedCatalog.ProviderUnavailable);
+            resolvedCatalog.ProviderUnavailable,
+            definition.OpenAIReasoningToggleFormat);
     }
 
     private AssistantCatalogSelection ResolveOfficial(OfficialAssistantConfiguration configuration)
@@ -269,7 +293,7 @@ public sealed class AssistantCatalog(
                 false))
             .ToList();
         var catalogItem = Find(items, resolution.Model?.ModelId);
-        var selectedItem = catalogItem ?? CreateFallback(ScopeId, configuration, configuration.Schema, null);
+        var selectedItem = catalogItem ?? CreateFallback(ScopeId, configuration, configuration.Schema, null, OpenAIReasoningToggleFormat.Auto);
         if (catalogItem is null && selectedItem is not null) items.Insert(0, selectedItem);
 
         return new AssistantCatalogSelection(
@@ -284,12 +308,23 @@ public sealed class AssistantCatalog(
         var resolvedCatalog = ResolvePresetCatalog(configuration);
         var resolution = ResolvePresetModel(configuration, resolvedCatalog);
         var scopeId = configuration.ProviderId ?? string.Empty;
-        var items = resolvedCatalog.Models
+        var items = resolvedCatalog.Definitions
             .AsValueEnumerable()
-            .Select(model => new AssistantCatalogItem(scopeId, model, resolvedCatalog.Schema, resolvedCatalog.Endpoint, false))
+            .Select(definition => new AssistantCatalogItem(
+                scopeId,
+                definition.Model,
+                definition.Schema,
+                definition.Endpoint,
+                false,
+                definition.OpenAIReasoningToggleFormat))
             .ToList();
         var catalogItem = Find(items, resolution.Model?.ModelId);
-        var selectedItem = catalogItem ?? CreateFallback(scopeId, configuration, resolvedCatalog.Schema, resolvedCatalog.Endpoint);
+        var selectedItem = catalogItem ?? CreateFallback(
+            scopeId,
+            configuration,
+            resolvedCatalog.Schema,
+            resolvedCatalog.Endpoint,
+            resolvedCatalog.OpenAIReasoningToggleFormat);
         if (catalogItem is null && selectedItem is not null) items.Insert(0, selectedItem);
 
         return new AssistantCatalogSelection(
@@ -301,21 +336,22 @@ public sealed class AssistantCatalog(
 
     private PresetCatalogView ResolvePresetCatalog(PresetAssistantConfiguration configuration)
     {
-        var providerTemplate = configuration.ModelProviderTemplate;
-        var schema = providerTemplate?.Schema ?? configuration.Schema;
-        var endpoint = providerTemplate?.Endpoint ?? configuration.Endpoint;
         var baseCatalog = presetModels.Catalog;
         var baseProvider = baseCatalog.GetProvider(configuration.ProviderId);
+        var providerTemplate = baseProvider?.Provider ?? configuration.ModelProviderTemplate;
+        var schema = providerTemplate?.Schema ?? configuration.Schema;
+        var endpoint = providerTemplate?.Endpoint ?? configuration.Endpoint ?? string.Empty;
+        var toggleFormat = providerTemplate?.OpenAIReasoningToggleFormat ?? configuration.DefaultOpenAIReasoningToggleFormat;
 
-        if (configuration.Authentication is ExternalAuthentication ext &&
-            !string.IsNullOrWhiteSpace(ext.ProviderId))
+        if (configuration.Authentication is ExternalAuthentication ext && !string.IsNullOrWhiteSpace(ext.ProviderId))
         {
             if (!authProviders.TryGetProvider(ext.ProviderId, out var authProvider))
             {
                 return new PresetCatalogView(
-                    Models: baseProvider?.Models ?? [],
+                    Definitions: baseProvider?.Definitions ?? [],
                     Schema: schema,
                     Endpoint: endpoint,
+                    OpenAIReasoningToggleFormat: toggleFormat,
                     BaseProvider: baseProvider,
                     IsAuthoritative: false,
                     SignInRequired: false,
@@ -323,14 +359,17 @@ public sealed class AssistantCatalog(
                     IsFilteredByAccount: false);
             }
 
+            // ReSharper disable once SuspiciousTypeConversion.Global
+            // For mod extension
             if (authProvider is IAccountModelCatalogProvider accountCatalog)
             {
                 var state = accountCatalog.GetCatalog(GetExternalAccountId(configuration));
-                var fused = MergeAccountCatalogWithPreset(state.Models, baseProvider);
+                var fused = MergeAccountCatalogWithPreset(state.Models, baseProvider, schema, endpoint, toggleFormat);
                 return new PresetCatalogView(
-                    Models: fused,
+                    Definitions: fused,
                     Schema: schema,
                     Endpoint: endpoint,
+                    OpenAIReasoningToggleFormat: toggleFormat,
                     BaseProvider: baseProvider,
                     IsAuthoritative: state.IsAuthoritative,
                     SignInRequired: state.IsSignInRequired,
@@ -339,13 +378,16 @@ public sealed class AssistantCatalog(
             }
 
             var accountId = GetExternalAccountId(configuration);
-            var isConnected = accountId is not null && authProvider.ListAccounts().Any(a =>
-                string.Equals(a.Id, accountId, StringComparison.Ordinal) &&
-                a.Status == AuthenticationAccountStatus.Connected);
+            var isConnected = accountId is not null && authProvider.ListAccounts()
+                .AsValueEnumerable()
+                .Any(a =>
+                    string.Equals(a.Id, accountId, StringComparison.Ordinal) &&
+                    a.Status == AuthenticationAccountStatus.Connected);
             return new PresetCatalogView(
-                Models: baseProvider?.Models ?? [],
+                Definitions: baseProvider?.Definitions ?? [],
                 Schema: schema,
                 Endpoint: endpoint,
+                OpenAIReasoningToggleFormat: toggleFormat,
                 BaseProvider: baseProvider,
                 IsAuthoritative: baseCatalog.IsValidated,
                 SignInRequired: !isConnected,
@@ -354,9 +396,10 @@ public sealed class AssistantCatalog(
         }
 
         return new PresetCatalogView(
-            Models: baseProvider?.Models ?? [],
+            Definitions: baseProvider?.Definitions ?? [],
             Schema: schema,
             Endpoint: endpoint,
+            OpenAIReasoningToggleFormat: toggleFormat,
             BaseProvider: baseProvider,
             IsAuthoritative: baseCatalog.IsValidated,
             SignInRequired: false,
@@ -364,16 +407,19 @@ public sealed class AssistantCatalog(
             IsFilteredByAccount: false);
     }
 
-    private static IReadOnlyList<ModelDefinitionTemplate> MergeAccountCatalogWithPreset(
+    private static IReadOnlyList<PresetModelDefinition> MergeAccountCatalogWithPreset(
         IReadOnlyList<AccountModelCatalogEntry> accountModels,
-        PresetModelProviderCatalog? baseProvider)
+        PresetModelProviderCatalog? baseProvider,
+        ModelProviderSchema fallbackSchema,
+        string fallbackEndpoint,
+        OpenAIReasoningToggleFormat fallbackToggleFormat)
     {
         if (accountModels.Count == 0)
         {
             return [];
         }
 
-        var merged = new List<ModelDefinitionTemplate>(accountModels.Count);
+        var merged = new List<PresetModelDefinition>(accountModels.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in accountModels)
         {
@@ -382,13 +428,13 @@ public sealed class AssistantCatalog(
                 continue;
             }
 
-            if (baseProvider is not null && baseProvider.TryGetModel(entry.ModelId, out var modelsDevModel))
+            if (baseProvider is not null && baseProvider.TryGetDefinition(entry.ModelId, out var baseDefinition))
             {
-                merged.Add(modelsDevModel);
+                merged.Add(baseDefinition);
                 continue;
             }
 
-            merged.Add(entry.FallbackTemplate ?? new ModelDefinitionTemplate
+            var fallbackModel = entry.FallbackTemplate ?? new ModelDefinitionTemplate
             {
                 ModelId = entry.ModelId,
                 Name = string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.ModelId : entry.DisplayName,
@@ -397,7 +443,8 @@ public sealed class AssistantCatalog(
                 OutputModalities = Modalities.Text,
                 ContextLimit = 200_000,
                 OutputLimit = 32_768
-            });
+            };
+            merged.Add(new PresetModelDefinition(fallbackModel, fallbackSchema, fallbackEndpoint, fallbackToggleFormat));
         }
 
         return merged;
@@ -416,15 +463,17 @@ public sealed class AssistantCatalog(
         string scopeId,
         AssistantConfiguration configuration,
         ModelProviderSchema schema,
-        string? endpoint) =>
+        string? endpoint,
+        OpenAIReasoningToggleFormat toggleFormat) =>
         configuration.ModelId.IsNullOrWhiteSpace()
             ? null
-            : new AssistantCatalogItem(scopeId, configuration.ToTemplate(), schema, endpoint, true);
+            : new AssistantCatalogItem(scopeId, configuration.ToTemplate(), schema, endpoint, true, toggleFormat);
 
     private readonly record struct PresetCatalogView(
-        IReadOnlyList<ModelDefinitionTemplate> Models,
+        IReadOnlyList<PresetModelDefinition> Definitions,
         ModelProviderSchema Schema,
-        string? Endpoint,
+        string Endpoint,
+        OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat,
         PresetModelProviderCatalog? BaseProvider,
         bool IsAuthoritative,
         bool SignInRequired,
@@ -444,8 +493,8 @@ public sealed record AssistantModelResolution(
     bool CatalogIsAuthoritative,
     bool MissingIsAuthoritative,
     bool SignInRequired,
-    bool ProviderUnavailable = false
-)
+    bool ProviderUnavailable = false,
+    OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.Auto)
 {
     public static AssistantModelResolution Empty { get; } = new(null, null, null, false, false, false);
 }
@@ -459,8 +508,8 @@ public sealed record AssistantCatalogItem(
     ModelDefinitionTemplate Model,
     ModelProviderSchema Schema,
     string? Endpoint,
-    bool IsFallback
-)
+    bool IsFallback,
+    OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.Auto)
 {
     public string ModelId => Model.ModelId;
 
@@ -468,7 +517,8 @@ public sealed record AssistantCatalogItem(
         Equals(Model, other.Model) &&
         Schema == other.Schema &&
         StringComparer.Ordinal.Equals(Endpoint, other.Endpoint) &&
-        IsFallback == other.IsFallback;
+        IsFallback == other.IsFallback &&
+        OpenAIReasoningToggleFormat == other.OpenAIReasoningToggleFormat;
 
     public bool Equals(AssistantCatalogItem? other) =>
         other is not null &&
@@ -486,8 +536,7 @@ public sealed record AssistantCatalogSelection(
     IReadOnlyList<AssistantCatalogItem> Items,
     AssistantCatalogItem? SelectedItem,
     AssistantCatalogItem? CatalogItem,
-    bool MissingIsAuthoritative
-)
+    bool MissingIsAuthoritative)
 {
     public static AssistantCatalogSelection Empty { get; } = new([], null, null, false);
 

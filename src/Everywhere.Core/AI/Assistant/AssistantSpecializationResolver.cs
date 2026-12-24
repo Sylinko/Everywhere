@@ -18,8 +18,7 @@ public sealed record ResolvedAssistant(
 public sealed class AssistantSpecializationResolver(
     AssistantCatalog catalog,
     Settings settings,
-    ILogger<AssistantSpecializationResolver>? logger = null
-)
+    ILogger<AssistantSpecializationResolver>? logger = null)
 {
     /// <summary>
     /// Resolves the runtime <see cref="Assistant"/> for <paramref name="systemAssistant"/>.
@@ -152,6 +151,7 @@ public sealed class AssistantSpecializationResolver(
             lock (configuration)
             {
                 configuration.Schema = schema;
+                configuration.DefaultOpenAIReasoningToggleFormat = candidate.OpenAIReasoningToggleFormat;
                 configuration.Apply(model);
                 if (configuration is PresetAssistantConfiguration preset) preset.Endpoint = candidate.Endpoint;
             }

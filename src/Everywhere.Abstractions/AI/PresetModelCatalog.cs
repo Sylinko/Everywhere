@@ -11,44 +11,64 @@ public enum PresetModelSourceStatus
     Unmappable
 }
 
-public sealed class PresetModelProviderCatalog(
-    string providerId,
-    ModelCatalogSnapshot<ModelDefinitionTemplate, string> models,
-    PresetModelSourceStatus sourceStatus,
-    IReadOnlySet<string> sourceModelIds
-)
+/// <summary>
+/// Describes a preset catalog model together with its effective connection protocol and endpoint.
+/// </summary>
+public sealed record PresetModelDefinition(
+    ModelDefinitionTemplate Model,
+    ModelProviderSchema Schema,
+    string Endpoint,
+    OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.Auto)
 {
-    public string ProviderId { get; } = providerId;
+    public string ModelId => Model.ModelId;
+}
 
-    public IReadOnlyList<ModelDefinitionTemplate> Models => ModelSnapshot.Definitions;
+public sealed class PresetModelProviderCatalog(
+    ModelProviderTemplate provider,
+    ModelCatalogSnapshot<PresetModelDefinition, string> definitions,
+    PresetModelSourceStatus sourceStatus,
+    IReadOnlySet<string> sourceModelIds)
+{
+    public ModelProviderTemplate Provider { get; } = provider;
+
+    public string ProviderId => Provider.Id;
+
+    public IReadOnlyList<PresetModelDefinition> Definitions => DefinitionSnapshot.Definitions;
 
     public PresetModelSourceStatus SourceStatus { get; } = sourceStatus;
 
     public IReadOnlySet<string> SourceModelIds { get; } = sourceModelIds.ToFrozenSet(StringComparer.Ordinal);
 
-    public ModelCatalogSnapshot<ModelDefinitionTemplate, string> ModelSnapshot { get; } = models;
+    public ModelCatalogSnapshot<PresetModelDefinition, string> DefinitionSnapshot { get; } = definitions;
 
-    public bool TryGetModel(string modelId, [NotNullWhen(true)] out ModelDefinitionTemplate? model) =>
-        ModelSnapshot.TryGetDefinition(modelId, out model);
+    public bool TryGetDefinition(string modelId, [NotNullWhen(true)] out PresetModelDefinition? definition) =>
+        DefinitionSnapshot.TryGetDefinition(modelId, out definition);
 }
 
 public sealed class PresetModelCatalog
 {
     public bool IsValidated { get; }
 
+    public IReadOnlyList<ModelProviderTemplate> Providers { get; }
+
     public static PresetModelCatalog Empty { get; } = new([], false);
 
-    private readonly IReadOnlyDictionary<string, PresetModelProviderCatalog> _providersById;
+    private readonly FrozenDictionary<string, PresetModelProviderCatalog> _providersById;
 
     public PresetModelCatalog(IEnumerable<PresetModelProviderCatalog> providers, bool isValidated)
     {
         IsValidated = isValidated;
-        _providersById = providers.ToFrozenDictionary(static provider => provider.ProviderId, StringComparer.Ordinal);
+        var ordered = providers.ToArray();
+        Providers = [.. ordered.Select(static provider => provider.Provider)];
+        _providersById = ordered.ToFrozenDictionary(static provider => provider.ProviderId, StringComparer.Ordinal);
     }
 
     public PresetModelProviderCatalog? GetProvider(string? providerId) =>
         providerId is not null && _providersById.TryGetValue(providerId, out var provider) ? provider : null;
 
-    public IReadOnlyList<ModelDefinitionTemplate> GetModels(string? providerId) =>
-        GetProvider(providerId)?.Models ?? [];
+    public ModelProviderTemplate? GetProviderTemplate(string? providerId) =>
+        GetProvider(providerId)?.Provider;
+
+    public IReadOnlyList<PresetModelDefinition> GetDefinitions(string? providerId) =>
+        GetProvider(providerId)?.Definitions ?? [];
 }

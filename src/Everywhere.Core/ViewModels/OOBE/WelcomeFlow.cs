@@ -90,12 +90,16 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
 
     public static IReadOnlyList<ModelProviderTemplate> PresetProviders => PresetModelTemplates.Providers;
 
+    public IPresetModelProvider? PresetModelProvider => _presetModelProvider;
+
     /// <summary>
     /// Gets or sets the built-in provider selected in preset onboarding mode.
     /// </summary>
     public ModelProviderTemplate? SelectedPresetProvider
     {
-        get => PresetConfiguration?.ModelProviderTemplate;
+        get => PresetConfiguration is { } preset
+            ? _presetModelProvider?.Catalog.GetProviderTemplate(preset.ProviderId) ?? preset.ModelProviderTemplate
+            : null;
         set
         {
             if (value is null || PresetConfiguration is not { } preset || value.Id == preset.ProviderId) return;
@@ -219,7 +223,9 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     /// Gets the active preset provider template when configuring a built-in provider, or <see langword="null"/>.
     /// </summary>
     public ModelProviderTemplate? DisplayProviderTemplate =>
-        IsPresetMode && Assistant.Configuration is PresetAssistantConfiguration preset ? preset.ModelProviderTemplate : null;
+        IsPresetMode && Assistant.Configuration is PresetAssistantConfiguration preset
+            ? _presetModelProvider?.Catalog.GetProviderTemplate(preset.ProviderId) ?? preset.ModelProviderTemplate
+            : null;
 
     /// <summary>
     /// Gets whether the telemetry stage card has any top header badge, provider identity, or active status to display.
@@ -835,7 +841,11 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     {
         Dispatcher.UIThread.PostOnDemand(() =>
         {
-            if (!_isDisposed) ReconcileCatalogSelection();
+            if (_isDisposed) return;
+
+            OnPropertyChanged(nameof(SelectedPresetProvider));
+            OnPropertyChanged(nameof(DisplayProviderTemplate));
+            ReconcileCatalogSelection();
         });
     }
 

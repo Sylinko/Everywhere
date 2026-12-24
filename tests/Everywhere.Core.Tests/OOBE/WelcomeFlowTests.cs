@@ -351,37 +351,42 @@ public sealed class WelcomeFlowTests
     [AvaloniaTest]
     public async Task PresetAndAdvancedCardProjections_ResolveCatalogAndPreservePlaceholderSemantics()
     {
+        var openAiTemplate = WelcomeFlow.PresetProviders.First(p => p.Id == "openai");
         var presetCatalog = new PresetModelCatalog(
             [
                 new PresetModelProviderCatalog(
-                    "openai",
-                    ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
+                    openAiTemplate,
+                    ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                     [
                         KeyValuePair.Create(
                             "gpt-5-mini",
-                            new ModelDefinitionTemplate
-                            {
-                                ModelId = "gpt-5-mini",
-                                Name = "GPT-5 Mini",
-                                ContextLimit = 400_000,
-                                OutputLimit = 128_000,
-                                InputModalities = Modalities.Text | Modalities.Image,
-                                OutputModalities = Modalities.Text,
-                                SupportsToolCall = true,
-                                IsDefault = true
-                            }),
+                            PresetModelCatalogMapping.CreateDefinition(
+                                openAiTemplate,
+                                new ModelDefinitionTemplate
+                                {
+                                    ModelId = "gpt-5-mini",
+                                    Name = "GPT-5 Mini",
+                                    ContextLimit = 400_000,
+                                    OutputLimit = 128_000,
+                                    InputModalities = Modalities.Text | Modalities.Image,
+                                    OutputModalities = Modalities.Text,
+                                    SupportsToolCall = true,
+                                    IsDefault = true
+                                })),
                         KeyValuePair.Create(
                             "gpt-5.4",
-                            new ModelDefinitionTemplate
-                            {
-                                ModelId = "gpt-5.4",
-                                Name = "GPT-5.4",
-                                ContextLimit = 1_100_000,
-                                OutputLimit = 128_000,
-                                InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
-                                OutputModalities = Modalities.Text,
-                                SupportsToolCall = true
-                            })
+                            PresetModelCatalogMapping.CreateDefinition(
+                                openAiTemplate,
+                                new ModelDefinitionTemplate
+                                {
+                                    ModelId = "gpt-5.4",
+                                    Name = "GPT-5.4",
+                                    ContextLimit = 1_100_000,
+                                    OutputLimit = 128_000,
+                                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                                    OutputModalities = Modalities.Text,
+                                    SupportsToolCall = true
+                                }))
                     ]),
                     PresetModelSourceStatus.Available,
                     new HashSet<string>(["gpt-5-mini", "gpt-5.4"]))
@@ -416,7 +421,6 @@ public sealed class WelcomeFlowTests
         Assert.That(flow.ShowTelemetryMetrics, Is.False);
         Assert.That(flow.CanSelectCatalogModel, Is.False);
 
-        var openAiTemplate = WelcomeFlow.PresetProviders.First(p => p.Id == "openai");
         flow.SelectedPresetProvider = openAiTemplate;
         Dispatcher.UIThread.RunJobs();
 
@@ -442,39 +446,44 @@ public sealed class WelcomeFlowTests
     [AvaloniaTest]
     public async Task SelectedPresetProvider_WhenCatalogHasNewerRelease_SelectsNewerModelOverOlderDefault()
     {
+        var openAiTemplate = WelcomeFlow.PresetProviders.First(p => p.Id == "openai");
         var presetCatalog = new PresetModelCatalog(
             [
                 new PresetModelProviderCatalog(
-                    "openai",
-                    ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
+                    openAiTemplate,
+                    ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                     [
                         KeyValuePair.Create(
                             "gpt-5.6",
-                            new ModelDefinitionTemplate
-                            {
-                                ModelId = "gpt-5.6",
-                                Name = "GPT-5.6",
-                                ContextLimit = 1_100_000,
-                                OutputLimit = 128_000,
-                                InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
-                                OutputModalities = Modalities.Text,
-                                SupportsToolCall = true,
-                                ReleaseDate = new DateOnly(2026, 10, 1)
-                            }),
+                            PresetModelCatalogMapping.CreateDefinition(
+                                openAiTemplate,
+                                new ModelDefinitionTemplate
+                                {
+                                    ModelId = "gpt-5.6",
+                                    Name = "GPT-5.6",
+                                    ContextLimit = 1_100_000,
+                                    OutputLimit = 128_000,
+                                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                                    OutputModalities = Modalities.Text,
+                                    SupportsToolCall = true,
+                                    ReleaseDate = new DateOnly(2026, 10, 1)
+                                })),
                         KeyValuePair.Create(
                             "gpt-5.4",
-                            new ModelDefinitionTemplate
-                            {
-                                ModelId = "gpt-5.4",
-                                Name = "GPT-5.4",
-                                ContextLimit = 1_050_000,
-                                OutputLimit = 128_000,
-                                InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
-                                OutputModalities = Modalities.Text,
-                                SupportsToolCall = true,
-                                ReleaseDate = new DateOnly(2026, 3, 1),
-                                IsDefault = true
-                            })
+                            PresetModelCatalogMapping.CreateDefinition(
+                                openAiTemplate,
+                                new ModelDefinitionTemplate
+                                {
+                                    ModelId = "gpt-5.4",
+                                    Name = "GPT-5.4",
+                                    ContextLimit = 1_050_000,
+                                    OutputLimit = 128_000,
+                                    InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
+                                    OutputModalities = Modalities.Text,
+                                    SupportsToolCall = true,
+                                    ReleaseDate = new DateOnly(2026, 3, 1),
+                                    IsDefault = true
+                                }))
                     ]),
                     PresetModelSourceStatus.Available,
                     new HashSet<string>(["gpt-5.6", "gpt-5.4"]))

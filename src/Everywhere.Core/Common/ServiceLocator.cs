@@ -8,6 +8,11 @@ namespace Everywhere.Common;
 /// Mods must use <c>IModContext.Services</c> so collectible generic services belong to each activation's
 /// <c>AssemblyLoadContext</c> rather than being pinned inside the host root container.
 /// </summary>
+/// <remarks>
+/// <c>TryResolve</c> is intentionally omitted to avoid silently deferring missing registrations or
+/// premature container access to runtime. Tests should pass explicit dependencies or use dedicated
+/// fixtures rather than adapting production code to tolerate an unbuilt container.
+/// </remarks>
 internal static class ServiceLocator
 {
     private static IServiceProvider? _serviceProvider;

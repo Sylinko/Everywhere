@@ -42,6 +42,23 @@ public abstract class ModelCatalogHttpClient<TCatalog>(IHttpClientFactory httpCl
         return new ModelCatalogFetchResult<TCatalog>.Modified(catalog, response.Headers.ETag?.ToString());
     }
 
+    /// <summary>
+    /// Throws <see cref="ModelCatalogHttpException"/> with parsed <c>Retry-After</c> metadata when the response is unsuccessful.
+    /// </summary>
+    protected static void EnsureSuccessStatusCode(HttpResponseMessage response, string sourceName)
+    {
+        if (response.IsSuccessStatusCode) return;
+
+        DateTimeOffset? retryAfter = response.StatusCode == HttpStatusCode.TooManyRequests
+            ? response.Headers.RetryAfter?.Date ??
+              DateTimeOffset.UtcNow + (response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1))
+            : null;
+        throw new ModelCatalogHttpException(
+            response.StatusCode,
+            retryAfter,
+            $"{sourceName} returned HTTP {(int)response.StatusCode} ({response.StatusCode}).");
+    }
+
     private async Task<byte[]> ReadContentAsync(HttpContent content, CancellationToken cancellationToken)
     {
         var maximumResponseBytes = MaximumResponseBytes;
