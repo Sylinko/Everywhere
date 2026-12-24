@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 
 namespace Everywhere.AI;
@@ -17,24 +16,17 @@ internal sealed class ModelsDevModelCatalogClient(
 
     protected override Dictionary<string, ModelsDevProvider> ReadResponse(HttpResponseMessage response, ReadOnlySpan<byte> content)
     {
-        if (!response.IsSuccessStatusCode)
-        {
-            DateTimeOffset? retryAfter = response.StatusCode == HttpStatusCode.TooManyRequests ?
-                response.Headers.RetryAfter?.Date ??
-                DateTimeOffset.UtcNow + (response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1)) :
-                null;
-            throw new ModelCatalogHttpException(
-                response.StatusCode,
-                retryAfter,
-                $"models.dev returned HTTP {(int)response.StatusCode} ({response.StatusCode}).");
-        }
-
+        EnsureSuccessStatusCode(response, "models.dev");
         return DeserializeSupportedProviders(content);
     }
 
     private static Dictionary<string, ModelsDevProvider> DeserializeSupportedProviders(ReadOnlySpan<byte> json)
     {
-        var supported = PresetModelTemplates.Providers.AsValueEnumerable().Select(provider => provider.Id).ToHashSet(StringComparer.Ordinal);
+        var supported = PresetModelTemplates.Providers
+            .AsValueEnumerable()
+            .Where(static provider => provider.CatalogSource == PresetModelCatalogSource.ModelsDev)
+            .Select(static provider => provider.Id)
+            .ToHashSet(StringComparer.Ordinal);
         var providers = new Dictionary<string, ModelsDevProvider>(StringComparer.Ordinal);
         var reader = new Utf8JsonReader(json);
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)

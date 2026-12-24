@@ -327,6 +327,7 @@
                 IsEnabled="{Binding IsNotBusy}"
                 IsVisible="{Binding IsPresetMode}"
                 PlaceholderText="{I18N {x:Static LocaleKey.CustomAssistant_ModelProviderTemplate_Header}}"
+                PresetModelProvider="{Binding PresetModelProvider}"
                 SelectedProvider="{Binding SelectedPresetProvider, Mode=TwoWay}"/>
 
               <!--  Advanced Route Ghost API Schema Selector  -->

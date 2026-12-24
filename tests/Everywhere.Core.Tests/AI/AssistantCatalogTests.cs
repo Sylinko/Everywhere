@@ -157,13 +157,18 @@ public class AssistantCatalogTests
 
     private static PresetModelCatalog CreatePresetCatalog(
         string providerId,
-        params ModelDefinitionTemplate[] definitions) =>
-        new(
+        params ModelDefinitionTemplate[] definitions)
+    {
+        var provider = PresetModelTemplates.Providers.Single(template => template.Id == providerId);
+        return new PresetModelCatalog(
             [new PresetModelProviderCatalog(
-                providerId,
-                ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
-                    definitions.Select(static definition => KeyValuePair.Create(definition.ModelId, definition))),
+                provider,
+                ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+                    definitions.Select(definition => KeyValuePair.Create(
+                        definition.ModelId,
+                        PresetModelCatalogMapping.CreateDefinition(provider, definition)))),
                 PresetModelSourceStatus.Available,
                 definitions.Select(static definition => definition.ModelId).ToHashSet(StringComparer.Ordinal))],
             true);
+    }
 }

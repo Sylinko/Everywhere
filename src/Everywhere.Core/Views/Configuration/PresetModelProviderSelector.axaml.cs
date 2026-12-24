@@ -28,6 +28,15 @@ namespace Everywhere.Views;
 [PseudoClasses(":dropdownopen")]
 public sealed partial class PresetModelProviderSelector : TemplatedControl
 {
+    public static readonly StyledProperty<IPresetModelProvider?> PresetModelProviderProperty =
+        AvaloniaProperty.Register<PresetModelProviderSelector, IPresetModelProvider?>(nameof(PresetModelProvider));
+
+    public IPresetModelProvider? PresetModelProvider
+    {
+        get => GetValue(PresetModelProviderProperty);
+        set => SetValue(PresetModelProviderProperty, value);
+    }
+
     public static readonly StyledProperty<ModelProviderTemplate?> SelectedProviderProperty =
         AvaloniaProperty.Register<PresetModelProviderSelector, ModelProviderTemplate?>(
             nameof(SelectedProvider),
@@ -77,7 +86,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     {
         get;
         private set => SetAndRaise(FilteredGroupsProperty, ref field, value);
-    }
+    } = [];
 
     public static readonly DirectProperty<PresetModelProviderSelector, bool> HasFilteredGroupsProperty =
         AvaloniaProperty.RegisterDirect<PresetModelProviderSelector, bool>(
@@ -99,8 +108,9 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
 
     private readonly PresetAssistantConfiguration? _configuration;
     private readonly AssistantCatalog? _catalog;
-    private readonly List<PresetModelProviderGroupItem> _allGroupItems;
+    private readonly List<PresetModelProviderGroupItem> _allGroupItems = [];
 
+    private IPresetModelProvider? _subscribedPresetModels;
     private Control? _trigger;
     private Popup? _popup;
     private TextBox? _searchTextBox;
@@ -115,13 +125,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     /// </summary>
     public PresetModelProviderSelector()
     {
-        _allGroupItems = PresetModelTemplates.ProviderGroups
-            .AsValueEnumerable()
-            .Select(static group => new PresetModelProviderGroupItem(group))
-            .ToList();
-        FilteredGroups = _allGroupItems;
-        UpdateSelectionState();
-        UpdateFilteredGroups();
+        ReconcileProviders();
     }
 
     /// <summary>
@@ -129,14 +133,14 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     /// </summary>
     public PresetModelProviderSelector(
         PresetAssistantConfiguration configuration,
-        AssistantCatalog catalog) : this()
+        AssistantCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(catalog);
 
         _configuration = configuration;
         _catalog = catalog;
-        SynchronizeFromConfiguration();
+        PresetModelProvider = catalog.PresetModels;
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -171,6 +175,9 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         base.OnAttachedToVisualTree(e);
         _isAttached = true;
 
+        AttachPresetModels(PresetModelProvider);
+        ReconcileProviders();
+
         if (_configuration is not null)
         {
             _configuration.PropertyChanged += HandleConfigurationChanged;
@@ -181,6 +188,8 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _isAttached = false;
+        DetachPresetModels();
+
         if (_configuration is not null)
         {
             _configuration.PropertyChanged -= HandleConfigurationChanged;
@@ -219,6 +228,16 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         if (change.Property == SearchQueryProperty)
         {
             UpdateFilteredGroups();
+        }
+        else if (change.Property == PresetModelProviderProperty)
+        {
+            if (_isAttached)
+            {
+                AttachPresetModels(change.GetNewValue<IPresetModelProvider?>());
+            }
+
+            ReconcileProviders();
+            SynchronizeFromConfiguration();
         }
         else if (change.Property == IsDropDownOpenProperty)
         {
@@ -462,9 +481,79 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         return true;
     }
 
+    private void AttachPresetModels(IPresetModelProvider? presetModels)
+    {
+        if (ReferenceEquals(_subscribedPresetModels, presetModels)) return;
+        DetachPresetModels();
+        if (presetModels is null) return;
+
+        _subscribedPresetModels = presetModels;
+        _subscribedPresetModels.CatalogChanged += HandleCatalogChanged;
+    }
+
+    private void DetachPresetModels()
+    {
+        if (_subscribedPresetModels is null) return;
+        _subscribedPresetModels.CatalogChanged -= HandleCatalogChanged;
+        _subscribedPresetModels = null;
+    }
+
+    private void HandleCatalogChanged(object? sender, EventArgs e)
+    {
+        if (!_isAttached) return;
+
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (!_isAttached) return;
+
+            ReconcileProviders();
+            SynchronizeFromConfiguration();
+        });
+    }
+
+    private void ReconcileProviders()
+    {
+        var providers = PresetModelProvider?.Catalog.Providers;
+        var desiredGroups = providers is { Count: > 0 }
+            ? PresetModelTemplates.BuildProviderGroups(providers)
+            : PresetModelTemplates.ProviderGroups;
+
+        var existingById = new Dictionary<string, PresetModelProviderGroupItem>(_allGroupItems.Count, StringComparer.Ordinal);
+        foreach (var item in _allGroupItems)
+        {
+            existingById[item.Group.GroupId] = item;
+        }
+
+        var previousIds = _allGroupItems.Select(static item => item.Group.GroupId).ToArray();
+        _allGroupItems.Clear();
+        var orderChanged = previousIds.Length != desiredGroups.Count;
+        for (var index = 0; index < desiredGroups.Count; index++)
+        {
+            var group = desiredGroups[index];
+            if (!orderChanged && !string.Equals(previousIds[index], group.GroupId, StringComparison.Ordinal))
+            {
+                orderChanged = true;
+            }
+
+            if (existingById.TryGetValue(group.GroupId, out var existing))
+            {
+                existing.UpdateGroup(group);
+                _allGroupItems.Add(existing);
+            }
+            else
+            {
+                _allGroupItems.Add(new PresetModelProviderGroupItem(group));
+            }
+        }
+
+        UpdateSelectionState();
+        UpdateFilteredGroups(forceReplace: orderChanged);
+    }
+
     private void HandleConfigurationChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PresetAssistantConfiguration.ProviderId) && _isAttached)
+        if (e.PropertyName is nameof(PresetAssistantConfiguration.ProviderId) or nameof(PresetAssistantConfiguration.ModelProviderTemplate) &&
+            _isAttached)
         {
             Dispatcher.UIThread.PostOnDemand(SynchronizeFromConfiguration);
         }
@@ -477,7 +566,9 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         _isSynchronizing = true;
         try
         {
-            SetCurrentValue(SelectedProviderProperty, _configuration.ModelProviderTemplate);
+            var resolved = PresetModelProvider?.Catalog.GetProviderTemplate(_configuration.ProviderId)
+                ?? _configuration.ModelProviderTemplate;
+            SetCurrentValue(SelectedProviderProperty, resolved);
         }
         finally
         {
@@ -505,14 +596,16 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         }
     }
 
-    private void UpdateFilteredGroups()
+    private void UpdateFilteredGroups(bool forceReplace = false)
     {
         var query = SearchQuery;
         var hasQuery = !string.IsNullOrWhiteSpace(query);
 
-        IReadOnlyList<PresetModelProviderGroupItem> groups = hasQuery
-            ? _allGroupItems.Where(item => item.Group.MatchesQuery(query)).ToArray()
-            : _allGroupItems;
+        var groups = hasQuery
+            ? _allGroupItems.AsValueEnumerable().Where(item => item.Group.MatchesQuery(query)).ToArray()
+            : forceReplace || !FilteredGroups.SequenceEqual(_allGroupItems)
+                ? [.. _allGroupItems]
+                : FilteredGroups;
 
         foreach (var item in _allGroupItems)
         {
@@ -555,9 +648,9 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     /// </summary>
     public sealed partial class PresetModelProviderGroupItem : ObservableObject
     {
-        public PresetModelProviderGroup Group { get; }
+        public PresetModelProviderGroup Group { get; private set; }
 
-        public IReadOnlyList<PresetModelProviderVariantItem> Variants { get; }
+        public IReadOnlyList<PresetModelProviderVariantItem> Variants { get; private set; }
 
         public bool HasMultipleVariants => Group.HasMultipleVariants;
 
@@ -582,9 +675,33 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         internal PresetModelProviderGroupItem(PresetModelProviderGroup group)
         {
             Group = group;
-            Variants = group.Variants
-                .Select(static template => new PresetModelProviderVariantItem(template))
-                .ToArray();
+            Variants = [.. group.Variants.Select(static template => new PresetModelProviderVariantItem(template))];
+        }
+
+        internal void UpdateGroup(PresetModelProviderGroup group)
+        {
+            var previousVariants = Variants.ToDictionary(static item => item.Template.Id, StringComparer.Ordinal);
+            Group = group;
+            var updatedVariants = new PresetModelProviderVariantItem[group.Variants.Count];
+            for (var index = 0; index < group.Variants.Count; index++)
+            {
+                var template = group.Variants[index];
+                if (previousVariants.TryGetValue(template.Id, out var existing))
+                {
+                    existing.Template = template;
+                    updatedVariants[index] = existing;
+                }
+                else
+                {
+                    updatedVariants[index] = new PresetModelProviderVariantItem(template);
+                }
+            }
+
+            Variants = updatedVariants;
+            OnPropertyChanged(nameof(Group));
+            OnPropertyChanged(nameof(Variants));
+            OnPropertyChanged(nameof(HasMultipleVariants));
+            OnPropertyChanged(nameof(ShowCollapsedVariantHint));
         }
     }
 
@@ -593,7 +710,11 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     /// </summary>
     public sealed partial class PresetModelProviderVariantItem : ObservableObject
     {
-        public ModelProviderTemplate Template { get; }
+        public ModelProviderTemplate Template
+        {
+            get;
+            internal set => SetProperty(ref field, value);
+        }
 
         [ObservableProperty]
         public partial bool IsSelected { get; set; }

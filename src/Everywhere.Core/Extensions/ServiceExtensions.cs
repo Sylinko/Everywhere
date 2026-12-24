@@ -242,8 +242,10 @@ public static class ServiceExtensions
         public IServiceCollection AddChatEssentials() =>
             services
                 .AddSingleton<ModelsDevPresetModelProvider>()
-                .AddSingleton<IPresetModelProvider>(x => x.GetRequiredService<ModelsDevPresetModelProvider>())
-                .AddAsyncInitializer<ModelsDevPresetModelProvider>()
+                .AddSingleton<IPresetModelCatalogSource>(x => x.GetRequiredService<ModelsDevPresetModelProvider>())
+                .AddSingleton<CompositePresetModelProvider>()
+                .AddSingleton<IPresetModelProvider>(x => x.GetRequiredService<CompositePresetModelProvider>())
+                .AddAsyncInitializer<CompositePresetModelProvider>()
                 .AddSingleton<IAuthenticationProviderRegistry, AuthenticationProviderRegistry>()
                 .AddSingleton<IModAttachmentRegistry, ModAttachmentRegistry>()
                 .AddSingleton<IChatToolRulesetRegistry, ChatToolRulesetRegistry>()
