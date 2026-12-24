@@ -142,6 +142,34 @@ public sealed class SettingsItemTests
         }
     }
 
+    [AvaloniaTest]
+    public void AssistantAuthenticationEditor_AdvancedNoAuthentication_KeepsAuthenticationHeaderWithoutApiKeyLink()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var settings = new Settings(services);
+        var authRegistry = new AuthenticationProviderRegistry();
+        var advanced = new AdvancedAssistantConfiguration
+        {
+            Schema = ModelProviderSchema.Ollama,
+            Endpoint = "http://localhost:11434/v1",
+            Authentication = new NoAuthentication()
+        };
+        var ownerItem = new EmptySettingsTemplatedItem();
+        var editor = new AssistantAuthenticationEditor(advanced, settings, authRegistry);
+        editor.AttachSettingsItem(ownerItem);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ownerItem.HeaderKey, Is.EqualTo(new DynamicLocaleKey(LocaleKey.Assistant_Authentication_Header)));
+            Assert.That(ownerItem.DescriptionKey, Is.EqualTo(new DynamicLocaleKey(LocaleKey.Assistant_Authentication_Description)));
+            Assert.That(ownerItem.DocumentUrl, Is.Null);
+            Assert.That(ownerItem.DocumentTextKey, Is.Null);
+            Assert.That(editor.ApiKeyDocumentUrl, Is.Null);
+        }
+
+        editor.AttachSettingsItem(null);
+    }
+
     [Test]
     public void WebSearchEngineSettings_ExposeOfficialWebsiteAndApiKeyLinks()
     {

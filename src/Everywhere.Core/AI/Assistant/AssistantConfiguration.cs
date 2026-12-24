@@ -389,6 +389,54 @@ public abstract class UserAssistantConfiguration
     [MapperIgnore]
     public override bool SupportsSamplingParameters => AuthSupportsSamplingParameters;
 
+    /// <summary>
+    /// Gets the effective protocol schema used to match external authentication providers.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual ModelProviderSchema AuthenticationSchema => Schema;
+
+    /// <summary>
+    /// Gets the effective API endpoint used to match external authentication providers.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual string? AuthenticationEndpoint => Endpoint;
+
+    /// <summary>
+    /// Gets whether <see cref="NoAuthentication"/> is offered as an explicit choice in the authentication editor.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool CanUseNoAuthentication => true;
+
+    /// <summary>
+    /// Gets whether built-in API key authentication is supported and shown for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool HasBuiltInApiKey => true;
+
+    /// <summary>
+    /// Gets the optional localized default name suggested when creating a new API key for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual IDynamicLocaleKey? DefaultApiKeyNameKey => null;
+
+    /// <summary>
+    /// Gets the optional URL where users can obtain or manage an API key for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual string? AuthenticationApiKeyUrl => null;
+
     private void SaveAuthenticationDraft(AssistantAuthentication current)
     {
         switch (current)
@@ -457,6 +505,44 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     [SettingsItemIgnore]
     [MapperIgnore]
     public bool HasAuthentication => (ModelProviderTemplate?.Schema ?? Schema) != ModelProviderSchema.Ollama;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override ModelProviderSchema AuthenticationSchema =>
+        string.IsNullOrWhiteSpace(ModelId) && ModelProviderTemplate is { } template ? template.Schema : Schema;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override string? AuthenticationEndpoint =>
+        !string.IsNullOrWhiteSpace(Endpoint) ? Endpoint : ModelProviderTemplate?.Endpoint;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool CanUseNoAuthentication => false;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool HasBuiltInApiKey => HasAuthentication;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override IDynamicLocaleKey? DefaultApiKeyNameKey => ModelProviderTemplate?.DisplayNameKey;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override string? AuthenticationApiKeyUrl => ProviderApiKeyUrl;
 
     partial void OnProviderIdChanged(string? oldValue, string? newValue)
     {
