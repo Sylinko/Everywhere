@@ -286,12 +286,34 @@
                           ToolTip.Tip="{I18N {x:Static LocaleKey.ExperimentalBadge_ToolTip}}"/>
                         <HyperlinkButton
                           DockPanel.Dock="Right" VerticalAlignment="Center"
+                          Classes.HasText="{Binding Item?.DocumentTextKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
                           IsVisible="{Binding Item?.DocumentUrl, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
-                          NavigateUri="{Binding Item?.DocumentUrl, RelativeSource={RelativeSource TemplatedParent}}"
-                          ToolTip.Tip="{I18N {x:Static LocaleKey.SettingsItemControl_OpenDocumentHyperlinkButton_Content}}">
-                          <TablerIcon
-                            VerticalAlignment="Center" Kind="ExternalLink"
-                            Size="{DynamicResource FontSizeL}"/>
+                          NavigateUri="{Binding Item?.DocumentUrl, RelativeSource={RelativeSource TemplatedParent}}">
+                          <HyperlinkButton.Styles>
+                            <Style Selector="HyperlinkButton">
+                              <Setter Property="ToolTip.Tip" Value="{I18N {x:Static LocaleKey.SettingsItemControl_OpenDocumentHyperlinkButton_Content}}"/>
+                            </Style>
+                            <Style Selector="HyperlinkButton.HasText">
+                              <Setter Property="ToolTip.Tip" Value="{Binding Item?.DocumentUrl, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            </Style>
+                            <Style Selector="HyperlinkButton TablerIcon">
+                              <Setter Property="Size" Value="{DynamicResource FontSizeL}"/>
+                            </Style>
+                            <Style Selector="HyperlinkButton.HasText TablerIcon">
+                              <Setter Property="Size" Value="{DynamicResource FontSizeM}"/>
+                            </Style>
+                          </HyperlinkButton.Styles>
+                          <StackPanel
+                            VerticalAlignment="Center" Orientation="Horizontal"
+                            Spacing="4">
+                            <TextBlock
+                              VerticalAlignment="Center"
+                              FontSize="{DynamicResource FontSizeS}"
+                              IsVisible="{Binding Item?.DocumentTextKey, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              Text="{Binding Item?.DocumentTextKey^, RelativeSource={RelativeSource TemplatedParent}, FallbackValue={x:Null}}"/>
+                            <TablerIcon
+                              VerticalAlignment="Center" Kind="ExternalLink"/>
+                          </StackPanel>
                         </HyperlinkButton>
 
                         <TextBlock

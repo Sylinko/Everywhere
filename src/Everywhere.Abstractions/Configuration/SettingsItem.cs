@@ -16,16 +16,28 @@ namespace Everywhere.Configuration;
 /// </summary>
 public abstract class SettingsItem : AvaloniaObject, INotifyDataErrorInfo
 {
+    public static readonly StyledProperty<IDynamicLocaleKey> HeaderKeyProperty =
+        AvaloniaProperty.Register<SettingsItem, IDynamicLocaleKey>(
+            nameof(HeaderKey),
+            defaultValue: DirectLocaleKey.Empty,
+            coerce: static (_, value) => value ?? DirectLocaleKey.Empty);
+
     public IDynamicLocaleKey HeaderKey
     {
-        get => field ??= DirectLocaleKey.Empty;
-        set;
+        get => GetValue(HeaderKeyProperty);
+        set => SetValue(HeaderKeyProperty, value ?? DirectLocaleKey.Empty);
     }
+
+    public static readonly StyledProperty<IDynamicLocaleKey> DescriptionKeyProperty =
+        AvaloniaProperty.Register<SettingsItem, IDynamicLocaleKey>(
+            nameof(DescriptionKey),
+            defaultValue: DirectLocaleKey.Empty,
+            coerce: static (_, value) => value ?? DirectLocaleKey.Empty);
 
     public IDynamicLocaleKey DescriptionKey
     {
-        get => field ??= DirectLocaleKey.Empty;
-        set;
+        get => GetValue(DescriptionKeyProperty);
+        set => SetValue(DescriptionKeyProperty, value ?? DirectLocaleKey.Empty);
     }
 
     public Classes Classes { get; } = [];
@@ -39,6 +51,15 @@ public abstract class SettingsItem : AvaloniaObject, INotifyDataErrorInfo
     {
         get => GetValue(DocumentUrlProperty);
         set => SetValue(DocumentUrlProperty, value);
+    }
+
+    public static readonly StyledProperty<IDynamicLocaleKey?> DocumentTextKeyProperty =
+        AvaloniaProperty.Register<SettingsItem, IDynamicLocaleKey?>(nameof(DocumentTextKey));
+
+    public IDynamicLocaleKey? DocumentTextKey
+    {
+        get => GetValue(DocumentTextKeyProperty);
+        set => SetValue(DocumentTextKeyProperty, value);
     }
 
     public static readonly StyledProperty<object?> ValueProperty =

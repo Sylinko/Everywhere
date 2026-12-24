@@ -16,6 +16,18 @@ public interface ISettingsControl
 }
 
 /// <summary>
+/// Implemented by custom settings controls that dynamically synchronize presentation metadata
+/// (such as header, description, or documentation links) on their hosting <see cref="SettingsItem"/>.
+/// </summary>
+public interface ISettingsItemAware
+{
+    /// <summary>
+    /// Attaches the hosting <see cref="SettingsItem"/> while presented, or clears it on detach.
+    /// </summary>
+    void AttachSettingsItem(SettingsItem? item);
+}
+
+/// <summary>
 /// Represents a settings control associated with a specific type of control.
 /// </summary>
 /// <typeparam name="TControl">The control presented by the settings item.</typeparam>

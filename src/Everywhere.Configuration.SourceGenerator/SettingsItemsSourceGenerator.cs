@@ -363,7 +363,7 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
             hasDefaultPlaceholder = metadata.Kind == ItemKind.String && defaultValue.Value is string;
         }
         var resetLiteral = metadata.Kind == ItemKind.String && type.NullableAnnotation == NullableAnnotation.Annotated ? "null" : defaultLiteral;
-        var common = AnalyzeCommonAttributes(context, metadata);
+        var common = AnalyzeCommonAttributes(context, compilation, metadata);
         var valueBinding = metadata.Kind == ItemKind.SettingsControl ? null : AnalyzeBinding(context, metadata, metadata.Name);
         var modifier = ResolveSettingsItemModifier(context, metadata);
         return new ItemModel(
@@ -415,7 +415,7 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
     /// <summary>
     /// Resolves common presentation attributes once for both the item and its wrappers.
     /// </summary>
-    private static CommonAttributesModel AnalyzeCommonAttributes(AnalysisContext context, PropertyMetadata metadata)
+    private static CommonAttributesModel AnalyzeCommonAttributes(AnalysisContext context, Compilation compilation, PropertyMetadata metadata)
     {
         var attribute = metadata.ItemAttribute;
         string? classes = null;
@@ -430,11 +430,13 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
         var documentLiteral = documentBinding is null && attribute?.GetNamedArgument("DocumentUrl") is { IsNull: false, Value: string url } ?
             ToLiteral(url) :
             null;
+        var documentTextKey = GetNamedLocaleKeyExpression(compilation, attribute, "DocumentTextKey", context.CancellationToken);
         return new CommonAttributesModel(
             classes,
             experimental,
             documentBinding,
             documentLiteral,
+            documentTextKey,
             Binding("IsEnabledBindingPath"),
             Binding("IsVisibleBindingPath"));
 
@@ -653,6 +655,10 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
         {
             sb.AppendLine($"{name}.DocumentUrl = {literal};");
         }
+        if (model.DocumentTextKey is { Length: > 0 } documentTextKey)
+        {
+            sb.AppendLine($"{name}.DocumentTextKey = new global::Everywhere.I18N.DynamicLocaleKey({documentTextKey});");
+        }
         if (model.Enabled is { } enabled)
         {
             Bind("IsEnabled", enabled);
@@ -726,6 +732,37 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
         {
             sb.AppendLine($"{itemName}.DescriptionKey = new global::Everywhere.I18N.DynamicLocaleKey({metadata.DescriptionKey});");
         }
+    }
+
+    private static string? GetNamedLocaleKeyExpression(
+        Compilation compilation,
+        AttributeData? attribute,
+        string argumentName,
+        CancellationToken token)
+    {
+        if (attribute is null)
+        {
+            return null;
+        }
+
+        if (attribute.GetNamedArgument(argumentName) is { IsNull: false, Value: string value })
+        {
+            return ToLiteral(value);
+        }
+
+        if (attribute.ApplicationSyntaxReference?.GetSyntax(token) is not AttributeSyntax { ArgumentList: { } arguments } syntax)
+        {
+            return null;
+        }
+
+        var argument = arguments.Arguments.FirstOrDefault(a => a.NameEquals?.Name.Identifier.ValueText == argumentName);
+        if (argument is null)
+        {
+            return null;
+        }
+
+        var model = compilation.GetSemanticModel(syntax.SyntaxTree);
+        return new LocaleKeyExpressionRewriter(model, token).Visit(argument.Expression).ToString();
     }
 
     /// <summary>
@@ -1323,6 +1360,7 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
     /// <param name="IsExperimental">The experimental flag literal, if declared.</param>
     /// <param name="DocumentBinding">The documentation URL binding.</param>
     /// <param name="DocumentLiteral">The URL literal when no binding is declared.</param>
+    /// <param name="DocumentTextKey">The optional localization key expression for the documentation hyperlink label.</param>
     /// <param name="Enabled">The enabled-state binding.</param>
     /// <param name="Visible">The visibility binding.</param>
     private sealed record CommonAttributesModel(
@@ -1330,6 +1368,7 @@ public sealed class SettingsItemsSourceGenerator : IIncrementalGenerator
         string? IsExperimental,
         BindingModel? DocumentBinding,
         string? DocumentLiteral,
+        string? DocumentTextKey,
         BindingModel? Enabled,
         BindingModel? Visible
     );
