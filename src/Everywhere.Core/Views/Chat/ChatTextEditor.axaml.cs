@@ -38,7 +38,6 @@ public class ChatTextEditor : TemplatedControl
     public const int DefaultMaxAutoGrowLines = 5;
 
     private const double FallbackLineHeight = 21d;
-    private const double SingleLineHeightTolerance = 2d;
 
     public static readonly StyledProperty<double> DefaultLineHeightProperty =
         AvaloniaProperty.Register<ChatTextEditor, double>(nameof(DefaultLineHeight), FallbackLineHeight);
@@ -86,8 +85,9 @@ public class ChatTextEditor : TemplatedControl
     }
 
     /// <summary>
-    /// Gets or sets the preferred height of the inner text editor in device-independent pixels.
-    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// Gets or sets the preferred minimum height of the inner text editor in device-independent pixels.
+    /// When below the automatic growth limit, the editor still grows with content up to <see cref="DefaultMaxAutoGrowLines"/>.
+    /// A <see langword="null"/> value keeps the editor in default automatic height mode.
     /// </summary>
     public double? PreferredEditorHeight
     {
@@ -109,6 +109,27 @@ public class ChatTextEditor : TemplatedControl
 
     internal double ActualEditorHeight =>
         _textEditor is { Bounds.Height: > 0d } editor ? editor.Bounds.Height : MinEditorHeight;
+
+    /// <summary>
+    /// Gets or sets a non-persisted maximum height cap applied when the user drags downward
+    /// below the current natural auto-grown content height.
+    /// </summary>
+    internal double? TemporaryMaxEditorHeight
+    {
+        get => _temporaryMaxEditorHeight;
+        set
+        {
+            var normalized = value is > 0d && double.IsFinite(value.Value) ? value : null;
+            if (Nullable.Equals(_temporaryMaxEditorHeight, normalized))
+            {
+                return;
+            }
+
+            _temporaryMaxEditorHeight = normalized;
+            _isPendingTemporaryCapFitCheck = false;
+            UpdateEditorHeightConstraints();
+        }
+    }
 
     public static readonly StyledProperty<int> MaxLengthProperty =
         TextBox.MaxLengthProperty.AddOwner<ChatTextEditor>();
@@ -166,6 +187,8 @@ public class ChatTextEditor : TemplatedControl
     private bool _isTextChanging;
     private string? _text;
     private bool _isComposing;
+    private double? _temporaryMaxEditorHeight;
+    private bool _isPendingTemporaryCapFitCheck;
     private ChatTextCompositionSession? _activeComposition;
 
     static ChatTextEditor()
@@ -219,6 +242,21 @@ public class ChatTextEditor : TemplatedControl
     protected override Size MeasureOverride(Size availableSize)
     {
         var size = base.MeasureOverride(availableSize);
+        if (_isPendingTemporaryCapFitCheck)
+        {
+            _isPendingTemporaryCapFitCheck = false;
+            if (_temporaryMaxEditorHeight is { } tempMax && double.IsFinite(tempMax) && tempMax > 0d)
+            {
+                var clampedCap = Math.Clamp(tempMax, MinEditorHeight, GetEffectiveMaxEditorHeight());
+                if (GetNaturalContentHeight() <= clampedCap + 0.5d)
+                {
+                    _temporaryMaxEditorHeight = null;
+                    UpdateEditorHeightConstraints(shouldInvalidateMeasure: false);
+                    size = base.MeasureOverride(availableSize);
+                }
+            }
+        }
+
         if (_textEditor is not { } editor || PlaceholderTextRenderer.GetLayout(this, editor, PlaceholderText) is not { } layout) return size;
 
         // AvaloniaEdit measures the empty document before drawing its background. Fallback glyphs in the
@@ -250,6 +288,23 @@ public class ChatTextEditor : TemplatedControl
         finally
         {
             _isTextChanging = false;
+        }
+
+        if (_temporaryMaxEditorHeight is null)
+        {
+            return;
+        }
+
+        if (IsVisuallyEmpty())
+        {
+            _temporaryMaxEditorHeight = null;
+            _isPendingTemporaryCapFitCheck = false;
+            UpdateEditorHeightConstraints();
+        }
+        else
+        {
+            _isPendingTemporaryCapFitCheck = true;
+            InvalidateMeasure();
         }
     }
 
@@ -297,29 +352,32 @@ public class ChatTextEditor : TemplatedControl
         }
     }
 
-    internal bool IsWithinSingleLineHeight()
+    internal double GetEffectiveMaxEditorHeight()
+    {
+        var minHeight = MinEditorHeight;
+        return double.IsFinite(MaxEditorHeight) && MaxEditorHeight > 0d
+            ? Math.Max(minHeight, MaxEditorHeight)
+            : double.PositiveInfinity;
+    }
+
+    internal double GetNaturalContentHeight()
     {
         if (_textEditor is not { Document: { } document } editor)
         {
-            return true;
-        }
-
-        if (document.LineCount > 1)
-        {
-            return false;
+            return MinEditorHeight;
         }
 
         var textView = editor.TextArea.TextView;
-        if (textView.VisualLinesValid)
+        var chromeHeight = editor.Padding.Top + editor.Padding.Bottom + editor.BorderThickness.Top + editor.BorderThickness.Bottom;
+        if (double.IsFinite(textView.DocumentHeight) && textView.DocumentHeight > 0d)
         {
-            return textView.DocumentHeight <= MinEditorHeight + SingleLineHeightTolerance;
+            return Math.Max(MinEditorHeight, textView.DocumentHeight + chromeHeight);
         }
 
-        // Visual lines may not be constructed yet (for example, during initial layout or while detached).
-        return editor.Bounds.Height <= MinEditorHeight + SingleLineHeightTolerance;
+        return Math.Max(MinEditorHeight, document.LineCount * MinEditorHeight + chromeHeight);
     }
 
-    private void UpdateEditorHeightConstraints()
+    private void UpdateEditorHeightConstraints(bool shouldInvalidateMeasure = true)
     {
         if (_textEditor is not { } editor)
         {
@@ -327,23 +385,33 @@ public class ChatTextEditor : TemplatedControl
         }
 
         var minHeight = MinEditorHeight;
-        var effectiveMax = double.IsFinite(MaxEditorHeight) && MaxEditorHeight > 0d
-            ? Math.Max(minHeight, MaxEditorHeight)
-            : double.PositiveInfinity;
+        var effectiveMax = GetEffectiveMaxEditorHeight();
+        var autoGrowCap = Math.Min(minHeight * DefaultMaxAutoGrowLines, effectiveMax);
+        var clampedPreferred = PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d
+            ? Math.Clamp(preferred, minHeight, effectiveMax)
+            : 0d;
+        var hasPreferred = clampedPreferred > 0d;
 
-        if (PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d)
+        editor.Height = double.NaN;
+
+        if (_temporaryMaxEditorHeight is { } tempMax && double.IsFinite(tempMax) && tempMax > 0d)
         {
-            var clamped = Math.Clamp(preferred, minHeight, effectiveMax);
-            editor.Height = clamped;
-            editor.MaxHeight = clamped;
+            var clampedCap = Math.Clamp(tempMax, minHeight, effectiveMax);
+            editor.MinHeight = hasPreferred ? Math.Min(clampedPreferred, clampedCap) : 0d;
+            editor.MaxHeight = clampedCap;
         }
         else
         {
-            editor.Height = double.NaN;
-            editor.MaxHeight = Math.Min(minHeight * DefaultMaxAutoGrowLines, effectiveMax);
+            // Preserve MinHeight = 0 when PreferredEditorHeight is null so default resting height
+            // (including compact/toolbar modes) remains identical to AvaloniaEdit's natural single-line height.
+            editor.MinHeight = hasPreferred ? clampedPreferred : 0d;
+            editor.MaxHeight = hasPreferred ? Math.Max(clampedPreferred, autoGrowCap) : autoGrowCap;
         }
 
-        InvalidateMeasure();
+        if (shouldInvalidateMeasure)
+        {
+            InvalidateMeasure();
+        }
     }
 
     /// <summary>

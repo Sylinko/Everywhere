@@ -104,8 +104,9 @@ public class PersistentState(IKeyValueStorage storage) : ObservableObject
     }
 
     /// <summary>
-    /// Gets or sets the user-selected height of the chat input text editor in <see cref="Views.ChatWindow"/>.
-    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// Gets or sets the user-selected minimum height of the chat input text editor in <see cref="Views.ChatWindow"/>.
+    /// When below the automatic growth limit, the editor still grows with content up to <see cref="Views.ChatTextEditor.DefaultMaxAutoGrowLines"/>.
+    /// A <see langword="null"/> value keeps the editor in default automatic height mode.
     /// </summary>
     public double? ChatWindowInputEditorHeight
     {

@@ -206,8 +206,9 @@ public sealed class ChatInputArea : TemplatedControl
     }
 
     /// <summary>
-    /// Gets or sets the preferred height of the inner text editor in device-independent pixels.
-    /// A <see langword="null"/> value keeps the editor in automatic height mode.
+    /// Gets or sets the preferred minimum height of the inner text editor in device-independent pixels.
+    /// When below the automatic growth limit, the editor still grows with content up to <see cref="ChatTextEditor.DefaultMaxAutoGrowLines"/>.
+    /// A <see langword="null"/> value keeps the editor in default automatic height mode.
     /// </summary>
     public double? PreferredEditorHeight
     {
@@ -360,11 +361,6 @@ public sealed class ChatInputArea : TemplatedControl
         _dragCoordinateRoot = null;
     }
 
-    private double GetEffectiveMaxEditorHeight(double minHeight) =>
-        double.IsFinite(MaxEditorHeight) && MaxEditorHeight > 0d
-            ? Math.Max(minHeight, MaxEditorHeight)
-            : double.PositiveInfinity;
-
     private void HandleResizeThumbPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!IsHeightResizable ||
@@ -378,6 +374,7 @@ public sealed class ChatInputArea : TemplatedControl
         if (e.ClickCount >= 2)
         {
             CancelResize();
+            _chatTextEditor.TemporaryMaxEditorHeight = null;
             SetCurrentValue(PreferredEditorHeightProperty, null);
             e.Handled = true;
             return;
@@ -390,13 +387,11 @@ public sealed class ChatInputArea : TemplatedControl
         }
 
         var minHeight = _chatTextEditor.MinEditorHeight;
-        var effectiveMax = GetEffectiveMaxEditorHeight(minHeight);
+        var effectiveMax = _chatTextEditor.GetEffectiveMaxEditorHeight();
 
         _dragCoordinateRoot = coordinateRoot;
         _dragStartPointerY = e.GetPosition(coordinateRoot).Y;
-        _dragStartEditorHeight = PreferredEditorHeight is { } preferred && double.IsFinite(preferred) && preferred > 0d
-            ? Math.Clamp(preferred, minHeight, effectiveMax)
-            : Math.Max(minHeight, _chatTextEditor.ActualEditorHeight);
+        _dragStartEditorHeight = Math.Clamp(_chatTextEditor.ActualEditorHeight, minHeight, effectiveMax);
         _hasExceededDragThreshold = false;
         _isResizing = true;
     }
@@ -420,17 +415,45 @@ public sealed class ChatInputArea : TemplatedControl
             _hasExceededDragThreshold = true;
         }
 
-        var desiredHeight = _dragStartEditorHeight + deltaY;
         var minHeight = _chatTextEditor.MinEditorHeight;
-        var effectiveMax = GetEffectiveMaxEditorHeight(minHeight);
+        var effectiveMax = _chatTextEditor.GetEffectiveMaxEditorHeight();
+        var autoGrowCap = Math.Min(minHeight * ChatTextEditor.DefaultMaxAutoGrowLines, effectiveMax);
+        var desiredHeight = Math.Clamp(_dragStartEditorHeight + deltaY, minHeight, effectiveMax);
+        var naturalAutoHeight = Math.Clamp(_chatTextEditor.GetNaturalContentHeight(), minHeight, autoGrowCap);
 
-        if (desiredHeight <= minHeight + AutoResetSnapTolerance && _chatTextEditor.IsWithinSingleLineHeight())
+        if (desiredHeight <= minHeight + AutoResetSnapTolerance)
         {
             SetCurrentValue(PreferredEditorHeightProperty, null);
+            _chatTextEditor.TemporaryMaxEditorHeight = naturalAutoHeight > minHeight + AutoResetSnapTolerance ? minHeight : null;
             return;
         }
 
-        SetCurrentValue(PreferredEditorHeightProperty, Math.Clamp(desiredHeight, minHeight, effectiveMax));
+        if (desiredHeight < naturalAutoHeight - 0.5d)
+        {
+            // Dragging below current natural auto-grown height compresses the editor temporarily
+            // without raising the persisted minimum height baseline.
+            _chatTextEditor.TemporaryMaxEditorHeight = desiredHeight;
+            if (PreferredEditorHeight is { } currentPreferred &&
+                double.IsFinite(currentPreferred) &&
+                currentPreferred > desiredHeight)
+            {
+                SetCurrentValue(PreferredEditorHeightProperty, desiredHeight);
+            }
+
+            return;
+        }
+
+        if (_chatTextEditor.TemporaryMaxEditorHeight is not null &&
+            desiredHeight <= naturalAutoHeight + AutoResetSnapTolerance)
+        {
+            // Dragging back up from a temporary cap to the natural auto-grown height restores auto mode
+            // without unexpectedly persisting a taller baseline.
+            _chatTextEditor.TemporaryMaxEditorHeight = null;
+            return;
+        }
+
+        _chatTextEditor.TemporaryMaxEditorHeight = null;
+        SetCurrentValue(PreferredEditorHeightProperty, desiredHeight);
     }
 
     private void HandleResizeThumbPointerReleased(object? sender, PointerReleasedEventArgs e)
