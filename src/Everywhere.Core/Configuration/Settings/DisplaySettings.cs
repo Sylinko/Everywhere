@@ -1,12 +1,12 @@
 using System.ComponentModel;
 using Avalonia.Data;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Common;
 using Everywhere.Views;
-using Tabler.Avalonia;
-using Microsoft.Extensions.DependencyInjection;
 using ShadUI;
 using ShadUI.Themes;
+using Tabler.Avalonia;
 
 namespace Everywhere.Configuration;
 
@@ -63,6 +63,17 @@ public sealed partial class DisplaySettings(IServiceProvider serviceProvider) : 
             App.ThemeManager.SwitchTheme(value);
         }
     }
+
+    /// <summary>
+    /// Controls whether interface motion is reduced, following the operating system preference by default.
+    /// Kept side-effect-free so throwaway settings instances used during migration validation never mutate global UI state.
+    /// </summary>
+    [ObservableProperty]
+    [DynamicLocaleKey(
+        LocaleKey.DisplaySettings_ReduceMotion_Header,
+        LocaleKey.DisplaySettings_ReduceMotion_Description)]
+    [SettingsItem(Group = "_", Classes = ["Segmented"])]
+    public partial ReduceMotionMode ReduceMotion { get; set; } = ReduceMotionMode.System;
 
     [SettingsItemIgnore]
     public SerializableColor? AccentColor

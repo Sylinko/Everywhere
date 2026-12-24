@@ -151,6 +151,8 @@ public static class ServiceExtensions
                 .AddTransient<IMainViewNavigationItem, SettingsPage>()
                 .AddTransient<WelcomeFlow>()
                 .AddSingleton<OobeCoordinator>()
+                .AddSingleton<ReducedMotionCoordinator>()
+                .AddAsyncInitializer<ReducedMotionCoordinator>()
                 .AddTransient<ChangeLogViewModel>()
                 .AddTransient<ChangeLogView>()
                 .AddSingleton<MainViewModel>()

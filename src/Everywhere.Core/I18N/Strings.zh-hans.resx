@@ -2446,6 +2446,12 @@
     <data name="DisplaySettings_Language_Header" xml:space="preserve">
         <value>语言</value>
     </data>
+    <data name="DisplaySettings_ReduceMotion_Description" xml:space="preserve">
+        <value>减少界面位移与装饰性动画，以柔和淡入淡出或即时切换替代。</value>
+    </data>
+    <data name="DisplaySettings_ReduceMotion_Header" xml:space="preserve">
+        <value>减弱动态效果</value>
+    </data>
     <data name="DisplaySettings_Theme_Description" xml:space="preserve">
         <value>选择软件界面主题。</value>
     </data>
@@ -5390,6 +5396,15 @@
     </data>
     <data name="ReasoningToggleState_On" xml:space="preserve">
         <value>开</value>
+    </data>
+    <data name="ReduceMotionMode_Off" xml:space="preserve">
+        <value>关闭</value>
+    </data>
+    <data name="ReduceMotionMode_On" xml:space="preserve">
+        <value>开启</value>
+    </data>
+    <data name="ReduceMotionMode_System" xml:space="preserve">
+        <value>跟随系统</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>无法安装 {0}。</value>

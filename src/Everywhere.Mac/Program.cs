@@ -291,6 +291,7 @@ public static class Program
         .AddSingleton<MacScreenSelectionService>()
         .AddSingleton<IScreenSelectionService>(sp => sp.GetRequiredService<MacScreenSelectionService>())
         .AddSingleton<INativeHelper, NativeHelper>()
+        .AddSingleton<ISystemMotionSettings, MacSystemMotionSettings>()
         .AddSingleton<ILinkFileOperations, LinkFileOperations>()
         .AddSingleton<IWindowHelper, WindowHelper>()
         .AddSingleton<IOverlayInputWatcher, OverlayInputWatcher>()

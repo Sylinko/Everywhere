@@ -2446,6 +2446,12 @@ Deleting it will permanently remove “{0}” and revert those system assistants
     <data name="DisplaySettings_Language_Header" xml:space="preserve">
         <value>Language</value>
     </data>
+    <data name="DisplaySettings_ReduceMotion_Description" xml:space="preserve">
+        <value>Minimize interface animations and replace movement with subtle fades or instant transitions.</value>
+    </data>
+    <data name="DisplaySettings_ReduceMotion_Header" xml:space="preserve">
+        <value>Reduce motion</value>
+    </data>
     <data name="DisplaySettings_Theme_Description" xml:space="preserve">
         <value>Select the display theme for the software.</value>
     </data>
@@ -5392,6 +5398,15 @@ Delete &quot;{1}&quot; permanently?</value>
     </data>
     <data name="ReasoningToggleState_On" xml:space="preserve">
         <value>On</value>
+    </data>
+    <data name="ReduceMotionMode_Off" xml:space="preserve">
+        <value>Off</value>
+    </data>
+    <data name="ReduceMotionMode_On" xml:space="preserve">
+        <value>On</value>
+    </data>
+    <data name="ReduceMotionMode_System" xml:space="preserve">
+        <value>Follow System</value>
     </data>
     <data name="RuntimeManager_InstallRuntime_FailedToast_Content" xml:space="preserve">
         <value>Failed to install {0}.</value>

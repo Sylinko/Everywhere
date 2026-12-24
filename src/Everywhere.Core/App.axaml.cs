@@ -88,6 +88,7 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
         // After this, ThemeChanged event from the system can be received
         _themeManager = new ThemeManager(this);
         AppearanceManager.Shared.Attach(this);
+        serviceProvider.GetService<ReducedMotionCoordinator>()?.ApplyInitialPreference();
 
         // Register to receive application commands
         // e.g. ShowMainWindow

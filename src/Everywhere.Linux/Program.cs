@@ -208,6 +208,7 @@ public static class Program
         .AddSingleton(sp =>
             sp.GetRequiredService<LinuxDesktopServices>().CreateScreenSelectionService(sp.GetRequiredService<INativeHelper>()))
         .AddSingleton<INativeHelper, LinuxNativeHelper>()
+        .AddSingleton<ISystemMotionSettings, LinuxSystemMotionSettings>()
         .AddSingleton<ILinkFileOperations, LinkFileOperations>()
         .AddSingleton(sp => sp.GetRequiredService<LinuxDesktopServices>().CreateOverlayInputWatcher())
         .AddSingleton<IUpdateReleaseSource, LinuxUpdateReleaseSource>()
