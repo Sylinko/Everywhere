@@ -213,7 +213,8 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
     string? iconUrl,
     string? docsUrl,
     string defaultEndPoint,
-    ObservableCollection<ApiKey> apiKeys
+    ObservableCollection<ApiKey> apiKeys,
+    string? apiKeyUrl = null
 ) : ThirdPartyWebSearchEngineProvider
 {
     [JsonIgnore]
@@ -231,6 +232,10 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
     [JsonIgnore]
     [SettingsItemIgnore]
     public override string? DocumentsUrl { get; } = docsUrl;
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public string? ApiKeyUrl { get; } = apiKeyUrl ?? docsUrl;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActualEndPoint))]
@@ -252,7 +257,10 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
     [DynamicLocaleKey(
         LocaleKey.WebSearchEngineProvider_ApiKey_Header_Optional,
         LocaleKey.WebSearchEngineProvider_ApiKey_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(
+        Group = "_",
+        DocumentUrlBindingPath = nameof(ApiKeyUrl),
+        DocumentTextKey = LocaleKey.Common_ClickToGet)]
     public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(
         () => new ApiKeyComboBox(apiKeys)
         {
@@ -299,7 +307,8 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
     string? iconUrl,
     string? docsUrl,
     string defaultEndPoint,
-    ObservableCollection<ApiKey> apiKeys
+    ObservableCollection<ApiKey> apiKeys,
+    string? apiKeyUrl = null
 ) : ThirdPartyWebSearchEngineProvider
 {
     [JsonIgnore]
@@ -317,6 +326,10 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
     [JsonIgnore]
     [SettingsItemIgnore]
     public override string? DocumentsUrl { get; } = docsUrl;
+
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public string? ApiKeyUrl { get; } = apiKeyUrl ?? docsUrl;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActualEndPoint))]
@@ -344,7 +357,10 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
     [DynamicLocaleKey(
         LocaleKey.WebSearchEngineProvider_ApiKey_Header,
         LocaleKey.WebSearchEngineProvider_ApiKey_Description)]
-    [SettingsItem(Group = "_")]
+    [SettingsItem(
+        Group = "_",
+        DocumentUrlBindingPath = nameof(ApiKeyUrl),
+        DocumentTextKey = LocaleKey.Common_ClickToGet)]
     public SettingsControl<ApiKeyComboBox> ApiKeyControl => new(
         () => new ApiKeyComboBox(apiKeys)
         {
@@ -380,7 +396,8 @@ public sealed class BochaWebSearchEngineProvider(
     "avares://Everywhere.Core/Assets/Icons/bocha-color.png",
     "https://open.bochaai.com",
     "https://api.bocha.cn/v1/web-search",
-    apiKeys)
+    apiKeys,
+    apiKeyUrl: "https://open.bochaai.com/api-keys")
 {
     public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new BochaConnector(
@@ -397,7 +414,8 @@ public sealed class BraveWebSearchEngineProvider(
     "avares://Everywhere.Core/Assets/Icons/brave-color.png",
     "https://brave.com/search/api",
     "https://api.search.brave.com/res/v1/web/search",
-    apiKeys)
+    apiKeys,
+    apiKeyUrl: "https://api-dashboard.search.brave.com/app/keys")
 {
     public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new BraveConnector(
@@ -469,7 +487,8 @@ public sealed class TavilyWebSearchEngineProvider(
     "avares://Everywhere.Core/Assets/Icons/tavily-color.svg",
     "https://tavily.com",
     "https://api.tavily.com/search",
-    apiKeys)
+    apiKeys,
+    apiKeyUrl: "https://app.tavily.com/home")
 {
     public override IWebSearchEngineConnector CreateConnector(IHttpClientFactory httpClientFactory) =>
         new TavilyConnector(
