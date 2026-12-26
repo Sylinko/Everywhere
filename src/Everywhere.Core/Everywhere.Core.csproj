@@ -74,6 +74,8 @@
     <PackageReference Include="Serilog.Sinks.Console"/>
     <PackageReference Include="Serilog.Sinks.File"/>
     <PackageReference Include="SharpYaml"/>
+    <!-- SQLitePCLRaw 3.0.5 pulls in SQLite 3.53.4, which fails to open WAL databases on Windows if -shm is still mapped. -->
+    <PackageReference Include="SQLite"/>
     <PackageReference Include="Svg.Controls.Skia.Avalonia"/>
     <PackageReference Include="System.CommandLine"/>
     <PackageReference Include="System.Drawing.Common"/>

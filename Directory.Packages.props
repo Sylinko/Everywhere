@@ -109,6 +109,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EntityFrameworkVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EntityFrameworkVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="$(EntityFrameworkVersion)" />
+    <PackageVersion Include="SQLite" Version="3.55.0" />
   </ItemGroup>
   <ItemGroup Label="Windows">
     <PackageVersion Include="Interop.UIAutomationClient" Version="10.19041.0" />
