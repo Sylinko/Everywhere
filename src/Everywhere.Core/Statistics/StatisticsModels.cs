@@ -47,7 +47,8 @@ public enum StatisticsModelInvocationPurpose
     SubagentResponse,
     Backfill,
     ContextCompression,
-    ToolApproval
+    ToolApproval,
+    TurnCompletion
 }
 
 /// <summary>

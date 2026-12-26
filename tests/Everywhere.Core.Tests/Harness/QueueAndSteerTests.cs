@@ -1789,6 +1789,7 @@ public sealed partial class QueueAndSteerTests
         public ChatPluginManager Plugins { get; }
         public ChatContextManager ContextManager { get; }
         public ChatService ChatService { get; }
+        public IStatisticsRecorder Statistics { get; } = Substitute.For<IStatisticsRecorder>();
         public CustomAssistant Assistant { get; }
         public RootChatContext Root => ContextManager.Current;
         public IReadOnlyList<JsonElement> Requests => _handler.Requests;
@@ -1890,7 +1891,7 @@ public sealed partial class QueueAndSteerTests
                 skillProvider,
                 new ModAttachmentRegistry(),
                 new ChatToolRulesetRegistry(),
-                Substitute.For<IStatisticsRecorder>(),
+                Statistics,
                 visual,
                 Substitute.For<IVisualContextScanEffect>(),
                 services,

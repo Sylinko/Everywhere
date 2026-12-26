@@ -1676,7 +1676,20 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                     }
                 }
 
-                if (!hasInjectedSteerOrWake && invocationResult.FunctionCalls.Count <= 0) break;
+                if (hasInjectedSteerOrWake || invocationResult.FunctionCalls.Count > 0)
+                {
+                    continue;
+                }
+
+                if (invocationResult.CompletionInput is { } input &&
+                    chatContext is RootChatContext root &&
+                    !cancellationToken.IsCancellationRequested &&
+                    CanCompleteTurn(root, generationContext))
+                {
+                    QueueTurnCompletion(root, generationContext, assistantNode, input);
+                }
+
+                break;
             }
 
             if (enableNotifications)
@@ -1937,7 +1950,21 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             });
         }
 
-        return new ModelInvocationResult(assembler.FunctionCalls, statistics.AttemptUsage, statistics.AttemptInvocationId);
+        var completionInput = default(TurnCompletionInput);
+        if (TurnCompleted is not null &&
+            chatContext is RootChatContext &&
+            purpose is StatisticsModelInvocationPurpose.ChatResponse or StatisticsModelInvocationPurpose.ContinueResponse &&
+            assembler.FunctionCalls.Count == 0 &&
+            HasVisibleReply(assistantChatMessage, checkpointCount))
+        {
+            completionInput = new TurnCompletionInput(chatHistory, toolDeclarations, checkpointCount);
+        }
+
+        return new ModelInvocationResult(
+            assembler.FunctionCalls,
+            statistics.AttemptUsage,
+            statistics.AttemptInvocationId,
+            completionInput);
 
         TSpan OpenSpan<TSpan>() where TSpan : AssistantChatMessageSpan, new()
         {
@@ -2302,7 +2329,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
     private sealed record ModelInvocationResult(
         IReadOnlyList<MEAI.FunctionCallContent> FunctionCalls,
         ChatUsageDetails Usage,
-        Guid InvocationId
+        Guid InvocationId,
+        TurnCompletionInput? CompletionInput
     );
 
     private sealed class ScopedPromptRenderer(

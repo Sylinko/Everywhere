@@ -17,7 +17,8 @@ public sealed partial class ChatService
     }
 
     /// <summary>
-    /// Assembles non-visible responses (topic generation, context compression, tool approval) with the same attempt statistics and reset rules.
+    /// Assembles non-visible responses (topic generation, context compression, tool approval and turn completion)
+    /// with the same attempt statistics and reset rules.
     /// </summary>
     private async Task<AssembledResponse> ReadResponseAsync(
         ModelSession session,
@@ -29,7 +30,8 @@ public sealed partial class ChatService
         ChatContext? context,
         ChatMessage? message,
         CancellationToken cancellationToken,
-        ToolApprovalReviewer? approvalReviewer = null)
+        ToolApprovalReviewer? approvalReviewer = null,
+        ChatRequestOptions? requestOptions = null)
     {
         var assembler = new ResponseAssembler(session.Dialect);
         // Auxiliary requests retain their own invocation purpose and usage in statistics. They do
@@ -45,7 +47,7 @@ public sealed partial class ChatService
         var retryActivity = default(IBusyActivity);
         try
         {
-            await foreach (var update in session.StreamRequestAsync(history, options, cancellationToken: cancellationToken))
+            await foreach (var update in session.StreamRequestAsync(history, options, requestOptions, cancellationToken))
             {
                 var hasToolOutput = update is ChatRequestUpdate.Content toolContent && session.HasToolCallUpdate(toolContent.Value);
                 var hasGeneratedOutput = update is ChatRequestUpdate.Content output && (HasGeneratedOutput(output.Value) || hasToolOutput);

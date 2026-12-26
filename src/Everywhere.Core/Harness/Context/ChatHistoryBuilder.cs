@@ -132,7 +132,64 @@ public static partial class ChatHistoryBuilder
     {
         cancellationToken.ThrowIfCancellationRequested();
         var (chatHistory, pendingImages) = context is null ? Capture() : await context.DispatchAsync(Capture).ConfigureAwait(false);
+        return await ResolveImagesAsync(chatHistory, pendingImages, cancellationToken).ConfigureAwait(false);
 
+        (List<MEAI.ChatMessage> History, List<PendingMedia> Images) Capture()
+        {
+            var workingDirectory = context?.WorkingDirectory;
+            var history = new List<MEAI.ChatMessage>
+            {
+                new(MEAI.ChatRole.System, systemPrompt)
+            };
+            var images = new List<PendingMedia>();
+            foreach (var message in selectedMessages)
+            {
+                history.AddRange(
+                    CaptureChatMessageContents(
+                        promptRenderer,
+                        message,
+                        supportedModalities.SupportsImage,
+                        offloadedImages,
+                        images,
+                        targetDialect,
+                        supportsToolResultBlocks,
+                        workingDirectory,
+                        modAttachmentRegistry));
+            }
+
+            return (history, images);
+        }
+    }
+
+    // The same assistant node can contain several tool cycles. Everything before the
+    // last request's checkpoint is already in its history, including earlier images.
+    internal static async ValueTask<IList<MEAI.ChatMessage>> CaptureAssistantReplyAsync(
+        ChatContext context,
+        GenerationContext generation,
+        AssistantChatMessage message,
+        int firstSpanIndex,
+        CancellationToken cancellationToken)
+    {
+        var images = new List<PendingMedia>();
+        var reply = await context.DispatchAsync(() => CaptureChatMessageContents(
+            generation.PromptRenderer,
+            message,
+            generation.InputModalities.SupportsImage,
+            null,
+            images,
+            generation.Session.Dialect,
+            generation.Session.SupportsToolResultBlocks,
+            context.WorkingDirectory,
+            null,
+            firstSpanIndex).ToList()).ConfigureAwait(false);
+        return (await ResolveImagesAsync(reply, images, cancellationToken).ConfigureAwait(false)).History;
+    }
+
+    private static async ValueTask<ChatModelInput> ResolveImagesAsync(
+        List<MEAI.ChatMessage> chatHistory,
+        List<PendingMedia> pendingImages,
+        CancellationToken cancellationToken)
+    {
         var sent = new List<ChatImageOccurrence>(pendingImages.Count);
         foreach (var media in pendingImages)
         {
@@ -187,32 +244,6 @@ public static partial class ChatHistoryBuilder
         }
 
         return new ChatModelInput(chatHistory, sent);
-
-        (List<MEAI.ChatMessage> History, List<PendingMedia> Images) Capture()
-        {
-            var workingDirectory = context?.WorkingDirectory;
-            var history = new List<MEAI.ChatMessage>
-            {
-                new(MEAI.ChatRole.System, systemPrompt)
-            };
-            var images = new List<PendingMedia>();
-            foreach (var message in selectedMessages)
-            {
-                history.AddRange(
-                    CaptureChatMessageContents(
-                        promptRenderer,
-                        message,
-                        supportedModalities.SupportsImage,
-                        offloadedImages,
-                        images,
-                        targetDialect,
-                        supportsToolResultBlocks,
-                        workingDirectory,
-                        modAttachmentRegistry));
-            }
-
-            return (history, images);
-        }
     }
 
     /// <summary>
@@ -502,7 +533,8 @@ public static partial class ChatHistoryBuilder
         string? targetDialect,
         bool supportsToolResultBlocks,
         string? workingDirectory,
-        IModAttachmentRegistry? modAttachmentRegistry)
+        IModAttachmentRegistry? modAttachmentRegistry,
+        int firstSpanIndex = 0)
     {
         switch (chatMessage)
         {
@@ -511,7 +543,7 @@ public static partial class ChatHistoryBuilder
                 var items = new List<MEAI.AIContent>();
                 var spans = assistantChatMessage.Items;
                 var nodeId = assistantChatMessage.Owner?.Id ?? Guid.Empty;
-                for (var spanIndex = 0; spanIndex < spans.Count; spanIndex++)
+                for (var spanIndex = firstSpanIndex; spanIndex < spans.Count; spanIndex++)
                 {
                     var span = spans[spanIndex];
                     switch (span)

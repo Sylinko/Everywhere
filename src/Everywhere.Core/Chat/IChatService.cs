@@ -7,6 +7,18 @@ namespace Everywhere.Chat;
 public interface IChatService
 {
     /// <summary>
+    /// Raised on a background worker after a root conversation finishes a turn with a visible reply,
+    /// whether or not that conversation is currently displayed. Handlers run in subscription order
+    /// within a turn and may run concurrently for different conversations.
+    /// </summary>
+    /// <remarks>
+    /// Await any <see cref="ChatTurnCompletion.CompleteAsync"/> call before returning. Changing the
+    /// branch, starting new foreground work in that conversation, canceling or shutting down invalidates
+    /// the supplied token. Selecting another conversation does not.
+    /// </remarks>
+    event Func<ChatTurnCompletion, CancellationToken, Task>? TurnCompleted;
+
+    /// <summary>
     /// Submits a user message and completes after it enters the graph, without waiting
     /// for generation. Returns false when admission is rejected. On rejection or initialization
     /// failure the composer retains its input. This method is UI-thread-only.

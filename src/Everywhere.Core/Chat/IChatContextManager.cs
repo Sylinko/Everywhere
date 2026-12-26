@@ -107,7 +107,8 @@ public interface IChatContextManager : IIncrementalLoader
     Task ArchiveAsync(ChatMetadata metadata);
 
     /// <summary>
-    /// Gets whether the canonical root owns foreground, nested, or background work without loading it.
+    /// Gets whether the canonical root owns work that can change the chat, without loading it.
+    /// Read-only follow-ups are canceled silently when archiving.
     /// </summary>
     bool HasRunningWork(ChatMetadata metadata);
 

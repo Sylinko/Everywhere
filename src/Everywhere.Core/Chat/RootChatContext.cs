@@ -46,9 +46,13 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         get
         {
             using var scope = _lifetimeLock.EnterScope();
-            return _operations.Count != 0;
+            return HasChatWork;
         }
     }
+
+    // The lifetime lock protects both kinds of work. A read-only follow-up must keep the root
+    // alive for shutdown, but it cannot change the conversation or delay stable publication.
+    private bool HasChatWork => _operations.Any(static operation => !operation.IsTurnCompletion);
 
     internal bool CanAcceptWork
     {
@@ -60,7 +64,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     }
 
     /// <summary>
-    /// Raised after all foreground, nested, background, and cancellation cleanup work ends.
+    /// Raised after all work that can change the conversation ends, excluding private follow-ups.
     /// The manager uses this boundary for final persistence and stable sync publication.
     /// </summary>
     public event EventHandler? Idle;
@@ -71,6 +75,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     private readonly Dictionary<ChatData, NestedChatContext> _children = new(ReferenceEqualityComparer.Instance);
 
     private CancellationTokenSource _lifetimeCancellation = new();
+    private Operation? _turnCompletion;
     private bool _isStopping;
     private Task? _disposeTask;
     private Task _workAdmission = Task.CompletedTask;
@@ -175,6 +180,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             return null;
         }
 
+        if (context == this)
+        {
+            _turnCompletion?.RequestCancellation();
+        }
+
         var operation = new Operation(_lifetimeCancellation.Token, cancellationToken);
         _operations.Add(operation);
         Reference.IsActive = true;
@@ -190,7 +200,71 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             return Task.FromCanceled(new CancellationToken(true));
         }
 
-        var operation = new Operation(_lifetimeCancellation.Token, cancellationToken);
+        return StartBackgroundOperation(new Operation(_lifetimeCancellation.Token, cancellationToken), action);
+    }
+
+    // Register before foreground cleanup so shutdown owns the session lease, but only
+    // run callbacks after that exact foreground operation has finished draining work.
+    internal Task RunTurnCompletionAsync(GenerationContext generation, Func<CancellationToken, Task> action)
+    {
+        using var scope = _lifetimeLock.EnterScope();
+        if (_isStopping || _disposeTask is not null || !_foregroundOperations.TryGetValue(this, out var foreground) ||
+            foreground.Cancellation.IsCancellationRequested || !generation.TryRetainBackgroundHold())
+        {
+            return Task.CompletedTask;
+        }
+
+        _turnCompletion?.RequestCancellation();
+        var operation = new Operation(_lifetimeCancellation.Token, foreground.Cancellation.Token)
+        {
+            IsTurnCompletion = true
+        };
+        _turnCompletion = operation;
+        Data.BranchChanged += CancelOnBranchChange;
+        return StartBackgroundOperation(operation, RunAsync);
+
+        void CancelOnBranchChange(object? sender, EventArgs args)
+        {
+            using var gate = _lifetimeLock.EnterScope();
+            if (_turnCompletion == operation)
+            {
+                operation.RequestCancellation();
+            }
+        }
+
+        async Task RunAsync(CancellationToken token)
+        {
+            try
+            {
+                // The foreground owner reports its own failures.
+                await foreground.Completion.Task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                if (foreground.Completion.Task.IsCompletedSuccessfully && !token.IsCancellationRequested)
+                {
+                    await action(token).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                Data.BranchChanged -= CancelOnBranchChange;
+                using (_lifetimeLock.EnterScope())
+                {
+                    if (_turnCompletion == operation)
+                    {
+                        _turnCompletion = null;
+                    }
+                }
+
+                await generation.ReleaseBackgroundHoldAsync().ConfigureAwait(false);
+                if (operation.CancellationCompletion is { } cancellation)
+                {
+                    await cancellation.ConfigureAwait(false);
+                }
+            }
+        }
+    }
+
+    private Task StartBackgroundOperation(Operation operation, Func<CancellationToken, Task> action)
+    {
         _operations.Add(operation);
         Reference.IsActive = true;
         var admission = _workAdmission;
@@ -258,8 +332,8 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
                 {
                     operation.Cancellation.Dispose();
                     _operations.Remove(operation);
-                    isIdle = _operations.Count == 0;
-                    Reference.IsActive = !isIdle;
+                    isIdle = !operation.IsTurnCompletion && !HasChatWork;
+                    Reference.IsActive = _operations.Count != 0;
                     if (failure is OperationCanceledException canceled)
                     {
                         operation.Completion.TrySetCanceled(canceled.CancellationToken);
@@ -288,7 +362,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     internal TaskCompletionSource? TryDeferWorkWhenIdle()
     {
         using var scope = _lifetimeLock.EnterScope();
-        if (_operations.Count != 0 || _isStopping || _disposeTask is not null)
+        if (HasChatWork || _isStopping || _disposeTask is not null)
         {
             return null;
         }
@@ -378,6 +452,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     internal void CancelOperation(ChatContext context)
     {
         using var scope = _lifetimeLock.EnterScope();
+        if (context == this)
+        {
+            _turnCompletion?.RequestCancellation();
+        }
+
         if (_foregroundOperations.TryGetValue(context, out var operation))
         {
             operation.RequestCancellation();
@@ -539,6 +618,8 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     private sealed class Operation(CancellationToken lifetimeToken, CancellationToken parentToken)
     {
+        public bool IsTurnCompletion { get; init; }
+
         public CancellationTokenSource Cancellation { get; } = CancellationTokenSource.CreateLinkedTokenSource(lifetimeToken, parentToken);
 
         public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
