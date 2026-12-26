@@ -29,7 +29,7 @@ public class ModelsDevPresetModelProviderTests
         {
             await provider.RefreshAsync();
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Available));
-            Assert.That(provider.Catalog.GetModels("deepseek"), Is.Empty);
+            Assert.That(provider.Catalog.GetDefinitions("deepseek"), Is.Empty);
         }
         finally { File.Delete(path); }
     }
@@ -44,15 +44,15 @@ public class ModelsDevPresetModelProviderTests
         {
             await provider.RefreshAsync();
             Assert.That(provider.Catalog.IsValidated, Is.True);
-            Assert.That(provider.Catalog.GetModels("deepseek").Select(m => m.ModelId), Is.EqualTo(new[] { "new-model" }));
-            Assert.That(provider.Catalog.GetModels("openai"), Is.Empty);
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Select(m => m.ModelId), Is.EqualTo(new[] { "new-model" }));
+            Assert.That(provider.Catalog.GetDefinitions("openai"), Is.Empty);
             Assert.That(provider.Catalog.GetProvider("openai")?.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Missing));
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Available));
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceModelIds, Does.Contain("invalid"));
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceModelIds, Does.Contain("image-only"));
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceModelIds, Does.Not.Contain("removed"));
-            Assert.That(provider.Catalog.GetModels("deepseek").Single().KnowledgeCutoff, Is.EqualTo(new DateOnly(2025, 5, 1)));
-            Assert.That(provider.Catalog.GetModels("deepseek").Single().ReasoningEffortValues.ToArray(),
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Single().Model.KnowledgeCutoff, Is.EqualTo(new DateOnly(2025, 5, 1)));
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Single().Model.ReasoningEffortValues.ToArray(),
                 Is.EqualTo(new[] { "low", "medium", "high" }));
             Assert.That(File.Exists(path), Is.True);
         }
@@ -82,7 +82,7 @@ public class ModelsDevPresetModelProviderTests
             provider.CatalogChanged += (_, _) => { if (provider.Catalog.IsValidated) validated.TrySetResult(); };
             await ((IAsyncInitializer)provider).InitializeAsync(CancellationToken.None);
             await requestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.That(provider.Catalog.GetModels("deepseek").Single().ModelId, Is.EqualTo("new-model"));
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Single().ModelId, Is.EqualTo("new-model"));
             Assert.That(provider.Catalog.GetProvider("deepseek")?.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Unknown));
             Assert.That(etag, Is.EqualTo("\"catalog-v1\""));
             releaseResponse.SetResult();
@@ -118,9 +118,9 @@ public class ModelsDevPresetModelProviderTests
             Assert.That(calls, Is.EqualTo(1));
             release.SetResult();
             await Task.WhenAll(refresh, joined);
-            var models = provider.Catalog.GetModels("deepseek");
+            var models = provider.Catalog.GetDefinitions("deepseek");
             await provider.RefreshAsync();
-            Assert.That(provider.Catalog.GetModels("deepseek"), Is.SameAs(models));
+            Assert.That(provider.Catalog.GetDefinitions("deepseek"), Is.SameAs(models));
             Assert.That(provider.IsRefreshing, Is.False);
         }
         finally { File.Delete(path); }
@@ -189,14 +189,14 @@ public class ModelsDevPresetModelProviderTests
         using var provider = Create(handler, path);
         try
         {
-            var previous = provider.Catalog.GetModels("deepseek");
+            var previous = provider.Catalog.GetDefinitions("deepseek");
             await provider.RefreshAsync();
 
             var current = provider.Catalog.GetProvider("deepseek");
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(current?.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Unmappable));
-                Assert.That(current?.Models, Is.SameAs(previous));
+                Assert.That(current?.Definitions, Is.SameAs(previous));
                 Assert.That(current?.SourceModelIds, Does.Contain("broken"));
             }
         }
@@ -244,15 +244,15 @@ public class ModelsDevPresetModelProviderTests
         try
         {
             await provider.RefreshAsync();
-            Assert.That(provider.Catalog.GetModels("deepseek").Select(m => m.ModelId),
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Select(m => m.ModelId),
                 Is.EqualTo(new[] { "new", "month", "tie-a", "tie-b", "deepseek-v4-flash", "unknown" }));
-            Assert.That(provider.Catalog.GetModels("deepseek").Single(model => model.ModelId == "month").ReleaseDate,
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Single(model => model.ModelId == "month").Model.ReleaseDate,
                 Is.EqualTo(new DateOnly(2026, 8, 1)));
-            Assert.That(provider.Catalog.GetModels("deepseek").Single(model => model.ModelId == "deepseek-v4-flash").IsDefault, Is.True);
+            Assert.That(provider.Catalog.GetDefinitions("deepseek").Single(model => model.ModelId == "deepseek-v4-flash").Model.IsDefault, Is.True);
             foreach (var row in rows.Skip(6))
             {
                 var included = row.Item3 != "Excluded" && PresetModelTemplates.Providers.Any(provider => provider.Id == row.Item1);
-                Assert.That(provider.Catalog.GetModels(row.Item1).Any(model => model.ModelId == row.Item2), Is.EqualTo(included), row.Item2);
+                Assert.That(provider.Catalog.GetDefinitions(row.Item1).Any(model => model.ModelId == row.Item2), Is.EqualTo(included), row.Item2);
             }
         }
         finally { File.Delete(path); }
@@ -327,23 +327,23 @@ public class ModelsDevPresetModelProviderTests
         {
             await provider.RefreshAsync();
 
-            var xaiModels = provider.Catalog.GetModels("xai");
-            var xiaomiModels = provider.Catalog.GetModels("xiaomi");
-            var tokenPlanModels = provider.Catalog.GetModels("xiaomi-token-plan-cn");
+            var xaiModels = provider.Catalog.GetDefinitions("xai");
+            var xiaomiModels = provider.Catalog.GetDefinitions("xiaomi");
+            var tokenPlanModels = provider.Catalog.GetDefinitions("xiaomi-token-plan-cn");
 
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(xaiModels.Select(static m => m.ModelId), Is.EqualTo(new[] { "grok-4.7" }));
-                Assert.That(xaiModels[0].IsDefault, Is.True);
-                Assert.That(xaiModels[0].ReasoningCapabilities.EffortValues.ToArray(), Is.EqualTo(new[] { "low", "medium", "high", "xhigh" }));
+                Assert.That(xaiModels[0].Model.IsDefault, Is.True);
+                Assert.That(xaiModels[0].Model.ReasoningCapabilities.EffortValues.ToArray(), Is.EqualTo(new[] { "low", "medium", "high", "xhigh" }));
 
                 Assert.That(xiaomiModels.Select(static m => m.ModelId), Is.EquivalentTo(new[] { "mimo-v2.6-pro", "mimo-v2.6-flash" }));
-                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").IsDefault, Is.True);
-                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").SupportsReasoningToggle, Is.True);
-                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-flash").Specializations, Is.EqualTo(ModelSpecializations.TitleGeneration));
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").Model.IsDefault, Is.True);
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-pro").Model.SupportsReasoningToggle, Is.True);
+                Assert.That(xiaomiModels.Single(static m => m.ModelId == "mimo-v2.6-flash").Model.Specializations, Is.EqualTo(ModelSpecializations.TitleGeneration));
 
                 Assert.That(tokenPlanModels.Single().ModelId, Is.EqualTo("mimo-v2.6-pro"));
-                Assert.That(tokenPlanModels.Single().SupportsReasoningToggle, Is.True);
+                Assert.That(tokenPlanModels.Single().Model.SupportsReasoningToggle, Is.True);
                 Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://api.x.ai/v1"), Is.EqualTo("https://api.x.ai/v1/responses"));
                 Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://api.xiaomimimo.com/v1"), Is.EqualTo("https://api.xiaomimimo.com/v1/responses"));
                 Assert.That(ModelProviderSchema.OpenAIResponses.PreviewEndpoint("https://token-plan-cn.xiaomimimo.com/v1"), Is.EqualTo("https://token-plan-cn.xiaomimimo.com/v1/responses"));

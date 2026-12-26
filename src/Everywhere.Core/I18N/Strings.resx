@@ -2077,6 +2077,9 @@
     <data name="Common_Cancel" xml:space="preserve">
         <value>Cancel</value>
     </data>
+    <data name="Common_ClickToGet" xml:space="preserve">
+        <value>Click to get</value>
+    </data>
     <data name="Common_CloudNotConfigured" xml:space="preserve">
         <value>Official cloud services are not configured in this build.</value>
     </data>
@@ -2142,6 +2145,9 @@
     </data>
     <data name="Common_OK" xml:space="preserve">
         <value>OK</value>
+    </data>
+    <data name="Common_OfficialWebsite" xml:space="preserve">
+        <value>Official website</value>
     </data>
     <data name="Common_OpenLink" xml:space="preserve">
         <value>Open link</value>
@@ -4876,6 +4882,12 @@ Option B: Clearer boundary, easier to maintain</value>
     <data name="PersistentState_ReasoningEffortLevel_Description" xml:space="preserve">
         <value>Only applicable to certain models; if an error occurs, please revert to the default value.</value>
     </data>
+    <data name="PresetModelDefinitionSelector_NoResults" xml:space="preserve">
+        <value>No matching models</value>
+    </data>
+    <data name="PresetModelDefinitionSelector_SearchPlaceholder" xml:space="preserve">
+        <value>Search models...</value>
+    </data>
     <data name="PresetModelProviderSelector_NoResults" xml:space="preserve">
         <value>No matching providers</value>
     </data>
@@ -4938,6 +4950,9 @@ Option B: Clearer boundary, easier to maintain</value>
     </data>
     <data name="PresetModelProvider_Variant_Standard" xml:space="preserve">
         <value>Standard</value>
+    </data>
+    <data name="PresetModelProvider_Badge_Sponsor" xml:space="preserve">
+        <value>Sponsor</value>
     </data>
     <data name="PresetModelProvider_Variant_TokenPlanChina" xml:space="preserve">
         <value>Token Plan (CN)</value>

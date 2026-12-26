@@ -16,8 +16,7 @@ namespace Everywhere.AI;
 [JsonDerivedType(typeof(OfficialAssistantConfiguration), "official")]
 [JsonDerivedType(typeof(PresetAssistantConfiguration), "preset")]
 [JsonDerivedType(typeof(AdvancedAssistantConfiguration), "advanced")]
-public abstract partial class AssistantConfiguration
-    : ObservableValidator, IModelDefinition, IHaveSettingsItems, ISyncRoot
+public abstract partial class AssistantConfiguration : ObservableValidator, IModelDefinition, IHaveSettingsItems, ISyncRoot
 {
     [ObservableProperty]
     [NotifyDataErrorInfo]
@@ -109,6 +108,14 @@ public abstract partial class AssistantConfiguration
     public IReadOnlyList<string>? DefaultReasoningEffortValues => _defaultReasoningEffortValues;
 
     /// <summary>
+    /// Gets catalog-provided default OpenAI reasoning toggle format for the selected model.
+    /// This runtime metadata is copied into request snapshots and is not persisted.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public OpenAIReasoningToggleFormat DefaultOpenAIReasoningToggleFormat { get; set; }
+
+    /// <summary>
     /// Gets whether the endpoint field is editable by the user for this configuration.
     /// </summary>
     [JsonIgnore]
@@ -183,6 +190,7 @@ public abstract partial class AssistantConfiguration
     public virtual void Apply(AssistantCatalogItem catalogItem)
     {
         Schema = catalogItem.Schema;
+        DefaultOpenAIReasoningToggleFormat = catalogItem.OpenAIReasoningToggleFormat;
         Apply(catalogItem.Model);
     }
 
@@ -381,6 +389,54 @@ public abstract class UserAssistantConfiguration
     [MapperIgnore]
     public override bool SupportsSamplingParameters => AuthSupportsSamplingParameters;
 
+    /// <summary>
+    /// Gets the effective protocol schema used to match external authentication providers.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual ModelProviderSchema AuthenticationSchema => Schema;
+
+    /// <summary>
+    /// Gets the effective API endpoint used to match external authentication providers.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual string? AuthenticationEndpoint => Endpoint;
+
+    /// <summary>
+    /// Gets whether <see cref="NoAuthentication"/> is offered as an explicit choice in the authentication editor.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool CanUseNoAuthentication => true;
+
+    /// <summary>
+    /// Gets whether built-in API key authentication is supported and shown for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual bool HasBuiltInApiKey => true;
+
+    /// <summary>
+    /// Gets the optional localized default name suggested when creating a new API key for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual IDynamicLocaleKey? DefaultApiKeyNameKey => null;
+
+    /// <summary>
+    /// Gets the optional URL where users can obtain or manage an API key for this configuration.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public virtual string? AuthenticationApiKeyUrl => null;
+
     private void SaveAuthenticationDraft(AssistantAuthentication current)
     {
         switch (current)
@@ -411,8 +467,36 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     [ObservableProperty]
     [SettingsItemIgnore]
     [NotifyPropertyChangedFor(nameof(ModelProviderTemplate))]
+    [NotifyPropertyChangedFor(nameof(ProviderWebsiteUrl))]
+    [NotifyPropertyChangedFor(nameof(ProviderApiKeyUrl))]
+    [NotifyPropertyChangedFor(nameof(ProviderDocumentationUrl))]
     [NotifyPropertyChangedFor(nameof(HasAuthentication))]
     public partial string? ProviderId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the latest catalog-resolved provider template for <see cref="ProviderId"/>.
+    /// Runtime-only so dynamic cloud metadata updates URLs and icons without persisting stale copies.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    internal ModelProviderTemplate? CatalogProviderTemplate
+    {
+        get => _catalogProviderTemplate;
+        set
+        {
+            if (ReferenceEquals(_catalogProviderTemplate, value)) return;
+
+            _catalogProviderTemplate = value;
+            OnPropertyChanged(nameof(ModelProviderTemplate));
+            OnPropertyChanged(nameof(ProviderWebsiteUrl));
+            OnPropertyChanged(nameof(ProviderApiKeyUrl));
+            OnPropertyChanged(nameof(ProviderDocumentationUrl));
+            OnPropertyChanged(nameof(HasAuthentication));
+        }
+    }
+
+    private ModelProviderTemplate? _catalogProviderTemplate;
 
     /// <summary>
     /// Gets whether the active preset template requires user authentication UI.
@@ -421,6 +505,53 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     [SettingsItemIgnore]
     [MapperIgnore]
     public bool HasAuthentication => (ModelProviderTemplate?.Schema ?? Schema) != ModelProviderSchema.Ollama;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override ModelProviderSchema AuthenticationSchema =>
+        string.IsNullOrWhiteSpace(ModelId) && ModelProviderTemplate is { } template ? template.Schema : Schema;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override string? AuthenticationEndpoint =>
+        !string.IsNullOrWhiteSpace(Endpoint) ? Endpoint : ModelProviderTemplate?.Endpoint;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool CanUseNoAuthentication => false;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override bool HasBuiltInApiKey => HasAuthentication;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override IDynamicLocaleKey? DefaultApiKeyNameKey => ModelProviderTemplate?.DisplayNameKey;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    [MapperIgnore]
+    public override string? AuthenticationApiKeyUrl => ProviderApiKeyUrl;
+
+    partial void OnProviderIdChanged(string? oldValue, string? newValue)
+    {
+        if (!string.Equals(oldValue, newValue, StringComparison.Ordinal) &&
+            !string.Equals(_catalogProviderTemplate?.Id, newValue, StringComparison.Ordinal))
+        {
+            _catalogProviderTemplate = null;
+        }
+    }
 
     /// <inheritdoc />
     protected override void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue)

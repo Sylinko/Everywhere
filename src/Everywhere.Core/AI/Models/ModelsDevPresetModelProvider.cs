@@ -4,8 +4,10 @@ using Microsoft.Extensions.Logging;
 namespace Everywhere.AI;
 
 /// <summary>
-/// Publishes the models.dev catalog for locally supported providers. Cached definitions remain usable
-/// while the source is being revalidated; authority is granted only by the current application session.
+/// Publishes the models.dev catalog for locally supported <see cref="PresetModelCatalogSource.ModelsDev"/>
+/// providers. Cached definitions remain usable while the source is being revalidated; authority is
+/// granted only by the current application session. Providers managed by <see cref="PresetModelCatalogSource.Cloud"/>
+/// are preserved untouched so missing models.dev entries never clear them.
 /// </summary>
 public sealed partial class ModelsDevPresetModelProvider(
     IHttpClientFactory httpClientFactory,
@@ -15,9 +17,12 @@ public sealed partial class ModelsDevPresetModelProvider(
         new ModelsDevCatalogCacheStore(Path.Combine(RuntimeConstants.CacheFolderPath, "models-dev.json"), MaximumCatalogBytes),
         logger),
     IPresetModelProvider,
+    IPresetModelCatalogSource,
     IAsyncInitializer
 {
     public PresetModelCatalog Catalog => Volatile.Read(ref _catalog);
+
+    public PresetModelCatalogContribution Contribution => Volatile.Read(ref _contribution);
 
     public event EventHandler? CatalogChanged;
 
@@ -26,6 +31,7 @@ public sealed partial class ModelsDevPresetModelProvider(
     private const long MaximumCatalogBytes = 32 * 1024 * 1024;
 
     private PresetModelCatalog _catalog = CreateInitialCatalog();
+    private PresetModelCatalogContribution _contribution = PresetModelCatalogContribution.Empty;
 
     #region IAsyncInitializer
 
@@ -33,7 +39,12 @@ public sealed partial class ModelsDevPresetModelProvider(
     static AsyncInitializerIndex IAsyncInitializer.Index => AsyncInitializerIndex.Network + 1;
 
     /// <inheritdoc />
-    Task IAsyncInitializer.InitializeAsync(CancellationToken cancellationToken)
+    Task IAsyncInitializer.InitializeAsync(CancellationToken cancellationToken) => InitializeSourceAsync(cancellationToken);
+
+    /// <inheritdoc />
+    Task IPresetModelCatalogSource.InitializeAsync(CancellationToken cancellationToken) => InitializeSourceAsync(cancellationToken);
+
+    private Task InitializeSourceAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         BindApplicationLifetime(cancellationToken);
@@ -51,28 +62,38 @@ public sealed partial class ModelsDevPresetModelProvider(
 
         var previous = Catalog;
         var providers = new List<PresetModelProviderCatalog>();
+        var replacements = new Dictionary<string, PresetModelProviderCatalog>(StringComparer.Ordinal);
         foreach (var template in PresetModelTemplates.Providers)
         {
             var current = previous.GetProvider(template.Id);
+            if (template.CatalogSource != PresetModelCatalogSource.ModelsDev)
+            {
+                var fallback = current ?? CreateInitialProviderCatalog(template);
+                providers.Add(fallback);
+                continue;
+            }
+
             var source = prepared.Providers[template.Id];
             var definitions = source.SourceStatus switch
             {
                 PresetModelSourceStatus.Available => source.Models,
                 PresetModelSourceStatus.Missing => [],
-                _ => current?.Models ?? SortDefinitions(template.ModelDefinitions)
+                _ => current?.Definitions ?? SortDefinitions(template)
             };
-            var models = ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
+            var snapshot = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                 definitions.Select(static model => KeyValuePair.Create(model.ModelId, model)),
-                current?.ModelSnapshot);
-            providers.Add(
-                new PresetModelProviderCatalog(
-                    template.Id,
-                    models,
-                    isAuthoritative ? source.SourceStatus : PresetModelSourceStatus.Unknown,
-                    isAuthoritative ? source.SourceModelIds : new HashSet<string>(StringComparer.Ordinal)));
+                current?.DefinitionSnapshot);
+            var providerCatalog = new PresetModelProviderCatalog(
+                template,
+                snapshot,
+                isAuthoritative ? source.SourceStatus : PresetModelSourceStatus.Unknown,
+                isAuthoritative ? source.SourceModelIds : new HashSet<string>(StringComparer.Ordinal));
+            providers.Add(providerCatalog);
+            replacements[template.Id] = providerCatalog;
         }
 
         Volatile.Write(ref _catalog, new PresetModelCatalog(providers, isAuthoritative));
+        Volatile.Write(ref _contribution, new PresetModelCatalogContribution(isAuthoritative, ProviderReplacements: replacements));
     }
 
     protected override void ClearPublishedCatalog()
@@ -80,6 +101,7 @@ public sealed partial class ModelsDevPresetModelProvider(
         if (IsDisposed) return;
 
         Volatile.Write(ref _catalog, CreateInitialCatalog());
+        Volatile.Write(ref _contribution, PresetModelCatalogContribution.Empty);
     }
 
     protected override void OnCatalogChanged()
@@ -90,27 +112,28 @@ public sealed partial class ModelsDevPresetModelProvider(
         RaiseCatalogChanged(CatalogChanged);
     }
 
-    private static PresetModelCatalog CreateInitialCatalog()
-    {
-        var providers = PresetModelTemplates.Providers.Select(template =>
-            new PresetModelProviderCatalog(
-                template.Id,
-                ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create(
-                    SortDefinitions(template.ModelDefinitions)
-                        .Select(static model => KeyValuePair.Create(model.ModelId, model))),
-                PresetModelSourceStatus.Unknown,
-                new HashSet<string>(StringComparer.Ordinal)));
-        return new PresetModelCatalog(providers, false);
-    }
+    internal static PresetModelProviderCatalog CreateInitialProviderCatalog(ModelProviderTemplate template) =>
+        new(
+            template,
+            ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+                SortDefinitions(template)
+                    .Select(static model => KeyValuePair.Create(model.ModelId, model))),
+            PresetModelSourceStatus.Unknown,
+            new HashSet<string>(StringComparer.Ordinal));
 
-    private static ModelDefinitionTemplate[] SortDefinitions(IEnumerable<ModelDefinitionTemplate> definitions) =>
-        definitions.OrderBy(static model => model, ModelDefinitionComparer.Shared).ToArray();
+    private static PresetModelCatalog CreateInitialCatalog() =>
+        new(PresetModelTemplates.Providers.Select(CreateInitialProviderCatalog), false);
+
+    private static PresetModelDefinition[] SortDefinitions(ModelProviderTemplate template) =>
+        [.. template.ModelDefinitions
+            .OrderBy(static model => model, ModelDefinitionComparer.Shared)
+            .Select(model => PresetModelCatalogMapping.CreateDefinition(template, model))];
 
     public sealed record PreparedCatalog(IReadOnlyDictionary<string, PreparedProvider> Providers);
 
     public sealed record PreparedProvider(
         PresetModelSourceStatus SourceStatus,
-        IReadOnlyList<ModelDefinitionTemplate> Models,
+        IReadOnlyList<PresetModelDefinition> Models,
         IReadOnlySet<string> SourceModelIds
     );
 }

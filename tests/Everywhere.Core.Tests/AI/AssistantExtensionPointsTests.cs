@@ -211,11 +211,13 @@ public sealed class AssistantExtensionPointsTests
             OutputLimit = 128_000,
             ReasoningEffortValues = ["low", "medium", "high"]
         };
+        var openAiTemplate = PresetModelTemplates.Providers.Single(static p => p.Id == "openai");
         var preset = Substitute.For<IPresetModelProvider>();
         preset.Catalog.Returns(new PresetModelCatalog(
             [new PresetModelProviderCatalog(
-                "openai",
-                ModelCatalogSnapshot<ModelDefinitionTemplate, string>.Create([KeyValuePair.Create("gpt-5.4", baseModel)]),
+                openAiTemplate,
+                ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+                    [KeyValuePair.Create("gpt-5.4", PresetModelCatalogMapping.CreateDefinition(openAiTemplate, baseModel))]),
                 PresetModelSourceStatus.Available,
                 new HashSet<string>(["gpt-5.4"], StringComparer.Ordinal))],
             isValidated: true));

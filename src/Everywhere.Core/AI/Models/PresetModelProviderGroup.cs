@@ -10,11 +10,13 @@ public sealed class PresetModelProviderGroup
 {
     public string GroupId { get; }
 
-    public DynamicLocaleKey DisplayNameKey { get; }
+    public IDynamicLocaleKey DisplayNameKey { get; }
 
     public string? DarkIconUrl { get; }
 
     public string? LightIconUrl { get; }
+
+    public IDynamicLocaleKey? BadgeKey { get; }
 
     public IReadOnlyList<ModelProviderTemplate> Variants { get; }
 
@@ -29,6 +31,7 @@ public sealed class PresetModelProviderGroup
         DisplayNameKey = primary.EffectiveGroupDisplayNameKey;
         DarkIconUrl = primary.DarkIconUrl;
         LightIconUrl = primary.LightIconUrl;
+        BadgeKey = primary.BadgeKey;
         Variants = variants;
     }
 

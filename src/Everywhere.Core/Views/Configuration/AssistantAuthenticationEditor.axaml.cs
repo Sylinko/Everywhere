@@ -18,7 +18,7 @@ namespace Everywhere.Views;
 /// Automatically collapses to a bare credential control when only one authentication method applies,
 /// and expands into a segmented method selector + contextual credential card when multiple choices exist.
 /// </summary>
-public sealed class AssistantAuthenticationEditor : TemplatedControl
+public sealed class AssistantAuthenticationEditor : TemplatedControl, ISettingsItemAware
 {
     /// <summary>
     /// Represents one selectable authentication option in the method selector.
@@ -71,22 +71,35 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
             nameof(HasCredentialDescription),
             o => o.HasCredentialDescription);
 
+    public static readonly DirectProperty<AssistantAuthenticationEditor, string?> ApiKeyDocumentUrlProperty =
+        AvaloniaProperty.RegisterDirect<AssistantAuthenticationEditor, string?>(
+            nameof(ApiKeyDocumentUrl),
+            o => o.ApiKeyDocumentUrl);
+
     private static readonly IDynamicLocaleKey ApiKeyChoiceNameKey = new DynamicLocaleKey(LocaleKey.Assistant_Authentication_ApiKey);
     private static readonly IDynamicLocaleKey NoneChoiceNameKey = new DynamicLocaleKey(LocaleKey.Assistant_Authentication_None);
     private static readonly IDynamicLocaleKey ExternalFallbackNameKey = new DynamicLocaleKey(LocaleKey.Assistant_Authentication_ExternalAccountFallback);
+    private static readonly IDynamicLocaleKey AuthenticationHeaderKey = new DynamicLocaleKey(LocaleKey.Assistant_Authentication_Header);
+    private static readonly IDynamicLocaleKey AuthenticationDescriptionKey = new DynamicLocaleKey(LocaleKey.Assistant_Authentication_Description);
     private static readonly IDynamicLocaleKey ApiKeyHeaderKey = new DynamicLocaleKey(LocaleKey.Assistant_ApiKey_Header);
     private static readonly IDynamicLocaleKey ApiKeyDescriptionKey = new DynamicLocaleKey(LocaleKey.Assistant_ApiKey_Description);
+    private static readonly IDynamicLocaleKey GetApiKeyTextKey = new DynamicLocaleKey(LocaleKey.Common_ClickToGet);
     private static readonly IDynamicLocaleKey ProviderUnavailableKey = new DynamicLocaleKey(LocaleKey.Authentication_ProviderUnavailable);
+    private static readonly SettingsItemMetadata DefaultAuthenticationMetadata =
+        new(AuthenticationHeaderKey, AuthenticationDescriptionKey, null, null);
 
     private readonly UserAssistantConfiguration _configuration;
     private readonly Settings _settings;
     private readonly IAuthenticationProviderRegistry _authProviderRegistry;
 
+    private SettingsItem? _ownerSettingsItem;
+    private SettingsItemMetadata _ownerMetadata = DefaultAuthenticationMetadata;
     private AuthenticationChoice? _selectedChoice;
     private Control? _activeCredentialControl;
     private Control? _singleMethodControl;
     private IDynamicLocaleKey? _credentialHeaderKey;
     private IDynamicLocaleKey? _credentialDescriptionKey;
+    private string? _apiKeyDocumentUrl;
     private CredentialBindingKey? _boundKey;
     private bool _showMethodSelector;
     private bool _hasCredentialDescription;
@@ -154,6 +167,19 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
         private set => SetAndRaise(HasCredentialDescriptionProperty, ref _hasCredentialDescription, value);
     }
 
+    public string? ApiKeyDocumentUrl
+    {
+        get => _apiKeyDocumentUrl;
+        private set => SetAndRaise(ApiKeyDocumentUrlProperty, ref _apiKeyDocumentUrl, value);
+    }
+
+    /// <inheritdoc />
+    public void AttachSettingsItem(SettingsItem? item)
+    {
+        _ownerSettingsItem = item;
+        ApplyOwnerMetadata();
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -178,7 +204,9 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
             nameof(UserAssistantConfiguration.Authentication) or
             nameof(AssistantConfiguration.Schema) or
             nameof(AssistantConfiguration.Endpoint) or
-            nameof(PresetAssistantConfiguration.ProviderId))
+            nameof(PresetAssistantConfiguration.ProviderId) or
+            nameof(PresetAssistantConfiguration.ModelProviderTemplate) or
+            nameof(PresetAssistantConfiguration.ProviderApiKeyUrl))
         {
             Dispatcher.UIThread.PostOnDemand(Reconcile);
         }
@@ -202,11 +230,16 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
             SetSelectedChoice(matched, applyToConfiguration: false);
 
             var control = EnsureCredentialControl(effectiveAuth);
+            var choiceMetadata = ResolveChoiceMetadata(matched);
             if (ShowMethodSelector)
             {
                 SingleMethodControl = null;
                 ActiveCredentialControl = control;
-                UpdateCredentialMetadata(effectiveAuth);
+                CredentialHeaderKey = choiceMetadata?.HeaderKey;
+                CredentialDescriptionKey = choiceMetadata?.DescriptionKey;
+                HasCredentialDescription = choiceMetadata?.DescriptionKey is not null;
+                ApiKeyDocumentUrl = choiceMetadata?.DocumentUrl;
+                _ownerMetadata = DefaultAuthenticationMetadata;
             }
             else
             {
@@ -215,7 +248,11 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
                 CredentialHeaderKey = null;
                 CredentialDescriptionKey = null;
                 HasCredentialDescription = false;
+                ApiKeyDocumentUrl = null;
+                _ownerMetadata = choiceMetadata ?? DefaultAuthenticationMetadata;
             }
+
+            ApplyOwnerMetadata();
         }
         finally
         {
@@ -262,28 +299,12 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
         return true;
     }
 
-    private (ModelProviderSchema Schema, string? Endpoint, bool AllowNone, bool BuiltInRequiresApiKey, IDynamicLocaleKey? DefaultKeyNameKey)
-        ResolveModeContext()
-    {
-        if (_configuration is PresetAssistantConfiguration preset)
-        {
-            var template = preset.ModelProviderTemplate;
-            var schema = template?.Schema ?? preset.Schema;
-            var endpoint = template?.Endpoint ?? preset.Endpoint;
-            return (
-                schema,
-                endpoint,
-                AllowNone: false,
-                BuiltInRequiresApiKey: schema != ModelProviderSchema.Ollama,
-                template?.DisplayNameKey);
-        }
-
-        return (_configuration.Schema, _configuration.Endpoint, AllowNone: true, BuiltInRequiresApiKey: true, DefaultKeyNameKey: null);
-    }
-
     private List<AuthenticationChoice> BuildDesiredChoices()
     {
-        var (schema, endpoint, allowNone, builtInRequiresApiKey, _) = ResolveModeContext();
+        var schema = _configuration.AuthenticationSchema;
+        var endpoint = _configuration.AuthenticationEndpoint;
+        var allowNone = _configuration.CanUseNoAuthentication;
+        var builtInRequiresApiKey = _configuration.HasBuiltInApiKey;
         var desired = new List<AuthenticationChoice>();
 
         if (builtInRequiresApiKey)
@@ -354,16 +375,8 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
         return desired;
     }
 
-    private AssistantAuthentication ResolveEffectiveAuthentication()
-    {
-        var (_, _, _, builtInRequiresApiKey, _) = ResolveModeContext();
-        if (!builtInRequiresApiKey)
-        {
-            return new NoAuthentication();
-        }
-
-        return _configuration.Authentication;
-    }
+    private AssistantAuthentication ResolveEffectiveAuthentication() =>
+        _configuration.HasBuiltInApiKey ? _configuration.Authentication : new NoAuthentication();
 
     private AuthenticationChoice? FindMatchingChoice(AssistantAuthentication authentication) => authentication switch
     {
@@ -371,9 +384,9 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
         ExternalAuthentication ext => Choices.FirstOrDefault(c =>
             c.Kind == AssistantAuthenticationKind.External &&
             string.Equals(c.ExternalProviderId, ext.ProviderId, StringComparison.Ordinal)),
-        NoAuthentication when _configuration is AdvancedAssistantConfiguration =>
-            Choices.FirstOrDefault(c => c.Kind == AssistantAuthenticationKind.None),
-        NoAuthentication => Choices.FirstOrDefault(c => c.Kind == AssistantAuthenticationKind.ApiKey),
+        NoAuthentication => Choices.FirstOrDefault(c => c.Kind == (_configuration.CanUseNoAuthentication
+            ? AssistantAuthenticationKind.None
+            : AssistantAuthenticationKind.ApiKey)),
         _ => null
     };
 
@@ -434,15 +447,15 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
 
     private Control? EnsureCredentialControl(AssistantAuthentication authentication)
     {
-        var (_, _, allowNone, builtInRequiresApiKey, defaultKeyNameKey) = ResolveModeContext();
-        if (!builtInRequiresApiKey)
+        if (!_configuration.HasBuiltInApiKey)
         {
             _boundKey = null;
             return null;
         }
 
+        var defaultKeyNameKey = _configuration.DefaultApiKeyNameKey;
         // Preset built-in templates always render ApiKeyComboBox even if stored JSON had NoAuthentication.
-        var useDetachedApiKey = !allowNone && authentication is NoAuthentication;
+        var useDetachedApiKey = !_configuration.CanUseNoAuthentication && authentication is NoAuthentication;
         var nextKey = new CredentialBindingKey(
             useDetachedApiKey ? null : authentication,
             useDetachedApiKey,
@@ -528,44 +541,61 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl
         };
     }
 
-    private void UpdateCredentialMetadata(AssistantAuthentication authentication)
+    private SettingsItemMetadata? ResolveChoiceMetadata(AuthenticationChoice? choice)
     {
-        var effectiveAuth = _configuration is not PresetAssistantConfiguration
-            ? authentication
-            : authentication is NoAuthentication ? new ApiKeyAuthentication() : authentication;
-
-        switch (effectiveAuth)
+        if (choice is null)
         {
-            case ApiKeyAuthentication:
-                CredentialHeaderKey = ApiKeyHeaderKey;
-                CredentialDescriptionKey = ApiKeyDescriptionKey;
-                HasCredentialDescription = CredentialDescriptionKey is not null;
-                break;
-            case ExternalAuthentication ext:
-                if (_authProviderRegistry.TryGetProvider(ext.ProviderId, out var provider))
+            return null;
+        }
+
+        switch (choice.Kind)
+        {
+            case AssistantAuthenticationKind.ApiKey:
+                var apiKeyUrl = _configuration.AuthenticationApiKeyUrl;
+                return new SettingsItemMetadata(
+                    ApiKeyHeaderKey,
+                    ApiKeyDescriptionKey,
+                    apiKeyUrl,
+                    apiKeyUrl is not null ? GetApiKeyTextKey : null);
+            case AssistantAuthenticationKind.External:
+                if (!string.IsNullOrWhiteSpace(choice.ExternalProviderId) &&
+                    _authProviderRegistry.TryGetProvider(choice.ExternalProviderId, out var provider))
                 {
-                    CredentialHeaderKey = new FormattedDynamicLocaleKey(
-                        LocaleKey.Assistant_Authentication_ExternalAccount,
-                        provider.DisplayNameKey);
-                    CredentialDescriptionKey = provider.DescriptionKey;
-                }
-                else
-                {
-                    CredentialHeaderKey = new FormattedDynamicLocaleKey(
-                        LocaleKey.Assistant_Authentication_ExternalAccount,
-                        ExternalFallbackNameKey);
-                    CredentialDescriptionKey = ProviderUnavailableKey;
+                    return new SettingsItemMetadata(
+                        new FormattedDynamicLocaleKey(LocaleKey.Assistant_Authentication_ExternalAccount, provider.DisplayNameKey),
+                        provider.DescriptionKey,
+                        null,
+                        null);
                 }
 
-                HasCredentialDescription = CredentialDescriptionKey is not null;
-                break;
+                return new SettingsItemMetadata(
+                    new FormattedDynamicLocaleKey(LocaleKey.Assistant_Authentication_ExternalAccount, ExternalFallbackNameKey),
+                    ProviderUnavailableKey,
+                    null,
+                    null);
             default:
-                CredentialHeaderKey = null;
-                CredentialDescriptionKey = null;
-                HasCredentialDescription = false;
-                break;
+                return null;
         }
     }
+
+    private void ApplyOwnerMetadata()
+    {
+        if (_ownerSettingsItem is null)
+        {
+            return;
+        }
+
+        _ownerSettingsItem.HeaderKey = _ownerMetadata.HeaderKey;
+        _ownerSettingsItem.DescriptionKey = _ownerMetadata.DescriptionKey ?? DirectLocaleKey.Empty;
+        _ownerSettingsItem.DocumentUrl = _ownerMetadata.DocumentUrl;
+        _ownerSettingsItem.DocumentTextKey = _ownerMetadata.DocumentTextKey;
+    }
+
+    private readonly record struct SettingsItemMetadata(
+        IDynamicLocaleKey HeaderKey,
+        IDynamicLocaleKey? DescriptionKey,
+        string? DocumentUrl,
+        IDynamicLocaleKey? DocumentTextKey);
 
     private sealed record CredentialBindingKey(
         AssistantAuthentication? Authentication,
