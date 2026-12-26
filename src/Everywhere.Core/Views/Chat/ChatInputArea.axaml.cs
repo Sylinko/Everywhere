@@ -225,6 +225,11 @@ public sealed class ChatInputArea : TemplatedControl
         set => SetValue(MaxEditorHeightProperty, value);
     }
 
+    /// <summary>
+    /// Gets the input editor from the current template, or null before the template is applied.
+    /// </summary>
+    public ChatTextEditor? TextEditor => _chatTextEditor;
+
     internal double MinEditorHeight => _chatTextEditor?.MinEditorHeight ?? 21d;
 
     internal double ActualEditorHeight => _chatTextEditor?.ActualEditorHeight ?? 0d;
@@ -338,6 +343,8 @@ public sealed class ChatInputArea : TemplatedControl
     }
 
     public void Focus() => _chatTextEditor?.Focus();
+
+    internal bool TryDismissInputSuggestion() => _chatTextEditor?.TryDismissFocusedSuggestion() == true;
 
     private void DetachResizeThumb()
     {

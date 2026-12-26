@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
@@ -11,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
@@ -178,9 +180,24 @@ public class ChatTextEditor : TemplatedControl
             o => o.IsComposing);
 
     /// <summary>
-    /// Gets whether an inline composition session or native IME preedit is currently active.
+    /// Gets whether exclusive composition or native IME preedit owns input.
+    /// A dismissible suggestion does not take ownership.
     /// </summary>
     public bool IsComposing => _isComposing;
+
+    internal int CompositionPreviewOffset => _activeComposition?.PreviewOffset ?? -1;
+
+    /// <summary>
+    /// Raised for native preedit updates, including the initial empty update before the
+    /// first marked character. Losing keyboard focus is not a new input attempt.
+    /// </summary>
+    public event EventHandler? PreeditChanged;
+
+    // Source-host tests can opt out of assembly patches. In that case only AvaloniaEdit's
+    // native inline cleanup is available; bind the full drawing cleanup once when present.
+    private static readonly Action<TextView> ReleaseDisposedLines = typeof(TextView)
+        .GetMethod(nameof(ReleaseDisposedLines), BindingFlags.Instance | BindingFlags.NonPublic)
+        ?.CreateDelegate<Action<TextView>>() ?? RemoveInlineObjectsNow;
 
     private IDisposable? _textChangedSubscription;
     private TextEditor? _textEditor;
@@ -207,6 +224,7 @@ public class ChatTextEditor : TemplatedControl
     public ChatTextEditor()
     {
         AddHandler(PreeditChangedEventRegistry.PreeditChangedEvent, HandlePreeditChanged, RoutingStrategies.Bubble);
+        AddHandler(KeyDownEvent, HandleCompositionKeyDown, RoutingStrategies.Tunnel);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
@@ -217,8 +235,14 @@ public class ChatTextEditor : TemplatedControl
 
         if (_textEditor != null)
         {
-            _textEditor.TextArea.TextView.ElementGenerators.Clear();
-            _textEditor.TextArea.TextView.BackgroundRenderers.Clear();
+            var oldView = _textEditor.TextArea.TextView;
+            oldView.ElementGenerators.Clear();
+            if (!DismissSuggestion(ChatTextCompositionEndReason.Detached))
+            {
+                ReleaseVisualLines(oldView);
+            }
+
+            oldView.BackgroundRenderers.Clear();
         }
 
         _textEditor = e.NameScope.Find<TextEditor>("PART_TextEditor").NotNull();
@@ -237,6 +261,23 @@ public class ChatTextEditor : TemplatedControl
 
         _activeComposition?.AttachToEditor(_textEditor);
         UpdateEditorHeightConstraints();
+    }
+
+    // Redraw invalidates the lines, but AvaloniaEdit normally keeps the old content until
+    // the next measure. Hidden windows and detached templates may never get that pass.
+    private static void ReleaseVisualLines(TextView view)
+    {
+        view.Redraw();
+        ReleaseDisposedLines(view);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RemoveInlineObjectsNow")]
+    private static extern void RemoveInlineObjectsNow(TextView view);
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        DismissSuggestion(ChatTextCompositionEndReason.Detached);
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -418,26 +459,122 @@ public class ChatTextEditor : TemplatedControl
     /// Begins an exclusive inline composition session at the current caret or selection.
     /// Must be called on the UI thread; dispose the returned session to restore editor input.
     /// </summary>
+    /// <remarks>
+    /// The parameterless overload must remain available for binary compatibility with existing mods.
+    /// </remarks>
     public IChatTextCompositionSession BeginComposition()
     {
-        Dispatcher.UIThread.VerifyAccess();
-        if (_activeComposition is not null)
+        return BeginComposition(new ChatTextCompositionOptions { ShouldFormatDictation = true });
+    }
+
+    /// <summary>
+    /// Begins a composition at the current caret or selection. Exclusive composition takes
+    /// precedence over a dismissible preview, but never displaces another exclusive owner.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The editor cannot grant the requested session.</exception>
+    public IChatTextCompositionSession BeginComposition(ChatTextCompositionOptions options)
+    {
+        if (TryBeginComposition(options, out var session))
         {
-            throw new InvalidOperationException("A composition session is already active.");
+            return session;
         }
 
-        var session = new ChatTextCompositionSession(this);
-        _activeComposition = session;
-        session.AttachToEditor(_textEditor);
+        throw new InvalidOperationException("The editor cannot start the requested composition.");
+    }
+
+    /// <summary>
+    /// Tries to acquire a composition on the UI thread. A dismissible preview can only start
+    /// in a writable editor with no other composition or IME preedit.
+    /// </summary>
+    public bool TryBeginComposition(ChatTextCompositionOptions options, [NotNullWhen(true)] out IChatTextCompositionSession? session)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        ArgumentNullException.ThrowIfNull(options);
+        var isExclusive = options.Mode == ChatTextCompositionMode.Exclusive;
+        var previous = _activeComposition;
+        if (previous is { IsExclusive: true } ||
+            !isExclusive && (previous is not null || IsComposing || _textEditor is not { IsReadOnly: false }))
+        {
+            session = null;
+            return false;
+        }
+
+        // Publish the new owner before notifying the previous one that it has ended.
+        var next = new ChatTextCompositionSession(this, options);
+        _activeComposition = next;
+        session = next;
+        next.AttachToEditor(_textEditor);
+        if (previous is not null)
+        {
+            previous.End(ChatTextCompositionEndReason.Superseded);
+            return true;
+        }
+
         UpdateIsComposing();
         RefreshTextViewVisuals();
-        return session;
+        return true;
+    }
+
+    private bool DismissSuggestion(ChatTextCompositionEndReason reason = ChatTextCompositionEndReason.Dismissed)
+    {
+        if (_activeComposition is not { IsExclusive: false } suggestion)
+        {
+            return false;
+        }
+
+        suggestion.End(reason);
+        return true;
+    }
+
+    internal bool TryDismissFocusedSuggestion() => HasFocusedPreview() && DismissSuggestion();
+
+    private bool HasFocusedPreview()
+    {
+        if (_textEditor?.TextArea is not { IsKeyboardFocusWithin: true, TextView: var view } ||
+            _activeComposition is not { HasPreview: true } ||
+            !view.VisualLinesValid)
+        {
+            return false;
+        }
+
+        // A long line can skip generators entirely, and a link can consume the anchor.
+        // Never let invisible suggestions take over Tab or Escape.
+        return view.VisualLines.Any(line => line.Elements.Any(element => element is CompositionVisualLineElement));
+    }
+
+    private void HandleCompositionKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_activeComposition is not { } session || !HasFocusedPreview())
+        {
+            return;
+        }
+
+        if (e is { Key: Key.Escape, KeyModifiers: KeyModifiers.None } && DismissSuggestion())
+        {
+            e.Handled = true;
+            return;
+        }
+
+        session.RaiseKeyDown(e);
+
+        // Let the editor navigate or delete real characters, not the preview's virtual columns.
+        // A subscriber may already have committed or replaced this session during KeyDown.
+        if (e.Handled || session.IsExclusive || !ReferenceEquals(session, _activeComposition))
+        {
+            return;
+        }
+
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down or
+            Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Delete or Key.Back)
+        {
+            session.End(ChatTextCompositionEndReason.Dismissed);
+        }
     }
 
     internal bool IsVisuallyEmpty()
     {
         if (_textEditor?.Document is not { } document) return true;
-        if (!string.IsNullOrWhiteSpace(_activeComposition?.PreviewText)) return false;
+        if (_activeComposition is { HasPreview: true }) return false;
         if (!string.IsNullOrWhiteSpace(PreeditText)) return false;
 
         for (var i = 0; i < document.TextLength; i++)
@@ -448,17 +585,7 @@ public class ChatTextEditor : TemplatedControl
         return true;
     }
 
-    internal bool TryGetCompositionPreview(out int offset, [NotNullWhen(true)] out string? previewText)
-    {
-        if (_activeComposition is { } session)
-        {
-            return session.TryGetPreview(out offset, out previewText);
-        }
-
-        offset = 0;
-        previewText = null;
-        return false;
-    }
+    internal VisualLineElement? CreateCompositionPreview(int offset) => _activeComposition?.CreatePreview(offset);
 
     private int GetMinimumEditableOffset(TextDocument document) =>
         LeadingContent is not null && document.TextLength > 0 && document.GetCharAt(0) == ObjectReplacementCharacter ? 1 : 0;
@@ -467,13 +594,12 @@ public class ChatTextEditor : TemplatedControl
     {
         if (_textEditor is not { } textEditor) return;
 
-        textEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
         textEditor.TextArea.TextView.Redraw();
     }
 
     private void UpdateIsComposing()
     {
-        var isComposing = _activeComposition is not null || !string.IsNullOrEmpty(PreeditText);
+        var isComposing = _activeComposition is { IsExclusive: true } || !string.IsNullOrEmpty(PreeditText);
         SetAndRaise(IsComposingProperty, ref _isComposing, isComposing);
     }
 
@@ -614,10 +740,8 @@ public class ChatTextEditor : TemplatedControl
     private static string? RemoveLeadingObjectCharacter(string? text) =>
         text is { Length: > 0 } && text[0] == ObjectReplacementCharacter ? text[1..] : text;
 
-    // AvaloniaEdit does not support preedit, so this is a workaround for it.
-    // I use harmony to patch TextAreaTextInputMethodClient, and raise PreeditChangedEvent when the preedit text changes.
-    // Then I handle this event in ChatTextEditor and update the PreeditText and PreeditRect properties accordingly.
-    // https://github.com/AvaloniaUI/AvaloniaEdit/pull/532
+    // The AvaloniaEdit patch forwards the native IME's preedit and cursor rectangle
+    // to the template popup. See https://github.com/AvaloniaUI/AvaloniaEdit/pull/532.
 
     #region Preedit
 
@@ -646,147 +770,318 @@ public class ChatTextEditor : TemplatedControl
         PreeditText = e.PreeditText;
         PreeditRect = e.CursorRectangle;
         UpdateIsComposing();
+
+        // Win32 sends null both when composition starts and when the IME loses its client.
+        // Only the first should invalidate a suggestion (including one still being computed).
+        if (e.PreeditText is not null || _textEditor?.TextArea.IsKeyboardFocusWithin == true)
+        {
+            DismissSuggestion();
+            PreeditChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         RefreshTextViewVisuals();
     }
 
     #endregion
 
-    private sealed class ChatTextCompositionSession(ChatTextEditor owner) : IChatTextCompositionSession
+    private sealed class ChatTextCompositionSession : IChatTextCompositionSession
     {
-        private int _anchorOffset;
-        private int _selectionLength;
-        private bool _isSelectionConsumed;
-        private bool _wasReadOnlyBeforeComposition;
-        private string? _previewText;
-        private bool _isDisposed;
-        private bool _isAttachedToEditor;
+        public ChatTextCompositionMode Mode => _options.Mode;
+
+        public bool IsExclusive => Mode == ChatTextCompositionMode.Exclusive;
 
         public string? PreviewText
         {
-            get => _previewText;
+            get => _runs is [CompositionTextRun run] ? run.Text : null;
             set
             {
-                Dispatcher.UIThread.VerifyAccess();
-                ObjectDisposedException.ThrowIf(_isDisposed, this);
-                if (string.Equals(_previewText, value, StringComparison.Ordinal)) return;
+                VerifyAccess();
+                if (string.IsNullOrEmpty(value))
+                {
+                    ClearPreview();
+                    return;
+                }
 
-                _previewText = value;
-                owner.RefreshTextViewVisuals();
+                if (_runs is [CompositionTextRun { IsPlainPreview: true } run] && run.Text == value)
+                {
+                    return;
+                }
+
+                _runs = [CompositionTextRun.CreatePreview(value)];
+                _owner.RefreshTextViewVisuals();
             }
+        }
+
+        public bool HasPreview => PreviewText is { } text ? !string.IsNullOrWhiteSpace(text) : _runs.Length > 0;
+
+        public int PreviewOffset
+        {
+            get
+            {
+                if (!HasPreview || _owner._textEditor?.Document is not { } document)
+                {
+                    return -1;
+                }
+
+                return Math.Clamp(_anchorOffset, _owner.GetMinimumEditableOffset(document), document.TextLength);
+            }
+        }
+
+        public event EventHandler<KeyEventArgs>? KeyDown;
+        public event EventHandler<ChatTextCompositionEndedEventArgs>? Ended;
+
+        private readonly ChatTextEditor _owner;
+        private readonly ChatTextCompositionOptions _options;
+        private CompositionRun[] _runs = [];
+
+        // Redraw replaces the requested runs immediately, but the last visual line still
+        // owns its controls until measure. Don't extend that line's lifetime from the session.
+        private readonly WeakReference<CompositionRun[]> _renderedRuns = new([]);
+        private TextEditor? _attachedEditor;
+        private int _anchorOffset;
+        private int _selectionLength;
+        private bool _wasReadOnlyBeforeComposition;
+        private bool _isDisposed;
+
+        public ChatTextCompositionSession(ChatTextEditor owner, ChatTextCompositionOptions options)
+        {
+            _owner = owner;
+            _options = options;
+        }
+
+        public void RaiseKeyDown(KeyEventArgs e) => KeyDown?.Invoke(this, e);
+
+        public void SetPreview(params ReadOnlySpan<CompositionRun> runs)
+        {
+            VerifyAccess();
+            if (runs.IsEmpty)
+            {
+                ClearPreview();
+                return;
+            }
+
+            var controls = default(HashSet<Control>);
+            foreach (var run in runs)
+            {
+                ArgumentNullException.ThrowIfNull(run);
+                if (run.VisualLength <= 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(runs), "A preview run must occupy at least one visual column.");
+                }
+
+                if (run is not CompositionControlRun { Control: var control })
+                {
+                    continue;
+                }
+
+                controls ??= new HashSet<Control>(ReferenceEqualityComparer.Instance);
+                if (!controls.Add(control) || !CanHost(control))
+                {
+                    throw new ArgumentException("Each preview position requires a distinct, available control.", nameof(runs));
+                }
+            }
+
+            // Visual lines keep this snapshot until the next layout, including during word wrap.
+            _runs = runs.ToArray();
+            _owner.RefreshTextViewVisuals();
+        }
+
+        private bool CanHost(Control control)
+        {
+            var visualParent = control.GetVisualParent();
+            if (control.Parent is null && visualParent is null)
+            {
+                return true;
+            }
+
+            // Layers can be visual children without a logical parent. Even when both
+            // parents match, a leading strategy is not a control owned by this preview.
+            return _attachedEditor?.TextArea.TextView is { } view &&
+                   ReferenceEquals(visualParent, view) &&
+                   ReferenceEquals(control.Parent, view) &&
+                   _renderedRuns.TryGetTarget(out var rendered) &&
+                   rendered.Any(run => run is CompositionControlRun previous && ReferenceEquals(previous.Control, control));
+        }
+
+        private void ClearPreview()
+        {
+            if (_runs.Length == 0)
+            {
+                return;
+            }
+
+            _runs = [];
+            _owner.RefreshTextViewVisuals();
+        }
+
+        private void VerifyAccess()
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
         }
 
         public void Commit(string text)
         {
-            Dispatcher.UIThread.VerifyAccess();
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            VerifyAccess();
             ArgumentNullException.ThrowIfNull(text);
 
-            var trimmed = text.Trim();
-            if (trimmed.Length == 0)
+            var textEditor = _attachedEditor;
+
+            // Document.Replace can synchronously notify the producer and make it dispose
+            // the session. Reserve the end notification until the edit and caret move finish.
+            if (!IsExclusive)
             {
-                _previewText = null;
-                owner.RefreshTextViewVisuals();
-                return;
+                BeginEnd();
             }
 
-            if (owner._textEditor is not { Document: { } document } textEditor)
-            {
-                _previewText = null;
-                return;
-            }
-
-            var minOffset = owner.GetMinimumEditableOffset(document);
-            var offset = Math.Clamp(_anchorOffset, minOffset, document.TextLength);
-            var replacementLength = _isSelectionConsumed
-                ? 0
-                : Math.Clamp(_selectionLength, 0, document.TextLength - offset);
-            var insertText = PrepareCommittedText(document, offset, replacementLength, trimmed);
-
-            document.BeginUpdate();
+            var reason = ChatTextCompositionEndReason.Dismissed;
             try
             {
-                if (replacementLength > 0)
+                var value = _options.ShouldFormatDictation ? text.Trim() : text;
+                if (value.Length == 0 || textEditor?.Document is not { } document)
                 {
-                    document.Remove(offset, replacementLength);
+                    ClearPreview();
+                    return;
                 }
 
-                document.Insert(offset, insertText);
+                var offset = Math.Clamp(_anchorOffset, _owner.GetMinimumEditableOffset(document), document.TextLength);
+                var replacementLength = Math.Clamp(_selectionLength, 0, document.TextLength - offset);
+                var insertText = _options.ShouldFormatDictation
+                    ? PrepareCommittedText(document, offset, replacementLength, value)
+                    : value;
+
+                _runs = [];
+                document.Replace(offset, replacementLength, insertText);
+                reason = ChatTextCompositionEndReason.Committed;
+                _anchorOffset = offset + insertText.Length;
+                _selectionLength = 0;
+                textEditor.Select(_anchorOffset, 0);
+                textEditor.TextArea.Caret.BringCaretToView();
             }
             finally
             {
-                document.EndUpdate();
+                if (!IsExclusive)
+                {
+                    FinishEnd(reason);
+                }
             }
-
-            _anchorOffset = offset + insertText.Length;
-            _selectionLength = 0;
-            _isSelectionConsumed = true;
-            _previewText = null;
-            textEditor.Select(_anchorOffset, 0);
-            textEditor.TextArea.Caret.BringCaretToView();
-            owner.RefreshTextViewVisuals();
         }
 
         public void Reset()
         {
-            Dispatcher.UIThread.VerifyAccess();
-            ObjectDisposedException.ThrowIf(_isDisposed, this);
-
-            _previewText = null;
+            VerifyAccess();
+            ClearPreview();
             _selectionLength = 0;
-            _isSelectionConsumed = true;
-            owner.RefreshTextViewVisuals();
         }
 
-        public void Dispose()
+        public void Dispose() => End(ChatTextCompositionEndReason.Disposed);
+
+        public void End(ChatTextCompositionEndReason reason)
         {
             Dispatcher.UIThread.VerifyAccess();
-            if (_isDisposed) return;
-
-            _isDisposed = true;
-            _previewText = null;
-            if (ReferenceEquals(owner._activeComposition, this))
+            if (_isDisposed)
             {
-                owner._activeComposition = null;
+                return;
             }
 
-            if (_isAttachedToEditor && owner._textEditor is { } textEditor)
+            BeginEnd();
+            FinishEnd(reason);
+        }
+
+        private void BeginEnd()
+        {
+            _isDisposed = true;
+            DetachFromEditor();
+        }
+
+        private void FinishEnd(ChatTextCompositionEndReason reason)
+        {
+            if (ReferenceEquals(_owner._activeComposition, this))
+            {
+                _owner._activeComposition = null;
+            }
+
+            _runs = [];
+            if (_owner._textEditor is { } editor)
+            {
+                ReleaseVisualLines(editor.TextArea.TextView);
+            }
+
+            _owner.UpdateIsComposing();
+            var ended = Ended;
+            Ended = null;
+            KeyDown = null;
+            ended?.Invoke(this, new ChatTextCompositionEndedEventArgs(reason));
+        }
+
+        public void AttachToEditor(TextEditor? textEditor)
+        {
+            if (_isDisposed || textEditor is not { Document: { } document })
+            {
+                return;
+            }
+
+            if (_attachedEditor is null)
+            {
+                var minOffset = _owner.GetMinimumEditableOffset(document);
+                _anchorOffset = Math.Clamp(textEditor.SelectionStart, minOffset, document.TextLength);
+                var selectionEnd = textEditor.SelectionStart + textEditor.SelectionLength;
+                _selectionLength = Math.Clamp(selectionEnd - _anchorOffset, 0, document.TextLength - _anchorOffset);
+            }
+            else
+            {
+                // The template changed. Preserve the original document anchor, not the new caret.
+                DetachFromEditor();
+            }
+
+            _attachedEditor = textEditor;
+            if (IsExclusive)
+            {
+                _wasReadOnlyBeforeComposition = textEditor.IsReadOnly;
+                textEditor.IsReadOnly = true;
+                return;
+            }
+
+            // The anchor is a document offset, not a moving marker. A changed selection or a
+            // programmatic edit (including paste, drop and undo) invalidates it just like typing.
+            textEditor.TextChanged += HandleInputChanged;
+            textEditor.TextArea.SelectionChanged += HandleInputChanged;
+            textEditor.TextArea.Caret.PositionChanged += HandleInputChanged;
+        }
+
+        private void DetachFromEditor()
+        {
+            if (_attachedEditor is not { } textEditor)
+            {
+                return;
+            }
+
+            _attachedEditor = null;
+            if (IsExclusive)
             {
                 textEditor.IsReadOnly = _wasReadOnlyBeforeComposition;
+                return;
             }
 
-            owner.UpdateIsComposing();
-            owner.RefreshTextViewVisuals();
+            textEditor.TextChanged -= HandleInputChanged;
+            textEditor.TextArea.SelectionChanged -= HandleInputChanged;
+            textEditor.TextArea.Caret.PositionChanged -= HandleInputChanged;
         }
 
-        internal void AttachToEditor(TextEditor? textEditor)
+        private void HandleInputChanged(object? sender, EventArgs e)
         {
-            if (_isDisposed || textEditor is not { Document: { } document }) return;
-
-            if (!_isAttachedToEditor)
-            {
-                _isAttachedToEditor = true;
-                var minOffset = owner.GetMinimumEditableOffset(document);
-                _anchorOffset = Math.Clamp(textEditor.SelectionStart, minOffset, document.TextLength);
-                _selectionLength = Math.Clamp(textEditor.SelectionLength, 0, document.TextLength - _anchorOffset);
-                _wasReadOnlyBeforeComposition = textEditor.IsReadOnly;
-            }
-
-            textEditor.IsReadOnly = true;
+            End(ChatTextCompositionEndReason.Dismissed);
         }
 
-        internal bool TryGetPreview(out int offset, [NotNullWhen(true)] out string? previewText)
+        public CompositionVisualLineElement? CreatePreview(int offset)
         {
-            if (_isDisposed || string.IsNullOrWhiteSpace(_previewText) || owner._textEditor?.Document is not { } document)
+            if (offset != PreviewOffset)
             {
-                offset = 0;
-                previewText = null;
-                return false;
+                return null;
             }
 
-            var minOffset = owner.GetMinimumEditableOffset(document);
-            offset = Math.Clamp(_anchorOffset, minOffset, document.TextLength);
-            previewText = _previewText;
-            return true;
+            _renderedRuns.SetTarget(_runs);
+            return new CompositionVisualLineElement(_runs);
         }
 
         private static string PrepareCommittedText(TextDocument document, int offset, int replacementLength, string text)
@@ -861,23 +1156,64 @@ public class CenteredInlineObjectElement(int documentLength, Control element) : 
 /// <param name="length"></param>
 /// <param name="properties"></param>
 /// <param name="element"></param>
-public class CenteredInlineObjectRun(int length, TextRunProperties? properties, Control element) : InlineObjectRun(length, properties, element)
+public class CenteredInlineObjectRun(int length, TextRunProperties properties, Control element)
+    : InlineObjectRun(length, properties, element), IInlineObjectLayout
 {
+    /// <inheritdoc />
+    public bool IsCentered => !Element.IsSet(TextBlock.BaselineOffsetProperty);
+
+    /// <inheritdoc />
+    public override Size Size
+    {
+        get
+        {
+            var size = base.Size;
+            if (!IsCentered)
+            {
+                return size;
+            }
+
+            // A control that fits the editor's normal row must not add extra descent to a
+            // fallback font's ascent. Arrange still uses the full desired size, not this height.
+            var height = size.Height;
+            if (height > _metrics.LineHeight && FitsDefaultRow(height))
+            {
+                height = _metrics.LineHeight;
+            }
+
+            // The formatter adds the line gap once after combining all runs.
+            return new Size(size.Width, Math.Max(0, height - _metrics.LineGap));
+        }
+    }
+
+    /// <inheritdoc />
     public override double Baseline
     {
         get
         {
-            var defaultBaseline = base.Baseline;
-            if (!double.IsNaN(defaultBaseline) && Math.Abs(TextBlock.GetBaselineOffset(Element) - defaultBaseline) > 0.1)
+            if (!IsCentered)
             {
-                return defaultBaseline; // Use explicit baseline if defined
+                return base.Baseline;
             }
 
-            var controlHeight = Size.Height;
-            var fontSize = Properties?.FontRenderingEmSize ?? 14.0;
-            // Center the control over the text baseline
-            return controlHeight / 2 + (fontSize * 0.3);
+            // Give the control the same center-to-baseline distance as the surrounding text.
+            return _metrics.Baseline + (Size.Height - _metrics.LineHeight) / 2;
         }
+    }
+
+    private readonly TextMetrics _metrics = new(properties.Typeface.GlyphTypeface, properties.FontRenderingEmSize);
+
+    private bool FitsDefaultRow(double height)
+    {
+        if (Element.Parent is not TextView view)
+        {
+            return false;
+        }
+
+        var lineHeight = view.UseLayoutRounding
+            ? LayoutHelper.RoundLayoutValueUp(view.DefaultLineHeight, LayoutHelper.GetLayoutScale(view))
+            : view.DefaultLineHeight;
+        return height <= lineHeight;
     }
 }
 
@@ -913,8 +1249,8 @@ public class PlaceholderTextRenderer(ChatTextEditor chatTextEditor, TextEditor t
             textEditor.FontSize,
             textEditor.Foreground);
         var line = view.GetOrConstructVisualLine(document.GetLineByNumber(1));
-        var origin = line.GetVisualPosition(document.TextLength, VisualYPosition.TextTop);
-        return (text, origin);
+        var baseline = line.GetVisualPosition(document.TextLength, VisualYPosition.Baseline);
+        return (text, new Point(baseline.X, baseline.Y - text.Baseline));
     }
 }
 
@@ -926,55 +1262,9 @@ public class CompositionElementGenerator(ChatTextEditor chatTextEditor) : Visual
 {
     public override int GetFirstInterestedOffset(int startOffset)
     {
-        if (!chatTextEditor.TryGetCompositionPreview(out var offset, out _)) return -1;
+        var offset = chatTextEditor.CompositionPreviewOffset;
         return offset >= startOffset ? offset : -1;
     }
 
-    public override VisualLineElement? ConstructElement(int offset)
-    {
-        if (!chatTextEditor.TryGetCompositionPreview(out var anchorOffset, out var previewText) || anchorOffset != offset)
-        {
-            return null;
-        }
-
-        var sanitized = previewText.Replace('\r', ' ').Replace('\n', ' ');
-        return string.IsNullOrEmpty(sanitized) ? null : new CompositionVisualLineElement(sanitized);
-    }
-}
-
-/// <summary>
-/// A visual line element that represents the inline composition preview text. It is rendered with an underline and a semi-transparent foreground color.
-/// </summary>
-/// <param name="text"></param>
-public class CompositionVisualLineElement(string text) : VisualLineElement(text.Length, 0)
-{
-    public override bool CanSplit => text.Length > 1;
-
-    public override TextRun CreateTextRun(int startVisualColumn, ITextRunConstructionContext context)
-    {
-        var relativeOffset = startVisualColumn - VisualColumn;
-        var properties = TextRunProperties.Clone();
-        properties.SetTextDecorations(TextDecorations.Underline);
-        if (properties.ForegroundBrush is ISolidColorBrush solid)
-        {
-            properties.SetForegroundBrush(new SolidColorBrush(solid.Color, solid.Opacity * 0.65));
-        }
-
-        return new TextCharacters(text.AsMemory(relativeOffset), properties);
-    }
-
-    public override void Split(int splitVisualColumn, IList<VisualLineElement> elements, int elementIndex)
-    {
-        if (splitVisualColumn <= VisualColumn || splitVisualColumn >= VisualColumn + VisualLength)
-        {
-            throw new ArgumentOutOfRangeException(nameof(splitVisualColumn));
-        }
-
-        var splitIndex = splitVisualColumn - VisualColumn;
-        var first = new CompositionVisualLineElement(text[..splitIndex]);
-        var second = new CompositionVisualLineElement(text[splitIndex..]);
-        SplitHelper(first, second, splitVisualColumn, RelativeTextOffset);
-        elements[elementIndex] = first;
-        elements.Insert(elementIndex + 1, second);
-    }
+    public override VisualLineElement? ConstructElement(int offset) => chatTextEditor.CreateCompositionPreview(offset);
 }

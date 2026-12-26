@@ -1100,7 +1100,9 @@
 
                       <v:ChatInputArea.LeadingContentTemplate>
                         <DataTemplate x:DataType="se:Strategy">
-                          <shadui:Badge Background="{DynamicResource PrimaryColor}">
+                          <shadui:Badge
+                            Padding="6,1"
+                            Background="{DynamicResource PrimaryColor}">
                             <StackPanel
                               Orientation="Horizontal" Spacing="4">
                               <v:IconPresenter

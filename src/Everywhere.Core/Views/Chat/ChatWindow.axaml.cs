@@ -266,8 +266,9 @@ public sealed partial class ChatWindow :
                 {
                     ViewModel.CancelEditing();
                 }
-                else
+                else if (e.KeyModifiers != KeyModifiers.None || !ChatInputArea.TryDismissInputSuggestion())
                 {
+                    // The window handles Escape in the tunnel before the editor can dismiss its preview.
                     RequestCloaked(true);
                 }
 
