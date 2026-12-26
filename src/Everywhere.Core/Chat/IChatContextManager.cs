@@ -129,9 +129,10 @@ public interface IChatContextManager : IIncrementalLoader
 
     /// <summary>
     /// Follows already-merged durable choices without storage writes or local edit intents.
-    /// The caller owns navigation prewarming, positioning, and cancellation.
+    /// Returns false if active work owns the reading path. The caller owns navigation
+    /// prewarming, positioning, and cancellation.
     /// </summary>
-    Task ViewSyncedBranchAsync(RootChatContext root, CancellationToken cancellationToken = default);
+    Task<bool> ViewSyncedBranchAsync(RootChatContext root, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an inactive conversation after the presentation obtains confirmation.

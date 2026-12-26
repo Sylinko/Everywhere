@@ -1741,6 +1741,7 @@
                     HorizontalAlignment="Left" VerticalAlignment="Bottom"
                     Command="{Binding #ChatMessages.ShowSyncedBranchCommand}"
                     Content="{I18N {x:Static LocaleKey.ChatWindow_ViewSyncedBranchButton_Content}}"
+                    IsEnabled="{Binding ChatContextManager.Current.CanChangeBranch}"
                     IsVisible="{Binding ChatContextManager.Current.Data.HasSyncedBranchUpdate}"/>
                 </Panel>
               </Panel>

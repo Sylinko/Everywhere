@@ -1354,17 +1354,16 @@ public sealed partial class ChatContextManager :
     }
 
     /// <inheritdoc />
-    public async Task ViewSyncedBranchAsync(RootChatContext root, CancellationToken cancellationToken = default)
+    public Task<bool> ViewSyncedBranchAsync(RootChatContext root, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(_isClosing, this);
-        await root.ApplyAsync(() =>
+        return root.TryChangeBranchAsync(() =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 root.Data.FollowDurableChoices();
             })
-            .WaitAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .WaitAsync(cancellationToken);
     }
 
     private CancellationTokenSource BeginCurrentSwitch()
@@ -1429,6 +1428,7 @@ public sealed partial class ChatContextManager :
 
             if (!ReferenceEquals(next, previous))
             {
+                // Reopening a running chat must still succeed, on the path its work owns.
                 await ViewSyncedBranchAsync(next, cancellation.Token).ConfigureAwait(false);
             }
 

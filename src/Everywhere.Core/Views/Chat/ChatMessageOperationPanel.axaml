@@ -13,6 +13,9 @@
       <Setter Property="BorderBrush" Value="{x:Null}"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
+      <Setter
+        Property="IsEnabled"
+        Value="{Binding $parent[v:ChatMessageItemsControl].ChatContext?.Root.CanChangeBranch, FallbackValue=False, TargetNullValue=False}"/>
       <Setter Property="Template">
         <ControlTemplate TargetType="NumericUpDown">
           <ButtonSpinner

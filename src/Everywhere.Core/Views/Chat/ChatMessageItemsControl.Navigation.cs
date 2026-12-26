@@ -191,13 +191,26 @@ public sealed partial class ChatMessageItemsControl
     private Task ShowLatestAsync() => NavigateAsync(new NavigationTarget(NavigationKind.Latest));
 
     [RelayCommand]
-    private Task ShowSyncedBranchAsync() => NavigateAsync(new NavigationTarget(NavigationKind.SyncedBranch));
+    private Task ShowSyncedBranchAsync()
+    {
+        if (ChatContext is not RootChatContext { CanChangeBranch: true })
+        {
+            return Task.CompletedTask;
+        }
+
+        return NavigateAsync(new NavigationTarget(NavigationKind.SyncedBranch));
+    }
 
     private async Task NavigateAsync(NavigationTarget target)
     {
         SuspendNavigation();
         _navigationTarget = target;
-        _isTailPinned = false;
+        // A rejected branch switch must leave the current scroll position and tail following intact.
+        if (target.Kind != NavigationKind.SyncedBranch)
+        {
+            _isTailPinned = false;
+        }
+
         _verticalScrollDirection = 0;
         if (!CanUseViewport || ChatContext is not { } context)
         {
@@ -232,7 +245,12 @@ public sealed partial class ChatMessageItemsControl
                 {
                     return;
                 }
-                await manager.ViewSyncedBranchAsync(root, cancellation.Token);
+
+                if (!await manager.ViewSyncedBranchAsync(root, cancellation.Token))
+                {
+                    return;
+                }
+
                 if (revision != _navigationRevision || !ReferenceEquals(ChatContext, context))
                 {
                     return;

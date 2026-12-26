@@ -411,6 +411,66 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
     }
 
     [AvaloniaTest]
+    public async Task ViewSyncedBranch_WhenForegroundWorkOwnsThePath_RejectsManualAndAutomaticSwitches()
+    {
+        await using var manager = CreateManager(new TestChatContextStorage([]));
+        var root = manager.Current;
+        var data = root.Data;
+        var question = data.StartTurn(new UserChatMessage("question", []));
+        var original = data.Append(Assistant("original"));
+        var received = data.Append(question, Assistant("synced answer"), shouldSelectChild: false);
+        await manager.FlushPendingSavesAsync();
+
+        // Sync may have published a different durable choice before work starts on the retained reading path.
+        var topology = data.GetAllNodes().Select(node => new ChatNodeTopology(
+            node.Id,
+            node.Parent?.Id,
+            node.Turn?.Id,
+            node == question ? received.Id : node.ChoiceChildId,
+            node.MessageKind,
+            node.SummaryThroughNodeId,
+            node.CreatedAt,
+            node.DateModified)).ToArray();
+        await root.DispatchAsync(() => data.ApplyCommittedTopology(topology, shouldRetainCurrentPath: true));
+        Assert.That(data.HasSyncedBranchUpdate, Is.True);
+
+        var finishGeneration = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finishLoading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var generation = root.ExecuteAsync(token => finishGeneration.Task.WaitAsync(token));
+        var loading = root.RunBackgroundAsync(token => finishLoading.Task.WaitAsync(token));
+        try
+        {
+            Assert.That(root.CanChangeBranch, Is.False);
+            Assert.That(await manager.ViewSyncedBranchAsync(root).WaitAsync(TimeSpan.FromSeconds(5)), Is.False);
+            Assert.That(data.SelectedNodes[^1], Is.SameAs(original));
+
+            manager.CreateChat(isTemporary: false);
+            await SwitchToMetadataAsync(manager, data.Metadata);
+            Assert.That(manager.Current, Is.SameAs(root));
+            Assert.That(data.SelectedNodes[^1], Is.SameAs(original));
+            Assert.That(data.HasSyncedBranchUpdate, Is.True);
+
+            // Rejected selections must not replay after generation. Auxiliary reads alone do not own the path.
+            finishGeneration.SetResult();
+            await generation;
+            await PumpDispatcherAsync();
+            Assert.That(data.SelectedNodes[^1], Is.SameAs(original));
+            Assert.That(data.HasSyncedBranchUpdate, Is.True);
+            Assert.That(root.CanChangeBranch, Is.True);
+            Assert.That(await manager.ViewSyncedBranchAsync(root).WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(data.SelectedNodes[^1], Is.SameAs(received));
+            Assert.That(data.HasSyncedBranchUpdate, Is.False);
+            Assert.That(data.PersistenceDirtyState.HasChanges, Is.False);
+        }
+        finally
+        {
+            finishGeneration.TrySetResult();
+            finishLoading.TrySetResult();
+            await Task.WhenAll(generation, loading);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task LoadMore_WhenCanceledDuringSecondMatch_RetriesTheWholeUnpublishedPage()
     {
         var first = Metadata("first", 1);

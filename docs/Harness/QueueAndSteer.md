@@ -18,6 +18,15 @@
 ### Preserving `RootChatContext` Single-Foreground Serialization
 `RootChatContext` enforces at most one active foreground `Operation` per `ChatContext` so tree mutations, branch choices, and `Idle` persistence never race.
 
+Foreground operations and detached tools keep the root's selected path through the completion handoff.
+While either owns the path, branch selectors, edits, retries, and requests to follow a synced branch
+are refused rather than queued. Steer, queued inputs, and wake notifications still use the current path.
+Opening another conversation is independent. Reopening a running conversation preserves its reading path
+even if a different durable choice was already synced.
+
+Branch ownership is narrower than the existing sync idle check. History loading and title generation
+still count as work for sync, but do not block navigation. Private turn-completion callbacks block neither.
+
 Rather than running concurrent `GenerateAsync` loops on the same `ChatContext` or eagerly inserting unconsumed future user messages into `ChatData`:
 - Every `ChatContext` owns a thread-safe `ChatPendingInputQueue PendingInputs`:
   - Staging user items (`ChatPendingInputItem`) outside `ChatData` prevents unconsumed future messages from being polluted by cancellation, failure, or earlier context compression summaries, while allowing UI inspection, `Queue <-> Steer` toggling, withdrawal back into the composer draft, or deletion.

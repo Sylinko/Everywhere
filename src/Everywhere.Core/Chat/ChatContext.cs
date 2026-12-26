@@ -148,10 +148,14 @@ public abstract partial class ChatContext : ObservableObject
     /// <summary>
     /// Accepts foreground work, retaining it until its final model updates have completed.
     /// Rejected work does not transfer the caller's message or attachment ownership.
+    /// Set <paramref name="requiresBranchChange"/> when starting work on an alternative path.
     /// </summary>
-    public bool TryExecute(Func<CancellationToken, Task> action, IExceptionHandler exceptionHandler)
+    public bool TryExecute(
+        Func<CancellationToken, Task> action,
+        IExceptionHandler exceptionHandler,
+        bool requiresBranchChange = false)
     {
-        if (!Root.TryStartOperation(this, action, CancellationToken.None, out var operation))
+        if (!Root.TryStartOperation(this, action, requiresBranchChange, CancellationToken.None, out var operation))
         {
             return false;
         }
@@ -165,14 +169,16 @@ public abstract partial class ChatContext : ObservableObject
     /// domain. Initialization must not wait for I/O or touch UI-owned state. Returns false when
     /// admission is rejected; initialization errors propagate to the caller. Once initialized,
     /// background execution and cleanup remain owned by this root and report to the handler.
+    /// Set <paramref name="requiresBranchChange"/> when initialization selects a new branch.
     /// </summary>
     public async Task<bool> TryStartAsync<T>(
         Func<T> initialize,
         Func<T, CancellationToken, Task> execute,
-        IExceptionHandler exceptionHandler
+        IExceptionHandler exceptionHandler,
+        bool requiresBranchChange = false
     )
     {
-        if (!Root.TryStartOperation(this, initialize, execute, out var initialized, out var operation))
+        if (!Root.TryStartOperation(this, initialize, execute, requiresBranchChange, out var initialized, out var operation))
         {
             return false;
         }
@@ -188,7 +194,7 @@ public abstract partial class ChatContext : ObservableObject
     public Task ExecuteAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!Root.TryStartOperation(this, action, cancellationToken, out var operation))
+        if (!Root.TryStartOperation(this, action, requiresBranchChange: false, cancellationToken, out var operation))
         {
             throw new InvalidOperationException("The conversation cannot start another operation.");
         }
@@ -264,12 +270,12 @@ public abstract partial class ChatContext : ObservableObject
     }
 
     /// <summary>
-    /// Applies a user branch choice without treating it as a generation. Its short mutation is
-    /// retained through completion and cannot be admitted after the root has stopped.
+    /// Applies a user branch choice without treating it as a generation. Returns a completed
+    /// task with false if a foreground operation or detached tool still owns the current path.
     /// </summary>
-    public Task SelectChildAsync(ChatMessageNode parent, ChatMessageNode? child)
+    public Task<bool> SelectChildAsync(ChatMessageNode parent, ChatMessageNode? child)
     {
-        return Root.ApplyAsync(() => Data.SelectChild(parent, child));
+        return Root.TryChangeBranchAsync(() => Data.SelectChild(parent, child));
     }
 
     internal void NotifyOperationChanged() => NotifyTurnStateChanged();

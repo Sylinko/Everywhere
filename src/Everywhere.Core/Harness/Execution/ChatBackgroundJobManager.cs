@@ -379,7 +379,8 @@ public sealed class ChatBackgroundJobManager : IDisposable
                         job.ReleaseTurnHold();
                     }
                 },
-                CancellationToken.None)
+                CancellationToken.None,
+                isBackgroundTool: true)
             .Detach();
 
         return job;

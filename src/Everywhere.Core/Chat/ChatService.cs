@@ -421,7 +421,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
-            _logger.ToExceptionHandler());
+            _logger.ToExceptionHandler(),
+            requiresBranchChange: true);
     }
 
     public void Retry(ChatContext chatContext, ChatMessageNode node)
@@ -429,11 +430,6 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         if (node.Message.Role != MEAI.ChatRole.Assistant)
         {
             throw new InvalidOperationException("Only assistant messages can be retried.");
-        }
-
-        if (chatContext.IsBusy)
-        {
-            return;
         }
 
         EnsureDrainHook(chatContext);
@@ -477,7 +473,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
-            _logger.ToExceptionHandler());
+            _logger.ToExceptionHandler(),
+            requiresBranchChange: true);
     }
 
     private static ChatMessageNode ResolveRetryTarget(ChatMessageNode node)

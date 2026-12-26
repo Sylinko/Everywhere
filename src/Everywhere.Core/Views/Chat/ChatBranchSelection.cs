@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Chat;
 
 namespace Everywhere.Views;
@@ -34,8 +35,19 @@ public sealed class ChatBranchSelection : ObservableObject
             var children = parent.Children;
             var index = Math.Clamp(value, -1, children.Count - 1);
             var child = index >= 0 ? Node.Data.FindNode(children[index]) : null;
+            var selection = _context.SelectChildAsync(parent, child);
+            if (selection.IsCompletedSuccessfully && !selection.Result)
+            {
+                // Admission can close before the control sees CanChangeBranch. Reassert the
+                // unchanged index after the spinner finishes writing its two-way binding.
+                Dispatcher.UIThread.Post(() => OnPropertyChanged());
+                return;
+            }
+
+            // Rejection is synchronous. Keep successive clicks relative to the last accepted
+            // choice even when the graph mutation is queued behind a sync commit.
             SetProperty(ref _choiceIndex, index);
-            _context.SelectChildAsync(parent, child).Detach();
+            selection.Detach();
         }
     }
 

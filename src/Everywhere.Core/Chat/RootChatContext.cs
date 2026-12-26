@@ -37,6 +37,19 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     /// </summary>
     public ChatBackgroundJobManager BackgroundJobs { get; }
 
+    /// <summary>
+    /// Gets whether the displayed branch can be changed without redirecting a generation
+    /// or a detached tool's completion. Other conversations can still be opened.
+    /// </summary>
+    public bool CanChangeBranch
+    {
+        get
+        {
+            using var scope = _lifetimeLock.EnterScope();
+            return !HasBranchWork;
+        }
+    }
+
     // The manager indexes this same reference. Only accepted work promotes it; views and
     // pending saves retain the context through their own ordinary strong references.
     internal ResilientReference<RootChatContext> Reference { get; }
@@ -52,7 +65,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     // The lifetime lock protects both kinds of work. A read-only follow-up must keep the root
     // alive for shutdown, but it cannot change the conversation or delay stable publication.
-    private bool HasChatWork => _operations.Any(static operation => !operation.IsTurnCompletion);
+    private bool HasChatWork => _operations.Any(static operation => operation.Kind != OperationKind.TurnCompletion);
+
+    // A job is marked complete before it hands its result to the next foreground operation.
+    // Keep the branch until the whole operation exits, including that handoff.
+    private bool HasBranchWork => _operations.Any(static operation => operation.OwnsBranch);
 
     internal bool CanAcceptWork
     {
@@ -120,11 +137,12 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     internal bool TryStartOperation(
         ChatContext context,
         Func<CancellationToken, Task> action,
+        bool requiresBranchChange,
         CancellationToken cancellationToken,
         out Task task)
     {
         using var scope = _lifetimeLock.EnterScope();
-        if (AdmitForeground(context, cancellationToken) is not { } operation)
+        if (AdmitForeground(context, requiresBranchChange, cancellationToken) is not { } operation)
         {
             task = Task.CompletedTask;
             return false;
@@ -145,11 +163,12 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         ChatContext context,
         Func<T> initialize,
         Func<T, CancellationToken, Task> action,
+        bool requiresBranchChange,
         [NotNullWhen(true)] out Task<T>? initialized,
         out Task task)
     {
         using var scope = _lifetimeLock.EnterScope();
-        if (AdmitForeground(context, CancellationToken.None) is not { } operation)
+        if (AdmitForeground(context, requiresBranchChange, CancellationToken.None) is not { } operation)
         {
             initialized = null;
             task = Task.CompletedTask;
@@ -172,10 +191,10 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     }
 
     // The caller holds _lifetimeLock through admission and operation scheduling.
-    private Operation? AdmitForeground(ChatContext context, CancellationToken cancellationToken)
+    private Operation? AdmitForeground(ChatContext context, bool requiresBranchChange, CancellationToken cancellationToken)
     {
         if (_isStopping || Data.Metadata.IsArchived || _disposeTask is not null || Data.IsDisposed || context.Data.IsDisposed ||
-            _foregroundOperations.ContainsKey(context))
+            _foregroundOperations.ContainsKey(context) || (requiresBranchChange && HasBranchWork))
         {
             return null;
         }
@@ -185,14 +204,16 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             _turnCompletion?.RequestCancellation();
         }
 
-        var operation = new Operation(_lifetimeCancellation.Token, cancellationToken);
-        _operations.Add(operation);
-        Reference.IsActive = true;
+        var operation = new Operation(OperationKind.Foreground, _lifetimeCancellation.Token, cancellationToken);
         _foregroundOperations.Add(context, operation);
+        TrackOperation(operation);
         return operation;
     }
 
-    internal Task StartBackgroundOperation(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    internal Task StartBackgroundOperation(
+        Func<CancellationToken, Task> action,
+        CancellationToken cancellationToken,
+        bool isBackgroundTool = false)
     {
         using var scope = _lifetimeLock.EnterScope();
         if (_isStopping || _disposeTask is not null)
@@ -200,7 +221,8 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             return Task.FromCanceled(new CancellationToken(true));
         }
 
-        return StartBackgroundOperation(new Operation(_lifetimeCancellation.Token, cancellationToken), action);
+        var kind = isBackgroundTool ? OperationKind.BackgroundTool : OperationKind.Auxiliary;
+        return StartBackgroundOperation(new Operation(kind, _lifetimeCancellation.Token, cancellationToken), action);
     }
 
     // Register before foreground cleanup so shutdown owns the session lease, but only
@@ -215,10 +237,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         }
 
         _turnCompletion?.RequestCancellation();
-        var operation = new Operation(_lifetimeCancellation.Token, foreground.Cancellation.Token)
-        {
-            IsTurnCompletion = true
-        };
+        var operation = new Operation(OperationKind.TurnCompletion, _lifetimeCancellation.Token, foreground.Cancellation.Token);
         _turnCompletion = operation;
         Data.BranchChanged += CancelOnBranchChange;
         return StartBackgroundOperation(operation, RunAsync);
@@ -265,8 +284,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     private Task StartBackgroundOperation(Operation operation, Func<CancellationToken, Task> action)
     {
-        _operations.Add(operation);
-        Reference.IsActive = true;
+        TrackOperation(operation);
         var admission = _workAdmission;
         RunOperationAsync(null, operation, token => RunAfterAdmissionAsync(null, admission, action, token)).Detach();
         return operation.Completion.Task;
@@ -279,14 +297,36 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     internal Task ApplyAsync(Action mutation)
     {
         using var scope = _lifetimeLock.EnterScope();
+        return ScheduleMutation(mutation);
+    }
+
+    /// <summary>
+    /// Admits an external path choice in the same order as other mutations and foreground starts.
+    /// A choice refused during generation must not be replayed when the conversation becomes idle.
+    /// </summary>
+    internal async Task<bool> TryChangeBranchAsync(Action change)
+    {
+        Task pending;
+        using (_lifetimeLock.EnterScope())
+        {
+            if (HasBranchWork) return false;
+            pending = ScheduleMutation(change);
+        }
+
+        await pending.ConfigureAwait(false);
+        return true;
+    }
+
+    // The caller holds _lifetimeLock through admission and scheduling.
+    private Task ScheduleMutation(Action mutation)
+    {
         if (_isStopping || _disposeTask is not null)
         {
             return Task.FromCanceled(new CancellationToken(true));
         }
 
-        var operation = new Operation(_lifetimeCancellation.Token, CancellationToken.None);
-        _operations.Add(operation);
-        Reference.IsActive = true;
+        var operation = new Operation(OperationKind.Auxiliary, _lifetimeCancellation.Token, CancellationToken.None);
+        TrackOperation(operation);
         var shouldWait = !_workAdmission.IsCompleted;
         var pending = shouldWait ? ApplyAfterAdmissionAsync(_workAdmission, mutation) : EnqueueAsync(mutation);
         if (shouldWait)
@@ -299,6 +339,19 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         RunOperationAsync(null, operation, _ => pending).Detach();
         return operation.Completion.Task;
     }
+
+    private void TrackOperation(Operation operation)
+    {
+        var shouldNotify = operation.OwnsBranch && !HasBranchWork;
+        _operations.Add(operation);
+        Reference.IsActive = true;
+        if (shouldNotify)
+        {
+            DispatchAsync(NotifyBranchAvailabilityChanged).Detach();
+        }
+    }
+
+    private void NotifyBranchAvailabilityChanged() => OnPropertyChanged(nameof(CanChangeBranch));
 
     private async Task RunOperationAsync(ChatContext? context, Operation operation, Func<CancellationToken, Task> action)
     {
@@ -332,8 +385,13 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
                 {
                     operation.Cancellation.Dispose();
                     _operations.Remove(operation);
-                    isIdle = !operation.IsTurnCompletion && !HasChatWork;
+                    isIdle = operation.Kind != OperationKind.TurnCompletion && !HasChatWork;
                     Reference.IsActive = _operations.Count != 0;
+                    if (operation.OwnsBranch && !HasBranchWork)
+                    {
+                        DispatchAsync(NotifyBranchAvailabilityChanged).Detach();
+                    }
+
                     if (failure is OperationCanceledException canceled)
                     {
                         operation.Completion.TrySetCanceled(canceled.CancellationToken);
@@ -616,9 +674,19 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         await _execution.Completion.ConfigureAwait(false);
     }
 
-    private sealed class Operation(CancellationToken lifetimeToken, CancellationToken parentToken)
+    private enum OperationKind
     {
-        public bool IsTurnCompletion { get; init; }
+        Foreground,
+        BackgroundTool,
+        Auxiliary,
+        TurnCompletion
+    }
+
+    private sealed class Operation(OperationKind kind, CancellationToken lifetimeToken, CancellationToken parentToken)
+    {
+        public OperationKind Kind { get; } = kind;
+
+        public bool OwnsBranch => Kind is OperationKind.Foreground or OperationKind.BackgroundTool;
 
         public CancellationTokenSource Cancellation { get; } = CancellationTokenSource.CreateLinkedTokenSource(lifetimeToken, parentToken);
 
