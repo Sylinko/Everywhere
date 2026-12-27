@@ -109,11 +109,13 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
 
     /// <summary>
     /// Gets catalog-provided default OpenAI reasoning toggle format for the selected model.
+    /// <see langword="null"/> indicates no catalog default has been applied yet; an explicit
+    /// <see cref="OpenAIReasoningToggleFormat.Auto"/> prevents falling back to static seeds.
     /// This runtime metadata is copied into request snapshots and is not persisted.
     /// </summary>
     [JsonIgnore]
     [SettingsItemIgnore]
-    public OpenAIReasoningToggleFormat DefaultOpenAIReasoningToggleFormat { get; set; }
+    public OpenAIReasoningToggleFormat? DefaultOpenAIReasoningToggleFormat { get; set; }
 
     /// <summary>
     /// Gets whether the endpoint field is editable by the user for this configuration.

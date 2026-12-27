@@ -20,8 +20,7 @@ public sealed record PresetCatalogModelEntry(
 public sealed record PresetProviderModelsReplacement(
     IReadOnlyList<PresetCatalogModelEntry> Models,
     PresetModelSourceStatus SourceStatus,
-    IReadOnlySet<string> SourceModelIds,
-    bool ShouldReplaceModels = true
+    IReadOnlySet<string> SourceModelIds
 );
 
 /// <summary>

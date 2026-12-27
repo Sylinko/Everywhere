@@ -153,11 +153,7 @@ public sealed class CompositePresetModelProvider : ObservableObject, IPresetMode
                 if (!entries.TryGetValue(providerId, out var existing)) continue;
                 if (existing.Provider.CatalogSource != PresetModelCatalogSource.ModelsDev) continue;
 
-                if (replacement.ShouldReplaceModels)
-                {
-                    existing.Entries = replacement.Models;
-                }
-
+                existing.Entries = replacement.Models;
                 existing.SourceStatus = replacement.SourceStatus;
                 existing.SourceModelIds = replacement.SourceModelIds;
             }

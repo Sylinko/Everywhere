@@ -61,6 +61,7 @@ public sealed partial class ModelsDevPresetModelProvider(
         if (IsDisposed) return;
 
         var previous = Catalog;
+        var previousReplacements = Contribution.ProviderReplacements;
         var providers = new List<PresetModelProviderCatalog>();
         var replacements = new Dictionary<string, PresetProviderModelsReplacement>(StringComparer.Ordinal);
         foreach (var seed in PresetModelTemplates.Seeds)
@@ -75,21 +76,22 @@ public sealed partial class ModelsDevPresetModelProvider(
             }
 
             var source = prepared.Providers[provider.Id];
-            var definitions = source.SourceStatus switch
+            var entries = source.SourceStatus switch
             {
-                PresetModelSourceStatus.Available => MaterializeEntries(provider, source.Models),
+                PresetModelSourceStatus.Available => source.Models,
                 PresetModelSourceStatus.Missing => [],
-                _ => current?.Definitions ?? MaterializeEntries(provider, seed.CreateFallbackEntries())
+                _ => previousReplacements is not null && previousReplacements.TryGetValue(provider.Id, out var previousReplacement)
+                    ? previousReplacement.Models
+                    : seed.CreateFallbackEntries()
             };
+            var definitions = MaterializeEntries(provider, entries);
             var snapshot = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                 definitions.Select(static model => KeyValuePair.Create(model.ModelId, model)),
                 current?.DefinitionSnapshot);
             var effectiveStatus = isAuthoritative ? source.SourceStatus : PresetModelSourceStatus.Unknown;
             var effectiveIds = isAuthoritative ? source.SourceModelIds : new HashSet<string>(StringComparer.Ordinal);
-            var shouldReplaceModels = source.SourceStatus is PresetModelSourceStatus.Available or PresetModelSourceStatus.Missing;
-            var replacementModels = source.SourceStatus == PresetModelSourceStatus.Missing ? [] : source.Models;
             providers.Add(new PresetModelProviderCatalog(provider, snapshot, effectiveStatus, effectiveIds));
-            replacements[provider.Id] = new PresetProviderModelsReplacement(replacementModels, effectiveStatus, effectiveIds, shouldReplaceModels);
+            replacements[provider.Id] = new PresetProviderModelsReplacement(entries, effectiveStatus, effectiveIds);
         }
 
         Volatile.Write(ref _catalog, new PresetModelCatalog(providers, isAuthoritative));
