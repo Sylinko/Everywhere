@@ -23,7 +23,7 @@
     <PackageReference Include="AngleSharp"/>
     <PackageReference Include="Anthropic"/>
     <PackageReference Include="Avalonia"/>
-    <PackageReference Include="Avalonia.Native" Condition="'$(IsMacOS)' == 'true'"/>
+    <PackageReference Condition="'$(IsMacOS)' == 'true'" Include="Avalonia.Native"/>
     <PackageReference Include="Avalonia.Fonts.Inter"/>
     <PackageReference Include="Avalonia.AvaloniaEdit"/>
     <PackageReference Include="Avalonia.HtmlRenderer"/>
@@ -59,6 +59,7 @@
     <PackageReference Include="MonoMod.RuntimeDetour"/>
     <PackageReference Include="Motion.Avalonia"/>
     <PackageReference Include="OllamaSharp"/>
+    <PackageReference Condition="'$(Configuration)' == 'Debug'" Include="OpenDevTools.Avalonia" />
     <PackageReference Include="OpenTelemetry"/>
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
     <PackageReference Include="OpenTelemetry.Extensions.Hosting"/>
@@ -83,7 +84,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Condition="'$(Configuration)' == 'Debug'" Include="..\..\3rd\ClassicDiagnostics.Avalonia\src\ClassicDiagnostics.Avalonia.csproj"/>
     <ProjectReference Include="..\..\3rd\shad-ui\src\ShadUI\ShadUI.csproj"/>
     <ProjectReference Include="..\Everywhere.Abstractions\Everywhere.Abstractions.csproj"/>
     <ProjectReference Include="..\Everywhere.Authentication\Everywhere.Authentication.csproj"/>

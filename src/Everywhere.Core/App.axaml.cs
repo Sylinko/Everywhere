@@ -8,7 +8,6 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using Everywhere.Common;
 using Everywhere.Configuration;
-using Everywhere.Extensions;
 using Everywhere.Interop;
 using Everywhere.Messages;
 using Everywhere.Modding;
@@ -25,7 +24,7 @@ using Serilog;
 using ShadUI;
 using TextMateSharp.Grammars;
 #if DEBUG
-using ClassicDiagnostics.Avalonia;
+using OpenDevTools.Avalonia;
 #endif
 
 namespace Everywhere;
@@ -82,7 +81,13 @@ public sealed partial class App(IServiceProvider serviceProvider) : Application,
             return;
         }
 
-        this.AttachDevTools();
+        this.AttachDevTools(new DevToolsOptions
+        {
+            EventRecorder = new EventRecorderOptions
+            {
+                Enabled = false
+            }
+        });
 #endif
 
         // After this, ThemeChanged event from the system can be received
