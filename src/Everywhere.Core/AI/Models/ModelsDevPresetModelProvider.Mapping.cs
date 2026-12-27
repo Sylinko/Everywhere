@@ -5,8 +5,9 @@ partial class ModelsDevPresetModelProvider
     private static PreparedCatalog ConvertCatalog(Dictionary<string, ModelsDevProvider> providers)
     {
         var result = new Dictionary<string, PreparedProvider>(StringComparer.Ordinal);
-        foreach (var local in PresetModelTemplates.Providers)
+        foreach (var seed in PresetModelTemplates.Seeds)
         {
+            var local = seed.Provider;
             if (local.CatalogSource != PresetModelCatalogSource.ModelsDev)
             {
                 continue;
@@ -31,7 +32,7 @@ partial class ModelsDevPresetModelProvider
             {
                 knownIds.Add(entryId);
                 if (source.Id is { } id) knownIds.Add(id);
-                var policy = local.ModelDefinitions.FirstOrDefault(model => model.ModelId == source.Id);
+                var policy = seed.FallbackModels.FirstOrDefault(model => model.ModelId == source.Id);
                 var model = PresetModelCatalogMapping.ConvertCatalogModel(source, policy);
                 if (model is null || !seenModels.Add(model.ModelId)) continue;
                 definitions.Add(model);
@@ -48,10 +49,16 @@ partial class ModelsDevPresetModelProvider
             definitions.Sort(ModelDefinitionComparer.Shared);
             if (!definitions.Any(static model => model.IsDefault)) definitions[0] = definitions[0] with { IsDefault = true };
 
-            var resolved = definitions
-                .Select(model => PresetModelCatalogMapping.CreateDefinition(local, model))
-                .ToArray();
-            result[local.Id] = new PreparedProvider(PresetModelSourceStatus.Available, resolved, knownIds);
+            var entries = new PresetCatalogModelEntry[definitions.Count];
+            for (var index = 0; index < definitions.Count; index++)
+            {
+                var model = definitions[index];
+                var overrides = default(ModelConnectionOverrides);
+                seed.ModelOverrides?.TryGetValue(model.ModelId, out overrides);
+                entries[index] = new PresetCatalogModelEntry(model, overrides);
+            }
+
+            result[local.Id] = new PreparedProvider(PresetModelSourceStatus.Available, entries, knownIds);
         }
 
         return result.Values.All(static provider => provider.SourceStatus is PresetModelSourceStatus.Missing or PresetModelSourceStatus.Unmappable) ?

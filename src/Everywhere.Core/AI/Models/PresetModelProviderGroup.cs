@@ -1,9 +1,9 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace Everywhere.AI;
 
 /// <summary>
-/// Represents a brand-level grouping of one or more <see cref="ModelProviderTemplate"/> entries
+/// Represents a brand-level grouping of one or more <see cref="PresetProvider"/> entries
 /// (for example, regional or billing-plan variants of the same provider).
 /// </summary>
 public sealed class PresetModelProviderGroup
@@ -18,11 +18,11 @@ public sealed class PresetModelProviderGroup
 
     public IDynamicLocaleKey? BadgeKey { get; }
 
-    public IReadOnlyList<ModelProviderTemplate> Variants { get; }
+    public IReadOnlyList<PresetProvider> Variants { get; }
 
     public bool HasMultipleVariants => Variants.Count > 1;
 
-    internal PresetModelProviderGroup(IReadOnlyList<ModelProviderTemplate> variants)
+    internal PresetModelProviderGroup(IReadOnlyList<PresetProvider> variants)
     {
         ArgumentOutOfRangeException.ThrowIfZero(variants.Count);
 
@@ -60,7 +60,7 @@ public sealed class PresetModelProviderGroup
     /// Returns whether a single <paramref name="variant"/> matches the normalized <paramref name="query"/>
     /// by ID, localized display or variant names, endpoint, or search keywords.
     /// </summary>
-    public static bool MatchesVariant(ModelProviderTemplate variant, string? query)
+    public static bool MatchesVariant(PresetProvider variant, string? query)
     {
         if (string.IsNullOrWhiteSpace(query)) return true;
 
@@ -73,12 +73,9 @@ public sealed class PresetModelProviderGroup
             return true;
         }
 
-        if (variant.SearchKeywords is { } keywords)
+        foreach (var keyword in variant.SearchKeywords)
         {
-            foreach (var keyword in keywords)
-            {
-                if (Contains(keyword, trimmed)) return true;
-            }
+            if (Contains(keyword, trimmed)) return true;
         }
 
         return false;
@@ -88,13 +85,13 @@ public sealed class PresetModelProviderGroup
     /// Resolves the preferred variant when selecting this brand group as a whole.
     /// Preserves <paramref name="currentSelection"/> if it already belongs to this group.
     /// </summary>
-    public ModelProviderTemplate GetDefaultVariant(ModelProviderTemplate? currentSelection)
+    public PresetProvider GetDefaultVariant(PresetProvider? currentSelection)
     {
         if (currentSelection is not null)
         {
             foreach (var variant in Variants)
             {
-                if (variant.Equals(currentSelection)) return variant;
+                if (string.Equals(variant.Id, currentSelection.Id, StringComparison.Ordinal)) return variant;
             }
         }
 

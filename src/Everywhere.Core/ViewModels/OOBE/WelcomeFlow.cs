@@ -88,17 +88,17 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     public AdvancedAssistantConfiguration? AdvancedConfiguration => Assistant.Configuration as AdvancedAssistantConfiguration;
     public OfficialAssistantConfiguration? OfficialConfiguration => Assistant.Configuration as OfficialAssistantConfiguration;
 
-    public static IReadOnlyList<ModelProviderTemplate> PresetProviders => PresetModelTemplates.Providers;
+    public static IReadOnlyList<PresetProvider> PresetProviders => PresetModelTemplates.Providers;
 
     public IPresetModelProvider? PresetModelProvider => _presetModelProvider;
 
     /// <summary>
     /// Gets or sets the built-in provider selected in preset onboarding mode.
     /// </summary>
-    public ModelProviderTemplate? SelectedPresetProvider
+    public PresetProvider? SelectedPresetProvider
     {
         get => PresetConfiguration is { } preset
-            ? _presetModelProvider?.Catalog.GetProviderTemplate(preset.ProviderId) ?? preset.ModelProviderTemplate
+            ? _presetModelProvider?.Catalog.GetPresetProvider(preset.ProviderId) ?? preset.PresetProvider
             : null;
         set
         {
@@ -112,11 +112,16 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
             {
                 lock (preset)
                 {
-                    preset.SelectApiKeyAuthentication(Guid.Empty);
                     preset.ProviderId = value.Id;
-                    preset.Endpoint = value.Endpoint;
-                    preset.Schema = value.Schema;
-                    preset.Apply((ModelDefinitionTemplate?)null);
+                    preset.Apply(null, value.DefaultConnection);
+                    if (value.Schema == ModelProviderSchema.Ollama)
+                    {
+                        preset.SelectNoAuthentication();
+                    }
+                    else
+                    {
+                        preset.SelectApiKeyAuthentication(Guid.Empty);
+                    }
                 }
             }
 
@@ -220,11 +225,11 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     }
 
     /// <summary>
-    /// Gets the active preset provider template when configuring a built-in provider, or <see langword="null"/>.
+    /// Gets the active preset provider metadata when configuring a built-in provider, or <see langword="null"/>.
     /// </summary>
-    public ModelProviderTemplate? DisplayProviderTemplate =>
+    public PresetProvider? DisplayProviderTemplate =>
         IsPresetMode && Assistant.Configuration is PresetAssistantConfiguration preset
-            ? _presetModelProvider?.Catalog.GetProviderTemplate(preset.ProviderId) ?? preset.ModelProviderTemplate
+            ? _presetModelProvider?.Catalog.GetPresetProvider(preset.ProviderId) ?? preset.PresetProvider
             : null;
 
     /// <summary>
@@ -240,11 +245,11 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
     /// <summary>
     /// Gets the signature preset providers surfaced as stacked avatars on the model-source card.
     /// </summary>
-    public static IReadOnlyList<ModelProviderTemplate> FeaturedOwnProviders { get; } =
+    public static IReadOnlyList<PresetProvider> FeaturedOwnProviders { get; } =
         ((ReadOnlySpan<string>)["openai", "google", "anthropic", "deepseek", "moonshotai", "minimax"])
         .AsValueEnumerable()
         .Select(static id => PresetModelTemplates.Providers.FirstOrDefault(p => p.Id == id))
-        .OfType<ModelProviderTemplate>()
+        .OfType<PresetProvider>()
         .ToArray();
 
     /// <summary>
@@ -737,7 +742,7 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
         // Validation and UI projections do not alter the outgoing connection payload.
         if (e.PropertyName is nameof(AssistantConfiguration.HasErrors)
             or nameof(AssistantConfiguration.SettingsItems)
-            or nameof(PresetAssistantConfiguration.ModelProviderTemplate))
+            or nameof(PresetAssistantConfiguration.PresetProvider))
         {
             return;
         }
@@ -900,8 +905,9 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
                 var synthesized = new AssistantCatalogItem(
                     scopeId,
                     Assistant.Configuration.ToTemplate(),
-                    Assistant.Configuration.Schema,
-                    Assistant.Configuration.Endpoint ?? string.Empty,
+                    new ModelConnectionProfile(
+                        Assistant.Configuration.Schema,
+                        Assistant.Configuration.Endpoint ?? string.Empty),
                     IsFallback: false);
                 CatalogModels = [synthesized];
                 IsSelectedCatalogModelUnlisted = false;

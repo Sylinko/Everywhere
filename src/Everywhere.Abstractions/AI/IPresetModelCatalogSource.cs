@@ -1,25 +1,27 @@
 using System.ComponentModel;
+using Everywhere.Collections;
 using Everywhere.Common;
 
 namespace Everywhere.AI;
 
 /// <summary>
-/// Represents an optional per-model connection override declared by a provider template.
+/// Unmaterialized catalog model entry carrying optional per-model connection overrides and
+/// preserving whether specializations were explicitly declared by the source.
 /// </summary>
-public sealed record PresetModelOverride(
-    ModelProviderSchema? Schema = null,
-    string? Endpoint = null,
-    OpenAIReasoningToggleFormat? OpenAIReasoningToggleFormat = null
+public sealed record PresetCatalogModelEntry(
+    ModelDefinitionTemplate Model,
+    ModelConnectionOverrides ConnectionOverrides = default,
+    ModelSpecializations? ExplicitSpecializations = null
 );
 
 /// <summary>
-/// Represents a single model entry contributed by a cloud preset catalog patch.
+/// Replaces the unmaterialized model entries for a <see cref="PresetModelCatalogSource.ModelsDev"/> provider.
 /// </summary>
-public sealed record CloudPresetModelEntry(
-    ModelDefinitionTemplate Model,
-    ModelProviderSchema? Schema = null,
-    string? Endpoint = null,
-    OpenAIReasoningToggleFormat? OpenAIReasoningToggleFormat = null
+public sealed record PresetProviderModelsReplacement(
+    IReadOnlyList<PresetCatalogModelEntry> Models,
+    PresetModelSourceStatus SourceStatus,
+    IReadOnlySet<string> SourceModelIds,
+    bool ShouldReplaceModels = true
 );
 
 /// <summary>
@@ -28,23 +30,21 @@ public sealed record CloudPresetModelEntry(
 public sealed record CloudPresetProviderPatch(
     string Id,
     PresetModelCatalogSource? CatalogSource = null,
-    bool? Hidden = null,
+    bool? IsHidden = null,
     IDynamicLocaleKey? DisplayNameKey = null,
     string? GroupId = null,
     IDynamicLocaleKey? GroupDisplayNameKey = null,
     IDynamicLocaleKey? VariantDisplayNameKey = null,
-    string[]? SearchKeywords = null,
+    ValueArray<string>? SearchKeywords = null,
     string? LightIconUrl = null,
     string? DarkIconUrl = null,
-    string? Endpoint = null,
+    ModelConnectionOverrides ConnectionOverrides = default,
     string? OfficialWebsiteUrl = null,
     string? ApiKeyUrl = null,
     string? DocumentationUrl = null,
-    ModelProviderSchema? Schema = null,
-    OpenAIReasoningToggleFormat? OpenAIReasoningToggleFormat = null,
     IDynamicLocaleKey? BadgeKey = null,
     int? Order = null,
-    IReadOnlyList<CloudPresetModelEntry>? Models = null,
+    IReadOnlyList<PresetCatalogModelEntry>? Models = null,
     bool HasAuthoritativeModels = false,
     IReadOnlySet<string>? SourceModelIds = null
 );
@@ -54,7 +54,7 @@ public sealed record CloudPresetProviderPatch(
 /// </summary>
 public sealed record PresetModelCatalogContribution(
     bool IsValidated,
-    IReadOnlyDictionary<string, PresetModelProviderCatalog>? ProviderReplacements = null,
+    IReadOnlyDictionary<string, PresetProviderModelsReplacement>? ProviderReplacements = null,
     IReadOnlyList<CloudPresetProviderPatch>? CloudPatches = null
 )
 {

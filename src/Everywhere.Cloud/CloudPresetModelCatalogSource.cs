@@ -115,12 +115,12 @@ public sealed class CloudPresetModelCatalogSource(
                 ? kws.AsValueEnumerable().Where(static word => !string.IsNullOrWhiteSpace(word)).ToArray()
                 : null;
 
-            List<CloudPresetModelEntry>? modelEntries = null;
+            List<PresetCatalogModelEntry>? modelEntries = null;
             HashSet<string>? knownIds = null;
             var hasAuthoritativeModels = false;
             if (provider.Models is not null)
             {
-                modelEntries = new List<CloudPresetModelEntry>(provider.Models.Count);
+                modelEntries = new List<PresetCatalogModelEntry>(provider.Models.Count);
                 knownIds = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var (modelKey, model) in provider.Models)
                 {
@@ -148,20 +148,20 @@ public sealed class CloudPresetModelCatalogSource(
                     }
 
                     var targetModel = string.IsNullOrWhiteSpace(model.Id) ? model with { Id = modelKey } : model;
+                    var explicitSpecializations = ParseSpecializations(model.Specializations);
                     var converted = PresetModelCatalogMapping.ConvertCatalogModel(
                         targetModel,
                         policy: null,
                         deprecationDate: PresetModelCatalogMapping.ParseDate(model.DeprecationDate),
-                        specializations: ParseSpecializations(model.Specializations),
+                        specializations: explicitSpecializations,
                         isDefault: model.IsDefault,
                         iconUrl: SanitizeHttpsUrl(model.IconUrl));
                     if (converted is null) continue;
 
-                    modelEntries.Add(new CloudPresetModelEntry(
+                    modelEntries.Add(new PresetCatalogModelEntry(
                         converted,
-                        modelSchema,
-                        modelApi,
-                        ParseToggleFormat(model.OpenAIReasoningToggleFormat)));
+                        new ModelConnectionOverrides(modelSchema, modelApi, ParseToggleFormat(model.OpenAIReasoningToggleFormat)),
+                        explicitSpecializations));
                 }
 
                 // Treat an explicit empty map as authoritative; reject all-malformed non-empty maps as non-authoritative.
@@ -171,20 +171,18 @@ public sealed class CloudPresetModelCatalogSource(
             patches.Add(new CloudPresetProviderPatch(
                 Id: id,
                 CatalogSource: catalogSource,
-                Hidden: provider.Hidden,
+                IsHidden: provider.Hidden,
                 DisplayNameKey: provider.Name,
                 GroupId: string.IsNullOrWhiteSpace(provider.GroupId) ? null : provider.GroupId,
                 GroupDisplayNameKey: provider.GroupName,
                 VariantDisplayNameKey: provider.VariantName,
-                SearchKeywords: keywords is { Length: > 0 } ? keywords : null,
+                SearchKeywords: keywords is { Length: > 0 } ? new ValueArray<string>(keywords) : null,
                 LightIconUrl: lightIconUrl,
                 DarkIconUrl: darkIconUrl,
-                Endpoint: apiUrl,
+                ConnectionOverrides: new ModelConnectionOverrides(schema, apiUrl, toggleFormat),
                 OfficialWebsiteUrl: websiteUrl,
                 ApiKeyUrl: apiKeyUrl,
                 DocumentationUrl: docUrl,
-                Schema: schema,
-                OpenAIReasoningToggleFormat: toggleFormat,
                 BadgeKey: provider.Badge,
                 Order: provider.Order,
                 Models: modelEntries,

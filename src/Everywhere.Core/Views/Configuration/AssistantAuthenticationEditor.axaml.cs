@@ -205,7 +205,7 @@ public sealed class AssistantAuthenticationEditor : TemplatedControl, ISettingsI
             nameof(AssistantConfiguration.Schema) or
             nameof(AssistantConfiguration.Endpoint) or
             nameof(PresetAssistantConfiguration.ProviderId) or
-            nameof(PresetAssistantConfiguration.ModelProviderTemplate) or
+            nameof(PresetAssistantConfiguration.PresetProvider) or
             nameof(PresetAssistantConfiguration.ProviderApiKeyUrl))
         {
             Dispatcher.UIThread.PostOnDemand(Reconcile);

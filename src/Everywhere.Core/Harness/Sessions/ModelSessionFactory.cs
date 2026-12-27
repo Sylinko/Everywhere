@@ -203,7 +203,7 @@ public sealed class ModelSessionFactory(
         string? apiKey = null;
         if (configuration is PresetAssistantConfiguration presetConfig)
         {
-            if (presetConfig.Schema != ModelProviderSchema.Ollama && presetConfig.ModelProviderTemplate?.Schema != ModelProviderSchema.Ollama)
+            if (presetConfig.HasAuthentication && presetConfig.Authentication is not NoAuthentication)
             {
                 apiKey = ApiKey.GetKey(presetConfig.GetApiKeyId());
             }

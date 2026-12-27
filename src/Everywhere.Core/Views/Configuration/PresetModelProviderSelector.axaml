@@ -361,13 +361,13 @@
 
                                             <TextBlock
                                               VerticalAlignment="Center"
-                                              IsVisible="{Binding Template.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                              Text="{Binding Template.VariantDisplayNameKey^, FallbackValue={x:Null}}"
+                                              IsVisible="{Binding Provider.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                              Text="{Binding Provider.VariantDisplayNameKey^, FallbackValue={x:Null}}"
                                               TextTrimming="CharacterEllipsis"/>
                                             <TextBlock
                                               VerticalAlignment="Center"
-                                              IsVisible="{Binding Template.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNull}}"
-                                              Text="{Binding Template.DisplayNameKey^}"
+                                              IsVisible="{Binding Provider.VariantDisplayNameKey, Converter={x:Static ObjectConverters.IsNull}}"
+                                              Text="{Binding Provider.DisplayNameKey^}"
                                               TextTrimming="CharacterEllipsis"/>
                                           </DockPanel>
                                         </Button>

@@ -360,9 +360,9 @@ public sealed class WelcomeFlowTests
                     [
                         KeyValuePair.Create(
                             "gpt-5-mini",
-                            PresetModelCatalogMapping.CreateDefinition(
+                            PresetModelCatalogMapping.MaterializeDefinition(
                                 openAiTemplate,
-                                new ModelDefinitionTemplate
+                                new PresetCatalogModelEntry(new ModelDefinitionTemplate
                                 {
                                     ModelId = "gpt-5-mini",
                                     Name = "GPT-5 Mini",
@@ -372,12 +372,12 @@ public sealed class WelcomeFlowTests
                                     OutputModalities = Modalities.Text,
                                     SupportsToolCall = true,
                                     IsDefault = true
-                                })),
+                                }))),
                         KeyValuePair.Create(
                             "gpt-5.4",
-                            PresetModelCatalogMapping.CreateDefinition(
+                            PresetModelCatalogMapping.MaterializeDefinition(
                                 openAiTemplate,
-                                new ModelDefinitionTemplate
+                                new PresetCatalogModelEntry(new ModelDefinitionTemplate
                                 {
                                     ModelId = "gpt-5.4",
                                     Name = "GPT-5.4",
@@ -386,7 +386,7 @@ public sealed class WelcomeFlowTests
                                     InputModalities = Modalities.Text | Modalities.Image | Modalities.Pdf,
                                     OutputModalities = Modalities.Text,
                                     SupportsToolCall = true
-                                }))
+                                })))
                     ]),
                     PresetModelSourceStatus.Available,
                     new HashSet<string>(["gpt-5-mini", "gpt-5.4"]))
@@ -455,9 +455,9 @@ public sealed class WelcomeFlowTests
                     [
                         KeyValuePair.Create(
                             "gpt-5.6",
-                            PresetModelCatalogMapping.CreateDefinition(
+                            PresetModelCatalogMapping.MaterializeDefinition(
                                 openAiTemplate,
-                                new ModelDefinitionTemplate
+                                new PresetCatalogModelEntry(new ModelDefinitionTemplate
                                 {
                                     ModelId = "gpt-5.6",
                                     Name = "GPT-5.6",
@@ -467,12 +467,12 @@ public sealed class WelcomeFlowTests
                                     OutputModalities = Modalities.Text,
                                     SupportsToolCall = true,
                                     ReleaseDate = new DateOnly(2026, 10, 1)
-                                })),
+                                }))),
                         KeyValuePair.Create(
                             "gpt-5.4",
-                            PresetModelCatalogMapping.CreateDefinition(
+                            PresetModelCatalogMapping.MaterializeDefinition(
                                 openAiTemplate,
-                                new ModelDefinitionTemplate
+                                new PresetCatalogModelEntry(new ModelDefinitionTemplate
                                 {
                                     ModelId = "gpt-5.4",
                                     Name = "GPT-5.4",
@@ -483,7 +483,7 @@ public sealed class WelcomeFlowTests
                                     SupportsToolCall = true,
                                     ReleaseDate = new DateOnly(2026, 3, 1),
                                     IsDefault = true
-                                }))
+                                })))
                     ]),
                     PresetModelSourceStatus.Available,
                     new HashSet<string>(["gpt-5.6", "gpt-5.4"]))

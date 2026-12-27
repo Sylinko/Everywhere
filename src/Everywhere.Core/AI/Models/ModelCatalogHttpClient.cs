@@ -49,10 +49,10 @@ public abstract class ModelCatalogHttpClient<TCatalog>(IHttpClientFactory httpCl
     {
         if (response.IsSuccessStatusCode) return;
 
-        DateTimeOffset? retryAfter = response.StatusCode == HttpStatusCode.TooManyRequests
+        var retryAfter = response.StatusCode == HttpStatusCode.TooManyRequests
             ? response.Headers.RetryAfter?.Date ??
               DateTimeOffset.UtcNow + (response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1))
-            : null;
+            : (DateTimeOffset?)null;
         throw new ModelCatalogHttpException(
             response.StatusCode,
             retryAfter,

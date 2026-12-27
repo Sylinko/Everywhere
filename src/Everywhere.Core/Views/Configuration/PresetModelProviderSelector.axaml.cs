@@ -37,12 +37,12 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         set => SetValue(PresetModelProviderProperty, value);
     }
 
-    public static readonly StyledProperty<ModelProviderTemplate?> SelectedProviderProperty =
-        AvaloniaProperty.Register<PresetModelProviderSelector, ModelProviderTemplate?>(
+    public static readonly StyledProperty<PresetProvider?> SelectedProviderProperty =
+        AvaloniaProperty.Register<PresetModelProviderSelector, PresetProvider?>(
             nameof(SelectedProvider),
             defaultBindingMode: BindingMode.TwoWay);
 
-    public ModelProviderTemplate? SelectedProvider
+    public PresetProvider? SelectedProvider
     {
         get => GetValue(SelectedProviderProperty);
         set => SetValue(SelectedProviderProperty, value);
@@ -262,7 +262,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
             if (!_isSynchronizing &&
                 _configuration is not null &&
                 _catalog is not null &&
-                change.NewValue is ModelProviderTemplate selected &&
+                change.NewValue is PresetProvider selected &&
                 !string.Equals(selected.Id, _configuration.ProviderId, StringComparison.Ordinal))
             {
                 _catalog.ApplyPresetProvider(_configuration, selected);
@@ -272,15 +272,15 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
             {
                 peer.RaisePropertyChangedEvent(
                     ValuePatternIdentifiers.ValueProperty,
-                    FormatAutomationValue(change.GetOldValue<ModelProviderTemplate?>()),
-                    FormatAutomationValue(change.GetNewValue<ModelProviderTemplate?>()));
+                    FormatAutomationValue(change.GetOldValue<PresetProvider?>()),
+                    FormatAutomationValue(change.GetNewValue<PresetProvider?>()));
             }
         }
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PresetModelProviderSelectorAutomationPeer(this);
 
-    private static string? FormatAutomationValue(ModelProviderTemplate? template) => template?.DisplayNameKey.ToString();
+    private static string? FormatAutomationValue(PresetProvider? provider) => provider?.DisplayNameKey.ToString();
 
     [RelayCommand]
     private void SelectGroup(object? parameter)
@@ -307,8 +307,8 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     {
         var variant = parameter switch
         {
-            PresetModelProviderVariantItem item => item.Template,
-            ModelProviderTemplate template => template,
+            PresetModelProviderVariantItem item => item.Provider,
+            PresetProvider provider => provider,
             _ => null
         };
         if (variant is null) return;
@@ -360,7 +360,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         UpdateFilteredGroups();
     }
 
-    private void CommitSelection(ModelProviderTemplate selected)
+    private void CommitSelection(PresetProvider selected)
     {
         if (!Equals(SelectedProvider, selected))
         {
@@ -460,13 +460,13 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     private static bool TryMatchSingleVariant(
         PresetModelProviderGroup group,
         string? query,
-        [NotNullWhen(true)] out ModelProviderTemplate? matched)
+        [NotNullWhen(true)] out PresetProvider? matched)
     {
         matched = null;
         if (string.IsNullOrWhiteSpace(query)) return false;
 
         var trimmed = query.Trim();
-        var single = (ModelProviderTemplate?)null;
+        var single = (PresetProvider?)null;
         foreach (var variant in group.Variants)
         {
             if (PresetModelProviderGroup.MatchesVariant(variant, trimmed))
@@ -552,7 +552,7 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
 
     private void HandleConfigurationChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PresetAssistantConfiguration.ProviderId) or nameof(PresetAssistantConfiguration.ModelProviderTemplate) &&
+        if (e.PropertyName is nameof(PresetAssistantConfiguration.ProviderId) or nameof(PresetAssistantConfiguration.PresetProvider) &&
             _isAttached)
         {
             Dispatcher.UIThread.PostOnDemand(SynchronizeFromConfiguration);
@@ -566,8 +566,8 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         _isSynchronizing = true;
         try
         {
-            var resolved = PresetModelProvider?.Catalog.GetProviderTemplate(_configuration.ProviderId)
-                ?? _configuration.ModelProviderTemplate;
+            var resolved = PresetModelProvider?.Catalog.GetPresetProvider(_configuration.ProviderId)
+                ?? _configuration.PresetProvider;
             SetCurrentValue(SelectedProviderProperty, resolved);
         }
         finally
@@ -591,7 +591,8 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
 
             foreach (var variantItem in item.Variants)
             {
-                variantItem.IsSelected = isSelectedGroup && variantItem.Template.Equals(selected);
+                variantItem.IsSelected = isSelectedGroup &&
+                    string.Equals(variantItem.Provider.Id, selected?.Id, StringComparison.Ordinal);
             }
         }
     }
@@ -675,25 +676,25 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         internal PresetModelProviderGroupItem(PresetModelProviderGroup group)
         {
             Group = group;
-            Variants = [.. group.Variants.Select(static template => new PresetModelProviderVariantItem(template))];
+            Variants = [.. group.Variants.Select(static provider => new PresetModelProviderVariantItem(provider))];
         }
 
         internal void UpdateGroup(PresetModelProviderGroup group)
         {
-            var previousVariants = Variants.ToDictionary(static item => item.Template.Id, StringComparer.Ordinal);
+            var previousVariants = Variants.ToDictionary(static item => item.Provider.Id, StringComparer.Ordinal);
             Group = group;
             var updatedVariants = new PresetModelProviderVariantItem[group.Variants.Count];
             for (var index = 0; index < group.Variants.Count; index++)
             {
-                var template = group.Variants[index];
-                if (previousVariants.TryGetValue(template.Id, out var existing))
+                var provider = group.Variants[index];
+                if (previousVariants.TryGetValue(provider.Id, out var existing))
                 {
-                    existing.Template = template;
+                    existing.Provider = provider;
                     updatedVariants[index] = existing;
                 }
                 else
                 {
-                    updatedVariants[index] = new PresetModelProviderVariantItem(template);
+                    updatedVariants[index] = new PresetModelProviderVariantItem(provider);
                 }
             }
 
@@ -706,11 +707,11 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
     }
 
     /// <summary>
-    /// Stable UI presentation wrapper for a single <see cref="ModelProviderTemplate"/> variant inside a brand group.
+    /// Stable UI presentation wrapper for a single <see cref="PresetProvider"/> variant inside a brand group.
     /// </summary>
     public sealed partial class PresetModelProviderVariantItem : ObservableObject
     {
-        public ModelProviderTemplate Template
+        public PresetProvider Provider
         {
             get;
             internal set => SetProperty(ref field, value);
@@ -719,9 +720,9 @@ public sealed partial class PresetModelProviderSelector : TemplatedControl
         [ObservableProperty]
         public partial bool IsSelected { get; set; }
 
-        internal PresetModelProviderVariantItem(ModelProviderTemplate template)
+        internal PresetModelProviderVariantItem(PresetProvider provider)
         {
-            Template = template;
+            Provider = provider;
         }
     }
 

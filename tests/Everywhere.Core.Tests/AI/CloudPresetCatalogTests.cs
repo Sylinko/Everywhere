@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Net;
 using System.Net.Http.Headers;
 using Avalonia.Controls;
@@ -8,8 +9,13 @@ using Everywhere.Authentication;
 using Everywhere.Cloud;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Core.Tests.Configuration;
+using Everywhere.Harness;
 using Everywhere.I18N;
+using Everywhere.Modding.Abstractions;
 using Everywhere.Views;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -240,7 +246,8 @@ public class CloudPresetCatalogTests
                 Assert.That(cachedA6.SourceModelIds, Is.Empty);
             }
 
-            // A non-empty cloud model map whose entries all fail mapping must retain built-in fallback models.
+            // A non-empty cloud model map whose entries all fail mapping must retain built-in fallback models
+            // while still applying accepted provider-level connection updates.
             const string allMalformedJson = """
             {
               "version": 1,
@@ -248,6 +255,8 @@ public class CloudPresetCatalogTests
                 "a6api": {
                   "id": "a6api",
                   "catalog_source": "cloud",
+                  "api": "https://rotated.a6api.example/v1",
+                  "schema": "OpenAIResponses",
                   "models": {
                     "broken": {
                       "id": "broken",
@@ -276,6 +285,16 @@ public class CloudPresetCatalogTests
                 Assert.That(malformedA6!.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Unmappable));
                 Assert.That(malformedA6.Definitions, Is.Not.Empty);
                 Assert.That(malformedA6.SourceModelIds, Does.Contain("broken"));
+                Assert.That(
+                    malformedA6.Definitions.Single(static d => d.ModelId == "gemini-4-hydrogen").Endpoint,
+                    Is.EqualTo("https://rotated.a6api.example/v1"));
+                Assert.That(
+                    malformedA6.Definitions.Single(static d => d.ModelId == "gemini-4-hydrogen").Schema,
+                    Is.EqualTo(ModelProviderSchema.OpenAIResponses));
+                // Per-model overrides remain intact even when provider defaults rotate.
+                Assert.That(
+                    malformedA6.Definitions.Single(static d => d.ModelId == "claude-sonnet-5-6").Schema,
+                    Is.EqualTo(ModelProviderSchema.Anthropic));
             }
         }
         finally
@@ -284,12 +303,269 @@ public class CloudPresetCatalogTests
         }
     }
 
+    [Test]
+    public async Task CompositeProvider_WhenCloudUpdatesProviderDefaultsWithoutModels_RecomputesInheritedDefinitionsAndKeepsOverrides()
+    {
+        const string patchWithoutModelsJson = """
+        {
+          "version": 1,
+          "providers": {
+            "a6api": {
+              "id": "a6api",
+              "catalog_source": "cloud",
+              "api": "https://edge.a6api.example/v1",
+              "schema": "OpenAIResponses",
+              "openai_reasoning_toggle_format": "EnableThinking"
+            }
+          }
+        }
+        """;
+        var cloudBaseUri = new Uri("https://everywhere-cloud.sylinko.com");
+        var cachePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            using var handler = new DelegateHandler((_, _) => Task.FromResult(Response(patchWithoutModelsJson)));
+            using var source = new CloudPresetModelCatalogSource(
+                new ClientFactory(handler, cloudBaseUri),
+                NullLogger<CloudPresetModelCatalogSource>.Instance,
+                cloudBaseUri,
+                cachePath,
+                new SemanticVersion(1));
+            using var composite = new CompositePresetModelProvider([source]);
+
+            await source.RefreshAsync();
+
+            var a6 = composite.Catalog.GetProvider("a6api")!;
+            var gemini = a6.Definitions.Single(static d => d.ModelId == "gemini-4-hydrogen");
+            var claude = a6.Definitions.Single(static d => d.ModelId == "claude-sonnet-5-6");
+            var deepSeek = a6.Definitions.Single(static d => d.ModelId == "deepseek-v4.1-flash");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(gemini.Endpoint, Is.EqualTo("https://edge.a6api.example/v1"));
+                Assert.That(gemini.Schema, Is.EqualTo(ModelProviderSchema.OpenAIResponses));
+                Assert.That(gemini.OpenAIReasoningToggleFormat, Is.EqualTo(OpenAIReasoningToggleFormat.EnableThinking));
+
+                Assert.That(claude.Endpoint, Is.EqualTo("https://edge.a6api.example/v1"));
+                Assert.That(claude.Schema, Is.EqualTo(ModelProviderSchema.Anthropic));
+
+                Assert.That(deepSeek.OpenAIReasoningToggleFormat, Is.EqualTo(OpenAIReasoningToggleFormat.ThinkingType));
+            }
+        }
+        finally
+        {
+            if (File.Exists(cachePath)) File.Delete(cachePath);
+        }
+    }
+
+    [Test]
+    public async Task CompositeProvider_WhenCloudSpecifiesDefaultSpecializations_ClearsBuiltInFlagsWhileOmittedInheritsThem()
+    {
+        const string explicitDefaultJson = """
+        {
+          "version": 1,
+          "providers": {
+            "a6api": {
+              "id": "a6api",
+              "catalog_source": "cloud",
+              "models": {
+                "deepseek-v4.1-flash": {
+                  "id": "deepseek-v4.1-flash",
+                  "name": "DeepSeek V4.1 Flash",
+                  "tool_call": true,
+                  "modalities": { "input": ["text"], "output": ["text"] },
+                  "limit": { "context": 1048576, "output": 393216 },
+                  "specializations": ["Default"]
+                }
+              }
+            }
+          }
+        }
+        """;
+        const string omittedSpecializationsJson = """
+        {
+          "version": 1,
+          "providers": {
+            "a6api": {
+              "id": "a6api",
+              "catalog_source": "cloud",
+              "models": {
+                "deepseek-v4.1-flash": {
+                  "id": "deepseek-v4.1-flash",
+                  "name": "DeepSeek V4.1 Flash",
+                  "tool_call": true,
+                  "modalities": { "input": ["text"], "output": ["text"] },
+                  "limit": { "context": 1048576, "output": 393216 }
+                }
+              }
+            }
+          }
+        }
+        """;
+        var cloudBaseUri = new Uri("https://everywhere-cloud.sylinko.com");
+        var explicitCache = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var omittedCache = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            using var explicitHandler = new DelegateHandler((_, _) => Task.FromResult(Response(explicitDefaultJson)));
+            using var explicitSource = new CloudPresetModelCatalogSource(
+                new ClientFactory(explicitHandler, cloudBaseUri),
+                NullLogger<CloudPresetModelCatalogSource>.Instance,
+                cloudBaseUri,
+                explicitCache,
+                new SemanticVersion(1));
+            using var explicitComposite = new CompositePresetModelProvider([explicitSource]);
+            await explicitSource.RefreshAsync();
+
+            using var omittedHandler = new DelegateHandler((_, _) => Task.FromResult(Response(omittedSpecializationsJson)));
+            using var omittedSource = new CloudPresetModelCatalogSource(
+                new ClientFactory(omittedHandler, cloudBaseUri),
+                NullLogger<CloudPresetModelCatalogSource>.Instance,
+                cloudBaseUri,
+                omittedCache,
+                new SemanticVersion(1));
+            using var omittedComposite = new CompositePresetModelProvider([omittedSource]);
+            await omittedSource.RefreshAsync();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(
+                    explicitComposite.Catalog.GetDefinitions("a6api").Single().Model.Specializations,
+                    Is.EqualTo(ModelSpecializations.Default));
+                Assert.That(
+                    omittedComposite.Catalog.GetDefinitions("a6api").Single().Model.Specializations,
+                    Is.EqualTo(ModelSpecializations.TitleGeneration | ModelSpecializations.ContextCompression));
+            }
+        }
+        finally
+        {
+            if (File.Exists(explicitCache)) File.Delete(explicitCache);
+            if (File.Exists(omittedCache)) File.Delete(omittedCache);
+        }
+    }
+
+    [Test]
+    public void CompositeProvider_WhenMultipleSourcesRefresh_SettlesIsRefreshingToFalse()
+    {
+        var sourceA = new ToggleableRefreshingSource();
+        var sourceB = new ToggleableRefreshingSource();
+        using var composite = new CompositePresetModelProvider([sourceA, sourceB]);
+
+        sourceA.SetRefreshing(true);
+        Assert.That(composite.IsRefreshing, Is.True);
+
+        sourceB.SetRefreshing(true);
+        Assert.That(composite.IsRefreshing, Is.True);
+
+        sourceA.SetRefreshing(false);
+        Assert.That(composite.IsRefreshing, Is.True);
+
+        sourceB.SetRefreshing(false);
+        Assert.That(composite.IsRefreshing, Is.False);
+    }
+
+    [Test]
+    public async Task CompositeProvider_WhenModelsDevRestoresUnvalidatedCache_PublishesCachedModelsWithUnknownStatus()
+    {
+        var modelsDevCache = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            // Seed a valid models.dev cache file first.
+            const string modelsDevJson =
+                """{"openai":{"models":{"cached-gpt":{"id":"cached-gpt","name":"Cached GPT","tool_call":true,"modalities":{"input":["text"],"output":["text"]},"limit":{"context":200000,"output":32768}}}}}""";
+            using (var seedHandler = new DelegateHandler((_, _) => Task.FromResult(Response(modelsDevJson))))
+            using (var seedSource = new ModelsDevPresetModelProvider(
+                new ClientFactory(seedHandler),
+                NullLogger<ModelsDevPresetModelProvider>.Instance))
+            {
+                RedirectModelsDevCache(seedSource, modelsDevCache);
+                await seedSource.RefreshAsync();
+            }
+
+            // Restore the cache without network revalidation and verify CompositePresetModelProvider publishes it.
+            using var restoredSource = new ModelsDevPresetModelProvider(
+                new ClientFactory(new DelegateHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)))),
+                NullLogger<ModelsDevPresetModelProvider>.Instance);
+            RedirectModelsDevCache(restoredSource, modelsDevCache);
+            using var composite = new CompositePresetModelProvider([restoredSource]);
+
+            await restoredSource.RestoreCacheAsync();
+
+            var openAi = composite.Catalog.GetProvider("openai");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(openAi, Is.Not.Null);
+                Assert.That(openAi!.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Unknown));
+                Assert.That(openAi.Definitions.Select(static d => d.ModelId), Is.EqualTo((string[])["cached-gpt"]));
+            }
+        }
+        finally
+        {
+            if (File.Exists(modelsDevCache)) File.Delete(modelsDevCache);
+        }
+    }
+
+    [Test]
+    public async Task AssistantCatalog_WhenSwitchingProviderFromExternalAuth_SelectsTargetDefaultWithoutOldAccountFilter()
+    {
+        var openAiSeed = PresetModelTemplates.FindSeed("openai")!;
+        var a6Seed = PresetModelTemplates.FindSeed("a6api")!;
+        var catalogSnapshot = new PresetModelCatalog(
+            [
+                ModelsDevPresetModelProvider.CreateInitialProviderCatalog(openAiSeed),
+                ModelsDevPresetModelProvider.CreateInitialProviderCatalog(a6Seed)
+            ],
+            isValidated: true);
+        var presetProvider = Substitute.For<IPresetModelProvider>();
+        presetProvider.Catalog.Returns(catalogSnapshot);
+        var officialProvider = Substitute.For<IOfficialModelProvider>();
+        officialProvider.Catalog.Returns(OfficialModelCatalog.Empty);
+
+        var authRegistry = new AuthenticationProviderRegistry();
+        var context = Substitute.For<IModContext>();
+        context.ModId.Returns("acme.oauth");
+        context.Stopping.Returns(CancellationToken.None);
+        var authProvider = Substitute.For<IAuthenticationProvider, IAccountModelCatalogProvider>();
+        authProvider.Id.Returns("acme.oauth");
+        var accountCatalog = (IAccountModelCatalogProvider)authProvider;
+        accountCatalog.GetCatalog("acct_1").Returns(new AccountModelCatalogState(
+            [new AccountModelCatalogEntry("account-only-model", "Account Only")],
+            IsAuthoritative: true,
+            IsSignInRequired: false));
+        await using var registration = authRegistry.Register(context, authProvider);
+
+        var assistantCatalog = new AssistantCatalog(presetProvider, officialProvider, authRegistry);
+        var config = new PresetAssistantConfiguration
+        {
+            ProviderId = openAiSeed.Provider.Id,
+            ModelId = "account-only-model",
+            Authentication = new ExternalAuthentication
+            {
+                ProviderId = "acme.oauth",
+                AccountId = "acct_1",
+                AccountDisplayName = "Alice"
+            }
+        };
+
+        assistantCatalog.ApplyPresetProvider(config, a6Seed.Provider);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(config.ProviderId, Is.EqualTo("a6api"));
+            Assert.That(config.ModelId, Is.EqualTo("claude-sonnet-5-6"));
+            Assert.That(config.Schema, Is.EqualTo(ModelProviderSchema.Anthropic));
+            Assert.That(config.Authentication, Is.InstanceOf<ApiKeyAuthentication>());
+            Assert.That(config.GetApiKeyId(), Is.EqualTo(Guid.Empty));
+        }
+    }
+
     [AvaloniaTest]
     public void AssistantCatalog_AndDynamicUrls_ApplyPerModelOverridesAndRefreshLinks()
     {
-        var baseA6 = PresetModelTemplates.Providers.Single(static p => p.Id == "a6api");
+        var a6Seed = PresetModelTemplates.FindSeed("a6api")!;
+        var baseA6 = a6Seed.Provider;
         var initialCatalog = new PresetModelCatalog(
-            [ModelsDevPresetModelProvider.CreateInitialProviderCatalog(baseA6)],
+            [ModelsDevPresetModelProvider.CreateInitialProviderCatalog(a6Seed)],
             isValidated: false);
 
         var presetProvider = Substitute.For<IPresetModelProvider>();
@@ -326,7 +602,7 @@ public class CloudPresetCatalogTests
             Assert.That(modelItem.DocumentUrl, Is.EqualTo("https://a6api.cc/#/docs"));
         }
 
-        // Selecting GPT-6 switches schema to OpenAIResponses; specialized DeepSeek switches back to OpenAI.
+        // Selecting GPT-6 switches schema to OpenAIResponses; specialized DeepSeek uses OpenAI with ThinkingType.
         var selection = assistantCatalog.Resolve(config);
         config.Apply(selection.Items.Single(static i => i.ModelId == "gpt-6.3-astra"));
         var titleModel = assistantCatalog.ResolveSpecializedModel(config, ModelSpecializations.TitleGeneration);
@@ -335,12 +611,13 @@ public class CloudPresetCatalogTests
             Assert.That(config.Schema, Is.EqualTo(ModelProviderSchema.OpenAIResponses));
             Assert.That(titleModel.Model?.ModelId, Is.EqualTo("deepseek-v4.1-flash"));
             Assert.That(titleModel.Schema, Is.EqualTo(ModelProviderSchema.OpenAI));
+            Assert.That(titleModel.OpenAIReasoningToggleFormat, Is.EqualTo(OpenAIReasoningToggleFormat.ThinkingType));
         }
 
         // Cloud refresh updating website/endpoint propagates on Synchronize.
         var updatedA6 = baseA6 with
         {
-            Endpoint = "https://edge.a6api.example/v1",
+            DefaultConnection = baseA6.DefaultConnection with { Endpoint = "https://edge.a6api.example/v1" },
             OfficialWebsiteUrl = "https://a6api.example/?ref=ever",
             ApiKeyUrl = "https://a6api.example/keys",
             DocumentationUrl = "https://a6api.example/docs"
@@ -353,9 +630,8 @@ public class CloudPresetCatalogTests
                     KeyValuePair.Create(
                         "gpt-6.3-astra",
                         new PresetModelDefinition(
-                            baseA6.ModelDefinitions.Single(static m => m.ModelId == "gpt-6.3-astra"),
-                            ModelProviderSchema.OpenAIResponses,
-                            "https://edge.a6api.example/v1"))
+                            a6Seed.FallbackModels.Single(static m => m.ModelId == "gpt-6.3-astra"),
+                            new ModelConnectionProfile(ModelProviderSchema.OpenAIResponses, "https://edge.a6api.example/v1")))
                 ]),
                 PresetModelSourceStatus.Available,
                 new HashSet<string>(["gpt-6.3-astra"]))],
@@ -372,6 +648,150 @@ public class CloudPresetCatalogTests
             Assert.That(providerItem.DocumentTextKey, Is.EqualTo(new DynamicLocaleKey(Everywhere.Core.I18N.LocaleKey.Common_OfficialWebsite)));
             Assert.That(modelItem.DocumentUrl, Is.EqualTo("https://a6api.example/docs"));
             Assert.That(modelItem.DocumentTextKey, Is.Null);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task HasAuthentication_AndModelSessionFactory_FollowSelectedModelSchemaForMixedProvider()
+    {
+        using var secretScope = new SecretStoreScope();
+        var keyId = Guid.CreateVersion7();
+        secretScope.Store.GetSecret(ApiKey.ServiceName, keyId.ToString("N")).Returns("sk-mixed-test");
+
+        var mixedProvider = new PresetProvider
+        {
+            Id = "mixed-ollama",
+            DisplayNameKey = new DirectLocaleKey("Mixed Ollama"),
+            CatalogSource = PresetModelCatalogSource.Cloud,
+            DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.Ollama, "https://mixed.example/v1")
+        };
+        var openAiModel = new ModelDefinitionTemplate
+        {
+            ModelId = "cloud-gpt",
+            Name = "Cloud GPT",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 128_000,
+            OutputLimit = 8_192
+        };
+
+        var config = new PresetAssistantConfiguration
+        {
+            ProviderId = mixedProvider.Id,
+            CatalogProvider = mixedProvider,
+            ModelId = openAiModel.ModelId,
+            Endpoint = "https://mixed.example/v1",
+            Schema = ModelProviderSchema.OpenAI,
+            Authentication = new ApiKeyAuthentication { ApiKeyId = keyId }
+        };
+
+        using var authHandler = new DelegateHandler((request, _) =>
+        {
+            Assert.That(request.Headers.Authorization?.Parameter, Is.EqualTo("sk-mixed-test"));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":"1","object":"chat.completion","created":0,"model":"cloud-gpt","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}""")
+            });
+        });
+
+        var factory = new ModelSessionFactory(
+            new ClientFactory(authHandler),
+            NullLoggerFactory.Instance,
+            new AuthenticationProviderRegistry(),
+            Substitute.For<IAuthenticationHttpHandlerFactory>());
+
+        Assert.That(config.HasAuthentication, Is.True);
+        using (var session = factory.Create(new Assistant { Configuration = config }))
+        {
+            var response = await session.ChatClient.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")]);
+            Assert.That(response.Text, Is.EqualTo("ok"));
+        }
+
+        // Clearing ModelId falls back to provider default schema (Ollama), hiding auth again.
+        config.ModelId = null;
+        Assert.That(config.HasAuthentication, Is.False);
+    }
+
+    [AvaloniaTest]
+    public async Task AssistantCatalogSynchronizer_WhenSwitchingMixedOpenAIAndOllamaModels_DoesNotRollBackSchemaOrAuthentication()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var settings = new Settings(services);
+        var mixedProvider = new PresetProvider
+        {
+            Id = "mixed-provider",
+            DisplayNameKey = new DirectLocaleKey("Mixed Provider"),
+            CatalogSource = PresetModelCatalogSource.Cloud,
+            DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://mixed.example/v1")
+        };
+        var openAiModel = new ModelDefinitionTemplate
+        {
+            ModelId = "openai-model",
+            Name = "OpenAI Model",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 128_000,
+            OutputLimit = 8_192
+        };
+        var ollamaModel = new ModelDefinitionTemplate
+        {
+            ModelId = "ollama-model",
+            Name = "Ollama Model",
+            SupportsToolCall = true,
+            InputModalities = Modalities.Text,
+            OutputModalities = Modalities.Text,
+            ContextLimit = 128_000,
+            OutputLimit = 8_192
+        };
+        var catalogSnapshot = new PresetModelCatalog(
+            [new PresetModelProviderCatalog(
+                mixedProvider,
+                ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+                [
+                    KeyValuePair.Create(
+                        openAiModel.ModelId,
+                        new PresetModelDefinition(openAiModel, mixedProvider.DefaultConnection)),
+                    KeyValuePair.Create(
+                        ollamaModel.ModelId,
+                        new PresetModelDefinition(ollamaModel, new ModelConnectionProfile(ModelProviderSchema.Ollama, "https://ollama.example")))
+                ]),
+                PresetModelSourceStatus.Available,
+                new HashSet<string>([openAiModel.ModelId, ollamaModel.ModelId], StringComparer.Ordinal))],
+            isValidated: true);
+
+        var presetSource = Substitute.For<IPresetModelProvider>();
+        presetSource.Catalog.Returns(catalogSnapshot);
+        var officialSource = Substitute.For<IOfficialModelProvider>();
+        officialSource.Catalog.Returns(OfficialModelCatalog.Empty);
+        var authRegistry = new AuthenticationProviderRegistry();
+        var assistantCatalog = new AssistantCatalog(presetSource, officialSource, authRegistry);
+        using var synchronizer = new AssistantCatalogSynchronizer(settings, assistantCatalog, presetSource, officialSource, authRegistry);
+
+        var keyId = Guid.CreateVersion7();
+        var config = new PresetAssistantConfiguration
+        {
+            ProviderId = mixedProvider.Id,
+            ModelId = openAiModel.ModelId,
+            Endpoint = mixedProvider.Endpoint,
+            Schema = ModelProviderSchema.OpenAI,
+            Authentication = new ApiKeyAuthentication { ApiKeyId = keyId }
+        };
+        var assistant = new CustomAssistant { Configuration = config };
+        settings.Model.CustomAssistants.Add(assistant);
+        await ((IAsyncInitializer)synchronizer).InitializeAsync(CancellationToken.None);
+
+        var targetItem = assistantCatalog.Resolve(config).Items.Single(static i => i.ModelId == "ollama-model");
+        config.Apply(targetItem);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(config.ModelId, Is.EqualTo("ollama-model"));
+            Assert.That(config.Schema, Is.EqualTo(ModelProviderSchema.Ollama));
+            Assert.That(config.Authentication, Is.InstanceOf<NoAuthentication>());
+            Assert.That(config.HasAuthentication, Is.False);
         }
     }
 
@@ -393,10 +813,10 @@ public class CloudPresetCatalogTests
 
             await source.RefreshAsync();
 
-            var a6Api = composite.Catalog.GetProviderTemplate("a6api");
-            var newRelay = composite.Catalog.GetProviderTemplate("new-relay");
+            var a6Api = composite.Catalog.GetPresetProvider("a6api");
+            var newRelay = composite.Catalog.GetPresetProvider("new-relay");
             var config = new PresetAssistantConfiguration { ProviderId = "new-relay" };
-            config.CatalogProviderTemplate = newRelay;
+            config.CatalogProvider = newRelay;
 
             using (Assert.EnterMultipleScope())
             {
@@ -412,22 +832,26 @@ public class CloudPresetCatalogTests
     }
 
     [AvaloniaTest]
-    public void ProviderSelector_WhenCatalogAddsProvider_UpdatesGroupsWhilePreservingSelection()
+    public void ProviderSelector_WhenCatalogUpdatesMetadataForExistingIds_RefreshesSelectedProviderAndVariantRow()
     {
-        var openAi = PresetModelTemplates.Providers.Single(static p => p.Id == "openai");
-        var added = new ModelProviderTemplate
+        var openAiSeed = PresetModelTemplates.FindSeed("openai")!;
+        var moonshotIntlSeed = PresetModelTemplates.FindSeed("moonshotai")!;
+        var moonshotCnSeed = PresetModelTemplates.FindSeed("moonshotai-cn")!;
+        var added = new PresetProvider
         {
             Id = "sponsor-x",
             DisplayNameKey = new DirectLocaleKey("Sponsor X"),
             BadgeKey = new DirectLocaleKey("Sponsor"),
             CatalogSource = PresetModelCatalogSource.Cloud,
-            Endpoint = "https://sponsor-x.example/v1",
-            Schema = ModelProviderSchema.OpenAI,
-            ModelDefinitions = []
+            DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://sponsor-x.example/v1")
         };
 
         var currentCatalog = new PresetModelCatalog(
-            [ModelsDevPresetModelProvider.CreateInitialProviderCatalog(openAi)],
+            [
+                ModelsDevPresetModelProvider.CreateInitialProviderCatalog(openAiSeed),
+                ModelsDevPresetModelProvider.CreateInitialProviderCatalog(moonshotIntlSeed),
+                ModelsDevPresetModelProvider.CreateInitialProviderCatalog(moonshotCnSeed)
+            ],
             isValidated: true);
         var provider = Substitute.For<IPresetModelProvider>();
         // ReSharper disable once AccessToModifiedClosure -- NSubstitute returns the swapped catalog snapshot dynamically.
@@ -450,28 +874,48 @@ public class CloudPresetCatalogTests
             window.UpdateLayout();
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(selector.FilteredGroups.Select(static g => g.Group.GroupId), Is.EqualTo((string[])["openai"]));
+                Assert.That(selector.FilteredGroups.Select(static g => g.Group.GroupId), Is.EqualTo((string[])["openai", "moonshot"]));
                 Assert.That(selector.SelectedProvider?.Id, Is.EqualTo("openai"));
             }
 
+            var updatedOpenAi = openAiSeed.Provider with { OfficialWebsiteUrl = "https://updated-openai.example" };
+            var updatedMoonshotCn = moonshotCnSeed.Provider with { VariantDisplayNameKey = new DirectLocaleKey("China Updated") };
+
             currentCatalog = new PresetModelCatalog(
                 [
-                    ModelsDevPresetModelProvider.CreateInitialProviderCatalog(openAi),
-                    ModelsDevPresetModelProvider.CreateInitialProviderCatalog(added)
+                    ModelsDevPresetModelProvider.CreateInitialProviderCatalog(openAiSeed with { Provider = updatedOpenAi }),
+                    ModelsDevPresetModelProvider.CreateInitialProviderCatalog(moonshotIntlSeed),
+                    ModelsDevPresetModelProvider.CreateInitialProviderCatalog(moonshotCnSeed with { Provider = updatedMoonshotCn }),
+                    ModelsDevPresetModelProvider.CreateEmptyProviderCatalog(added)
                 ],
                 isValidated: true);
             provider.CatalogChanged += Raise.Event<EventHandler>(provider, EventArgs.Empty);
 
+            var moonshotVariant = selector.FilteredGroups
+                .Single(static g => g.Group.GroupId == "moonshot")
+                .Variants
+                .Single(static v => v.Provider.Id == "moonshotai-cn");
+
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(selector.FilteredGroups.Select(static g => g.Group.GroupId), Is.EqualTo((string[])["openai", "sponsor-x"]));
+                Assert.That(selector.FilteredGroups.Select(static g => g.Group.GroupId), Is.EqualTo((string[])["openai", "moonshot", "sponsor-x"]));
                 Assert.That(selector.SelectedProvider?.Id, Is.EqualTo("openai"));
+                Assert.That(selector.SelectedProvider?.OfficialWebsiteUrl, Is.EqualTo("https://updated-openai.example"));
+                Assert.That(moonshotVariant.Provider.VariantDisplayNameKey?.ToString(), Is.EqualTo("China Updated"));
             }
         }
         finally
         {
             window.Close();
         }
+    }
+
+    private static void RedirectModelsDevCache(ModelsDevPresetModelProvider source, string cachePath)
+    {
+        var cacheField = typeof(ModelCatalogProvider<Dictionary<string, ModelsDevProvider>, ModelsDevPresetModelProvider.PreparedCatalog>)
+            .GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Single(static field => typeof(IModelCatalogCacheStore<Dictionary<string, ModelsDevProvider>>).IsAssignableFrom(field.FieldType));
+        cacheField.SetValue(source, new ModelsDevCatalogCacheStore(cachePath, 32 * 1024 * 1024));
     }
 
     private static List<SettingsItem> FlattenSettingsItems(IEnumerable<SettingsItem> items)
@@ -500,7 +944,24 @@ public class CloudPresetCatalogTests
         public bool IsRefreshing => false;
         public PresetModelCatalogContribution Contribution { get; } = new(IsValidated: true);
         public event EventHandler? CatalogChanged { add { } remove { } }
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+        public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+        public Task InitializeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task RefreshAsync(IExceptionHandler? exceptionHandler = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class ToggleableRefreshingSource : IPresetModelCatalogSource
+    {
+        public bool IsRefreshing { get; private set; }
+        public PresetModelCatalogContribution Contribution => PresetModelCatalogContribution.Empty;
+        public event EventHandler? CatalogChanged { add { } remove { } }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public void SetRefreshing(bool isRefreshing)
+        {
+            IsRefreshing = isRefreshing;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRefreshing)));
+        }
+
         public Task InitializeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
         public Task RefreshAsync(IExceptionHandler? exceptionHandler = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

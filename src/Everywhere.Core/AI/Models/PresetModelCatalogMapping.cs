@@ -9,16 +9,8 @@ namespace Everywhere.AI;
 /// </summary>
 public static class PresetModelCatalogMapping
 {
-    public static PresetModelDefinition CreateDefinition(ModelProviderTemplate provider, ModelDefinitionTemplate model)
-    {
-        PresetModelOverride? modelOverride = null;
-        provider.ModelOverrides?.TryGetValue(model.ModelId, out modelOverride);
-        return new PresetModelDefinition(
-            model,
-            modelOverride?.Schema ?? provider.Schema,
-            modelOverride?.Endpoint ?? provider.Endpoint,
-            modelOverride?.OpenAIReasoningToggleFormat ?? provider.OpenAIReasoningToggleFormat);
-    }
+    public static PresetModelDefinition MaterializeDefinition(PresetProvider provider, PresetCatalogModelEntry entry) =>
+        new(entry.Model, entry.ConnectionOverrides.ApplyTo(provider.DefaultConnection));
 
     public static ModelDefinitionTemplate? ConvertCatalogModel(
         RemoteCatalogModel value,

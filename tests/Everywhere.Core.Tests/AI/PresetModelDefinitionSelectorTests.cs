@@ -192,7 +192,7 @@ public class PresetModelDefinitionSelectorTests
         Assert.That(selector.IsDropDownOpen, Is.True);
         Assert.That(selector.SelectedProvider, Is.Null);
 
-        var tokenPlan = xiaomiItem.Variants.Single(static v => v.Template.Id == "xiaomi-token-plan-cn");
+        var tokenPlan = xiaomiItem.Variants.Single(static v => v.Provider.Id == "xiaomi-token-plan-cn");
         selector.SelectVariantCommand.Execute(tokenPlan);
         Assert.That(selector.SelectedProvider?.Id, Is.EqualTo("xiaomi-token-plan-cn"));
         Assert.That(selector.IsDropDownOpen, Is.False);
@@ -431,7 +431,7 @@ public class PresetModelDefinitionSelectorTests
         var models = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
             definitions.Select(model => KeyValuePair.Create(
                 model.ModelId,
-                PresetModelCatalogMapping.CreateDefinition(provider, model))));
+                PresetModelCatalogMapping.MaterializeDefinition(provider, new PresetCatalogModelEntry(model)))));
         return new PresetModelCatalog(
             [new PresetModelProviderCatalog(
                 provider,
