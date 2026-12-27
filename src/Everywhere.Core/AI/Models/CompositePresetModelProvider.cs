@@ -6,22 +6,25 @@ using Microsoft.Extensions.Logging;
 namespace Everywhere.AI;
 
 /// <summary>
-/// Aggregates built-in provider templates with all registered <see cref="IPresetModelCatalogSource"/>
+/// Aggregates built-in provider seeds with all registered <see cref="IPresetModelCatalogSource"/>
 /// implementations (such as <c>models.dev</c> and <c>everywhere-cloud</c>) into one unified preset catalog.
+/// Merging keeps connection overrides unmaterialized until the final pass so provider-level defaults
+/// apply uniformly to every surviving entry without post-hoc patching.
 /// </summary>
-public sealed partial class CompositePresetModelProvider : ObservableObject, IPresetModelProvider, IAsyncInitializer, IDisposable
+public sealed class CompositePresetModelProvider : ObservableObject, IPresetModelProvider, IAsyncInitializer, IDisposable
 {
     public PresetModelCatalog Catalog => Volatile.Read(ref _catalog);
 
-    [ObservableProperty]
-    public partial bool IsRefreshing { get; private set; }
+    public bool IsRefreshing => Volatile.Read(ref _isRefreshing);
 
     public event EventHandler? CatalogChanged;
 
     private readonly IPresetModelCatalogSource[] _sources;
     private readonly ILogger<CompositePresetModelProvider>? _logger;
     private readonly Lock _mergeLock = new();
+    private readonly Lock _refreshStateLock = new();
     private PresetModelCatalog _catalog;
+    private bool _isRefreshing;
     private int _disposeState;
 
     public CompositePresetModelProvider(
@@ -106,30 +109,40 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
 
     private void UpdateIsRefreshing()
     {
-        IsRefreshing = _sources.Any(static source => source.IsRefreshing);
+        bool isChanged;
+        lock (_refreshStateLock)
+        {
+            var isRefreshing = _sources.Any(static source => source.IsRefreshing);
+            isChanged = _isRefreshing != isRefreshing;
+            _isRefreshing = isRefreshing;
+        }
+
+        if (isChanged)
+        {
+            OnPropertyChanged(nameof(IsRefreshing));
+        }
     }
 
     private PresetModelCatalog BuildCatalog(PresetModelCatalog? previous)
     {
         var entries = new Dictionary<string, MutableProviderEntry>(StringComparer.Ordinal);
         var defaultOrder = 0;
-        foreach (var template in PresetModelTemplates.Providers)
+        foreach (var seed in PresetModelTemplates.Seeds)
         {
-            var initial = ModelsDevPresetModelProvider.CreateInitialProviderCatalog(template);
-            entries[template.Id] = new MutableProviderEntry(
-                template,
+            entries[seed.Provider.Id] = new MutableProviderEntry(
+                seed.Provider,
                 defaultOrder++,
                 isHidden: false,
-                initial.Definitions,
+                seed.CreateFallbackEntries(),
                 PresetModelSourceStatus.Unknown,
                 new HashSet<string>(StringComparer.Ordinal),
-                baseTemplate: template);
+                builtInSeed: seed);
         }
 
         var isAnySourceValidated = false;
         var contributions = _sources.Select(static source => source.Contribution).ToArray();
 
-        // Pass 1: apply models.dev-style provider replacements without touching cloud-managed providers.
+        // Pass 1: apply models.dev-style provider entry replacements without touching cloud-managed providers.
         foreach (var contribution in contributions)
         {
             if (contribution.IsValidated) isAnySourceValidated = true;
@@ -138,15 +151,19 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
             foreach (var (providerId, replacement) in replacements)
             {
                 if (!entries.TryGetValue(providerId, out var existing)) continue;
-                if (existing.Template.CatalogSource != PresetModelCatalogSource.ModelsDev) continue;
+                if (existing.Provider.CatalogSource != PresetModelCatalogSource.ModelsDev) continue;
 
-                existing.Definitions = replacement.Definitions;
+                if (replacement.ShouldReplaceModels)
+                {
+                    existing.Entries = replacement.Models;
+                }
+
                 existing.SourceStatus = replacement.SourceStatus;
                 existing.SourceModelIds = replacement.SourceModelIds;
             }
         }
 
-        // Pass 2: apply first-party cloud patches (new relay providers, metadata/endpoint updates, hidden flags, and per-model overrides).
+        // Pass 2: apply first-party cloud patches (new relay providers, metadata/connection updates, hidden flags, and model layers).
         // Transport safety (public HTTPS only) is enforced by CloudPresetModelCatalogSource.
         foreach (var contribution in contributions)
         {
@@ -158,9 +175,9 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
 
                 if (!entries.TryGetValue(patch.Id, out var existing))
                 {
-                    if (patch.Hidden == true) continue;
+                    if (patch.IsHidden == true) continue;
 
-                    var created = TryCreateProviderTemplate(patch);
+                    var created = TryCreateProvider(patch);
                     if (created is null) continue;
 
                     var isAuthoritative = contribution.IsValidated && patch.HasAuthoritativeModels;
@@ -168,29 +185,27 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
                         created,
                         patch.Order ?? defaultOrder++,
                         isHidden: false,
-                        BuildCloudDefinitions(created, patch, existingPolicyModels: null),
+                        BuildCloudEntries(patch, builtInSeed: null),
                         isAuthoritative ? PresetModelSourceStatus.Available : PresetModelSourceStatus.Unknown,
                         isAuthoritative
                             ? patch.SourceModelIds ?? new HashSet<string>(StringComparer.Ordinal)
                             : new HashSet<string>(StringComparer.Ordinal),
-                        baseTemplate: null);
+                        builtInSeed: null);
                     continue;
                 }
 
-                var mergedTemplate = MergeTemplate(existing.Template, patch);
-                existing.Template = mergedTemplate;
+                existing.Provider = MergeProvider(existing.Provider, patch);
                 if (patch.Order is { } order) existing.Order = order;
-                if (patch.Hidden is { } hidden) existing.IsHidden = hidden;
+                if (patch.IsHidden is { } isHidden) existing.IsHidden = isHidden;
 
                 if (patch.Models is null)
                 {
-                    existing.Definitions = ReapplyProviderDefaults(existing.Definitions, mergedTemplate);
                     continue;
                 }
 
                 if (!patch.HasAuthoritativeModels)
                 {
-                    // Retain fallback/previous definitions when every entry in a non-empty cloud model map failed mapping.
+                    // Retain fallback/previous entries when every entry in a non-empty cloud model map failed mapping.
                     existing.SourceStatus = contribution.IsValidated ? PresetModelSourceStatus.Unmappable : PresetModelSourceStatus.Unknown;
                     if (contribution.IsValidated && patch.SourceModelIds is { } knownIds)
                     {
@@ -200,7 +215,7 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
                     continue;
                 }
 
-                existing.Definitions = BuildCloudDefinitions(mergedTemplate, patch, existing.BaseTemplate?.ModelDefinitions);
+                existing.Entries = BuildCloudEntries(patch, existing.BuiltInSeed);
                 existing.SourceStatus = contribution.IsValidated ? PresetModelSourceStatus.Available : PresetModelSourceStatus.Unknown;
                 existing.SourceModelIds = contribution.IsValidated
                     ? patch.SourceModelIds ?? new HashSet<string>(StringComparer.Ordinal)
@@ -208,32 +223,35 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
             }
         }
 
+        // Pass 3: materialize connection profiles once against each provider's final merged defaults.
         var visible = entries.Values
             .Where(static entry => !entry.IsHidden)
             .OrderBy(static entry => entry.Order)
             .Select(entry =>
             {
-                var previousProvider = previous?.GetProvider(entry.Template.Id);
+                var previousProvider = previous?.GetProvider(entry.Provider.Id);
+                var materialized = entry.Entries.Select(modelEntry =>
+                    PresetModelCatalogMapping.MaterializeDefinition(entry.Provider, modelEntry));
                 var snapshot = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
-                    entry.Definitions.Select(static definition => KeyValuePair.Create(definition.ModelId, definition)),
+                    materialized.Select(static definition => KeyValuePair.Create(definition.ModelId, definition)),
                     previousProvider?.DefinitionSnapshot);
-                return new PresetModelProviderCatalog(entry.Template, snapshot, entry.SourceStatus, entry.SourceModelIds);
+                return new PresetModelProviderCatalog(entry.Provider, snapshot, entry.SourceStatus, entry.SourceModelIds);
             })
             .ToArray();
 
         return new PresetModelCatalog(visible, isAnySourceValidated);
     }
 
-    private static ModelProviderTemplate? TryCreateProviderTemplate(CloudPresetProviderPatch patch)
+    private static PresetProvider? TryCreateProvider(CloudPresetProviderPatch patch)
     {
         if (patch.DisplayNameKey is null ||
-            string.IsNullOrWhiteSpace(patch.Endpoint) ||
-            patch.Schema is not { } schema)
+            string.IsNullOrWhiteSpace(patch.ConnectionOverrides.Endpoint) ||
+            patch.ConnectionOverrides.Schema is not { } schema)
         {
             return null;
         }
 
-        return new ModelProviderTemplate
+        return new PresetProvider
         {
             Id = patch.Id,
             DisplayNameKey = patch.DisplayNameKey,
@@ -242,20 +260,20 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
             VariantDisplayNameKey = patch.VariantDisplayNameKey,
             BadgeKey = patch.BadgeKey,
             CatalogSource = patch.CatalogSource ?? PresetModelCatalogSource.Cloud,
-            SearchKeywords = patch.SearchKeywords,
+            SearchKeywords = patch.SearchKeywords ?? default,
             LightIconUrl = patch.LightIconUrl,
             DarkIconUrl = patch.DarkIconUrl,
-            Endpoint = patch.Endpoint,
+            DefaultConnection = new ModelConnectionProfile(
+                schema,
+                patch.ConnectionOverrides.Endpoint,
+                patch.ConnectionOverrides.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto),
             OfficialWebsiteUrl = patch.OfficialWebsiteUrl,
             ApiKeyUrl = patch.ApiKeyUrl,
-            DocumentationUrl = patch.DocumentationUrl,
-            Schema = schema,
-            OpenAIReasoningToggleFormat = patch.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto,
-            ModelDefinitions = []
+            DocumentationUrl = patch.DocumentationUrl
         };
     }
 
-    private static ModelProviderTemplate MergeTemplate(ModelProviderTemplate existing, CloudPresetProviderPatch patch) => existing with
+    private static PresetProvider MergeProvider(PresetProvider existing, CloudPresetProviderPatch patch) => existing with
     {
         CatalogSource = patch.CatalogSource ?? existing.CatalogSource,
         DisplayNameKey = patch.DisplayNameKey ?? existing.DisplayNameKey,
@@ -266,25 +284,22 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
         SearchKeywords = patch.SearchKeywords ?? existing.SearchKeywords,
         LightIconUrl = patch.LightIconUrl ?? existing.LightIconUrl,
         DarkIconUrl = patch.DarkIconUrl ?? existing.DarkIconUrl,
-        Endpoint = !string.IsNullOrWhiteSpace(patch.Endpoint) ? patch.Endpoint : existing.Endpoint,
+        DefaultConnection = patch.ConnectionOverrides.ApplyTo(existing.DefaultConnection),
         OfficialWebsiteUrl = patch.OfficialWebsiteUrl ?? existing.OfficialWebsiteUrl,
         ApiKeyUrl = patch.ApiKeyUrl ?? existing.ApiKeyUrl,
-        DocumentationUrl = patch.DocumentationUrl ?? existing.DocumentationUrl,
-        Schema = patch.Schema ?? existing.Schema,
-        OpenAIReasoningToggleFormat = patch.OpenAIReasoningToggleFormat ?? existing.OpenAIReasoningToggleFormat
+        DocumentationUrl = patch.DocumentationUrl ?? existing.DocumentationUrl
     };
 
-    private static IReadOnlyList<PresetModelDefinition> BuildCloudDefinitions(
-        ModelProviderTemplate provider,
+    private static IReadOnlyList<PresetCatalogModelEntry> BuildCloudEntries(
         CloudPresetProviderPatch patch,
-        IReadOnlyList<ModelDefinitionTemplate>? existingPolicyModels)
+        BuiltInPresetProvider? builtInSeed)
     {
         if (patch.Models is not { Count: > 0 } cloudModels)
         {
             return [];
         }
 
-        var definitions = new List<PresetModelDefinition>(cloudModels.Count);
+        var entries = new List<PresetCatalogModelEntry>(cloudModels.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in cloudModels)
         {
@@ -293,54 +308,28 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
                 continue;
             }
 
-            var policy = existingPolicyModels?.FirstOrDefault(model => model.ModelId == entry.Model.ModelId);
+            var policy = builtInSeed?.FallbackModels.FirstOrDefault(model => model.ModelId == entry.Model.ModelId);
             var model = entry.Model with
             {
                 DeprecationDate = entry.Model.DeprecationDate ?? policy?.DeprecationDate,
-                Specializations = entry.Model.Specializations != ModelSpecializations.Default
-                    ? entry.Model.Specializations
-                    : policy?.Specializations ?? ModelSpecializations.Default,
+                Specializations = entry.ExplicitSpecializations ?? policy?.Specializations ?? ModelSpecializations.Default,
                 IconUrl = entry.Model.IconUrl ?? policy?.IconUrl
             };
 
-            PresetModelOverride? fallbackOverride = null;
-            provider.ModelOverrides?.TryGetValue(model.ModelId, out fallbackOverride);
-            var effectiveSchema = entry.Schema ?? fallbackOverride?.Schema ?? provider.Schema;
-            var effectiveEndpoint = !string.IsNullOrWhiteSpace(entry.Endpoint)
-                ? entry.Endpoint
-                : fallbackOverride?.Endpoint ?? provider.Endpoint;
-            var effectiveToggle = entry.OpenAIReasoningToggleFormat
-                ?? fallbackOverride?.OpenAIReasoningToggleFormat
-                ?? provider.OpenAIReasoningToggleFormat;
-
-            definitions.Add(new PresetModelDefinition(model, effectiveSchema, effectiveEndpoint, effectiveToggle));
+            var fallbackOverrides = default(ModelConnectionOverrides);
+            builtInSeed?.ModelOverrides?.TryGetValue(model.ModelId, out fallbackOverrides);
+            var effectiveOverrides = fallbackOverrides.Overlay(entry.ConnectionOverrides);
+            entries.Add(new PresetCatalogModelEntry(model, effectiveOverrides, entry.ExplicitSpecializations));
         }
 
-        definitions.Sort(static (left, right) => ModelDefinitionComparer.Shared.Compare(left.Model, right.Model));
-        if (definitions.Count > 0 && !definitions.Any(static definition => definition.Model.IsDefault))
+        entries.Sort(static (left, right) => ModelDefinitionComparer.Shared.Compare(left.Model, right.Model));
+        if (entries.Count > 0 && !entries.Any(static entry => entry.Model.IsDefault))
         {
-            definitions[0] = definitions[0] with { Model = definitions[0].Model with { IsDefault = true } };
+            entries[0] = entries[0] with { Model = entries[0].Model with { IsDefault = true } };
         }
 
-        return definitions;
+        return entries;
     }
-
-    private static PresetModelDefinition[] ReapplyProviderDefaults(
-        IReadOnlyList<PresetModelDefinition> definitions,
-        ModelProviderTemplate provider) =>
-    [
-        .. definitions.Select(definition =>
-        {
-            PresetModelOverride? modelOverride = null;
-            provider.ModelOverrides?.TryGetValue(definition.ModelId, out modelOverride);
-            return definition with
-            {
-                Schema = modelOverride?.Schema ?? definition.Schema,
-                Endpoint = modelOverride?.Endpoint ?? provider.Endpoint,
-                OpenAIReasoningToggleFormat = modelOverride?.OpenAIReasoningToggleFormat ?? definition.OpenAIReasoningToggleFormat
-            };
-        })
-    ];
 
     public void Dispose()
     {
@@ -354,20 +343,20 @@ public sealed partial class CompositePresetModelProvider : ObservableObject, IPr
     }
 
     private sealed class MutableProviderEntry(
-        ModelProviderTemplate template,
+        PresetProvider provider,
         int order,
         bool isHidden,
-        IReadOnlyList<PresetModelDefinition> definitions,
+        IReadOnlyList<PresetCatalogModelEntry> entries,
         PresetModelSourceStatus sourceStatus,
         IReadOnlySet<string> sourceModelIds,
-        ModelProviderTemplate? baseTemplate)
+        BuiltInPresetProvider? builtInSeed)
     {
-        public ModelProviderTemplate Template { get; set; } = template;
+        public PresetProvider Provider { get; set; } = provider;
         public int Order { get; set; } = order;
         public bool IsHidden { get; set; } = isHidden;
-        public IReadOnlyList<PresetModelDefinition> Definitions { get; set; } = definitions;
+        public IReadOnlyList<PresetCatalogModelEntry> Entries { get; set; } = entries;
         public PresetModelSourceStatus SourceStatus { get; set; } = sourceStatus;
         public IReadOnlySet<string> SourceModelIds { get; set; } = sourceModelIds;
-        public ModelProviderTemplate? BaseTemplate { get; } = baseTemplate;
+        public BuiltInPresetProvider? BuiltInSeed { get; } = builtInSeed;
     }
 }

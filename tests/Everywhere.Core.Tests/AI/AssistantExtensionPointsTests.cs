@@ -217,7 +217,9 @@ public sealed class AssistantExtensionPointsTests
             [new PresetModelProviderCatalog(
                 openAiTemplate,
                 ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
-                    [KeyValuePair.Create("gpt-5.4", PresetModelCatalogMapping.CreateDefinition(openAiTemplate, baseModel))]),
+                    [KeyValuePair.Create(
+                        "gpt-5.4",
+                        PresetModelCatalogMapping.MaterializeDefinition(openAiTemplate, new PresetCatalogModelEntry(baseModel)))]),
                 PresetModelSourceStatus.Available,
                 new HashSet<string>(["gpt-5.4"], StringComparer.Ordinal))],
             isValidated: true));

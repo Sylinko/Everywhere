@@ -62,34 +62,34 @@ public sealed partial class ModelsDevPresetModelProvider(
 
         var previous = Catalog;
         var providers = new List<PresetModelProviderCatalog>();
-        var replacements = new Dictionary<string, PresetModelProviderCatalog>(StringComparer.Ordinal);
-        foreach (var template in PresetModelTemplates.Providers)
+        var replacements = new Dictionary<string, PresetProviderModelsReplacement>(StringComparer.Ordinal);
+        foreach (var seed in PresetModelTemplates.Seeds)
         {
-            var current = previous.GetProvider(template.Id);
-            if (template.CatalogSource != PresetModelCatalogSource.ModelsDev)
+            var provider = seed.Provider;
+            var current = previous.GetProvider(provider.Id);
+            if (provider.CatalogSource != PresetModelCatalogSource.ModelsDev)
             {
-                var fallback = current ?? CreateInitialProviderCatalog(template);
+                var fallback = current ?? CreateInitialProviderCatalog(seed);
                 providers.Add(fallback);
                 continue;
             }
 
-            var source = prepared.Providers[template.Id];
+            var source = prepared.Providers[provider.Id];
             var definitions = source.SourceStatus switch
             {
-                PresetModelSourceStatus.Available => source.Models,
+                PresetModelSourceStatus.Available => MaterializeEntries(provider, source.Models),
                 PresetModelSourceStatus.Missing => [],
-                _ => current?.Definitions ?? SortDefinitions(template)
+                _ => current?.Definitions ?? MaterializeEntries(provider, seed.CreateFallbackEntries())
             };
             var snapshot = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                 definitions.Select(static model => KeyValuePair.Create(model.ModelId, model)),
                 current?.DefinitionSnapshot);
-            var providerCatalog = new PresetModelProviderCatalog(
-                template,
-                snapshot,
-                isAuthoritative ? source.SourceStatus : PresetModelSourceStatus.Unknown,
-                isAuthoritative ? source.SourceModelIds : new HashSet<string>(StringComparer.Ordinal));
-            providers.Add(providerCatalog);
-            replacements[template.Id] = providerCatalog;
+            var effectiveStatus = isAuthoritative ? source.SourceStatus : PresetModelSourceStatus.Unknown;
+            var effectiveIds = isAuthoritative ? source.SourceModelIds : new HashSet<string>(StringComparer.Ordinal);
+            var shouldReplaceModels = source.SourceStatus is PresetModelSourceStatus.Available or PresetModelSourceStatus.Missing;
+            var replacementModels = source.SourceStatus == PresetModelSourceStatus.Missing ? [] : source.Models;
+            providers.Add(new PresetModelProviderCatalog(provider, snapshot, effectiveStatus, effectiveIds));
+            replacements[provider.Id] = new PresetProviderModelsReplacement(replacementModels, effectiveStatus, effectiveIds, shouldReplaceModels);
         }
 
         Volatile.Write(ref _catalog, new PresetModelCatalog(providers, isAuthoritative));
@@ -112,28 +112,43 @@ public sealed partial class ModelsDevPresetModelProvider(
         RaiseCatalogChanged(CatalogChanged);
     }
 
-    internal static PresetModelProviderCatalog CreateInitialProviderCatalog(ModelProviderTemplate template) =>
-        new(
-            template,
+    internal static PresetModelProviderCatalog CreateInitialProviderCatalog(BuiltInPresetProvider seed)
+    {
+        var definitions = MaterializeEntries(seed.Provider, seed.CreateFallbackEntries());
+        return new PresetModelProviderCatalog(
+            seed.Provider,
             ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
-                SortDefinitions(template)
-                    .Select(static model => KeyValuePair.Create(model.ModelId, model))),
+                definitions.Select(static model => KeyValuePair.Create(model.ModelId, model))),
             PresetModelSourceStatus.Unknown,
             new HashSet<string>(StringComparer.Ordinal));
+    }
 
-    private static PresetModelCatalog CreateInitialCatalog() =>
-        new(PresetModelTemplates.Providers.Select(CreateInitialProviderCatalog), false);
+    internal static PresetModelProviderCatalog CreateEmptyProviderCatalog(PresetProvider provider)
+    {
+        return new PresetModelProviderCatalog(
+            provider,
+            ModelCatalogSnapshot<PresetModelDefinition, string>.Create([]),
+            PresetModelSourceStatus.Unknown,
+            new HashSet<string>(StringComparer.Ordinal));
+    }
 
-    private static PresetModelDefinition[] SortDefinitions(ModelProviderTemplate template) =>
-        [.. template.ModelDefinitions
-            .OrderBy(static model => model, ModelDefinitionComparer.Shared)
-            .Select(model => PresetModelCatalogMapping.CreateDefinition(template, model))];
+    private static PresetModelCatalog CreateInitialCatalog()
+    {
+        return new PresetModelCatalog(PresetModelTemplates.Seeds.Select(CreateInitialProviderCatalog), false);
+    }
+
+    private static PresetModelDefinition[] MaterializeEntries(
+        PresetProvider provider,
+        IReadOnlyList<PresetCatalogModelEntry> entries)
+    {
+        return [.. entries.Select(entry => PresetModelCatalogMapping.MaterializeDefinition(provider, entry))];
+    }
 
     public sealed record PreparedCatalog(IReadOnlyDictionary<string, PreparedProvider> Providers);
 
     public sealed record PreparedProvider(
         PresetModelSourceStatus SourceStatus,
-        IReadOnlyList<PresetModelDefinition> Models,
+        IReadOnlyList<PresetCatalogModelEntry> Models,
         IReadOnlySet<string> SourceModelIds
     );
 }

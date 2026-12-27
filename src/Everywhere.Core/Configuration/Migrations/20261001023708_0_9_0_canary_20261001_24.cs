@@ -79,8 +79,9 @@ public sealed class _20261001023708_0_9_0_canary_20261001_24 : SettingsMigration
         };
         var modelId = assistant["ModelId"]?.ToString();
         if (string.IsNullOrWhiteSpace(modelId)) modelId = assistant["ModelDefinitionTemplateId"]?.ToString();
-        var provider = type == "preset" ? PresetModelTemplates.Providers.AsValueEnumerable().FirstOrDefault(p => p.Id == providerId) : null;
-        var fallback = provider?.ModelDefinitions.FirstOrDefault(m => m.ModelId == modelId);
+        var seed = type == "preset" ? PresetModelTemplates.FindSeed(providerId) : null;
+        var provider = seed?.Provider;
+        var fallback = seed?.FallbackModels.FirstOrDefault(m => m.ModelId == modelId);
         var configuration = new JsonObject { ["$type"] = type };
         if (fallback is not null)
         {

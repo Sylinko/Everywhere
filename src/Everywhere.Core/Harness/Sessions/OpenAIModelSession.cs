@@ -235,7 +235,7 @@ public sealed class OpenAIModelSession : ModelSession
             }
 
             return configuration is PresetAssistantConfiguration preset
-                ? preset.ModelProviderTemplate?.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto
+                ? preset.PresetProvider?.OpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto
                 : OpenAIReasoningToggleFormat.Auto;
         }
     }

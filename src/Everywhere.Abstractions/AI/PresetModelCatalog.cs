@@ -12,24 +12,28 @@ public enum PresetModelSourceStatus
 }
 
 /// <summary>
-/// Describes a preset catalog model together with its effective connection protocol and endpoint.
+/// Describes a materialized preset catalog model together with its effective connection profile.
 /// </summary>
 public sealed record PresetModelDefinition(
     ModelDefinitionTemplate Model,
-    ModelProviderSchema Schema,
-    string Endpoint,
-    OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.Auto)
+    ModelConnectionProfile Connection)
 {
     public string ModelId => Model.ModelId;
+
+    public ModelProviderSchema Schema => Connection.Schema;
+
+    public string Endpoint => Connection.Endpoint;
+
+    public OpenAIReasoningToggleFormat OpenAIReasoningToggleFormat => Connection.OpenAIReasoningToggleFormat;
 }
 
 public sealed class PresetModelProviderCatalog(
-    ModelProviderTemplate provider,
+    PresetProvider provider,
     ModelCatalogSnapshot<PresetModelDefinition, string> definitions,
     PresetModelSourceStatus sourceStatus,
     IReadOnlySet<string> sourceModelIds)
 {
-    public ModelProviderTemplate Provider { get; } = provider;
+    public PresetProvider Provider { get; } = provider;
 
     public string ProviderId => Provider.Id;
 
@@ -49,7 +53,7 @@ public sealed class PresetModelCatalog
 {
     public bool IsValidated { get; }
 
-    public IReadOnlyList<ModelProviderTemplate> Providers { get; }
+    public IReadOnlyList<PresetProvider> Providers { get; }
 
     public static PresetModelCatalog Empty { get; } = new([], false);
 
@@ -66,7 +70,7 @@ public sealed class PresetModelCatalog
     public PresetModelProviderCatalog? GetProvider(string? providerId) =>
         providerId is not null && _providersById.TryGetValue(providerId, out var provider) ? provider : null;
 
-    public ModelProviderTemplate? GetProviderTemplate(string? providerId) =>
+    public PresetProvider? GetPresetProvider(string? providerId) =>
         GetProvider(providerId)?.Provider;
 
     public IReadOnlyList<PresetModelDefinition> GetDefinitions(string? providerId) =>

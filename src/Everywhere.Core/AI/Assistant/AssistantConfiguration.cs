@@ -145,6 +145,7 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
     public abstract SettingsItems SettingsItems { get; }
 
     private string[]? _defaultReasoningEffortValues;
+    private int _suppressSchemaSideEffectsCount;
 
     /// <summary>Applies the selected model, or clears model metadata when the new provider has no models.</summary>
     /// <remarks>The caller must hold this configuration's synchronization lock.</remarks>
@@ -162,6 +163,31 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
         ReleaseDate = model?.ReleaseDate;
         KnowledgeCutoff = model?.KnowledgeCutoff;
         DefaultReasoningCapabilities = model?.ReasoningCapabilities ?? ReasoningCapabilities.None;
+    }
+
+    /// <summary>
+    /// Applies model metadata and connection fields together, deferring schema-change side effects
+    /// until all properties reflect the target model so reentrant synchronization cannot roll state back.
+    /// </summary>
+    /// <remarks>The caller must hold this configuration's synchronization lock.</remarks>
+    public void Apply(ModelDefinitionTemplate? model, ModelConnectionProfile connection)
+    {
+        var previousSchema = Schema;
+        _suppressSchemaSideEffectsCount++;
+        try
+        {
+            Apply(model);
+            ApplyConnectionCore(connection);
+        }
+        finally
+        {
+            _suppressSchemaSideEffectsCount--;
+        }
+
+        if (_suppressSchemaSideEffectsCount == 0 && previousSchema != Schema)
+        {
+            OnSchemaModified(previousSchema, Schema);
+        }
     }
 
     public ModelDefinitionTemplate ToTemplate() => new()
@@ -187,11 +213,16 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
         return !HasErrors;
     }
 
-    public virtual void Apply(AssistantCatalogItem catalogItem)
+    public void Apply(AssistantCatalogItem catalogItem) =>
+        Apply(catalogItem.Model, catalogItem.Connection);
+
+    /// <summary>
+    /// Writes connection fields during <see cref="Apply(ModelDefinitionTemplate?, ModelConnectionProfile)"/>.
+    /// </summary>
+    protected virtual void ApplyConnectionCore(ModelConnectionProfile connection)
     {
-        Schema = catalogItem.Schema;
-        DefaultOpenAIReasoningToggleFormat = catalogItem.OpenAIReasoningToggleFormat;
-        Apply(catalogItem.Model);
+        Schema = connection.Schema;
+        DefaultOpenAIReasoningToggleFormat = connection.OpenAIReasoningToggleFormat;
     }
 
     public static ValidationResult? ValidateEndpoint(string? endpoint, ValidationContext context)
@@ -220,8 +251,21 @@ public abstract partial class AssistantConfiguration : ObservableValidator, IMod
     /// </summary>
     protected virtual void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue) { }
 
-    partial void OnSchemaChanged(ModelProviderSchema oldValue, ModelProviderSchema newValue) =>
-        OnSchemaModified(oldValue, newValue);
+    /// <summary>
+    /// Called when <see cref="ModelId"/> changes so subclasses can refresh model-dependent metadata.
+    /// </summary>
+    protected virtual void OnModelIdModified(string? oldValue, string? newValue) { }
+
+    partial void OnSchemaChanged(ModelProviderSchema oldValue, ModelProviderSchema newValue)
+    {
+        if (_suppressSchemaSideEffectsCount == 0)
+        {
+            OnSchemaModified(oldValue, newValue);
+        }
+    }
+
+    partial void OnModelIdChanged(string? oldValue, string? newValue) =>
+        OnModelIdModified(oldValue, newValue);
 }
 
 /// <summary>
@@ -466,59 +510,61 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
 {
     [ObservableProperty]
     [SettingsItemIgnore]
-    [NotifyPropertyChangedFor(nameof(ModelProviderTemplate))]
+    [NotifyPropertyChangedFor(nameof(PresetProvider))]
     [NotifyPropertyChangedFor(nameof(ProviderWebsiteUrl))]
     [NotifyPropertyChangedFor(nameof(ProviderApiKeyUrl))]
     [NotifyPropertyChangedFor(nameof(ProviderDocumentationUrl))]
+    [NotifyPropertyChangedFor(nameof(AuthenticationSchema))]
     [NotifyPropertyChangedFor(nameof(HasAuthentication))]
     public partial string? ProviderId { get; set; }
 
     /// <summary>
-    /// Gets or sets the latest catalog-resolved provider template for <see cref="ProviderId"/>.
+    /// Gets or sets the latest catalog-resolved provider metadata for <see cref="ProviderId"/>.
     /// Runtime-only so dynamic cloud metadata updates URLs and icons without persisting stale copies.
     /// </summary>
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
-    internal ModelProviderTemplate? CatalogProviderTemplate
+    internal PresetProvider? CatalogProvider
     {
-        get => _catalogProviderTemplate;
+        get => _catalogProvider;
         set
         {
-            if (ReferenceEquals(_catalogProviderTemplate, value)) return;
+            if (Equals(_catalogProvider, value)) return;
 
-            _catalogProviderTemplate = value;
-            OnPropertyChanged(nameof(ModelProviderTemplate));
+            _catalogProvider = value;
+            OnPropertyChanged(nameof(PresetProvider));
             OnPropertyChanged(nameof(ProviderWebsiteUrl));
             OnPropertyChanged(nameof(ProviderApiKeyUrl));
             OnPropertyChanged(nameof(ProviderDocumentationUrl));
+            OnPropertyChanged(nameof(AuthenticationSchema));
             OnPropertyChanged(nameof(HasAuthentication));
         }
     }
 
-    private ModelProviderTemplate? _catalogProviderTemplate;
+    private PresetProvider? _catalogProvider;
 
     /// <summary>
-    /// Gets whether the active preset template requires user authentication UI.
+    /// Gets whether the active model schema requires user authentication UI.
     /// </summary>
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
-    public bool HasAuthentication => (ModelProviderTemplate?.Schema ?? Schema) != ModelProviderSchema.Ollama;
+    public bool HasAuthentication => AuthenticationSchema != ModelProviderSchema.Ollama;
 
     /// <inheritdoc />
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
     public override ModelProviderSchema AuthenticationSchema =>
-        string.IsNullOrWhiteSpace(ModelId) && ModelProviderTemplate is { } template ? template.Schema : Schema;
+        string.IsNullOrWhiteSpace(ModelId) && PresetProvider is { } provider ? provider.Schema : Schema;
 
     /// <inheritdoc />
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
     public override string? AuthenticationEndpoint =>
-        !string.IsNullOrWhiteSpace(Endpoint) ? Endpoint : ModelProviderTemplate?.Endpoint;
+        !string.IsNullOrWhiteSpace(Endpoint) ? Endpoint : PresetProvider?.Endpoint;
 
     /// <inheritdoc />
     [JsonIgnore]
@@ -536,7 +582,7 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
-    public override IDynamicLocaleKey? DefaultApiKeyNameKey => ModelProviderTemplate?.DisplayNameKey;
+    public override IDynamicLocaleKey? DefaultApiKeyNameKey => PresetProvider?.DisplayNameKey;
 
     /// <inheritdoc />
     [JsonIgnore]
@@ -547,9 +593,20 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     partial void OnProviderIdChanged(string? oldValue, string? newValue)
     {
         if (!string.Equals(oldValue, newValue, StringComparison.Ordinal) &&
-            !string.Equals(_catalogProviderTemplate?.Id, newValue, StringComparison.Ordinal))
+            !string.Equals(_catalogProvider?.Id, newValue, StringComparison.Ordinal))
         {
-            _catalogProviderTemplate = null;
+            _catalogProvider = null;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnModelIdModified(string? oldValue, string? newValue)
+    {
+        base.OnModelIdModified(oldValue, newValue);
+        if (string.IsNullOrWhiteSpace(oldValue) != string.IsNullOrWhiteSpace(newValue))
+        {
+            OnPropertyChanged(nameof(AuthenticationSchema));
+            OnPropertyChanged(nameof(HasAuthentication));
         }
     }
 
@@ -557,13 +614,15 @@ public sealed partial class PresetAssistantConfiguration : UserAssistantConfigur
     protected override void OnSchemaModified(ModelProviderSchema oldValue, ModelProviderSchema newValue)
     {
         base.OnSchemaModified(oldValue, newValue);
+        OnPropertyChanged(nameof(AuthenticationSchema));
         OnPropertyChanged(nameof(HasAuthentication));
     }
 
-    public override void Apply(AssistantCatalogItem catalogItem)
+    /// <inheritdoc />
+    protected override void ApplyConnectionCore(ModelConnectionProfile connection)
     {
-        base.Apply(catalogItem);
-        Endpoint = catalogItem.Endpoint;
+        base.ApplyConnectionCore(connection);
+        Endpoint = connection.Endpoint;
     }
 }
 

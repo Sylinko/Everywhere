@@ -3,28 +3,58 @@ using Everywhere.Configuration;
 
 namespace Everywhere.AI;
 
+/// <summary>
+/// Built-in static seed combining immutable provider metadata with offline fallback models
+/// and optional per-model connection overrides.
+/// </summary>
+internal sealed record BuiltInPresetProvider
+{
+    public required PresetProvider Provider { get; init; }
+
+    public required IReadOnlyList<ModelDefinitionTemplate> FallbackModels { get; init; }
+
+    public IReadOnlyDictionary<string, ModelConnectionOverrides>? ModelOverrides { get; init; }
+
+    public PresetCatalogModelEntry[] CreateFallbackEntries()
+    {
+        var sorted = FallbackModels
+            .OrderBy(static model => model, ModelDefinitionComparer.Shared)
+            .ToArray();
+        var entries = new PresetCatalogModelEntry[sorted.Length];
+        for (var index = 0; index < sorted.Length; index++)
+        {
+            var model = sorted[index];
+            var overrides = default(ModelConnectionOverrides);
+            ModelOverrides?.TryGetValue(model.ModelId, out overrides);
+            entries[index] = new PresetCatalogModelEntry(model, overrides);
+        }
+
+        return entries;
+    }
+}
+
 public static class PresetModelTemplates
 {
     /// <summary>
-    /// Helper property to get all supported model provider templates.
+    /// Built-in provider seeds used as offline fallbacks before remote catalogs load.
     /// </summary>
-    [JsonIgnore]
-    [SettingsItemIgnore]
-    public static ModelProviderTemplate[] Providers { get; } =
+    internal static BuiltInPresetProvider[] Seeds { get; } =
     [
         new()
         {
-            Id = "openai",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenAI),
-            SearchKeywords = ["gpt", "o4", "chatgpt", "openai"],
-            Endpoint = "https://api.openai.com/v1",
-            OfficialWebsiteUrl = "https://openai.com",
-            ApiKeyUrl = "https://platform.openai.com/api-keys",
-            DocumentationUrl = "https://developers.openai.com/api/docs/models",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openai-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/openai-light.svg",
-            Schema = ModelProviderSchema.OpenAIResponses,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "openai",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenAI),
+                SearchKeywords = ["gpt", "o4", "chatgpt", "openai"],
+                OfficialWebsiteUrl = "https://openai.com",
+                ApiKeyUrl = "https://platform.openai.com/api-keys",
+                DocumentationUrl = "https://developers.openai.com/api/docs/models",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openai-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/openai-light.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAIResponses, "https://api.openai.com/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -176,17 +206,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "anthropic",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Anthropic),
-            SearchKeywords = ["claude", "anthropic"],
-            Endpoint = "https://api.anthropic.com",
-            OfficialWebsiteUrl = "https://www.anthropic.com",
-            ApiKeyUrl = "https://platform.claude.com/keys/api-keys",
-            DocumentationUrl = "https://platform.claude.com/docs/en/models/overview",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/anthropic-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/anthropic-light.svg",
-            Schema = ModelProviderSchema.Anthropic,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "anthropic",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Anthropic),
+                SearchKeywords = ["claude", "anthropic"],
+                OfficialWebsiteUrl = "https://www.anthropic.com",
+                ApiKeyUrl = "https://platform.claude.com/keys/api-keys",
+                DocumentationUrl = "https://platform.claude.com/docs/en/models/overview",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/anthropic-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/anthropic-light.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.Anthropic, "https://api.anthropic.com")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -280,17 +312,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "google",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Google),
-            SearchKeywords = ["gemini", "google", "gemma"],
-            OfficialWebsiteUrl = "https://gemini.google.com",
-            ApiKeyUrl = "https://aistudio.google.com/api-keys",
-            DocumentationUrl = "https://aistudio.google.com/docs/models",
-            Endpoint = "https://generativelanguage.googleapis.com/v1",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/google-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/google-color.svg",
-            Schema = ModelProviderSchema.GoogleInteractions,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "google",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Google),
+                SearchKeywords = ["gemini", "google", "gemma"],
+                OfficialWebsiteUrl = "https://gemini.google.com",
+                ApiKeyUrl = "https://aistudio.google.com/api-keys",
+                DocumentationUrl = "https://aistudio.google.com/docs/models",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/google-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/google-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.GoogleInteractions, "https://generativelanguage.googleapis.com/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -372,17 +406,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "xai",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XAI),
-            SearchKeywords = ["grok", "xai", "x.ai"],
-            OfficialWebsiteUrl = "https://x.ai",
-            ApiKeyUrl = "https://console.x.ai/",
-            DocumentationUrl = "https://docs.x.ai/docs/models",
-            Endpoint = "https://api.x.ai/v1",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-light.svg",
-            Schema = ModelProviderSchema.OpenAIResponses,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "xai",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XAI),
+                SearchKeywords = ["grok", "xai", "x.ai"],
+                OfficialWebsiteUrl = "https://x.ai",
+                ApiKeyUrl = "https://console.x.ai/",
+                DocumentationUrl = "https://docs.x.ai/docs/models",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xai-light.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAIResponses, "https://api.x.ai/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -434,17 +470,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "mistral",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Mistral),
-            SearchKeywords = ["mistral", "magistral"],
-            OfficialWebsiteUrl = "https://mistral.ai",
-            ApiKeyUrl = "https://console.mistral.ai/api-keys",
-            DocumentationUrl = "https://docs.mistral.ai/models",
-            Endpoint = "https://api.mistral.ai/v1",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/mistral-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/mistral-color.svg",
-            Schema = ModelProviderSchema.Mistral,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "mistral",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Mistral),
+                SearchKeywords = ["mistral", "magistral"],
+                OfficialWebsiteUrl = "https://mistral.ai",
+                ApiKeyUrl = "https://console.mistral.ai/api-keys",
+                DocumentationUrl = "https://docs.mistral.ai/models",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/mistral-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/mistral-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.Mistral, "https://api.mistral.ai/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -483,18 +521,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "deepseek",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_DeepSeek),
-            SearchKeywords = ["deepseek", "深度求索"],
-            Endpoint = "https://api.deepseek.com",
-            OfficialWebsiteUrl = "https://www.deepseek.com",
-            ApiKeyUrl = "https://platform.deepseek.com/api_keys",
-            DocumentationUrl = "https://api-docs.deepseek.com/",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "deepseek",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_DeepSeek),
+                SearchKeywords = ["deepseek", "深度求索"],
+                OfficialWebsiteUrl = "https://www.deepseek.com",
+                ApiKeyUrl = "https://platform.deepseek.com/api_keys",
+                DocumentationUrl = "https://api-docs.deepseek.com/",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/deepseek-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.deepseek.com", OpenAIReasoningToggleFormat.ThinkingType)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -524,21 +563,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "moonshotai",
-            GroupId = "moonshot",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotInternational),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
-            SearchKeywords = ["kimi", "moonshot", "月之暗面"],
-            Endpoint = "https://api.moonshot.ai/v1",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
-            OfficialWebsiteUrl = "https://platform.kimi.ai",
-            ApiKeyUrl = "https://platform.kimi.ai/console/api-keys",
-            DocumentationUrl = "https://platform.kimi.ai/docs/api/chat",
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "moonshotai",
+                GroupId = "moonshot",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotInternational),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+                SearchKeywords = ["kimi", "moonshot", "月之暗面"],
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
+                OfficialWebsiteUrl = "https://platform.kimi.ai",
+                ApiKeyUrl = "https://platform.kimi.ai/console/api-keys",
+                DocumentationUrl = "https://platform.kimi.ai/docs/api/chat",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.moonshot.ai/v1", OpenAIReasoningToggleFormat.ThinkingType)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -579,21 +619,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "moonshotai-cn",
-            GroupId = "moonshot",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotChina),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
-            SearchKeywords = ["kimi", "moonshot", "月之暗面"],
-            Endpoint = "https://api.moonshot.cn/v1",
-            OfficialWebsiteUrl = "https://www.moonshot.cn",
-            ApiKeyUrl = "https://platform.kimi.com/console/api-keys",
-            DocumentationUrl = "https://platform.kimi.com/docs/api/chat",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "moonshotai-cn",
+                GroupId = "moonshot",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MoonshotChina),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Moonshot),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+                SearchKeywords = ["kimi", "moonshot", "月之暗面"],
+                OfficialWebsiteUrl = "https://www.moonshot.cn",
+                ApiKeyUrl = "https://platform.kimi.com/console/api-keys",
+                DocumentationUrl = "https://platform.kimi.com/docs/api/chat",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/moonshot-light.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.moonshot.cn/v1", OpenAIReasoningToggleFormat.ThinkingType)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -610,20 +651,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "minimax",
-            GroupId = "minimax",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxInternational),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
-            SearchKeywords = ["minimax", "海螺"],
-            Endpoint = "https://api.minimax.io/anthropic",
-            Schema = ModelProviderSchema.Anthropic,
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
-            OfficialWebsiteUrl = "https://www.minimax.io",
-            ApiKeyUrl = "https://platform.minimax.io/console/keys",
-            DocumentationUrl = "https://platform.minimax.io/docs/guides/quickstart",
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "minimax",
+                GroupId = "minimax",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxInternational),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+                SearchKeywords = ["minimax", "海螺"],
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
+                OfficialWebsiteUrl = "https://www.minimax.io",
+                ApiKeyUrl = "https://platform.minimax.io/console/keys",
+                DocumentationUrl = "https://platform.minimax.io/docs/guides/quickstart",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.Anthropic, "https://api.minimax.io/anthropic")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -664,20 +707,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "minimax-cn",
-            GroupId = "minimax",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxChina),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
-            SearchKeywords = ["minimax", "海螺"],
-            Endpoint = "https://api.minimaxi.com/anthropic",
-            OfficialWebsiteUrl = "https://minimaxi.com",
-            ApiKeyUrl = "https://platform.minimax.cn/console/keys",
-            DocumentationUrl = "https://platform.minimax.cn/docs/guides/quickstart-preparation",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
-            Schema = ModelProviderSchema.Anthropic,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "minimax-cn",
+                GroupId = "minimax",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMaxChina),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_MiniMax),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+                SearchKeywords = ["minimax", "海螺"],
+                OfficialWebsiteUrl = "https://minimaxi.com",
+                ApiKeyUrl = "https://platform.minimax.cn/console/keys",
+                DocumentationUrl = "https://platform.minimax.cn/docs/guides/quickstart-preparation",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/minimax-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.Anthropic, "https://api.minimaxi.com/anthropic")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -755,18 +800,19 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "openrouter",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenRouter),
-            SearchKeywords = ["openrouter", "router"],
-            OfficialWebsiteUrl = "https://openrouter.ai",
-            ApiKeyUrl = "https://openrouter.ai/settings/keys",
-            DocumentationUrl = "https://openrouter.ai/models",
-            Endpoint = "https://openrouter.ai/api/v1",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-light.svg",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.OpenRouterReasoning,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "openrouter",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_OpenRouter),
+                SearchKeywords = ["openrouter", "router"],
+                OfficialWebsiteUrl = "https://openrouter.ai",
+                ApiKeyUrl = "https://openrouter.ai/settings/keys",
+                DocumentationUrl = "https://openrouter.ai/models",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/openrouter-light.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://openrouter.ai/api/v1", OpenAIReasoningToggleFormat.OpenRouterReasoning)
+            },
+            FallbackModels =
             [
                 // According to 2026/03/31 Rankings
                 new ModelDefinitionTemplate
@@ -889,26 +935,29 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "a6api",
-            DisplayNameKey = new DirectLocaleKey("A6API"),
-            BadgeKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Badge_Sponsor),
-            CatalogSource = PresetModelCatalogSource.Cloud,
-            SearchKeywords = ["a6api", "a6", "relay", "中转", "claude", "gpt", "gemini", "deepseek"],
-            Endpoint = "https://api-a6api.asia/v1",
-            OfficialWebsiteUrl = "https://a6api.ai/?auth=register&aff=SkE5",
-            ApiKeyUrl = "https://a6api.ai/?auth=register&aff=SkE5",
-            DocumentationUrl = "https://a6api.cc/#/docs",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/a6api-dark.png",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/a6api-light.png",
-            Schema = ModelProviderSchema.OpenAI,
-            ModelOverrides = new Dictionary<string, PresetModelOverride>(StringComparer.Ordinal)
+            Provider = new PresetProvider
+            {
+                Id = "a6api",
+                DisplayNameKey = new DirectLocaleKey("A6API"),
+                BadgeKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Badge_Sponsor),
+                CatalogSource = PresetModelCatalogSource.Cloud,
+                SearchKeywords = ["a6api", "a6", "relay", "中转", "claude", "gpt", "gemini", "deepseek"],
+                OfficialWebsiteUrl = "https://a6api.ai/?auth=register&aff=SkE5",
+                ApiKeyUrl = "https://a6api.ai/?auth=register&aff=SkE5",
+                DocumentationUrl = "https://a6api.cc/#/docs",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/a6api-dark.png",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/a6api-light.png",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api-a6api.asia/v1")
+            },
+            ModelOverrides = new Dictionary<string, ModelConnectionOverrides>(StringComparer.Ordinal)
             {
                 ["claude-sonnet-5-6"] = new(Schema: ModelProviderSchema.Anthropic),
                 ["claude-opus-5-6"] = new(Schema: ModelProviderSchema.Anthropic),
                 ["gpt-6.3-astra"] = new(Schema: ModelProviderSchema.OpenAIResponses),
-                ["gpt-6-sol"] = new(Schema: ModelProviderSchema.OpenAIResponses)
+                ["gpt-6-sol"] = new(Schema: ModelProviderSchema.OpenAIResponses),
+                ["deepseek-v4.1-flash"] = new(OpenAIReasoningToggleFormat: OpenAIReasoningToggleFormat.ThinkingType)
             },
-            ModelDefinitions =
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -989,21 +1038,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "siliconflow",
-            GroupId = "siliconflow",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowInternational),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
-            SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
-            Endpoint = "https://api.siliconflow.com/v1",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.EnableThinking,
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
-            OfficialWebsiteUrl = "https://www.siliconflow.com",
-            ApiKeyUrl = "https://cloud.siliconflow.com/me/account/ak",
-            DocumentationUrl = "https://docs.siliconflow.com/en/userguide/introduction",
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "siliconflow",
+                GroupId = "siliconflow",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowInternational),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+                SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
+                OfficialWebsiteUrl = "https://www.siliconflow.com",
+                ApiKeyUrl = "https://cloud.siliconflow.com/me/account/ak",
+                DocumentationUrl = "https://docs.siliconflow.com/en/userguide/introduction",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.siliconflow.com/v1", OpenAIReasoningToggleFormat.EnableThinking)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -1044,21 +1094,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "siliconflow-cn",
-            GroupId = "siliconflow",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowChina),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
-            SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
-            OfficialWebsiteUrl = "https://www.siliconflow.cn",
-            ApiKeyUrl = "https://cloud.siliconflow.cn/me/account/ak",
-            DocumentationUrl = "https://docs.siliconflow.cn/docs/userguide/introduction",
-            Endpoint = "https://api.siliconflow.cn/v1",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.EnableThinking,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "siliconflow-cn",
+                GroupId = "siliconflow",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlowChina),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_SiliconFlow),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+                SearchKeywords = ["siliconflow", "siliconcloud", "硅基流动"],
+                OfficialWebsiteUrl = "https://www.siliconflow.cn",
+                ApiKeyUrl = "https://cloud.siliconflow.cn/me/account/ak",
+                DocumentationUrl = "https://docs.siliconflow.cn/docs/userguide/introduction",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/siliconcloud-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.siliconflow.cn/v1", OpenAIReasoningToggleFormat.EnableThinking)
+            },
+            FallbackModels =
             [
                 // According to 2026/03/31 Models
                 new ModelDefinitionTemplate
@@ -1127,21 +1178,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "zai",
-            GroupId = "zhipu",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuInternational),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
-            SearchKeywords = ["glm", "zhipu", "zai", "z.ai", "智谱"],
-            Endpoint = "https://api.z.ai/api/paas/v4",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
-            OfficialWebsiteUrl = "https://z.ai",
-            ApiKeyUrl = "https://z.ai/manage-apikey/apikey-list",
-            DocumentationUrl = "https://docs.z.ai/guides/overview/pricing",
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "zai",
+                GroupId = "zhipu",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuInternational),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_International),
+                SearchKeywords = ["glm", "zhipu", "zai", "z.ai", "智谱"],
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
+                OfficialWebsiteUrl = "https://z.ai",
+                ApiKeyUrl = "https://z.ai/manage-apikey/apikey-list",
+                DocumentationUrl = "https://docs.z.ai/guides/overview/pricing",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://api.z.ai/api/paas/v4", OpenAIReasoningToggleFormat.ThinkingType)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -1182,21 +1234,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "zhipuai",
-            GroupId = "zhipu",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuChina),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
-            SearchKeywords = ["glm", "zhipu", "bigmodel", "智谱"],
-            Endpoint = "https://open.bigmodel.cn/api/paas/v4",
-            Schema = ModelProviderSchema.OpenAI,
-            OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.ThinkingType,
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
-            OfficialWebsiteUrl = "https://open.bigmodel.cn",
-            ApiKeyUrl = "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys",
-            DocumentationUrl = "https://docs.bigmodel.cn/cn/guide/start/model-overview",
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "zhipuai",
+                GroupId = "zhipu",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_ZhipuChina),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Zhipu),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_China),
+                SearchKeywords = ["glm", "zhipu", "bigmodel", "智谱"],
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-dark.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/zai-light.svg",
+                OfficialWebsiteUrl = "https://open.bigmodel.cn",
+                ApiKeyUrl = "https://open.bigmodel.cn/usercenter/proj-mgmt/apikeys",
+                DocumentationUrl = "https://docs.bigmodel.cn/cn/guide/start/model-overview",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://open.bigmodel.cn/api/paas/v4", OpenAIReasoningToggleFormat.ThinkingType)
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -1237,20 +1290,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "xiaomi",
-            GroupId = "xiaomi",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_Standard),
-            SearchKeywords = ["mimo", "xiaomi", "小米"],
-            Endpoint = "https://api.xiaomimimo.com/v1",
-            OfficialWebsiteUrl = "https://mimo.mi.com",
-            ApiKeyUrl = "https://mimo.mi.com/platform/#/console/api-keys",
-            DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/api/chat/responses-post",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
-            Schema = ModelProviderSchema.OpenAIResponses,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "xiaomi",
+                GroupId = "xiaomi",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_Standard),
+                SearchKeywords = ["mimo", "xiaomi", "小米"],
+                OfficialWebsiteUrl = "https://mimo.mi.com",
+                ApiKeyUrl = "https://mimo.mi.com/platform/#/console/api-keys",
+                DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/api/chat/responses-post",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAIResponses, "https://api.xiaomimimo.com/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -1291,20 +1346,22 @@ public static class PresetModelTemplates
         },
         new()
         {
-            Id = "xiaomi-token-plan-cn",
-            GroupId = "xiaomi",
-            DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMoTokenPlanChina),
-            GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
-            VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_TokenPlanChina),
-            SearchKeywords = ["mimo", "xiaomi", "token", "plan", "小米"],
-            Endpoint = "https://token-plan-cn.xiaomimimo.com/v1",
-            OfficialWebsiteUrl = "https://mimo.mi.com",
-            ApiKeyUrl = "https://mimo.mi.com/platform/#/console/plan-manage",
-            DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/quick-access",
-            DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
-            LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
-            Schema = ModelProviderSchema.OpenAIResponses,
-            ModelDefinitions =
+            Provider = new PresetProvider
+            {
+                Id = "xiaomi-token-plan-cn",
+                GroupId = "xiaomi",
+                DisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMoTokenPlanChina),
+                GroupDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_XiaomiMiMo),
+                VariantDisplayNameKey = new DynamicLocaleKey(LocaleKey.PresetModelProvider_Variant_TokenPlanChina),
+                SearchKeywords = ["mimo", "xiaomi", "token", "plan", "小米"],
+                OfficialWebsiteUrl = "https://mimo.mi.com",
+                ApiKeyUrl = "https://mimo.mi.com/platform/#/console/plan-manage",
+                DocumentationUrl = "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/quick-access",
+                DarkIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+                LightIconUrl = "avares://Everywhere.Core/Assets/Icons/xiaomi-color.svg",
+                DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAIResponses, "https://token-plan-cn.xiaomimimo.com/v1")
+            },
+            FallbackModels =
             [
                 new ModelDefinitionTemplate
                 {
@@ -1346,6 +1403,13 @@ public static class PresetModelTemplates
     ];
 
     /// <summary>
+    /// Gets all built-in preset provider metadata entries.
+    /// </summary>
+    [JsonIgnore]
+    [SettingsItemIgnore]
+    public static PresetProvider[] Providers { get; } = [.. Seeds.Select(static seed => seed.Provider)];
+
+    /// <summary>
     /// Gets the ordered brand-level groupings derived from <see cref="Providers"/>.
     /// </summary>
     [JsonIgnore]
@@ -1353,12 +1417,12 @@ public static class PresetModelTemplates
     public static IReadOnlyList<PresetModelProviderGroup> ProviderGroups { get; } = BuildProviderGroups(Providers);
 
     /// <summary>
-    /// Groups an ordered sequence of provider templates into brand-level accordion groups.
+    /// Groups an ordered sequence of preset providers into brand-level accordion groups.
     /// </summary>
-    public static PresetModelProviderGroup[] BuildProviderGroups(IEnumerable<ModelProviderTemplate> providers)
+    public static PresetModelProviderGroup[] BuildProviderGroups(IEnumerable<PresetProvider> providers)
     {
         var groupOrder = new List<string>();
-        var grouped = new Dictionary<string, List<ModelProviderTemplate>>(StringComparer.Ordinal);
+        var grouped = new Dictionary<string, List<PresetProvider>>(StringComparer.Ordinal);
 
         foreach (var provider in providers)
         {
@@ -1375,4 +1439,7 @@ public static class PresetModelTemplates
 
         return [.. groupOrder.Select(groupId => new PresetModelProviderGroup(grouped[groupId]))];
     }
+
+    internal static BuiltInPresetProvider? FindSeed(string? providerId) =>
+        providerId is null ? null : Seeds.FirstOrDefault(seed => string.Equals(seed.Provider.Id, providerId, StringComparison.Ordinal));
 }

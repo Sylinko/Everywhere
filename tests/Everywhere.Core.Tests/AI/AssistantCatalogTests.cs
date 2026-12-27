@@ -166,7 +166,7 @@ public class AssistantCatalogTests
                 ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
                     definitions.Select(definition => KeyValuePair.Create(
                         definition.ModelId,
-                        PresetModelCatalogMapping.CreateDefinition(provider, definition)))),
+                        PresetModelCatalogMapping.MaterializeDefinition(provider, new PresetCatalogModelEntry(definition))))),
                 PresetModelSourceStatus.Available,
                 definitions.Select(static definition => definition.ModelId).ToHashSet(StringComparer.Ordinal))],
             true);

@@ -137,7 +137,7 @@ public sealed class AssistantSpecializationResolver(
             }
 
             var candidate = catalog.ResolveSpecializedModel(sourceConfiguration, specialization);
-            if (candidate.Model is not { } model || candidate.Schema is not { } schema)
+            if (candidate.Model is not { } model || candidate.Connection is not { } connection)
             {
                 return new ResolvedAssistant(currentAssistant, IsExplicitlyConfigured: false, isMissingCustomAssistant);
             }
@@ -150,10 +150,7 @@ public sealed class AssistantSpecializationResolver(
 
             lock (configuration)
             {
-                configuration.Schema = schema;
-                configuration.DefaultOpenAIReasoningToggleFormat = candidate.OpenAIReasoningToggleFormat;
-                configuration.Apply(model);
-                if (configuration is PresetAssistantConfiguration preset) preset.Endpoint = candidate.Endpoint;
+                configuration.Apply(model, connection);
             }
 
             return new ResolvedAssistant(

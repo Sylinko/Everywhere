@@ -7,8 +7,8 @@
   xmlns:tabler="clr-namespace:Tabler.Avalonia;assembly=Tabler.Avalonia" xmlns:v="clr-namespace:Everywhere.Views"
   xmlns:vm="clr-namespace:Everywhere.ViewModels">
   <DataTemplate
-    x:Key="{x:Type aai:ModelProviderTemplate}"
-    x:DataType="aai:ModelProviderTemplate">
+    x:Key="{x:Type aai:PresetProvider}"
+    x:DataType="aai:PresetProvider">
     <StackPanel
       Orientation="Horizontal" Spacing="8">
       <shadui:ThemeToggleBlock>

@@ -22,28 +22,28 @@ public sealed partial class PresetAssistantConfiguration
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
-    public ModelProviderTemplate? ModelProviderTemplate =>
-        CatalogProviderTemplate is { } cached && string.Equals(cached.Id, ProviderId, StringComparison.Ordinal)
+    public PresetProvider? PresetProvider =>
+        CatalogProvider is { } cached && string.Equals(cached.Id, ProviderId, StringComparison.Ordinal)
             ? cached
-            : PresetModelTemplates.Providers.FirstOrDefault(template => template.Id == ProviderId);
+            : PresetModelTemplates.Providers.FirstOrDefault(provider => provider.Id == ProviderId);
 
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
     public string? ProviderWebsiteUrl =>
-        ModelProviderTemplate?.OfficialWebsiteUrl ?? ModelProviderTemplate?.DocumentationUrl;
+        PresetProvider?.OfficialWebsiteUrl ?? PresetProvider?.DocumentationUrl;
 
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
     public string? ProviderApiKeyUrl =>
-        ModelProviderTemplate?.ApiKeyUrl ?? ModelProviderTemplate?.OfficialWebsiteUrl ?? ModelProviderTemplate?.DocumentationUrl;
+        PresetProvider?.ApiKeyUrl ?? PresetProvider?.OfficialWebsiteUrl ?? PresetProvider?.DocumentationUrl;
 
     [JsonIgnore]
     [SettingsItemIgnore]
     [MapperIgnore]
     public string? ProviderDocumentationUrl =>
-        ModelProviderTemplate?.DocumentationUrl is { Length: > 0 } doc &&
+        PresetProvider?.DocumentationUrl is { Length: > 0 } doc &&
         !StringComparer.OrdinalIgnoreCase.Equals(doc, ProviderWebsiteUrl)
             ? doc
             : null;

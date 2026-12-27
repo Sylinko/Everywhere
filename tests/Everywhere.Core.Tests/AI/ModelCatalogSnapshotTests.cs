@@ -17,14 +17,14 @@ public class ModelCatalogSnapshotTests
             ContextLimit = 1,
             OutputLimit = 1
         };
-        var providerTemplate = new ModelProviderTemplate
+        var providerTemplate = new PresetProvider
         {
             Id = "provider",
-            Endpoint = "https://provider.example/v1",
-            Schema = ModelProviderSchema.OpenAI,
-            ModelDefinitions = []
+            DefaultConnection = new ModelConnectionProfile(ModelProviderSchema.OpenAI, "https://provider.example/v1")
         };
-        var presetDefinition = PresetModelCatalogMapping.CreateDefinition(providerTemplate, definition);
+        var presetDefinition = PresetModelCatalogMapping.MaterializeDefinition(
+            providerTemplate,
+            new PresetCatalogModelEntry(definition));
         var snapshot = ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
             [KeyValuePair.Create(presetDefinition.ModelId, presetDefinition)]);
         var provider = new PresetModelProviderCatalog(
