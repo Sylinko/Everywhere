@@ -324,7 +324,7 @@ public sealed class AssistantCatalog(
         var defaultConnection = provider?.DefaultConnection ?? new ModelConnectionProfile(
             configuration.Schema,
             configuration.Endpoint ?? string.Empty,
-            configuration.DefaultOpenAIReasoningToggleFormat);
+            configuration.DefaultOpenAIReasoningToggleFormat ?? OpenAIReasoningToggleFormat.Auto);
 
         if (configuration.Authentication is ExternalAuthentication ext && !string.IsNullOrWhiteSpace(ext.ProviderId))
         {

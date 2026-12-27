@@ -559,6 +559,149 @@ public class CloudPresetCatalogTests
         }
     }
 
+    [Test]
+    public async Task CompositeProvider_WhenModelsDevBecomesUnmappableAfterValidRefresh_RetainsLastValidModels()
+    {
+        var modelsDevCache = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var cloudCache = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var cloudBaseUri = new Uri("https://everywhere-cloud.sylinko.com");
+        var refreshIndex = 0;
+
+        using var modelsDevHandler = new DelegateHandler((_, _) =>
+        {
+            var payload = Interlocked.Increment(ref refreshIndex) == 1
+                ? """
+                  {
+                    "openai": { "models": { "live-only": { "id": "live-only", "name": "Live Only", "tool_call": true, "modalities": { "input": ["text"], "output": ["text"] }, "limit": { "context": 200000, "output": 32768 } } } },
+                    "deepseek": { "models": { "ds-1": { "id": "ds-1", "name": "DS 1", "tool_call": true, "modalities": { "input": ["text"], "output": ["text"] }, "limit": { "context": 128000, "output": 8192 } } } }
+                  }
+                  """
+                : """
+                  {
+                    "openai": { "models": null },
+                    "deepseek": { "models": { "ds-1": { "id": "ds-1", "name": "DS 1", "tool_call": true, "modalities": { "input": ["text"], "output": ["text"] }, "limit": { "context": 128000, "output": 8192 } } } }
+                  }
+                  """;
+            return Task.FromResult(Response(payload));
+        });
+        using var cloudHandler = new DelegateHandler((_, _) => Task.FromResult(Response(
+            """{"version":1,"providers":{"openai":{"id":"openai","catalog_source":"models_dev","api":"https://edge.openai.example/v1"}}}""")));
+
+        using var modelsDevSource = new ModelsDevPresetModelProvider(
+            new ClientFactory(modelsDevHandler),
+            NullLogger<ModelsDevPresetModelProvider>.Instance);
+        RedirectModelsDevCache(modelsDevSource, modelsDevCache);
+        using var cloudSource = new CloudPresetModelCatalogSource(
+            new ClientFactory(cloudHandler, cloudBaseUri),
+            NullLogger<CloudPresetModelCatalogSource>.Instance,
+            cloudBaseUri,
+            cloudCache,
+            new SemanticVersion(1));
+        using var composite = new CompositePresetModelProvider([modelsDevSource, cloudSource]);
+
+        try
+        {
+            await composite.RefreshAsync();
+            await modelsDevSource.RefreshAsync();
+
+            var openAi = composite.Catalog.GetProvider("openai");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(openAi, Is.Not.Null);
+                Assert.That(openAi!.SourceStatus, Is.EqualTo(PresetModelSourceStatus.Unmappable));
+                Assert.That(openAi.Definitions.Select(static d => d.ModelId), Is.EqualTo((string[])["live-only"]));
+                Assert.That(openAi.Definitions.Single().Endpoint, Is.EqualTo("https://edge.openai.example/v1"));
+            }
+        }
+        finally
+        {
+            if (File.Exists(modelsDevCache)) File.Delete(modelsDevCache);
+            if (File.Exists(cloudCache)) File.Delete(cloudCache);
+        }
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task OpenAIModelSession_WhenCloudExplicitlySetsAutoToggleFormat_DoesNotFallBackToStaticSeed()
+    {
+        using var secretScope = new SecretStoreScope();
+        var keyId = Guid.CreateVersion7();
+        secretScope.Store.GetSecret(ApiKey.ServiceName, keyId.ToString("N")).Returns("sk-deepseek-auto");
+
+        var deepSeekSeed = PresetModelTemplates.FindSeed("deepseek")!;
+        var updatedDeepSeek = deepSeekSeed.Provider with
+        {
+            DefaultConnection = deepSeekSeed.Provider.DefaultConnection with
+            {
+                OpenAIReasoningToggleFormat = OpenAIReasoningToggleFormat.Auto
+            }
+        };
+        var model = deepSeekSeed.FallbackModels.Single(static m => m.ModelId == "deepseek-v4-flash") with
+        {
+            SupportsReasoningToggle = true
+        };
+        var catalogSnapshot = new PresetModelCatalog(
+            [new PresetModelProviderCatalog(
+                updatedDeepSeek,
+                ModelCatalogSnapshot<PresetModelDefinition, string>.Create(
+                [
+                    KeyValuePair.Create(
+                        model.ModelId,
+                        new PresetModelDefinition(model, updatedDeepSeek.DefaultConnection))
+                ]),
+                PresetModelSourceStatus.Available,
+                new HashSet<string>([model.ModelId], StringComparer.Ordinal))],
+            isValidated: true);
+
+        var presetProvider = Substitute.For<IPresetModelProvider>();
+        presetProvider.Catalog.Returns(catalogSnapshot);
+        var officialProvider = Substitute.For<IOfficialModelProvider>();
+        officialProvider.Catalog.Returns(OfficialModelCatalog.Empty);
+        var authRegistry = new AuthenticationProviderRegistry();
+        var assistantCatalog = new AssistantCatalog(presetProvider, officialProvider, authRegistry);
+
+        var config = new PresetAssistantConfiguration
+        {
+            ProviderId = updatedDeepSeek.Id,
+            ModelId = model.ModelId,
+            Authentication = new ApiKeyAuthentication { ApiKeyId = keyId }
+        };
+        Assert.That(assistantCatalog.Synchronize(config), Is.True);
+        Assert.That(config.DefaultOpenAIReasoningToggleFormat, Is.EqualTo(OpenAIReasoningToggleFormat.Auto));
+
+        string? capturedBody = null;
+        using var handler = new DelegateHandler(async (request, token) =>
+        {
+            capturedBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(token);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"id":"1","object":"chat.completion","created":0,"model":"deepseek-v4-flash","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}""")
+            };
+        });
+
+        var factory = new ModelSessionFactory(
+            new ClientFactory(handler),
+            NullLoggerFactory.Instance,
+            authRegistry,
+            Substitute.For<IAuthenticationHttpHandlerFactory>());
+        var assistant = new Assistant
+        {
+            Configuration = config,
+            OpenAIOptions = { ReasoningToggle = ReasoningToggleState.Off }
+        };
+
+        using var session = factory.Create(assistant);
+        var response = await session.ChatClient.GetResponseAsync([new ChatMessage(ChatRole.User, "hi")]);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Text, Is.EqualTo("ok"));
+            Assert.That(capturedBody, Is.Not.Null);
+            Assert.That(capturedBody, Does.Not.Contain("\"thinking\""));
+        }
+    }
+
     [AvaloniaTest]
     public void AssistantCatalog_AndDynamicUrls_ApplyPerModelOverridesAndRefreshLinks()
     {
