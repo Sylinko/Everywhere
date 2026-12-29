@@ -1,3 +1,5 @@
+using Everywhere.Chat.Plugins;
+
 namespace Everywhere.Harness;
 
 /// <summary>
@@ -28,4 +30,10 @@ public sealed record ToolResultRecord(string? FunctionName, string? PluginName, 
     /// Gets stable zero-based descriptors for managed files referenced by this result.
     /// </summary>
     public ToolResultFile[] Files { get; init; } = [];
+
+    // Older records share the same file and URI blocks as native tool results.
+    internal bool IsMcp =>
+        PluginName == "mcp" ||
+        PluginName?.StartsWith("mcp.", StringComparison.Ordinal) is true ||
+        FunctionName?.StartsWith(McpChatPluginSnapshot.NamespacePrefix, StringComparison.Ordinal) is true;
 }

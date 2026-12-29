@@ -20,6 +20,11 @@ public static partial class ChatHistoryBuilder
     private const int MaximumRetainedUserMessageTokens = 20_000;
     private const double RetainedUserMessageContextRatio = 0.1d;
     private const string RetainedUserMessageOmissionMarker = "[... older content omitted from retained user message ...]";
+    private const string ImageOffloadNotice =
+        "Image omitted to fit the request. If needed, use view_image on the path, with fewer images or a smaller crop.";
+    private const string AccompanyingImageNotice = "See the accompanying tool image.";
+    private const string ToolAttachmentsStart = "<ExtraToolCallResultAttachments>";
+    private const string ToolAttachmentsEnd = "</ExtraToolCallResultAttachments>";
 
     public static async ValueTask<IList<MEAI.ChatMessage>> BuildChatHistoryAsync(
         IPromptRenderer promptRenderer,
@@ -606,13 +611,11 @@ public static partial class ChatHistoryBuilder
 
                                     var resultContent = functionCall.Results.AsValueEnumerable().FirstOrDefault(r => r.CallId == callId);
                                     var persistedResult = resultContent?.Result;
-                                    var modelResult = persistedResult is ChatFunctionResult structuredResult ?
-                                        structuredResult.Value :
-                                        persistedResult;
                                     if (resultContent is not null)
                                     {
                                         // Render prompt nodes now; neither the result container nor a mutable
                                         // attachment may be read again after asynchronous file loading begins.
+                                        var modelResult = GetToolResultValue(persistedResult);
                                         var capturedResult = modelResult switch
                                         {
                                             ToolContentResult rich => ProjectToolContent(
@@ -622,8 +625,6 @@ public static partial class ChatHistoryBuilder
                                                 nodeId,
                                                 spanIndex,
                                                 ref imageIndex),
-                                            PromptNode promptNode => promptNode.ToString(),
-                                            FileAttachment file => DescribeFile(file),
                                             ModAttachment modAttachment => DescribeModAttachmentToolResult(modAttachment, modAttachmentRegistry),
                                             _ => modelResult,
                                         };
@@ -639,37 +640,7 @@ public static partial class ChatHistoryBuilder
                                                 "so partial side effects may already exist. Verify state before retrying."));
                                     }
 
-                                    switch (persistedResult)
-                                    {
-                                        case ViewImageFunctionResult imageResult:
-                                        {
-                                            foreach (var view in imageResult.Items.OfType<ViewImageItem.Success>())
-                                            {
-                                                AddImage(
-                                                    imageItems,
-                                                    view.Preview,
-                                                    new ChatImageOccurrence(nodeId, spanIndex, imageIndex++),
-                                                    callId: callId,
-                                                    view: view);
-                                            }
-
-                                            break;
-                                        }
-                                        case VisualAttachmentFunctionResult { Content: { IsImage: true } screenshot }:
-                                        {
-                                            AddImage(
-                                                imageItems,
-                                                screenshot,
-                                                new ChatImageOccurrence(nodeId, spanIndex, imageIndex++),
-                                                callId: callId);
-                                            break;
-                                        }
-                                        case ChatAttachment attachment and not FileAttachment:
-                                        {
-                                            CaptureAttachment(attachment, imageItems, modAttachmentRegistry);
-                                            break;
-                                        }
-                                    }
+                                    CaptureResultAttachments(persistedResult, imageItems, nodeId, spanIndex, ref imageIndex, callId);
                                 }
                             }
 
@@ -679,8 +650,8 @@ public static partial class ChatHistoryBuilder
                             // cycle intact, then supply its image blocks in a user message.
                             if (imageItems.Count > 0)
                             {
-                                imageItems.Insert(0, new MEAI.TextContent("<ExtraToolCallResultAttachments>"));
-                                imageItems.Add(new MEAI.TextContent("</ExtraToolCallResultAttachments>"));
+                                imageItems.Insert(0, new MEAI.TextContent(ToolAttachmentsStart));
+                                imageItems.Add(new MEAI.TextContent(ToolAttachmentsEnd));
                                 yield return new MEAI.ChatMessage(MEAI.ChatRole.User, imageItems);
                             }
 
@@ -732,6 +703,27 @@ public static partial class ChatHistoryBuilder
             }
         }
 
+        void CaptureResultAttachments(
+            object? result,
+            List<MEAI.AIContent> imageItems,
+            Guid nodeId,
+            int spanIndex,
+            ref int imageIndex,
+            string? callId)
+        {
+            if (result is ChatFunctionResult structured)
+            {
+                foreach (var (file, view) in GetResultImages(structured))
+                {
+                    AddImage(imageItems, file, new ChatImageOccurrence(nodeId, spanIndex, imageIndex++), callId, view);
+                }
+            }
+            else if (result is ChatAttachment attachment and not FileAttachment)
+            {
+                CaptureAttachment(attachment, imageItems, modAttachmentRegistry);
+            }
+        }
+
         object ProjectToolContent(
             ToolContentResult rich,
             ToolResultRecord record,
@@ -741,84 +733,86 @@ public static partial class ChatHistoryBuilder
             ref int imageIndex)
         {
             var parts = new ModelToolContent(rich.Blocks.Length, rich.IsError is true);
-            foreach (var block in rich.Blocks)
+            CaptureBlocks(parts, rich, record, imageItems, nodeId, spanIndex, ref imageIndex);
+            if (supportsToolResultBlocks && (parts.Count > 0 || parts.IsError)) return parts;
+            if (rich.IsError is true) parts.Add(new MEAI.TextContent(ToolContentResult.ErrorNotice));
+            return JoinText(parts, 0);
+        }
+
+        static string JoinText(List<MEAI.AIContent> parts, int startIndex)
+        {
+            if (parts.Count == startIndex + 1 && parts[startIndex] is MEAI.TextContent single)
             {
-                switch (block)
-                {
-                    case ToolContentBlock.Text text:
-                        parts.Add(new MEAI.TextContent(text.Value));
-                        break;
-                    case ToolContentBlock.Json json:
-                        parts.Add(new MEAI.TextContent(json.Value.GetRawText()));
-                        break;
-                    case ToolContentBlock.SpillOutput spill:
-                        parts.Add(new MEAI.TextContent(ToolOutputWriter.FormatSpillBlock(spill, workingDirectory)));
-                        break;
-                    case ToolContentBlock.Uri uri:
-                        if (supportsToolResultBlocks &&
-                            canSendImages &&
-                            uri.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true &&
-                            Uri.TryCreate(uri.Address, UriKind.Absolute, out var address) &&
-                            address.Scheme == Uri.UriSchemeHttps)
-                        {
-                            var occurrence = new ChatImageOccurrence(nodeId, spanIndex, imageIndex++);
-                            if (offloadedImages?.Contains(occurrence) != true)
-                            {
-                                parts.Add(new MEAI.UriContent(address, uri.MediaType));
-                                pendingImages.Add(new RemoteImage(occurrence));
-                                break;
-                            }
-                        }
-
-                        parts.Add(new MEAI.TextContent(uri.Address));
-                        break;
-                    case ToolContentBlock.File file when (uint)file.Index < (uint)record.Files.Length:
-                    {
-                        var attachment = record.Files[file.Index].Attachment;
-                        if (!attachment.IsImage)
-                        {
-                            parts.Add(new MEAI.TextContent($"Tool attachment: {attachment.MimeType}"));
-                            break;
-                        }
-
-                        var position = new ChatImageOccurrence(nodeId, spanIndex, imageIndex++);
-                        if (string.IsNullOrEmpty(attachment.FilePath))
-                        {
-                            parts.Add(new MEAI.TextContent("Tool image unavailable on this device."));
-                            break;
-                        }
-
-                        if (!supportsToolResultBlocks)
-                        {
-                            parts.Add(new MEAI.TextContent("See the accompanying tool image."));
-                            AddImage(imageItems, attachment, position, record.CallId);
-                            break;
-                        }
-
-                        var index = parts.Count;
-                        parts.Add(new MEAI.TextContent("Tool image omitted."));
-                        if (canSendImages && offloadedImages?.Contains(position) != true)
-                        {
-                            var slotIndex = index;
-                            var image = new ImageReference(attachment.FilePath, attachment.MimeType, false, null, null, record.CallId, null);
-                            pendingImages.Add(
-                                new PendingImage(
-                                    image,
-                                    position,
-                                    null,
-                                    null,
-                                    (_, bytes, mime) => parts[slotIndex] = new MEAI.DataContent(bytes, mime),
-                                    _ => parts[slotIndex] = new MEAI.TextContent("Tool image unavailable.")));
-                        }
-
-                        break;
-                    }
-                }
+                return single.Text;
             }
 
-            if (supportsToolResultBlocks && (parts.Count > 0 || parts.IsError)) return parts;
-            if (rich.IsError is true) parts.Add(new MEAI.TextContent("The tool reported an error."));
-            return string.Join("\n", parts.OfType<MEAI.TextContent>().Select(static part => part.Text));
+            return parts.AsValueEnumerable()
+                .Skip(startIndex)
+                .OfType<MEAI.TextContent>()
+                .Select(static part => part.Text)
+                .JoinToString('\n');
+        }
+
+        void CaptureBlocks(
+            List<MEAI.AIContent> parts,
+            ToolContentResult rich,
+            ToolResultRecord? record,
+            List<MEAI.AIContent>? imageItems,
+            Guid nodeId,
+            int spanIndex,
+            ref int imageIndex)
+        {
+            var isWake = imageItems is null;
+            var isMcp = record?.IsMcp is true;
+            foreach (var block in rich.ProjectBlocks(record, workingDirectory))
+            {
+                // Keep the image slots used by older offload records, even though
+                // MCP images now require an explicit view_image call.
+                if (block.RemoteImage is { } remote && (supportsToolResultBlocks || isWake) && canSendImages)
+                {
+                    var occurrence = new ChatImageOccurrence(nodeId, spanIndex, imageIndex++);
+                    if (!isMcp && offloadedImages?.Contains(occurrence) != true)
+                    {
+                        parts.Add(remote);
+                        pendingImages.Add(new RemoteImage(occurrence));
+                        continue;
+                    }
+                }
+
+                if (block.Image is not { } attachment)
+                {
+                    parts.Add(new MEAI.TextContent(block.Text));
+                    continue;
+                }
+
+                var position = new ChatImageOccurrence(nodeId, spanIndex, imageIndex++);
+                if (isMcp || string.IsNullOrEmpty(attachment.FilePath))
+                {
+                    parts.Add(new MEAI.TextContent(block.Text));
+                    continue;
+                }
+
+                if (!supportsToolResultBlocks && imageItems is not null)
+                {
+                    parts.Add(new MEAI.TextContent(AccompanyingImageNotice));
+                    AddImage(imageItems, attachment, position, record?.CallId);
+                    continue;
+                }
+
+                var index = parts.Count;
+                parts.Add(new MEAI.TextContent(block.Text));
+                if (!canSendImages || offloadedImages?.Contains(position) == true) continue;
+
+                var image = new ImageReference(attachment.FilePath, attachment.MimeType, false, null, null, record?.CallId, null);
+                pendingImages.Add(
+                    new PendingImage(
+                        image,
+                        position,
+                        null,
+                        null,
+                        (_, bytes, mime) => parts[index] = new MEAI.DataContent(bytes, mime),
+                        _ => parts[index] = new MEAI.TextContent("Tool image unavailable.")));
+            }
         }
 
         void AddImage(
@@ -828,14 +822,7 @@ public static partial class ChatHistoryBuilder
             string? callId = null,
             ViewImageItem.Success? view = null)
         {
-            var image = new ImageReference(
-                file.FilePath,
-                file.MimeType,
-                view is not null,
-                view?.Width,
-                view?.Height,
-                callId,
-                view?.SourcePath);
+            var image = CaptureImageReference(file, callId, view);
             var originalWidth = view?.OriginalWidth;
             var originalHeight = view?.OriginalHeight;
             if (!canSendImages)
@@ -852,13 +839,7 @@ public static partial class ChatHistoryBuilder
 
             if (offloadedImages?.Contains(occurrence) == true)
             {
-                target.Add(
-                    new MEAI.TextContent(
-                        DescribeImage(
-                            image,
-                            originalWidth,
-                            originalHeight,
-                            "Image omitted to fit the request. If needed, use view_image on the path, with fewer images or a smaller crop.")));
+                target.Add(new MEAI.TextContent(DescribeImage(image, originalWidth, originalHeight, ImageOffloadNotice)));
                 return;
             }
 
@@ -912,6 +893,23 @@ public static partial class ChatHistoryBuilder
         {
             AdditionalProperties = additional
         };
+    }
+
+    // The job lookup must expose the same text that may be shortened in its notification.
+    internal static (List<MEAI.AIContent> Contents, string Output) CaptureAttachmentOutput(
+        ChatAttachment attachment,
+        IModAttachmentRegistry registry)
+    {
+        var contents = new List<MEAI.AIContent>();
+        CaptureAttachment(attachment, contents, registry);
+        var output = string.Join('\n', contents.Select(static part => part switch
+        {
+            MEAI.TextContent text => text.Text,
+            MEAI.UriContent uri => uri.Uri.OriginalString,
+            MEAI.DataContent data => $"[Attachment: {data.MediaType}]",
+            _ => string.Empty
+        }));
+        return (contents, string.IsNullOrWhiteSpace(output) ? attachment.HeaderKey.ToString() ?? string.Empty : output);
     }
 
     private static void CaptureAttachment(
@@ -996,6 +994,28 @@ public static partial class ChatHistoryBuilder
         }
     }
 
+    // Each call sends its own summary. All accompanying content shares one user message.
+    internal static List<string> CaptureModToolResultText(IReadOnlyList<ModAttachment> attachments, IModAttachmentRegistry registry)
+    {
+        var texts = new List<string>(attachments.Count);
+        var contents = new List<MEAI.AIContent>();
+        foreach (var attachment in attachments)
+        {
+            texts.Add(DescribeModAttachmentToolResult(attachment, registry));
+            CaptureAttachment(attachment, contents, registry);
+        }
+
+        if (contents.Count == 0) return texts;
+
+        texts.Add(ToolAttachmentsStart);
+        foreach (var part in contents)
+        {
+            if (part is MEAI.TextContent text) texts.Add(text.Text);
+        }
+        texts.Add(ToolAttachmentsEnd);
+        return texts;
+    }
+
     private static string DescribeModAttachmentToolResult(ModAttachment modAttachment, IModAttachmentRegistry? modAttachmentRegistry)
     {
         if (modAttachmentRegistry?.TryGetHandler(modAttachment.TypeId, out var handler) is true)
@@ -1024,6 +1044,63 @@ public static partial class ChatHistoryBuilder
                 File reference only. Use the relevant tool to inspect it if needed.
                 </Attachment>
                 """;
+    }
+
+    // Batch budgeting and history must use the same text for native results. In particular,
+    // a screenshot contributes a file reference here as well as its separate image description.
+    internal static object? GetToolResultValue(object? result)
+    {
+        var value = result is ChatFunctionResult structured ? structured.Value : result;
+        return value switch
+        {
+            PromptNode prompt => prompt.ToString(),
+            FileAttachment file => DescribeFile(file),
+            _ => value
+        };
+    }
+
+    // Reserve descriptions that are sent outside the tool body, without reading image bytes.
+    internal static IEnumerable<string> GetImageDescriptions(ToolResultRecord record, bool supportsToolResultBlocks)
+    {
+        if (!supportsToolResultBlocks && record is { IsMcp: false, Result: ToolContentResult rich })
+        {
+            foreach (var block in rich.Blocks.OfType<ToolContentBlock.File>())
+            {
+                if ((uint)block.Index >= (uint)record.Files.Length) continue;
+                var file = record.Files[block.Index].Attachment;
+                if (!file.IsImage || string.IsNullOrEmpty(file.FilePath)) continue;
+
+                yield return AccompanyingImageNotice;
+                yield return DescribeImage(CaptureImageReference(file, record.CallId, null), null, null, ImageOffloadNotice);
+            }
+        }
+
+        if (record.Result is not ChatFunctionResult result) yield break;
+        foreach (var (file, view) in GetResultImages(result))
+        {
+            var image = CaptureImageReference(file, record.CallId, view);
+            yield return DescribeImage(image, view?.OriginalWidth, view?.OriginalHeight, ImageOffloadNotice);
+        }
+    }
+
+    private static IEnumerable<(FileAttachment File, ViewImageItem.Success? View)> GetResultImages(ChatFunctionResult result)
+    {
+        if (result is ViewImageFunctionResult images)
+        {
+            foreach (var view in images.Items.OfType<ViewImageItem.Success>())
+            {
+                yield return (view.Preview, view);
+            }
+        }
+        else if (result is VisualAttachmentFunctionResult { Content: { IsImage: true } screenshot })
+        {
+            yield return (screenshot, null);
+        }
+    }
+
+    private static ImageReference CaptureImageReference(FileAttachment file, string? callId, ViewImageItem.Success? view)
+    {
+        return new ImageReference(file.FilePath, file.MimeType, view is not null, view?.Width, view?.Height, callId, view?.SourcePath);
     }
 
     private static string DescribeImage(ImageReference image, int? originalWidth, int? originalHeight, string status)

@@ -24,29 +24,6 @@ public sealed class MetadataDictionaryMessagePackFormatter : IMessagePackFormatt
 
     private static readonly Dictionary<int, Type> CodeTypes = TypeCodes.ToDictionary(kv => kv.Value, kv => kv.Key);
 
-    /// <summary>
-    /// Detaches typed properties at the tool boundary so unsupported values fail immediately rather than during persistence.
-    /// </summary>
-    public static Dictionary<string, object?>? CaptureProperties(IReadOnlyDictionary<string, object?>? source)
-    {
-        if (source is not { Count: > 0 }) return null;
-
-        var captured = new Dictionary<string, object?>(source.Count);
-        foreach (var (key, value) in source)
-        {
-            captured[key] = value switch
-            {
-                null => null,
-                JsonElement json when json.ValueKind != JsonValueKind.Undefined => json.Clone(),
-                byte[] bytes => bytes.ToArray(),
-                string or int or long or float or double or bool => value,
-                _ => JsonSerializer.SerializeToElement(value, value.GetType())
-            };
-        }
-
-        return captured;
-    }
-
     public static void Serialize(
         ref MessagePackWriter writer,
         IReadOnlyDictionary<string, object?>? value,

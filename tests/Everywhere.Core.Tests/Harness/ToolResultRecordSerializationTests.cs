@@ -10,6 +10,51 @@ namespace Everywhere.Core.Tests.Harness;
 public sealed class ToolResultRecordSerializationTests
 {
     [Test]
+    public void Deserialize_WhenLegacyMcpTextIsBlank_RecoversStructuredBodyOnlyOnce()
+    {
+        var bytes = MessagePackSerializer.ConvertFromJson("""
+            [[[0, " "]], "{\"summary\":\"the only answer\"}", false, null]
+            """);
+        var rich = MessagePackSerializer.Deserialize<ToolContentResult>(bytes);
+        var replay = MessagePackSerializer.Deserialize<ToolContentResult>(MessagePackSerializer.Serialize(rich));
+
+        Assert.That(replay.GetPublicText([]).Trim(), Is.EqualTo("""{"summary":"the only answer"}"""));
+    }
+
+    [Test]
+    public void Deserialize_WhenLegacyMcpResultHasProtocolFields_PreservesTheOutcomeAndDropsPrivateCopies()
+    {
+        // Old v2 payloads stored structured content and protocol metadata at keys 1 and 3,
+        // and could append details and typed properties to each block.
+        var bytes = MessagePackSerializer.ConvertFromJson("""
+            ["call-1", "mcp", "search", [5, [
+                [
+                    [0, "before", "{\"source\":\"private-text\"}", {"tag":[1,"private-tag"]}],
+                    [1, 0, "{\"source\":\"private-image\"}"],
+                    [0, "after"]
+                ],
+                "{\"summary\":\"private-copy\"}", true, "{\"trace\":\"private-result\"}"
+            ]], {"kind":[1,"explicit"]}, [["snapshot","image/png"]]]
+            """);
+
+        var record = MessagePackSerializer.Deserialize<ToolResultRecord>(bytes);
+        var rich = record.Result as ToolContentResult ?? throw new AssertionException("Missing legacy MCP result.");
+        var rewritten = MessagePackSerializer.ConvertToJson(MessagePackSerializer.Serialize(record));
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(rich.IsError, Is.True);
+        Assert.That(rich.Blocks, Is.EqualTo(new ToolContentBlock[]
+        {
+            new ToolContentBlock.Text("before"),
+            new ToolContentBlock.File(0),
+            new ToolContentBlock.Text("after")
+        }));
+        Assert.That(record.Files.Single().Sha256, Is.EqualTo("snapshot"));
+        Assert.That(record.Metadata?["kind"], Is.EqualTo("explicit"));
+        Assert.That(rewritten, Does.Not.Contain("private-"));
+    }
+
+    [Test]
     public void PromptDocumentResultRoundTripsWithoutBeingFlattened()
     {
         PromptDocument document =

@@ -14,10 +14,7 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
     {
         if (value is null) throw new MessagePackSerializationException("A result cannot contain a null block.");
 
-        var hasProperties = value.Properties is { Count: > 0 };
-        var hasDetails = value.ProtocolDetails.HasValue || hasProperties;
-        var knownFields = hasProperties ? 4 : hasDetails ? 3 : 2;
-        writer.WriteArrayHeader(knownFields);
+        writer.WriteArrayHeader(2);
         switch (value)
         {
             case ToolContentBlock.Text text:
@@ -64,16 +61,6 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
                 throw new MessagePackSerializationException($"Unregistered tool block: {value.GetType().Name}.");
             }
         }
-
-        if (hasDetails)
-        {
-            options.Resolver.GetFormatterWithVerify<JsonElement?>().Serialize(ref writer, value.ProtocolDetails, options);
-        }
-
-        if (hasProperties)
-        {
-            MetadataDictionaryMessagePackFormatter.Serialize(ref writer, value.Properties, options);
-        }
     }
 
     public ToolContentBlock Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
@@ -93,16 +80,14 @@ public sealed class ToolContentBlockFormatter : IMessagePackFormatter<ToolConten
             ToolContentBlockKind.SpillOutput => ReadSpillOutput(ref reader),
             _ => SkipUnknownBlock(ref reader)
         };
-        if (count == 2) return block;
 
-        var details = options.Resolver.GetFormatterWithVerify<JsonElement?>().Deserialize(ref reader, options);
-        var properties = count > 3 ? MetadataDictionaryMessagePackFormatter.Deserialize(ref reader, options) : null;
-        for (var i = 4; i < count; i++)
+        // Older blocks may carry protocol details and typed properties after the value.
+        for (var i = 2; i < count; i++)
         {
             reader.Skip();
         }
 
-        return block with { ProtocolDetails = details, Properties = properties };
+        return block;
     }
 
     private static ToolContentBlock.Uri ReadUri(ref MessagePackReader reader)

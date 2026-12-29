@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using Everywhere.Chat;
 using Everywhere.Prompting;
 using Everywhere.Prompting.Documents;
-using Everywhere.Serialization;
 using Everywhere.Storage;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
@@ -38,55 +37,10 @@ public static class ToolResultCapture
             {
                 return result;
             }
-            case PromptNode promptNode:
+            case string or PromptNode or ToolContentResult:
             {
-                if (spillDirectory is null)
-                {
-                    return result;
-                }
-
-                var spilled = await TrySpillTextAsync(
-                        promptNode.ToString(),
-                        spillDirectory,
-                        result.FunctionName,
-                        effectiveSpillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                return spilled is null ? result : result with { Result = new ToolContentResult { Blocks = [spilled] } };
-            }
-            case string text:
-            {
-                if (spillDirectory is null)
-                {
-                    return result;
-                }
-
-                var spilled = await TrySpillTextAsync(
-                        text,
-                        spillDirectory,
-                        result.FunctionName,
-                        effectiveSpillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                return spilled is null ? result : result with { Result = new ToolContentResult { Blocks = [spilled] } };
-            }
-            case ToolContentResult rich:
-            {
-                // Explicit writers have already captured these outputs. Only the batch-level
-                // pass may need to shorten their previews once other results are known.
-                if (spillDirectory is null || rich.Blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.SpillOutput))
-                {
-                    return result;
-                }
-
-                var spilledResult = await ApplyFallbackSpillAsync(
-                        rich,
-                        spillDirectory,
-                        result.FunctionName,
-                        effectiveSpillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                return ReferenceEquals(spilledResult, rich) ? result : result with { Result = spilledResult };
+                value = result.Result;
+                break;
             }
             case JsonElement json when json.ValueKind != JsonValueKind.Undefined:
             {
@@ -99,13 +53,7 @@ public static class ToolResultCapture
                 value = JsonSerializer.SerializeToElement(result.Result, result.Result.GetType());
                 break;
             }
-            case CallToolResult
-            {
-                Content: [TextContentBlock { Meta: null, Annotations: null } text],
-                IsError: null,
-                StructuredContent: null,
-                Meta: null
-            }:
+            case CallToolResult { Content: [TextContentBlock text], IsError: null } when !string.IsNullOrWhiteSpace(text.Text):
             {
                 value = text.Text;
                 break;
@@ -120,7 +68,7 @@ public static class ToolResultCapture
 
                 // Only project structuredContent as a fallback when content carries no text blocks,
                 // avoiding duplicate tokens on standard MCP tools that mirror JSON in TextContent.
-                if (!blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.Text) &&
+                if (!ToolContentResult.HasBody(blocks) &&
                     mcp.StructuredContent is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } structured)
                 {
                     blocks.Add(new ToolContentBlock.Text(structured.GetRawText()));
@@ -129,13 +77,11 @@ public static class ToolResultCapture
                 value = new ToolContentResult
                 {
                     Blocks = [.. blocks],
-                    IsError = mcp.IsError,
-                    StructuredContent = mcp.StructuredContent?.Clone(),
-                    ProtocolMetadata = ToElement(mcp.Meta)
+                    IsError = mcp.IsError
                 };
                 break;
             }
-            case TextContent { AdditionalProperties: null, Annotations: null } text:
+            case TextContent text:
             {
                 value = text.Text;
                 break;
@@ -164,111 +110,64 @@ public static class ToolResultCapture
             }
         }
 
-        if (spillDirectory is not null)
+        if (files is not null)
         {
-            value = value switch
-            {
-                string capturedText => await TrySpillTextAsync(
-                        capturedText,
-                        spillDirectory,
-                        result.FunctionName,
-                        effectiveSpillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false) is { } textSpill
-                    ? new ToolContentResult { Blocks = [textSpill] }
-                    : capturedText,
-                ToolContentResult capturedRich => await ApplyFallbackSpillAsync(
-                        capturedRich,
-                        spillDirectory,
-                        result.FunctionName,
-                        effectiveSpillOptions,
-                        cancellationToken)
-                    .ConfigureAwait(false),
-                JsonElement capturedJson when capturedJson.ValueKind != JsonValueKind.Undefined =>
-                    await TrySpillTextAsync(
-                            capturedJson.GetRawText(),
-                            spillDirectory,
-                            result.FunctionName,
-                            effectiveSpillOptions,
-                            cancellationToken)
-                        .ConfigureAwait(false) is { } jsonSpill
-                        ? new ToolContentResult { Blocks = [jsonSpill] }
-                        : capturedJson,
-                _ => value
-            };
+            result = result with { Files = [.. files] };
         }
 
-        return result with { Result = value, Files = files?.ToArray() ?? [] };
+        if (spillDirectory is not null && value is ToolContentResult rich)
+        {
+            // A streaming writer already finalized its preview. Only a smaller
+            // batch share may shorten it, without writing another file.
+            if (!rich.Blocks.Any(static block => block is ToolContentBlock.SpillOutput))
+            {
+                value = await ApplyFallbackSpillAsync(
+                        rich,
+                        spillDirectory,
+                        result.FunctionName,
+                        effectiveSpillOptions,
+                        cancellationToken,
+                        result)
+                    .ConfigureAwait(false);
+            }
+        }
+        else if (spillDirectory is not null)
+        {
+            var text = value is JsonElement json ? json.GetRawText() : value.ToString() ?? string.Empty;
+            var spilled = await TrySpillTextAsync(text, spillDirectory, result.FunctionName, effectiveSpillOptions, cancellationToken)
+                .ConfigureAwait(false);
+            if (spilled is not null)
+            {
+                value = new ToolContentResult { Blocks = [spilled] };
+            }
+        }
+
+        return result with { Result = value };
 
         async ValueTask<ToolContentBlock> CaptureMcpBlockAsync(ContentBlock block)
         {
-            var details = new JsonObject();
-            if (block.Meta is not null) details["_meta"] = block.Meta.DeepClone();
-            if (block.Annotations is not null) details["annotations"] = JsonSerializer.SerializeToNode(block.Annotations);
-
-            ToolContentBlock captured;
-            switch (block)
+            return block switch
             {
-                case TextContentBlock text:
-                {
-                    captured = new ToolContentBlock.Text(text.Text);
-                    break;
-                }
-                case ImageContentBlock image:
-                {
-                    captured = await StoreFileAsync(image.DecodedData, image.MimeType);
-                    break;
-                }
-                case AudioContentBlock audio:
-                {
-                    captured = await StoreFileAsync(audio.DecodedData, audio.MimeType);
-                    break;
-                }
-                case EmbeddedResourceBlock { Resource: BlobResourceContents resource }:
-                {
-                    details["resourceUri"] = resource.Uri;
-                    if (resource.Meta is not null) details["resourceMeta"] = resource.Meta.DeepClone();
-                    captured = await StoreFileAsync(resource.DecodedData, resource.MimeType ?? "application/octet-stream");
-                    break;
-                }
-                case ResourceLinkBlock link:
-                {
-                    captured = new ToolContentBlock.Uri(link.Uri, link.MimeType);
-                    var linkDetails = JsonSerializer.SerializeToNode<ContentBlock>(link) as JsonObject
-                        ?? throw new JsonException("Missing MCP resource link.");
-                    linkDetails.Remove("uri");
-                    linkDetails.Remove("mimeType");
-                    return captured with { ProtocolDetails = ToElement(linkDetails) };
-                }
-                case EmbeddedResourceBlock { Resource: TextResourceContents resource }:
-                {
-                    details["resourceUri"] = resource.Uri;
-                    details["resourceMimeType"] = resource.MimeType;
-                    if (resource.Meta is not null) details["resourceMeta"] = resource.Meta.DeepClone();
-                    captured = new ToolContentBlock.Text(resource.Text);
-                    break;
-                }
-                default:
-                {
-                    throw new NotSupportedException($"MCP block '{block.Type}' has no registered representation.");
-                }
-            }
-
-            return details.Count == 0 ? captured : captured with { ProtocolDetails = ToElement(details) };
+                TextContentBlock text => new ToolContentBlock.Text(text.Text),
+                ImageContentBlock image => await StoreFileAsync(image.DecodedData, image.MimeType),
+                AudioContentBlock audio => await StoreFileAsync(audio.DecodedData, audio.MimeType),
+                EmbeddedResourceBlock { Resource: BlobResourceContents resource } =>
+                    await StoreFileAsync(resource.DecodedData, resource.MimeType ?? "application/octet-stream"),
+                EmbeddedResourceBlock { Resource: TextResourceContents resource } => new ToolContentBlock.Text(resource.Text),
+                ResourceLinkBlock link => new ToolContentBlock.Uri(link.Uri, link.MimeType),
+                _ => throw new NotSupportedException($"MCP block '{block.Type}' has no registered representation.")
+            };
         }
 
         async ValueTask<ToolContentBlock> CaptureBlockAsync(AIContent block)
         {
-            var properties = MetadataDictionaryMessagePackFormatter.CaptureProperties(block.AdditionalProperties);
-            ToolContentBlock captured = block switch
+            return block switch
             {
                 TextContent text => new ToolContentBlock.Text(text.Text),
                 UriContent uri => new ToolContentBlock.Uri(uri.Uri.OriginalString, uri.MediaType),
                 DataContent data => await StoreFileAsync(data.Data, data.MediaType),
                 _ => throw new NotSupportedException($"Tool content '{block.GetType().Name}' has no registered representation.")
             };
-            var details = block is DataContent { Name: { } name } ? ToElement(new JsonObject { ["name"] = name }) : null;
-            return captured with { Properties = properties, ProtocolDetails = details };
         }
 
         async ValueTask<ToolContentBlock.File> StoreFileAsync(ReadOnlyMemory<byte> data, string mediaType)
@@ -293,31 +192,39 @@ public static class ToolResultCapture
         }
     }
 
-    private static JsonElement? ToElement(JsonNode? node) =>
-        node is null ? null : JsonSerializer.SerializeToElement(node);
-
-    private static string NormalizeSpillToolName(string? functionName)
+    internal static int CountTextTokens(
+        ToolContentResult result,
+        string workingDirectory,
+        ToolResultRecord? record = null,
+        Func<string, string>? project = null)
     {
-        return string.IsNullOrWhiteSpace(functionName) ? "tool" : functionName;
-    }
+        if (result is { Blocks: [ToolContentBlock.Text single], IsError: not true })
+        {
+            return TokenHelper.EstimateTokenCount(project?.Invoke(single.Value) ?? single.Value);
+        }
 
-    private static string BuildSpillFileName(string effectiveName, ToolOutputSpillOptions spillOptions)
-    {
-        return $"{effectiveName}{spillOptions.GetNormalizedFileExtension()}";
-    }
+        // Block-capable connectors tokenize each caption separately, even without
+        // images. Other connectors join the same text with newlines. Either can cost
+        // more, and an image can fall back to text on a later request.
+        var parts = new List<string>(result.Blocks.Length + (result.IsError is true ? 1 : 0));
+        var separate = 0;
+        foreach (var block in result.ProjectBlocks(record, workingDirectory))
+        {
+            var text = project?.Invoke(block.Text) ?? block.Text;
+            parts.Add(text);
+            separate = checked(separate + TokenHelper.EstimateTokenCount(text));
+        }
 
-    internal static int CountTextTokens(ToolContentResult result, string workingDirectory)
-    {
-        return TokenHelper.EstimateTokenCount(GetTextProjection(result, workingDirectory));
-    }
+        if (result.IsError is true)
+        {
+            parts.Add(ToolContentResult.ErrorNotice);
+        }
+        else if (parts.Count <= 1)
+        {
+            return separate;
+        }
 
-    private static string GetTextProjection(ToolContentResult result, string workingDirectory)
-    {
-        // Match the text-only connector, including resource links, JSON and separators.
-        // Images remain in the result and are not charged as base64 text.
-        return result.Blocks is [ToolContentBlock.Text single]
-            ? single.Value
-            : result.FormatNotificationText([], workingDirectory);
+        return Math.Max(separate, TokenHelper.EstimateTokenCount(string.Join('\n', parts)));
     }
 
     internal static async ValueTask<ToolContentResult> ApplyFallbackSpillAsync(
@@ -325,65 +232,86 @@ public static class ToolResultCapture
         string workingDirectory,
         string? functionName,
         ToolOutputSpillOptions spillOptions,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ToolResultRecord? record = null)
     {
         if (spillOptions.IsUnlimited) return result;
 
         var budget = spillOptions.MaxInlineTokens;
-        if (result.Blocks is [ToolContentBlock.SpillOutput existing])
-        {
-            // In particular, never write a second file from a terminal log's tail.
-            return WithBlocks(result, [ToolOutputWriter.FitPreview(existing, workingDirectory, budget)]);
-        }
-
         if (result.Blocks.Any(static block => block is ToolContentBlock.SpillOutput))
         {
-            return FitMixedPreview(result, workingDirectory, budget);
+            return FitPreview(result, workingDirectory, budget, record);
+        }
+
+        var threshold = spillOptions.GetSpillThresholdTokens();
+        var tokens = CountTextTokens(result, workingDirectory, record);
+        if (tokens <= threshold) return result;
+
+        // Coalescing adjacent passages can make the result fit without a file.
+        // Never move text across an image.
+        var merged = MergePlainText(result);
+        if (!ReferenceEquals(merged, result))
+        {
+            result = merged;
+            tokens = CountTextTokens(result, workingDirectory, record);
+            if (tokens <= threshold) return result;
         }
 
         // A later batch allocation may shorten even a link that fits now. Save the
         // complete text projection once, not just the blocks shortened on this pass.
-        var combined = GetTextProjection(result, workingDirectory);
-        var block = await TrySpillTextAsync(combined, workingDirectory, functionName, spillOptions, cancellationToken)
+        var localReferences = record is { IsMcp: true, Files.Length: > 0 } ? record : null;
+        var combined = localReferences is not null
+            ? result.FormatLocalText(localReferences, workingDirectory)
+            : result.FormatNotificationText([], workingDirectory);
+        if (combined.Length == 0) return result;
+
+        var block = await ToolOutputWriter.SpillResultAsync(
+                combined,
+                tokens,
+                workingDirectory,
+                functionName,
+                spillOptions,
+                cancellationToken)
             .ConfigureAwait(false);
         if (block is null) return result;
 
-        if (result.Blocks.All(static item => item is ToolContentBlock.Text { ProtocolDetails: null, Properties: null }))
-        {
-            return WithBlocks(result, [block]);
-        }
-
-        if (result.Blocks.Count(static item => item is not ToolContentBlock.File) == 1)
+        // A local attachment path belongs in the output file, not in a durable preview.
+        if (localReferences is null && result.Blocks.Count(static item => item is not ToolContentBlock.File) == 1)
         {
             var index = Array.FindIndex(result.Blocks, static item => item is not ToolContentBlock.File);
-            var source = result.Blocks[index];
             var updated = (ToolContentBlock[])result.Blocks.Clone();
-            updated[index] = block with { ProtocolDetails = source.ProtocolDetails, Properties = source.Properties };
-            return WithBlocks(result, updated);
+            updated[index] = block;
+            return FitPreview(WithBlocks(result, updated), workingDirectory, budget, record);
         }
 
-        // Keep each annotated block in its original slot beside its image. The shared
+        // Keep each caption in its original slot beside its image. The shared
         // reference describes the whole text, not any one block's preview.
         ToolContentBlock notice = block is ToolContentBlock.SpillOutput spill
             ? spill with { HeadPreview = string.Empty, TailPreview = string.Empty }
             : new ToolContentBlock.Text("[Output truncated: file write failed.]");
-        return FitMixedPreview(WithBlocks(result, [notice, .. MergePlainText(result.Blocks)]), workingDirectory, budget);
+        return FitPreview(WithBlocks(result, [notice, .. result.Blocks]), workingDirectory, budget, record);
     }
 
-    // Preview adjacent plain lines as one passage without crossing image or metadata boundaries.
+    // Preview adjacent plain lines as one passage without crossing image boundaries.
     // Giving each search hit a token or two would turn the entire preview into ellipses.
-    private static IEnumerable<ToolContentBlock> MergePlainText(ToolContentBlock[] blocks)
+    internal static ToolContentResult MergePlainText(ToolContentResult result)
+    {
+        var merged = MergePassages(result.Blocks).ToArray();
+        return merged.Length == result.Blocks.Length ? result : WithBlocks(result, merged);
+    }
+
+    private static IEnumerable<ToolContentBlock> MergePassages(ToolContentBlock[] blocks)
     {
         for (var i = 0; i < blocks.Length; i++)
         {
-            if (blocks[i] is not ToolContentBlock.Text { ProtocolDetails: null, Properties: null } first)
+            if (blocks[i] is not ToolContentBlock.Text first)
             {
                 yield return blocks[i];
                 continue;
             }
 
             var passage = default(StringBuilder);
-            while (i + 1 < blocks.Length && blocks[i + 1] is ToolContentBlock.Text { ProtocolDetails: null, Properties: null } next)
+            while (i + 1 < blocks.Length && blocks[i + 1] is ToolContentBlock.Text next)
             {
                 passage ??= new StringBuilder(first.Value);
                 passage.Append('\n').Append(next.Value);
@@ -399,32 +327,47 @@ public static class ToolResultCapture
         return new ToolContentResult
         {
             Blocks = blocks,
-            StructuredContent = result.StructuredContent,
-            IsError = result.IsError,
-            ProtocolMetadata = result.ProtocolMetadata
+            IsError = result.IsError
         };
     }
 
-    private static ToolContentResult FitMixedPreview(ToolContentResult result, string directory, int budget)
+    // Resize only from the captured result. The optional projection accounts for
+    // notification delimiters without storing escaped text or changing source offsets.
+    internal static ToolContentResult FitPreview(
+        ToolContentResult result,
+        string directory,
+        int budget,
+        ToolResultRecord? record,
+        Func<string, string>? project = null)
     {
-        var excess = CountTextTokens(result, directory) - budget;
+        if (result is { Blocks: [ToolContentBlock.SpillOutput existing], IsError: not true })
+        {
+            return WithBlocks(result, [ToolOutputWriter.FitPreview(existing, directory, budget, project)]);
+        }
+
+        var excess = CountTextTokens(result, directory, record, project) - budget;
         if (excess <= 0) return result;
 
         var blocks = result.Blocks;
-        var bodies = blocks.Select(block => block switch
+        var bodies = new string[blocks.Length];
+        var lengths = new int[blocks.Length];
+        var remaining = 0;
+        for (var i = 0; i < blocks.Length; i++)
         {
-            ToolContentBlock.Text text => text.Value,
-            ToolContentBlock.Uri uri => uri.Address,
-            ToolContentBlock.Json json => json.Value.GetRawText(),
-            ToolContentBlock.SpillOutput spill when spill.HeadPreview.Length > 0 || spill.TailPreview.Length > 0 =>
-                ToolOutputWriter.FormatSpillBlock(spill, directory),
-            _ => string.Empty
-        }).ToArray();
+            bodies[i] = blocks[i] switch
+            {
+                ToolContentBlock.Text text => text.Value,
+                ToolContentBlock.Uri uri => uri.Address,
+                ToolContentBlock.Json json => json.Value.GetRawText(),
+                ToolContentBlock.SpillOutput spill when spill.HeadPreview.Length > 0 || spill.TailPreview.Length > 0 =>
+                    ToolOutputWriter.FormatSpillBlock(spill, directory),
+                _ => string.Empty
+            };
+            lengths[i] = TokenHelper.EstimateTokenCount(bodies[i]);
+            remaining = checked(remaining + lengths[i]);
+        }
 
-        // Reserve image links when possible: unlike a text link, a shortened address
-        // can no longer be sent as an image to a multimodal connector.
-        var lengths = bodies.Select(static body => TokenHelper.EstimateTokenCount(body)).ToArray();
-        var remaining = lengths.Sum();
+        // Prefer complete image links over shortened, unusable addresses.
         for (var i = 0; i < blocks.Length; i++)
         {
             if (blocks[i] is not ToolContentBlock.Uri uri ||
@@ -452,29 +395,34 @@ public static class ToolResultCapture
                 if (tokens >= lengths[i]) continue;
 
                 updated[i] = blocks[i] is ToolContentBlock.SpillOutput spill
-                    ? ToolOutputWriter.FitPreview(spill, directory, tokens)
-                    : new ToolContentBlock.Text(ShortenText(bodies[i], tokens))
-                    {
-                        ProtocolDetails = blocks[i].ProtocolDetails,
-                        Properties = blocks[i].Properties
-                    };
+                    ? ToolOutputWriter.FitPreview(spill, directory, tokens, project)
+                    : new ToolContentBlock.Text(ShortenText(bodies[i], tokens));
             }
 
             preview = WithBlocks(result, updated);
-            excess = CountTextTokens(preview, directory) - budget;
+            excess = CountTextTokens(preview, directory, record, project) - budget;
+        }
+
+        // Local paths are indivisible. If the references alone exceed the share,
+        // leave them in the full output and spend the preview on the captions.
+        if (excess > 0 && record?.IsMcp is true && blocks.Any(static block => block is ToolContentBlock.File))
+        {
+            var captions = blocks.AsValueEnumerable().Where(static block => block is not ToolContentBlock.File).ToArray();
+            return FitPreview(WithBlocks(result, captions), directory, budget, record, project);
         }
 
         return preview;
     }
 
-    // The shared file reference or notification already explains how to recover
-    // omitted text. Only shorten slots that exceeded their allocation.
-    internal static string ShortenText(string text, int tokens)
+    // Charge the marker to the shortened slot. A caption with a shared recovery
+    // notice only needs an ellipsis; a standalone result carries its own notice.
+    internal static string ShortenText(string text, int tokens, string marker = "…")
     {
         if (tokens <= 0) return string.Empty;
 
-        const string marker = "…";
         var remaining = tokens - TokenHelper.EstimateTokenCount(marker);
+        if (remaining <= 0) return marker;
+
         var head = TokenHelper.TakeHeadTokens(text, remaining / 2);
         var tail = TokenHelper.TakeTailTokens(text, remaining - remaining / 2);
         return head + marker + tail;
@@ -496,15 +444,7 @@ public static class ToolResultCapture
         var tokens = TokenHelper.EstimateTokenCount(text);
         if (tokens <= threshold) return null;
 
-        var effectiveName = NormalizeSpillToolName(functionName);
-        await using var writer = new ToolOutputWriter(
-            workingDirectory,
-            $"Output from tool '{effectiveName}'",
-            BuildSpillFileName(effectiveName, spillOptions),
-            spillOptions);
-        if (!writer.CanShortenResult(tokens)) return null;
-
-        writer.Write(text);
-        return await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
+        return await ToolOutputWriter.SpillResultAsync(text, tokens, workingDirectory, functionName, spillOptions, cancellationToken)
+            .ConfigureAwait(false);
     }
 }

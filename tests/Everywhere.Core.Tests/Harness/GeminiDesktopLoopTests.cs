@@ -242,7 +242,7 @@ public sealed class GeminiDesktopLoopTests
     }
 
     [AvaloniaTest]
-    public Task Generate_WhenRichToolTurnComesFromForeignProvider_ReplaysImagesAsPortableMediaWithoutRepeatingTheTool()
+    public Task Generate_WhenMcpTurnComesFromForeignProvider_ReplaysImageReferencesWithoutRepeatingTheTool()
     {
         return VerifyMcpBindingAsync(true, simulateForeignOrigin: true);
     }
@@ -324,9 +324,10 @@ public sealed class GeminiDesktopLoopTests
                 var blocks = reply.GetProperty("result");
                 Assert.That(
                     blocks.EnumerateArray().Select(block => block.GetProperty("type").GetString()),
-                    Is.EqualTo(new[] { "text", "image", "text" }));
-                Assert.That(blocks[1].GetProperty("data").GetString(), Is.EqualTo(McpTestServer.Image));
-                Assert.That(reply.GetRawText(), Does.Not.Contain("private-marker"));
+                    Is.EqualTo(new[] { "text", "text", "text" }));
+                Assert.That(blocks[0].GetProperty("text").GetString(), Is.EqualTo("found rose"));
+                Assert.That(blocks[2].GetProperty("text").GetString(), Is.EqualTo("after image"));
+                Assert.That(reply.GetRawText(), Does.Not.Contain("private-marker").And.Not.Contain(McpTestServer.Image));
                 Assert.That(reply.GetProperty("is_error").GetBoolean(), Is.True);
 
                 await manager.FlushPendingChatAsync(root, CancellationToken.None);
@@ -336,11 +337,23 @@ public sealed class GeminiDesktopLoopTests
                 var saved = (AssistantChatMessage)savedNode.Message;
                 var callSpan = saved.Spans.OfType<AssistantChatMessageFunctionCallSpan>().Single();
                 var resultRecord = callSpan.Items.Single().Results.Single();
-                var rich = (ToolContentResult)resultRecord.Result!;
-                Assert.That(rich.ProtocolMetadata?.GetRawText(), Does.Contain("private-marker"));
-                Assert.That(rich.StructuredContent?.GetProperty("score").GetInt32(), Is.EqualTo(42));
-                Assert.That(resultRecord.Files, Has.Length.EqualTo(1));
-                Assert.That(File.Exists(resultRecord.Files[0].Attachment.FilePath), Is.True);
+                var rich = resultRecord.Result as ToolContentResult ?? throw new AssertionException("Missing persisted MCP result.");
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(rich.IsError, Is.True);
+                    Assert.That(rich.Blocks, Is.EqualTo(new ToolContentBlock[]
+                    {
+                        new ToolContentBlock.Text("found rose"),
+                        new ToolContentBlock.File(0),
+                        new ToolContentBlock.Text("after image")
+                    }));
+                    Assert.That(resultRecord.Metadata, Is.Null);
+                    Assert.That(resultRecord.Files, Has.Length.EqualTo(1));
+                }
+
+                var path = resultRecord.Files[0].Attachment.FilePath;
+                Assert.That(blocks[1].GetProperty("text").GetString(), Does.Contain(path).And.Contain("image/png").And.Contain("view_image"));
+                Assert.That(await File.ReadAllBytesAsync(path), Is.EqualTo(Convert.FromBase64String(McpTestServer.Image)));
 
                 if (simulateForeignOrigin)
                 {
@@ -384,9 +397,12 @@ public sealed class GeminiDesktopLoopTests
                     var evidence = input.EnumerateArray()
                         .Select(step => step.GetProperty("content"))
                         .Single(content => content[0].TryGetProperty("text", out var text) && text.GetString()!.Contains("prior_tool_result"));
-                    Assert.That(evidence[0].GetProperty("text").GetString(), Does.Not.Contain(McpTestServer.Image));
-                    Assert.That(evidence[2].GetProperty("type").GetString(), Is.EqualTo("image"));
-                    Assert.That(evidence[2].GetProperty("data").GetString(), Is.EqualTo(McpTestServer.Image));
+                    Assert.That(evidence.GetRawText(), Does.Not.Contain(McpTestServer.Image));
+                    Assert.That(evidence.GetArrayLength(), Is.EqualTo(blocks.GetArrayLength() + 1));
+                    for (var i = 0; i < blocks.GetArrayLength(); i++)
+                    {
+                        Assert.That(JsonElement.DeepEquals(evidence[i + 1], blocks[i]), Is.True);
+                    }
                 }
                 else
                 {

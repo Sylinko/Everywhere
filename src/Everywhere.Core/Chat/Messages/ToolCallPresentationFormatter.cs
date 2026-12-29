@@ -127,9 +127,7 @@ public static class ToolCallPresentationFormatter
             string text => !string.IsNullOrWhiteSpace(text),
             VisualTextFunctionResult visualText => !string.IsNullOrWhiteSpace(visualText.Content),
             JsonElement json => json.ValueKind != JsonValueKind.Undefined,
-            ToolContentResult rich =>
-                rich.StructuredContent is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } ||
-                HasRenderableBlock(rich.Blocks),
+            ToolContentResult rich => HasRenderableBlock(rich.Blocks),
             _ => true
         };
     }
@@ -240,15 +238,6 @@ public static class ToolCallPresentationFormatter
             }
 
             var summary = NormalizeSingleLine(candidate, MaxErrorSummaryLength);
-            if (summary.Length > 0)
-            {
-                return new DirectLocaleKey(summary);
-            }
-        }
-
-        if (errorResult.StructuredContent is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } structured)
-        {
-            var summary = NormalizeSingleLine(structured.GetRawText(), MaxErrorSummaryLength);
             if (summary.Length > 0)
             {
                 return new DirectLocaleKey(summary);
@@ -414,30 +403,22 @@ public static class ToolCallPresentationFormatter
                 break;
             case ToolContentResult rich:
             {
-                var hasTextOrJsonOutput = false;
                 foreach (var block in rich.Blocks)
                 {
                     switch (block)
                     {
                         case ToolContentBlock.Text textBlock:
                         {
-                            if (!string.IsNullOrWhiteSpace(textBlock.Value))
-                            {
-                                hasTextOrJsonOutput = true;
-                            }
-
                             AddTextOrJson(textBlock.Value);
                             break;
                         }
                         case ToolContentBlock.Json jsonBlock:
                         {
-                            hasTextOrJsonOutput = true;
                             AddJsonElement(jsonBlock.Value);
                             break;
                         }
                         case ToolContentBlock.SpillOutput spillBlock:
                         {
-                            hasTextOrJsonOutput = true;
                             AddTextOrJson(ToolOutputWriter.FormatSpillBlock(spillBlock, workingDirectory: null));
                             break;
                         }
@@ -464,12 +445,6 @@ public static class ToolCallPresentationFormatter
                             break;
                         }
                     }
-                }
-
-                if (!hasTextOrJsonOutput &&
-                    rich.StructuredContent is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } structured)
-                {
-                    AddJsonElement(structured);
                 }
 
                 break;

@@ -477,12 +477,31 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
 
     internal static string FormatSpillHeader(string path) => $"[Output spilled to file: {path}]";
 
-    // A completed result can be shorter than the reference itself, especially when
-    // many calls share a small budget. Live streams can still grow and spill normally.
-    internal bool CanShortenResult(int textTokens)
+    // The caller has already measured a completed result in its model-facing
+    // layout. Retokenizing the file as one stream could reverse the spill decision.
+    internal static async ValueTask<ToolContentBlock?> SpillResultAsync(
+        string text,
+        int textTokens,
+        string workingDirectory,
+        string? functionName,
+        ToolOutputSpillOptions options,
+        CancellationToken cancellationToken)
     {
-        var path = Path.Combine(_workingDirectory, OutputDirectoryName, InitialFileName);
-        return TokenHelper.EstimateTokenCount(FormatSpillHeader(path)) < textTokens;
+        var name = string.IsNullOrWhiteSpace(functionName) ? "tool" : functionName;
+        await using var writer = new ToolOutputWriter(
+            workingDirectory,
+            $"Output from tool '{name}'",
+            $"{name}{options.GetNormalizedFileExtension()}",
+            options);
+
+        // A short result may cost less than the file reference itself.
+        var path = Path.Combine(workingDirectory, OutputDirectoryName, writer.InitialFileName);
+        if (TokenHelper.EstimateTokenCount(FormatSpillHeader(path)) >= textTokens) return null;
+
+        writer._totalChars = text.Length;
+        writer._totalBytes = Utf8NoBom.GetByteCount(text);
+        writer.SpillInlineBuffer(text);
+        return await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // Use the actual path and omission notice. The number of omitted digits and the

@@ -404,23 +404,13 @@ public sealed class ToolOutputWriterTests
         var alpha = string.Concat(Enumerable.Repeat(" alpha", 249));
         var beta = string.Concat(Enumerable.Repeat(" beta", 249));
         const string link = "https://example.com/item";
-        var alphaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///alpha.txt" });
-        var betaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///beta.txt" });
-        var alphaProps = new Dictionary<string, object?> { ["tag"] = "alpha" };
         var mixedResult = new ToolContentResult
         {
             Blocks =
             [
-                new ToolContentBlock.Text(alpha)
-                {
-                    ProtocolDetails = alphaMeta,
-                    Properties = alphaProps
-                },
+                new ToolContentBlock.Text(alpha),
                 new ToolContentBlock.File(0),
-                new ToolContentBlock.Text(beta)
-                {
-                    ProtocolDetails = betaMeta
-                },
+                new ToolContentBlock.Text(beta),
                 new ToolContentBlock.Uri(link, "text/plain")
             ]
         };
@@ -440,10 +430,9 @@ public sealed class ToolOutputWriterTests
             Assert.That(original, Is.EqualTo($"{alpha}\n{beta}\n{link}"));
             var blocks = capturedRich.Blocks.Where(block => block is not ToolContentBlock.SpillOutput).ToArray();
             Assert.That(blocks, Has.Length.EqualTo(4));
-            Assert.That(blocks[0].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///alpha.txt"));
-            Assert.That(blocks[0].Properties?["tag"], Is.EqualTo("alpha"));
+            Assert.That(((ToolContentBlock.Text)blocks[0]).Value, Does.Contain("alpha").And.Contain("…"));
             Assert.That(blocks[1], Is.SameAs(mixedResult.Blocks[1]));
-            Assert.That(blocks[2].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///beta.txt"));
+            Assert.That(((ToolContentBlock.Text)blocks[2]).Value, Does.Contain("beta").And.Contain("…"));
             Assert.That(blocks[3], Is.SameAs(mixedResult.Blocks[3]));
         }
     }
@@ -541,24 +530,16 @@ public sealed class ToolOutputWriterTests
     }
 
     [Test]
-    public async Task FallbackSpill_WhenSeveralBlocksAreOversized_UsesOneFileAndPreservesTheirMetadata()
+    public async Task FallbackSpill_WhenSeveralBlocksAreOversized_MergesAdjacentTextWithoutCrossingImages()
     {
-        var largeMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///large.txt" });
-        var moderateProps = new Dictionary<string, object?> { ["part"] = "second" };
         var result = new ToolContentResult
         {
             Blocks =
             [
                 new ToolContentBlock.Text("ok"),
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 40).Select(i => $"large{i:D2} ")))
-                {
-                    ProtocolDetails = largeMeta
-                },
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 40).Select(i => $"large{i:D2} "))),
                 new ToolContentBlock.File(0),
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"modA{i:D2} ")))
-                {
-                    Properties = moderateProps
-                },
+                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"modA{i:D2} "))),
                 new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"modB{i:D2} ")))
             ]
         };
@@ -577,13 +558,11 @@ public sealed class ToolOutputWriterTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(content, Is.EqualTo(string.Join('\n', result.Blocks.OfType<ToolContentBlock.Text>().Select(text => text.Value))));
-            Assert.That(blocks, Has.Length.EqualTo(5));
-            Assert.That(blocks[0], Is.SameAs(result.Blocks[0]));
-            Assert.That(((ToolContentBlock.Text)blocks[1]).Value, Does.Contain("…"));
+            Assert.That(blocks, Has.Length.EqualTo(3));
+            Assert.That(((ToolContentBlock.Text)blocks[0]).Value, Does.StartWith("ok\nlarge00").And.Contain("…"));
+            Assert.That(blocks[1], Is.SameAs(result.Blocks[2]));
+            Assert.That(((ToolContentBlock.Text)blocks[2]).Value, Does.StartWith("modA00").And.EndWith("modB14 "));
             Assert.That(ToolResultCapture.CountTextTokens(rich, _workspaceRoot), Is.LessThanOrEqualTo(120));
-            Assert.That(blocks[1].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///large.txt"));
-            Assert.That(blocks[2], Is.SameAs(result.Blocks[2]));
-            Assert.That(blocks[3].Properties?["part"], Is.EqualTo("second"));
         }
     }
 
@@ -630,9 +609,10 @@ public sealed class ToolOutputWriterTests
             Assert.That(
                 web.GetChatFunctions().Single(f => f.Name == "web_extract").OutputSpillOptions,
                 Is.SameAs(ToolOutputSpillOptions.Markdown));
+            // Unlike read_file, a live subagent transcript or a session-wide job list is not paginated.
             Assert.That(
                 essential.GetChatFunctions().Single(f => f.Name == "manage_background_jobs").OutputSpillOptions,
-                Is.SameAs(ToolOutputSpillOptions.Unlimited));
+                Is.SameAs(ToolOutputSpillOptions.Default));
             Assert.That(
                 office.GetChatFunctions().Single(f => f.Name == "officecli").OutputSpillOptions,
                 Is.SameAs(ToolOutputSpillOptions.Default));
@@ -654,8 +634,7 @@ public sealed class ToolOutputWriterTests
                 items = Enumerable.Range(0, 40).Select(static i => $"oversized-structured-{i:D2}").ToArray()
             });
 
-        // 1. When text blocks exist, structuredContent is retained privately on ToolContentResult
-        //    and does not duplicate or bloat model-facing history.
+        // A separate structured response is not retained when the tool supplies a text summary.
         var duplicateResult = await ToolResultCapture.CaptureAsync(
             new ToolResultRecord(
                 "mcp_tool",
@@ -664,6 +643,7 @@ public sealed class ToolOutputWriterTests
                 new CallToolResult
                 {
                     Content = [new TextContentBlock { Text = "short summary" }],
+                    Meta = new System.Text.Json.Nodes.JsonObject { ["trace"] = new string('x', 1024 * 1024) },
                     StructuredContent = largeJsonElement
                 }),
             storage,
@@ -671,7 +651,6 @@ public sealed class ToolOutputWriterTests
             _workspaceRoot,
             spillOptions);
 
-        var duplicateRich = (ToolContentResult)duplicateResult.Result!;
         using var assistant = new AssistantChatMessage();
         var toolMessage = new FunctionCallChatMessage(default, null);
         toolMessage.AddCall(new ToolCallRecord("mcp_tool", "mcp", "call-dup", new Dictionary<string, object?>()));
@@ -699,7 +678,7 @@ public sealed class ToolOutputWriterTests
                     _ => result.Result?.ToString() ?? string.Empty
                 }));
 
-        // 2. When content has no text blocks, structuredContent acts as a Codex-style fallback and is spilled when oversized.
+        // Without text, the structured response is the body and follows the normal spill budget.
         var fallbackResult = await ToolResultCapture.CaptureAsync(
             new ToolResultRecord(
                 "mcp_structured_only",
@@ -716,18 +695,18 @@ public sealed class ToolOutputWriterTests
             spillOptions);
 
         var fallbackRich = (ToolContentResult)fallbackResult.Result!;
+        var spill = (ToolContentBlock.SpillOutput)fallbackRich.Blocks.Single();
+        var fullText = largeJsonElement.GetRawText();
+        var options = MessagePackSerializer.DefaultOptions.WithCompression(MessagePackCompression.None);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(duplicateRich.Blocks, Has.Length.EqualTo(1));
-            Assert.That(duplicateRich.Blocks[0], Is.TypeOf<ToolContentBlock.Text>());
-            Assert.That(duplicateRich.StructuredContent.HasValue, Is.True);
+            var summaryOnly = new ToolResultRecord("mcp_tool", "mcp", "call-dup", "short summary");
+            Assert.That(MessagePackSerializer.Serialize(duplicateResult, options), Is.EqualTo(MessagePackSerializer.Serialize(summaryOnly, options)));
             Assert.That(toolResultText, Does.Contain("short summary"));
             Assert.That(toolResultText, Does.Not.Contain("oversized-structured-"));
-            Assert.That(duplicateRich.FormatNotificationText([]), Does.Not.Contain("oversized-structured-"));
 
-            Assert.That(fallbackRich.Blocks, Has.Length.EqualTo(1));
-            Assert.That(fallbackRich.Blocks[0], Is.TypeOf<ToolContentBlock.SpillOutput>());
-            Assert.That(fallbackRich.StructuredContent.HasValue, Is.True);
+            Assert.That(await File.ReadAllTextAsync(Path.Combine(_workspaceRoot, spill.RelativePath)), Is.EqualTo(fullText));
+            Assert.That(MessagePackSerializer.Serialize(fallbackResult, options), Has.Length.LessThan(fullText.Length));
         }
     }
 }
