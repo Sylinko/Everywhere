@@ -35,8 +35,7 @@ partial class ChatWindowViewModel
     public ToolApprovalModeOption SelectedApprovalOption => FindApprovalOption(Settings.Plugin.ApprovalMode);
 
     /// <summary>Gets the effective option for the currently displayed conversation.</summary>
-    public ToolApprovalModeOption EffectiveApprovalOption =>
-        FindApprovalOption(CurrentApprovalGeneration?.ApprovalMode ?? Settings.Plugin.ApprovalMode);
+    public ToolApprovalModeOption EffectiveApprovalOption => FindApprovalOption(CurrentApprovalState?.Mode ?? Settings.Plugin.ApprovalMode);
 
     /// <summary>Gets the pending transition message without resolving its localization.</summary>
     [ObservableProperty]
@@ -51,8 +50,7 @@ partial class ChatWindowViewModel
     [ObservableProperty]
     public partial bool IsFullAccessApprovalWarningVisible { get; private set; }
 
-    private GenerationContext? CurrentApprovalGeneration =>
-        ChatContextManager.Current.GenerationContext is { IsConversationTurn: true } generation ? generation : null;
+    private GenerationApprovalState? CurrentApprovalState => ChatContextManager.Current.CurrentApprovalState;
 
     // ChatWindowViewModel is a singleton. Dismissal survives chat switching and resets on application restart.
     private bool _hasDismissedFullAccessWarning;
@@ -61,12 +59,13 @@ partial class ChatWindowViewModel
     {
         LifetimeDisposables.Add(
             ChatContextManager.WhenValueChanged(manager => manager.Current)
-                .Select(context =>
-                    context is { } runtime ? runtime.WhenValueChanged(chat => chat.GenerationContext) : Observable.Return<GenerationContext?>(null))
+                .Select(context => context is { } runtime
+                    ? runtime.WhenValueChanged(chat => chat.CurrentApprovalState)
+                    : Observable.Return<GenerationApprovalState?>(null))
                 .Switch()
-                .Select(generation => generation is { IsConversationTurn: true } ?
-                    generation.ApprovalState.WhenValueChanged(state => state.Mode) :
-                    Observable.Return(Settings.Plugin.ApprovalMode))
+                .Select(state => state is not null
+                    ? state.WhenValueChanged(approval => approval.Mode)
+                    : Observable.Return(Settings.Plugin.ApprovalMode))
                 .Switch()
                 .Merge(Settings.Plugin.WhenValueChanged(settings => settings.ApprovalMode))
                 .ObserveOnAvaloniaDispatcher()
@@ -81,7 +80,7 @@ partial class ChatWindowViewModel
         var effective = EffectiveApprovalOption;
         OnPropertyChanged(nameof(SelectedApprovalOption));
         OnPropertyChanged(nameof(EffectiveApprovalOption));
-        IsApprovalModeChangePending = CurrentApprovalGeneration is not null && effective != selected;
+        IsApprovalModeChangePending = CurrentApprovalState is not null && effective != selected;
         PendingApprovalMessageKey = IsApprovalModeChangePending ?
             new FormattedDynamicLocaleKey(LocaleKey.ToolApproval_PendingChange, effective.NameKey, selected.NameKey) :
             DirectLocaleKey.Empty;
@@ -109,9 +108,9 @@ partial class ChatWindowViewModel
     [RelayCommand(CanExecute = nameof(IsApprovalModeChangePending))]
     private void SwitchApprovalModeNow()
     {
-        // Resolve the current generation at execution time; never switch a previously displayed chat.
-        if (CurrentApprovalGeneration is not { } generation) return;
-        generation.ApprovalState.Mode = Settings.Plugin.ApprovalMode;
+        // Resolve the current turn at execution time; never switch a previously displayed chat.
+        if (CurrentApprovalState is not { } state) return;
+        state.Mode = Settings.Plugin.ApprovalMode;
         UpdateApprovalModeState();
     }
 

@@ -9,6 +9,7 @@ using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem.Patching;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.Prompting;
 using Everywhere.Prompting.Documents;
 using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
@@ -23,6 +24,9 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 /// </summary>
 public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 {
+    // The renderer reserves this much for the continuation before including any file content.
+    internal const int ContinuationTokenReserve = 64;
+
     private static TimeSpan RegexTimeout => TimeSpan.FromSeconds(3);
 
     /// <inheritdoc />
@@ -58,12 +62,14 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                     SearchFilesAsync,
                     ChatFunctionPermissions.FileRead,
                     TablerIconKind.FolderSearch,
+                    supportsBackgrounding: true,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
                     SearchFileContentAsync,
                     ChatFunctionPermissions.FileRead,
                     TablerIconKind.FileSearch,
+                    supportsBackgrounding: true,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
@@ -71,12 +77,14 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
                     ChatFunctionPermissions.FileRead,
                     TablerIconKind.FileSpark,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited,
+                    supportsBackgrounding: true,
                     beforeCallHook: CreateFilePreview));
             list.Add(
                 new NativeChatFunction(
                     ApplyPatchAsync,
                     ChatFunctionPermissions.FileAccess,
                     TablerIconKind.FilePencil,
+                    supportsBackgrounding: true,
                     permissionConsentHook: BypassPermissionConsentHook));
         });
     }
@@ -268,9 +276,10 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             Other URI schemes are unsupported.
             """)]
         string path,
-        [Description("1-based line or byte offset. Use `nextOffset` from the previous result to continue.")]
+        [Description("1-based line or byte offset. To continue, use the returned offset and column (if given).")]
         int offset = 1,
         [Description("Maximum number of logical lines or bytes to return.")] int limit = 2000,
+        [Description("1-based UTF-16 column within the first text or PDF line. Use only to resume a split line.")] int column = 1,
         CancellationToken cancellationToken = default
     )
     {
@@ -278,26 +287,47 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
 
         var context = await _contextFactory.CreateAsync(path, chatContext.WorkingDirectory, cancellationToken);
         await PublishFileReferenceAsync(userInterface, new ChatPluginFileReference(context.Path) { IsDirectory = context.IsDirectory });
-        return await ReadContentAsync(context, offset, limit, cancellationToken);
+        var invocation = FunctionCallContext.Current;
+        var maxTokens = invocation?.InlineTokenBudget ?? ToolOutputWriter.DefaultMaxInlineTokens;
+        var page = await ReadContentAsync(context, offset, limit, column, maxTokens, cancellationToken);
+        invocation?.RenderPage = page.RenderPage;
+        return page.Content;
     }
 
-    /// <summary>Reads a review resource through the normal handlers without chat presentation.</summary>
+    /// <summary>
+    /// Reads a review resource through the normal handlers without chat presentation.
+    /// </summary>
     public async Task<PromptNode> ReadForApprovalAsync(
         string path,
         string workingDirectory,
         int offset,
         int limit,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int column = 1
     )
     {
-        var context = await _contextFactory.CreateAsync(path, workingDirectory, cancellationToken);
-        return await ReadContentAsync(context, offset, limit, cancellationToken);
+        var page = await ReadApprovalPageAsync(
+            path,
+            workingDirectory,
+            offset,
+            limit,
+            column,
+            ToolOutputWriter.DefaultMaxInlineTokens,
+            cancellationToken);
+        return page.Content;
     }
 
-    private static async Task<PromptNode> ReadContentAsync(FileHandlerContext context, int offset, int limit, CancellationToken cancellationToken)
+    internal async Task<FileReadPage> ReadApprovalPageAsync(
+        string path,
+        string workingDirectory,
+        int offset,
+        int limit,
+        int column,
+        int maxTokens,
+        CancellationToken cancellationToken)
     {
-        var result = await context.Handler.ReadAsync(context, offset, limit, cancellationToken);
-        return BuildReadOutput(context.Path, result);
+        var context = await _contextFactory.CreateAsync(path, workingDirectory, cancellationToken);
+        return await ReadContentAsync(context, offset, limit, column, maxTokens, cancellationToken);
     }
 
     [ChatFunction("apply_patch")]
@@ -757,52 +787,128 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             .Append(" deleted");
     }
 
-    private static PromptNode BuildReadOutput(string path, FileReadResult result)
+    private static async Task<FileReadPage> ReadContentAsync(
+        FileHandlerContext context,
+        int requestedOffset,
+        int limit,
+        int column,
+        int maxTokens,
+        CancellationToken cancellationToken)
     {
+        var maxCandidateChars = Math.Max(1, maxTokens) * 4;
+        var result = await context.Handler.ReadPageAsync(context, requestedOffset, limit, column, maxCandidateChars, cancellationToken);
+        var path = TokenHelper.Omit(context.Path, maxTokens / 4);
         if (result.Items.Count == 0 && result.Total == 0)
         {
-            return $"(The file `{path}` exists, but is empty)";
+            return new FileReadPage($"(The file `{path}` exists, but is empty)");
         }
 
         if (result.Items.Count == 0)
         {
-            return $"(No content at {result.Unit} offset {result.Offset} in `{path}`)";
+            return new FileReadPage($"(No content at {result.Unit} offset {result.Offset} in `{path}`)");
         }
 
-        var unitName = char.ToUpperInvariant(result.Unit[0]) + result.Unit[1..] + "s";
-        var details = result.Total is { } total ? $" ({total} {result.Unit}s total)" : string.Empty;
-        var metadata = string.Join(
-            string.Empty,
-            result.Metadata.Where(static item => item.Value is not null).Select(static item => $", {item.Key}={item.Value}"));
-        var output = new PromptTokenLimit(40000)
+        var firstLine = result.Items[0].Content;
+        var isText = result.Unit == "line";
+        var firstColumn = isText ? Math.Max(1, column) : 1;
+        var firstIndex = firstColumn - result.FirstColumn;
+        if (firstColumn > 1 && (firstIndex >= firstLine.Length || char.IsLowSurrogate(firstLine[firstIndex])))
         {
-            $"File: `{path}`. {unitName} starting at {result.Offset}{details}{metadata}:{Environment.NewLine}"
-        };
+            return new FileReadPage($"(Invalid column {column} at line {result.Offset} in `{path}`. Use the column from the previous result.)");
+        }
 
+        // Keep complete numbered lines (or binary blocks) whenever possible. A handler may
+        // have reached EOF even when only a prefix of its result fits in the model's page.
+        var body = new StringBuilder();
+        var rows = new List<(int End, int NextOffset, int? PageNumber)>();
+        var firstLabelLength = 0;
         var position = result.Offset;
         int? currentPage = null;
         for (var i = 0; i < result.Items.Count; i++)
         {
             var item = result.Items[i];
-            var pagePrefix = item.PageNumber != currentPage && item.PageNumber is { } page ? $"[Page {page}]{Environment.NewLine}" : string.Empty;
-            output.Add(
-                new PromptTextChunk($"{pagePrefix}{position}: {item.Content}{Environment.NewLine}")
-                    .BreakOnWhitespace()
-                    .WithPriority(1000 - i));
+            var content = item.Content.AsSpan(i == 0 ? firstIndex : 0);
+            if (i > 0)
+            {
+                if (body.Length + content.Length > maxCandidateChars) break;
+                body.AppendLine();
+            }
+
+            if (item.PageNumber != currentPage && item.PageNumber is { } page)
+            {
+                body.AppendLine($"[Page {page}]");
+            }
+
+            body.Append(position).Append(": ");
+            if (i == 0) firstLabelLength = body.Length;
+            if (content.Length > maxCandidateChars)
+            {
+                // Bound the tokenizer input even for a log with no line breaks.
+                if (char.IsHighSurrogate(content[maxCandidateChars - 1])) maxCandidateChars--;
+                body.Append(content[..maxCandidateChars]);
+                break;
+            }
+
+            body.Append(content);
+            if (item.UnitCount == 0) break;
+
             currentPage = item.PageNumber ?? currentPage;
             position += item.UnitCount;
+            rows.Add((body.Length, position, currentPage));
         }
 
-        if (result.HasMore)
+        var unitName = char.ToUpperInvariant(result.Unit[0]) + result.Unit[1..] + "s";
+        var details = result.Total is { } total ? $" ({total} {result.Unit}s total)" : string.Empty;
+        var columnInfo = firstColumn == 1 ? string.Empty : $", column {firstColumn}";
+        var header = $"File: `{path}`. {unitName} starting at {result.Offset}{columnInfo}{details}";
+
+        // Retain just the bounded candidate and its row boundaries, not the handler's
+        // potentially much larger result. Rebudgeting must not reopen a changing file.
+        var candidate = body.ToString();
+        var offset = result.Offset;
+        var firstPage = result.Items[0].PageNumber;
+        var hasMore = result.HasMore || rows.Count < result.Items.Count;
+        var metadata = result.Metadata;
+        var headerTokens = TokenHelper.EstimateTokenCount(header + Metadata(result.Items[^1].PageNumber));
+        return new FileReadPage(RenderPage(maxTokens), RenderPage);
+
+        PromptNode RenderPage(int tokens)
         {
-            // Keep the continuation instruction while content lines are pruned. Their numeric
-            // prefixes still let the model continue after the last line it actually received.
-            output.Add(
-                new PromptText($"{Environment.NewLine}[More content is available. Continue with offset={result.NextOffset}.]{Environment.NewLine}")
-                    .WithPriority(int.MaxValue));
+            // Leave room for the continuation, including both coordinates on a split line.
+            var prefix = TokenHelper.TakeHeadTokens(candidate, tokens - headerTokens - ContinuationTokenReserve);
+            var last = rows.FindLastIndex(row => row.End <= prefix.Length);
+            var lastPage = firstPage;
+            string? continuation;
+            if (last < 0)
+            {
+                if (!isText || prefix.Length <= firstLabelLength)
+                {
+                    var cursor = firstColumn == 1 ? $"offset={offset}" : $"offset={offset}, column={firstColumn}";
+                    return $"[Retry read_file separately with {cursor}.]";
+                }
+
+                // Split only when the first line cannot fit on its own. UTF-16 columns
+                // also make progress through minified JSON and logs without whitespace.
+                var nextColumn = firstColumn + prefix.Length - firstLabelLength;
+                continuation = $"offset={offset}, column={nextColumn}";
+            }
+            else
+            {
+                var row = rows[last];
+                lastPage = row.PageNumber;
+                prefix = prefix[..row.End];
+                continuation = last + 1 < rows.Count || hasMore ? $"offset={row.NextOffset}" : null;
+            }
+
+            var footer = continuation is null ? string.Empty : $"{Environment.NewLine}[More content is available. Continue with {continuation}.]";
+            return $"{header}{Metadata(lastPage)}:{Environment.NewLine}{prefix}{Environment.NewLine}{footer}";
         }
 
-        return output;
+        string Metadata(int? lastPage)
+        {
+            return string.Concat(metadata.Where(static item => item.Value is not null)
+                .Select(item => $", {item.Key}={(item.Key == "lastPage" ? lastPage : item.Value)}"));
+        }
     }
 
     private static async Task<string> BuildSearchOutputAsync(
@@ -1169,6 +1275,12 @@ public sealed partial class FileSystemPlugin : BuiltInChatPlugin
             return normalized.TrimEnd('/') + "/**";
         }
     }
+
+    /// <summary>
+    /// Only the current batch holds the renderer. Chat and approval history keep the final
+    /// page, never the captured candidate or a reference to the live file.
+    /// </summary>
+    internal sealed record FileReadPage(PromptNode Content, Func<int, PromptNode>? RenderPage = null);
 
     private enum FileSystemConsentOption
     {

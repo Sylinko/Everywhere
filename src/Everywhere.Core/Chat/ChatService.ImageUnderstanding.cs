@@ -44,7 +44,10 @@ partial class ChatService
                 new(MEAI.ChatRole.User, contents)
             };
 
-            var ownerNode = chatContext.GenerationContext?.CurrentAssistantNode;
+            var invocation = FunctionCallContext.Current;
+            var ownerNode = invocation?.ChatContext == chatContext
+                ? invocation.AssistantNode
+                : chatContext.GenerationContext?.CurrentAssistantNode;
             var response = await ReadResponseAsync(
                 session,
                 chatHistory,

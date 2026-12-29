@@ -48,6 +48,7 @@ public sealed class OfficeCLIPlugin : BuiltInChatPlugin
                 ExecuteAsync,
                 ChatFunctionPermissions.FileAccess,
                 TablerIconKind.BrandOffice,
+                supportsBackgrounding: true,
                 beforeCallHook: CreateCommandPreview));
     }
 

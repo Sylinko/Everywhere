@@ -10,6 +10,7 @@ using Everywhere.Collections;
 using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.I18N;
+using Everywhere.Prompting;
 using Everywhere.Statistics;
 using Tabler.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
@@ -105,6 +106,76 @@ public sealed class ToolApprovalReviewerTests
             Assert.That(reviewer.Requests, Has.Count.EqualTo(5));
             Assert.That(reviewer.ToolResults.Any(content => content.Result?.ToString()?.Contains("No files were read") is true), Is.True);
         });
+    }
+
+    [Test]
+    public async Task ReviewAsync_WhenTwoLongLogsShareOneBatch_FitsBothPagesInsideHalfTheContext()
+    {
+        var reviewer = CreateReviewer();
+        reviewer.Configuration.ContextLimit = 8192;
+        var firstPath = Path.GetTempFileName();
+        var secondPath = Path.GetTempFileName();
+        try
+        {
+            var first = string.Concat(Enumerable.Repeat("123456789🚀", 4000));
+            var second = string.Concat(Enumerable.Repeat("987654321🚀", 4000));
+            await File.WriteAllTextAsync(firstPath, first);
+            await File.WriteAllTextAsync(secondPath, second);
+            var result = await reviewer.ReviewAsync(Response(Read(firstPath), Read(secondPath)), Response(Decision("deny")));
+
+            // Measure exactly what the reviewer sees, including the paths and both continuation cursors.
+            var pages = reviewer.ToolResults.Select(content => content.Result?.ToString() ?? string.Empty).ToArray();
+            Assert.That(pages, Has.Length.EqualTo(2));
+            using var assertions = Assert.EnterMultipleScope();
+            Assert.That(result.Failure, Is.Null);
+            Assert.That(pages.Select(TokenHelper.EstimateTokenCount), Is.All.InRange(1900, 2048));
+            AssertSplitLine(pages[0], first, 1);
+            AssertSplitLine(pages[1], second, 1);
+        }
+        finally
+        {
+            File.Delete(firstPath);
+            File.Delete(secondPath);
+        }
+    }
+
+    [Test]
+    public async Task ReviewAsync_WhenReadsSpanBatches_SharesRemainingBudgetThenStopsReading()
+    {
+        var reviewer = CreateReviewer();
+        reviewer.Configuration.ContextLimit = 32768;
+        var path = Path.GetTempFileName();
+        try
+        {
+            var first = string.Concat(Enumerable.Repeat(" first", 750));
+            var second = string.Concat(Enumerable.Repeat(" second", 1000));
+            var log = string.Concat(Enumerable.Repeat("123456789🚀", 4000));
+            await File.WriteAllLinesAsync(path, [first, second, log]);
+
+            // The final read targets the counting handler, before the separate three-batch limit.
+            var result = await reviewer.ReviewAsync(
+                Response(Read(path, 1)),
+                Response(Read(path, 2), Read(path, 3)),
+                Response(Read()),
+                Response(Decision("deny")));
+
+            var pages = reviewer.ToolResults.Select(content => content.Result?.ToString() ?? string.Empty).ToArray();
+            Assert.That(pages, Has.Length.EqualTo(4));
+            using var assertions = Assert.EnterMultipleScope();
+            Assert.That(result.Failure, Is.Null);
+            Assert.That(result.IsAllowed, Is.False);
+            Assert.That(pages[0], Does.Contain(first).And.Contain("offset=2."));
+            Assert.That(pages[1], Does.Contain(second).And.Contain("offset=3."));
+            AssertSplitLine(pages[2], log, 3);
+            Assert.That(TokenHelper.EstimateTokenCount(pages[2]), Is.GreaterThan(4000));
+            Assert.That(pages.Take(3).Sum(TokenHelper.EstimateTokenCount), Is.InRange(7800, 8000));
+            Assert.That(reviewer.Handler.ReadCount, Is.Zero);
+            Assert.That(pages[3], Does.Contain("submit_approval"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [TestCase(true)]
@@ -219,10 +290,31 @@ public sealed class ToolApprovalReviewerTests
             Arg.Any<Guid>(), Arg.Any<ChatUsageDetails>(), Arg.Any<DateTimeOffset>(), true, false, null, CancellationToken.None);
     }
 
+    private static void AssertSplitLine(string page, string line, int offset)
+    {
+        var label = $"{offset}: ";
+        var row = page.Split('\n').SingleOrDefault(value => value.StartsWith(label, StringComparison.Ordinal))
+            ?? throw new AssertionException($"Missing line {offset} in read_file result.");
+        var fragment = row[label.Length..].TrimEnd('\r');
+        Assert.That(fragment, Is.Not.Empty);
+        Assert.That(line, Does.StartWith(fragment));
+        Assert.That(char.IsHighSurrogate(fragment.LastOrDefault()), Is.False);
+        Assert.That(page, Does.Contain($"offset={offset}, column={fragment.Length + 1}."));
+    }
+
     private static MEAI.ChatMessage Response(params MEAI.FunctionCallContent[] calls) => new(MEAI.ChatRole.Assistant, [.. calls]);
 
-    private static MEAI.FunctionCallContent Read() => new(Guid.NewGuid().ToString(), "read_file",
-        new Dictionary<string, object?> { ["path"] = "task.py" });
+    private static MEAI.FunctionCallContent Read(string path = "task.py", int? line = null)
+    {
+        var arguments = new Dictionary<string, object?> { ["path"] = path };
+        if (line is { } offset)
+        {
+            arguments["offset"] = offset;
+            arguments["limit"] = 1;
+        }
+
+        return new MEAI.FunctionCallContent(Guid.NewGuid().ToString(), "read_file", arguments);
+    }
 
     private static MEAI.FunctionCallContent Decision(string decision = "allow") => new(Guid.NewGuid().ToString(), "submit_approval",
         new Dictionary<string, object?> { ["decision"] = decision, ["reason"] = "scope checked" });
@@ -236,6 +328,7 @@ public sealed class ToolApprovalReviewerTests
 
     private sealed class ReviewHarness : IDisposable
     {
+        public AssistantConfiguration Configuration => _generation.Session.Configuration;
         public CountingFileHandler Handler { get; } = new();
         public IStatisticsRecorder Recorder { get; } = Substitute.For<IStatisticsRecorder>();
         public List<MEAI.ChatMessage[]> Requests { get; } = [];
@@ -269,7 +362,8 @@ public sealed class ToolApprovalReviewerTests
 
             var settings = new Settings(Substitute.For<IServiceProvider>());
             settings.SystemAssistant.AllowApprovalFileReads = canReadFiles;
-            var plugin = new FileSystemPlugin(settings, new FileHandlerContextFactory([Handler]), Substitute.For<ILogger<FileSystemPlugin>>());
+            var factory = new FileHandlerContextFactory([Handler, new TextFileHandler()]);
+            var plugin = new FileSystemPlugin(settings, factory, Substitute.For<ILogger<FileSystemPlugin>>());
             var manager = Substitute.For<IChatPluginManager>();
             manager.NativePlugins.Returns(new BindableList<NativeChatPlugin> { plugin });
 
@@ -362,8 +456,11 @@ public sealed class ToolApprovalReviewerTests
         public int ReadCount { get; private set; }
         public bool ShouldFail { get; set; }
 
-        public override ValueTask<FileHandlerContext?> TryCreateContextAsync(string path, string workingDirectory, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<FileHandlerContext?>(new FileHandlerContext(this, path, workingDirectory));
+        public override ValueTask<FileHandlerContext?> TryCreateContextAsync(string path, string workingDirectory, CancellationToken cancellationToken)
+        {
+            var context = path == "task.py" ? new FileHandlerContext(this, path, workingDirectory) : null;
+            return ValueTask.FromResult(context);
+        }
 
         public override ValueTask<FileReadResult> ReadAsync(FileHandlerContext context, int offset, int limit, CancellationToken cancellationToken)
         {

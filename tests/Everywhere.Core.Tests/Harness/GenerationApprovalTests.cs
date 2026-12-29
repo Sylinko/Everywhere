@@ -43,6 +43,52 @@ public sealed class GenerationApprovalTests
     }
 
     [Test]
+    public async Task BuildApprovalInput_AfterPreOutputCompression_UsesCheckpointAndOnlyEarlierCalls()
+    {
+        using var session = CreateSession();
+        using var data = new ChatData();
+        await using var runtime = new RootChatContext(data, null);
+        data.StartTurn(new UserChatMessage("Earlier request", []));
+        var previous = new AssistantChatMessage();
+        var covered = data.Append(previous);
+        previous.AddSpan(new AssistantChatMessageFunctionCallSpan(Completed("compressed_call")));
+
+        data.StartTurn(new UserChatMessage("Current request", []));
+        var assistant = new AssistantChatMessage();
+        data.Append(assistant);
+        await using var generation = CreateGeneration(session, data);
+        var checkpoint = new ContextCompressionChatMessage(covered.Id, "model", ContextCompressionTrigger.Automatic, null, null);
+        generation.Append(checkpoint);
+        checkpoint.Complete("Compressed instructions", false, DateTimeOffset.UtcNow);
+
+        // The assistant is still writable before the checkpoint. Later batches and
+        // steers can already exist when this invocation reaches its approval gate.
+        await using var invocation = CreateInvocation(runtime, generation, CreateReviewer(_ => ToolApprovalResult.Allow("ok")));
+        var span = new AssistantChatMessageFunctionCallSpan(Completed("prior_call"));
+        assistant.AddSpan(span);
+        span.Add(invocation.FunctionCallChatMessage);
+        assistant.AddSpan(new AssistantChatMessageFunctionCallSpan(Completed("later_call")));
+        generation.Append(new UserChatMessage("Later steer", []) { DeliveryMode = ChatInputDeliveryMode.Steer });
+
+        using var json = JsonDocument.Parse(await BuildApprovalInputAsync(invocation, null));
+        var history = json.RootElement.GetProperty("EFFECTIVE_HISTORY").EnumerateArray().ToArray();
+        var facts = history.Where(entry => entry.GetProperty("Role").GetString() == "fact");
+        var summary = history.Single(entry => entry.GetProperty("Role").GetString() == "checkpoint");
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(summary.GetProperty("Content").GetString(), Does.Contain("Compressed instructions"));
+        Assert.That(facts.Select(entry => entry.GetProperty("Tool").GetString()), Is.EqualTo(new[] { "prior_call" }));
+        Assert.That(history.Any(entry => entry.TryGetProperty("Content", out var content) && content.GetString() == "Later steer"), Is.False);
+
+        static FunctionCallChatMessage Completed(string name)
+        {
+            var message = new FunctionCallChatMessage(TablerIconKind.File, null);
+            message.AddCall(new ToolCallRecord(name, "test", name, null));
+            message.AddResult(new ToolResultRecord(name, "test", name, "done"));
+            return message;
+        }
+    }
+
+    [Test]
     public async Task BuildApprovalInput_WithAttachmentsAndStructuredArguments_PreservesExplicitContract()
     {
         using var session = CreateSession();
@@ -57,19 +103,15 @@ public sealed class GenerationApprovalTests
         arguments["optional"] = null;
         using var structure = JsonDocument.Parse("""{ "paths": ["task.py"], "nested": { "safe": false } }""");
         arguments["data"] = structure.RootElement.Clone();
-        var method = typeof(ChatService).GetMethod("BuildApprovalInputAsync", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new AssertionException("Missing approval input builder.");
         var paths = new[] { "task.py" };
         var scope = ToolApprovalScope.Create("File operation", new ToolApprovalFileScope(paths, true),
             ToolApprovalInputJsonSerializerContext.ForPrompt.ToolApprovalFileScope);
         paths[0] = "changed.py";
-        var inputTask = method.Invoke(null, [invocation, scope, CancellationToken.None]) as Task<string>
-            ?? throw new AssertionException("Missing approval input task.");
-        var input = await inputTask;
+        var input = await BuildApprovalInputAsync(invocation, scope);
         using var json = JsonDocument.Parse(input);
         var root = json.RootElement;
         var pending = root.GetProperty("PENDING_ACTION").GetProperty("Arguments");
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(root.GetProperty("EXECUTION_CONSTRAINTS").GetString(), Is.EqualTo("constraints"));
             Assert.That(root.GetProperty("EFFECTIVE_HISTORY")[0].GetProperty("Content").GetString(), Is.EqualTo("Run the task"));
@@ -83,7 +125,7 @@ public sealed class GenerationApprovalTests
             Assert.That(consent.GetProperty("Operation").GetString(), Is.EqualTo("File operation"));
             Assert.That(consent.GetProperty("Details").GetProperty("Paths")[0].GetString(), Is.EqualTo("task.py"));
             Assert.That(consent.GetProperty("Details").GetProperty("RequiresExplicitApproval").GetBoolean(), Is.True);
-        });
+        }
     }
 
     [Test]
@@ -167,6 +209,17 @@ public sealed class GenerationApprovalTests
         }
 
         Assert.That(generation.FunctionCallContext.Value, Is.Null);
+    }
+
+    private static Task<string> BuildApprovalInputAsync(FunctionCallContext invocation, ToolApprovalScope? scope)
+    {
+        var constructor = typeof(ChatService).GetConstructors().Single();
+        var service = (ChatService)constructor.Invoke(new object?[constructor.GetParameters().Length]);
+        var method = typeof(ChatService).GetMethod("BuildApprovalInputWithLimitAsync", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new AssertionException("Missing approval input builder.");
+        var limit = invocation.GenerationContext.Session.Configuration.ContextLimit;
+        return method.Invoke(service, [invocation, scope, limit, CancellationToken.None]) as Task<string>
+            ?? throw new AssertionException("Missing approval input task.");
     }
 
     private static ModelSession CreateSession()

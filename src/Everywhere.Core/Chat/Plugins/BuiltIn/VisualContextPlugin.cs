@@ -58,24 +58,28 @@ public sealed class VisualContextPlugin : BuiltInChatPlugin
                     ListWindowsAsync,
                     ChatFunctionPermissions.ScreenRead,
                     TablerIconKind.AppWindow,
+                    supportsBackgrounding: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     CaptureVisualElementAsync,
                     ChatFunctionPermissions.ScreenRead,
                     TablerIconKind.Screenshot,
+                    supportsBackgrounding: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     QueryVisual,
                     ChatFunctionPermissions.ScreenRead,
                     TablerIconKind.ScanEye,
+                    supportsBackgrounding: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
                     ReadVisualTextAsync,
                     ChatFunctionPermissions.ScreenRead,
                     TablerIconKind.TextScanAi,
+                    supportsBackgrounding: true,
                     outputSpillOptions: ToolOutputSpillOptions.Unlimited));
             list.Add(
                 new NativeChatFunction(
