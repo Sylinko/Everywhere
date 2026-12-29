@@ -1,11 +1,11 @@
 ﻿<UserControl
   x:Class="Everywhere.Views.Pages.ChatPluginPage" xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:exp="clr-namespace:ExpressionBinding.Avalonia;assembly=ExpressionBinding.Avalonia"
-  xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
-  xmlns:v="clr-namespace:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters"
-  xmlns:vm="clr-namespace:Everywhere.ViewModels" x:Name="Self"
-  Margin="0,20,0,0" x:DataType="vm:ChatPluginPageViewModel"
-  ClipToBounds="False">
+  xmlns:p="clr-namespace:Everywhere.Chat.Plugins" xmlns:permissions="clr-namespace:Everywhere.Chat.Permissions"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="clr-namespace:Everywhere.Views"
+  xmlns:vc="clr-namespace:Everywhere.ValueConverters" xmlns:vm="clr-namespace:Everywhere.ViewModels"
+  x:Name="Self" Margin="0,20,0,0"
+  x:DataType="vm:ChatPluginPageViewModel" ClipToBounds="False">
   <UserControl.Resources>
     <DataTemplate
       x:Key="McpToolFunctionRowTemplate" x:DataType="v:ToolFunctionPresentation">
@@ -181,11 +181,24 @@
       </Style>
     </Style>
 
-    <Style Selector="ListBox.ApprovalModeSelector ListBoxItem:selected TablerIcon.Dangerous">
+    <Style Selector="ItemsControl.ApprovalModeSelector Button">
+      <Setter Property="Opacity" Value="0.75"/>
+      <Setter Property="shadui:ButtonAssist.HoverBackground" Value="Transparent"/>
+      <Style Selector="^:pointerover">
+        <Setter Property="Opacity" Value="1"/>
+      </Style>
+      <Style Selector="^.Selected">
+        <Setter Property="Opacity" Value="1"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryColor}"/>
+        <Setter Property="shadui:SelectionIndicator.IsSelected" Value="True"/>
+      </Style>
+    </Style>
+
+    <Style Selector="ItemsControl.ApprovalModeSelector Button.Selected TablerIcon.Dangerous">
       <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
     </Style>
 
-    <Style Selector="ListBox.ApprovalModeSelector ListBoxItem:selected TextBlock.Dangerous">
+    <Style Selector="ItemsControl.ApprovalModeSelector Button.Selected TextBlock.Dangerous">
       <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
     </Style>
   </UserControl.Styles>
@@ -355,62 +368,68 @@
                     TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <ListBox
-                  Classes="ApprovalModeSelector" Padding="4"
+                <shadui:SmoothBorder
+                  Padding="4"
                   Background="{DynamicResource LightCardBackgroundColor}"
                   BorderBrush="{DynamicResource BorderColor30}"
                   BorderThickness="1"
-                  CornerRadius="{DynamicResource 2XlCornerRadius}"
-                  ItemsSource="{Binding ApprovalModeOptions}"
-                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                  SelectedItem="{Binding SelectedApprovalOption, Mode=TwoWay}"
-                  SelectionMode="Single,AlwaysSelected">
-                  <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid
-                        ColumnSpacing="4" Rows="1"/>
-                    </ItemsPanelTemplate>
-                  </ListBox.ItemsPanel>
+                  CornerRadius="{DynamicResource 2XlCornerRadius}">
+                  <shadui:SelectionIndicatorHost IndicatorTheme="{DynamicResource TabListBoxSelectionIndicatorTheme}">
+                    <ItemsControl
+                      Classes="ApprovalModeSelector"
+                      ItemsSource="{Binding ApprovalModeOptions}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid
+                            ColumnSpacing="4" Rows="1"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ToolApprovalModeOption">
+                          <Button
+                            Classes="Ghost NoScale" Padding="12,10"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            AutomationProperties.Name="{Binding NameKey^}"
+                            Command="{Binding #Self.ViewModel.SelectApprovalModeCommand}"
+                            CommandParameter="{Binding}"
+                            CornerRadius="{DynamicResource XlCornerRadius}">
+                            <Classes.Selected>
+                              <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
+                                <Binding Path="."/>
+                                <Binding Path="#Self.ViewModel.SelectedApprovalOption"/>
+                              </MultiBinding>
+                            </Classes.Selected>
 
-                  <ListBox.ItemContainerTheme>
-                    <ControlTheme
-                      BasedOn="{StaticResource TabListBoxItemTheme}"
-                      TargetType="ListBoxItem">
-                      <Setter Property="Padding" Value="12,10"/>
-                      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-                      <Setter Property="CornerRadius" Value="{DynamicResource XlCornerRadius}"/>
-                    </ControlTheme>
-                  </ListBox.ItemContainerTheme>
-
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ToolApprovalModeOption">
-                      <StackPanel Spacing="6">
-                        <DockPanel HorizontalSpacing="8">
-                          <TablerIcon
-                            DockPanel.Dock="Left" VerticalAlignment="Center"
-                            Classes.Dangerous="{Binding IsDangerous}"
-                            Kind="{Binding Icon}"
-                            Size="{DynamicResource FontSizeL}"/>
-                          <TextBlock
-                            VerticalAlignment="Center" FontWeight="SemiBold"
-                            Classes.Dangerous="{Binding IsDangerous}"
-                            Text="{Binding NameKey^}"
-                            TextTrimming="CharacterEllipsis">
-                            <Interaction.Behaviors>
-                              <shadui:TextTrimmedToolTipBehavior/>
-                            </Interaction.Behaviors>
-                          </TextBlock>
-                        </DockPanel>
-                        <TextBlock
-                          Classes="Muted Caption"
-                          Text="{Binding DescriptionKey^}"
-                          TextWrapping="Wrap"/>
-                      </StackPanel>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
+                            <StackPanel Spacing="6">
+                              <DockPanel HorizontalSpacing="8">
+                                <TablerIcon
+                                  DockPanel.Dock="Left" VerticalAlignment="Center"
+                                  Classes.Dangerous="{Binding IsDangerous}"
+                                  Kind="{Binding Icon}"
+                                  Size="{DynamicResource FontSizeL}"/>
+                                <TextBlock
+                                  VerticalAlignment="Center"
+                                  Classes.Dangerous="{Binding IsDangerous}"
+                                  FontWeight="SemiBold"
+                                  Text="{Binding NameKey^}"
+                                  TextTrimming="CharacterEllipsis">
+                                  <Interaction.Behaviors>
+                                    <shadui:TextTrimmedToolTipBehavior/>
+                                  </Interaction.Behaviors>
+                                </TextBlock>
+                              </DockPanel>
+                              <TextBlock
+                                Classes="Muted Caption"
+                                Text="{Binding DescriptionKey^}"
+                                TextWrapping="Wrap"/>
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </shadui:SelectionIndicatorHost>
+                </shadui:SmoothBorder>
               </StackPanel>
             </Border>
 

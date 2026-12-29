@@ -459,7 +459,7 @@ public class ToolSettingsTests
     }
 
     [AvaloniaTest]
-    public void ChatPluginPageViewModel_SelectedApprovalOption_UpdatesSettingWhenAcknowledged()
+    public async Task SelectApprovalMode_WhenAcknowledged_UpdatesTheDefaultWithoutADialog()
     {
         var provider = Substitute.For<IServiceProvider>();
         var settings = new Settings(provider);
@@ -478,10 +478,12 @@ public class ToolSettingsTests
         var autoOption = viewModel.ApprovalModeOptions.Single(static o => o.Mode == ToolApprovalMode.Auto);
         var fullOption = viewModel.ApprovalModeOptions.Single(static o => o.Mode == ToolApprovalMode.FullAccess);
 
-        viewModel.SelectedApprovalOption = autoOption;
+        await viewModel.SelectApprovalModeCommand.ExecuteAsync(autoOption);
+        Assert.That(viewModel.SelectedApprovalOption, Is.SameAs(autoOption));
         Assert.That(settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.Auto));
 
-        viewModel.SelectedApprovalOption = fullOption;
+        await viewModel.SelectApprovalModeCommand.ExecuteAsync(fullOption);
+        Assert.That(viewModel.SelectedApprovalOption, Is.SameAs(fullOption));
         Assert.That(settings.Plugin.ApprovalMode, Is.EqualTo(ToolApprovalMode.FullAccess));
     }
 

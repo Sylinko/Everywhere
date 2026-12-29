@@ -177,6 +177,8 @@ The reference has no separate secret detector, destination reputation service, t
 
 ## 9. UI and persistence
 
+On the Tools page, the indicator follows the saved default. Clicking a mode requests a change; the indicator does not move until confirmation. Cancel and Escape leave the saved mode and first-use acknowledgement untouched.
+
 The selector sits beside ChatCustomAssistantSelector in ChatInputArea's toolbar. Current ToolApprovalSelector is a TemplatedControl presenting one Ghost Button and its menu, without an extra background container. `ItemsSource`, `SelectedItem`, `EffectiveItem`, and `SelectItemCommand` carry stable ViewModel data. Menu commands and the existing hide-flyout behavior own interaction; the control has no settings/chat-service state.
 
 The button displays the effective mode; the menu marks the saved next-turn mode. ChatWindowViewModel uses switched current-chat/generation subscriptions, observes mode/global settings, marshals updates to UI, and disposes subscriptions with its lifetime.

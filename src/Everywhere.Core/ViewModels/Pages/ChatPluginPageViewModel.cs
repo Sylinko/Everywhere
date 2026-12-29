@@ -85,21 +85,12 @@ public partial class ChatPluginPageViewModel : BusyViewModelBase
             TablerIconKind.ShieldExclamation)
     ];
 
+    /// <summary>
+    /// Gets the saved default. A pending first-use confirmation is not a selection.
+    /// </summary>
     public ToolApprovalModeOption SelectedApprovalOption
     {
         get => ApprovalModeOptions.FirstOrDefault(option => option.Mode == _settings.Plugin.ApprovalMode) ?? ApprovalModeOptions[0];
-        set
-        {
-            if (_isConfirmingApprovalMode || value is null)
-            {
-                Dispatcher.UIThread.PostOnDemand(() => OnPropertyChanged());
-                return;
-            }
-
-            if (value.Mode == _settings.Plugin.ApprovalMode) return;
-
-            SelectApprovalModeAsync(value).Detach(ToastExceptionHandler);
-        }
     }
 
     public ObservableCollection<ApprovedBypassRulePresentation> ApprovedBypassRules { get; } = [];
@@ -111,7 +102,6 @@ public partial class ChatPluginPageViewModel : BusyViewModelBase
     private readonly IChatPluginManager _manager;
     private readonly Settings _settings;
     private readonly PersistentState _persistentState;
-    private bool _isConfirmingApprovalMode;
 
     public ChatPluginPageViewModel(IChatPluginManager manager, Settings settings, PersistentState persistentState)
     {
@@ -160,35 +150,30 @@ public partial class ChatPluginPageViewModel : BusyViewModelBase
             .ShowAsync(cancellationToken);
     }
 
+    [RelayCommand]
     private async Task SelectApprovalModeAsync(ToolApprovalModeOption option)
     {
         var mode = option.Mode;
-        var needsConfirmation = mode == ToolApprovalMode.Auto && !_persistentState.HasAcknowledgedAutoApproval ||
-            mode == ToolApprovalMode.FullAccess && !_persistentState.HasAcknowledgedFullAccess;
-        if (needsConfirmation)
+        if (mode == _settings.Plugin.ApprovalMode) return;
+
+        try
         {
-            _isConfirmingApprovalMode = true;
-            var isConfirmed = false;
-            try
+            var needsConfirmation = mode == ToolApprovalMode.Auto && !_persistentState.HasAcknowledgedAutoApproval ||
+                mode == ToolApprovalMode.FullAccess && !_persistentState.HasAcknowledgedFullAccess;
+            if (needsConfirmation)
             {
-                isConfirmed = await ToolApprovalIntroduction.ConfirmEnableAsync(DialogHost, mode, CancellationToken.None);
-            }
-            finally
-            {
-                _isConfirmingApprovalMode = false;
-                if (!isConfirmed)
-                {
-                    Dispatcher.UIThread.PostOnDemand(() => OnPropertyChanged(nameof(SelectedApprovalOption)));
-                }
+                if (!await ToolApprovalIntroduction.ConfirmEnableAsync(DialogHost, mode)) return;
+
+                if (mode == ToolApprovalMode.FullAccess) _persistentState.HasAcknowledgedFullAccess = true;
+                else _persistentState.HasAcknowledgedAutoApproval = true;
             }
 
-            if (!isConfirmed) return;
-
-            if (mode == ToolApprovalMode.FullAccess) _persistentState.HasAcknowledgedFullAccess = true;
-            else _persistentState.HasAcknowledgedAutoApproval = true;
+            _settings.Plugin.ApprovalMode = mode;
         }
-
-        _settings.Plugin.ApprovalMode = mode;
+        catch (Exception ex)
+        {
+            ToastExceptionHandler.HandleException(ex);
+        }
     }
 
     [RelayCommand]
