@@ -141,7 +141,6 @@ public static partial class ChatHistoryBuilder
 
         (List<MEAI.ChatMessage> History, List<PendingMedia> Images) Capture()
         {
-            var workingDirectory = context?.WorkingDirectory;
             var history = new List<MEAI.ChatMessage>
             {
                 new(MEAI.ChatRole.System, systemPrompt)
@@ -158,7 +157,7 @@ public static partial class ChatHistoryBuilder
                         images,
                         targetDialect,
                         supportsToolResultBlocks,
-                        workingDirectory,
+                        context,
                         modAttachmentRegistry));
             }
 
@@ -184,7 +183,7 @@ public static partial class ChatHistoryBuilder
             images,
             generation.Session.Dialect,
             generation.Session.SupportsToolResultBlocks,
-            context.WorkingDirectory,
+            context,
             null,
             firstSpanIndex).ToList()).ConfigureAwait(false);
         return (await ResolveImagesAsync(reply, images, cancellationToken).ConfigureAwait(false)).History;
@@ -537,12 +536,68 @@ public static partial class ChatHistoryBuilder
         List<PendingMedia> pendingImages,
         string? targetDialect,
         bool supportsToolResultBlocks,
-        string? workingDirectory,
+        ChatContext? context,
         IModAttachmentRegistry? modAttachmentRegistry,
         int firstSpanIndex = 0)
     {
+        var workingDirectory = context?.WorkingDirectory;
         switch (chatMessage)
         {
+            case BackgroundJobNotificationChatMessage wake:
+            {
+                // The handoff already paired the tool call. Replay its settled completion
+                // as one user message; only a live receiver can use a web delta.
+                var record = wake.ResultRecord;
+                var delta = wake.GetIncrementalOutput(context);
+                if (record is null && delta is null)
+                {
+                    yield return new MEAI.ChatMessage(wake.Role, wake.ToString());
+                    break;
+                }
+
+                var nodeId = wake.Owner?.Id ?? Guid.Empty;
+                var imageIndex = 0;
+                var pending = pendingImages.Count;
+                var header = wake.FormatHeader();
+                var items = new List<MEAI.AIContent> { new MEAI.TextContent(header + "\n\n") };
+                if ((delta?.Content ?? record?.Result) is ToolContentResult rich)
+                {
+                    if (!string.IsNullOrWhiteSpace(wake.ErrorMessage)) items.Add(new MEAI.TextContent(wake.ErrorMessage));
+                    CaptureBlocks(items, rich, record, null, nodeId, 0, ref imageIndex);
+                }
+                else
+                {
+                    items.Add(new MEAI.TextContent(wake.Body));
+                    if (record?.Result is ChatFunctionResult result)
+                    {
+                        CaptureResultAttachments(result, items, nodeId, 0, ref imageIndex, record.CallId);
+                    }
+                }
+
+                if (delta is { } incremental)
+                {
+                    items.Add(new MEAI.TextContent(incremental.Reference));
+                }
+
+                // Reserve the header slot before capturing images: pending image callbacks
+                // address the original list by index. Text-only connectors get a single body.
+                if (pending == pendingImages.Count)
+                {
+                    var body = JoinText(items, 1);
+                    var text = BackgroundJobNotificationChatMessage.FormatForModel(header, BackgroundJobNotificationChatMessage.EscapeBody(body));
+                    yield return new MEAI.ChatMessage(wake.Role, text);
+                    break;
+                }
+
+                foreach (var text in items.AsValueEnumerable().Skip(1).OfType<MEAI.TextContent>())
+                {
+                    text.Text = BackgroundJobNotificationChatMessage.EscapeBody(text.Text);
+                }
+
+                items.Add(new MEAI.TextContent("\n</background-job>"));
+                yield return new MEAI.ChatMessage(wake.Role, items);
+                break;
+            }
             case AssistantChatMessage assistantChatMessage:
             {
                 var items = new List<MEAI.AIContent>();

@@ -222,6 +222,26 @@ partial class ChatData
     }
 
     /// <summary>
+    /// Finds the last node that determines the response state, or null until its body loads.
+    /// A stopped job may finish after a later Steer has been answered; its notification
+    /// remains in the model history.
+    /// </summary>
+    internal static ChatMessageNode? GetResponseTail(IReadOnlyList<ChatMessageNode> nodes)
+    {
+        for (var index = nodes.Count - 1; index >= 0; index--)
+        {
+            if (!nodes[index].IsMessageLoaded) return null;
+
+            if (nodes[index].Message is not BackgroundJobNotificationChatMessage { IsSupersededBySteer: true })
+            {
+                return nodes[index];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Gets the append point for continuing the latest assistant, allowing trailing internal notices.
     /// </summary>
     public ChatMessageNode GetContinuationTail(ChatMessageNode assistantNode)

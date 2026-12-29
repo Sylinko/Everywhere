@@ -120,9 +120,11 @@ public sealed class GenerationContext(
     /// </summary>
     public ChatMessageNode Append(ChatMessage message)
     {
-        AppendTailNode = AppendTailNode.Data.Append(AppendTailNode, message);
+        var parent = AppendTailNode;
+        AppendTailNode = parent.Data.Append(parent, message);
         if (message is AssistantChatMessage)
         {
+            AppendTailNode.StatisticsTurnEventId = parent.FindStatisticsTurnEventId();
             CurrentAssistantNode = AppendTailNode;
         }
 

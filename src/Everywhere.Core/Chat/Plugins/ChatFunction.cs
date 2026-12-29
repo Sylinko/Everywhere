@@ -11,6 +11,22 @@ using Tabler.Avalonia;
 
 namespace Everywhere.Chat.Plugins;
 
+/// <summary>Describes how an invocation enters the conversation's ordered tool stream.</summary>
+public enum ToolExecutionMode
+{
+    Exclusive,
+    Shared,
+    Control
+}
+
+/// <summary>Limits what a tool may release when it stops blocking the model.</summary>
+public enum ToolBackgroundingPolicy
+{
+    Disabled,
+    Ordered,
+    AllowIndependent
+}
+
 /// <summary>
 /// Represents a tool function descriptor with localized presentation and approval metadata.
 /// </summary>
@@ -52,14 +68,28 @@ public abstract class ChatFunction
     public bool IsExperimental { get; protected init; }
 
     /// <summary>
-    /// Opts into running alongside adjacent opted-in invocations, including other calls to this tool.
+    /// Shared calls may run alongside adjacent shared calls. Control calls bypass the stream.
     /// </summary>
-    public bool SupportsParallelInvoke { get; protected init; }
+    public ToolExecutionMode ExecutionMode { get; init; }
 
     /// <summary>
-    /// Opts into detaching an active foreground invocation into session-scoped background execution.
+    /// Only explicitly independent work may release its place before execution ends.
     /// </summary>
-    public bool SupportsBackgrounding { get; protected init; }
+    public virtual ToolBackgroundingPolicy Backgrounding { get; init; }
+
+    /// <summary>Compatibility view for native plugins registered with the original flags.</summary>
+    public bool SupportsParallelInvoke
+    {
+        get => ExecutionMode != ToolExecutionMode.Exclusive;
+        protected init => ExecutionMode = value ? ToolExecutionMode.Shared : ToolExecutionMode.Exclusive;
+    }
+
+    /// <summary>Legacy opt-in grants ordered backgrounding, never independent execution.</summary>
+    public bool SupportsBackgrounding
+    {
+        get => Backgrounding != ToolBackgroundingPolicy.Disabled;
+        protected init => Backgrounding = value ? ToolBackgroundingPolicy.Ordered : ToolBackgroundingPolicy.Disabled;
+    }
 
     /// <summary>
     /// Gets the automatic spill options applied during result capture when the invocation did not manage output
@@ -227,8 +257,8 @@ public sealed class NativeChatFunction : ChatFunction
         Permissions = source.Permissions;
         CanBypassApproval = source.CanBypassApproval;
         IsExperimental = source.IsExperimental;
-        SupportsParallelInvoke = source.SupportsParallelInvoke;
-        SupportsBackgrounding = source.SupportsBackgrounding;
+        ExecutionMode = source.ExecutionMode;
+        Backgrounding = source.Backgrounding;
         OutputSpillOptions = source.OutputSpillOptions;
         BeforeCallHook = beforeCallHook;
         PermissionConsentHook = permissionConsentHook;
@@ -367,6 +397,9 @@ public sealed class NativeChatFunction : ChatFunction
 /// </summary>
 public class McpChatFunction(ManagedMcpClientTool tool) : ChatFunction
 {
+    /// <inheritdoc />
+    public override ToolBackgroundingPolicy Backgrounding { get; init; } = ToolBackgroundingPolicy.Ordered;
+
     /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey => new DirectLocaleKey(ResolveDisplayName(_tool.ProtocolTool));
 

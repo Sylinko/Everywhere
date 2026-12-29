@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.AI;
 using Everywhere.Collections;
 using Everywhere.Common;
+using Everywhere.Harness;
+using Everywhere.Prompting.Documents;
 
 namespace Everywhere.Chat;
 
@@ -121,7 +123,7 @@ public sealed partial class ChatPendingInputItem : ObservableObject
 }
 
 /// <summary>
-/// Represents a completed background job wake notification waiting to enter the conversation.
+/// Represents a completed background job waiting to enter the conversation.
 /// </summary>
 public sealed record ChatBackgroundJobNotification(
     string JobId,
@@ -131,10 +133,20 @@ public sealed record ChatBackgroundJobNotification(
     string? Output,
     string? ErrorMessage,
     DateTimeOffset CreatedAt
-);
+)
+{
+    // Keep the job's original epoch across repeated stops, including archive/shutdown.
+    internal long? StoppedEpoch { get; init; }
+
+    internal bool ShouldWakeModel => StoppedEpoch is null;
+
+    internal ToolResultRecord? ResultRecord { get; init; }
+
+    internal Func<int, PromptNode>? RenderPage { get; init; }
+}
 
 /// <summary>
-/// Thread-safe FIFO buffer for queued/steered user messages and background job wake notifications
+/// Thread-safe FIFO buffer for queued/steered user messages and background job results
 /// scoped to a single <see cref="ChatContext"/>.
 /// </summary>
 public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
@@ -150,14 +162,14 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     public IReadOnlyBindableList<ChatPendingInputItem> WaitingItems { get; }
 
     /// <summary>
-    /// Gets whether automatic draining of queued user turns is currently paused (typically after Stop).
+    /// Gets whether earlier inputs are paused. New steers can still interrupt a later turn.
     /// </summary>
     public bool IsDrainPaused
     {
         get
         {
             using var scope = _sync.EnterScope();
-            return _isDrainPaused;
+            return _pausedCount > 0;
         }
     }
 
@@ -174,19 +186,24 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Gets whether at least one pending user item is currently marked as <see cref="ChatInputDeliveryMode.Steer"/>.
+    /// Gets whether a steer can interrupt foreground work at the next join point.
+    /// Paused items stay editable but cannot skip or detach tools.
     /// </summary>
-    public bool HasPendingSteers
+    public bool HasReadySteers
     {
         get
         {
             using var scope = _sync.EnterScope();
-            return _userItems.Any(static item => item.DeliveryMode == ChatInputDeliveryMode.Steer);
+            return FirstReadySteerIndex >= 0;
         }
     }
 
+    private int FirstReadySteerIndex => _userItems.FindIndex(_pausedCount, static item => item.IsSteer);
+
+    private bool CanDrainQueue => _pausedCount == 0 && _userItems.Count > 0;
+
     /// <summary>
-    /// Gets whether any completed background job notifications are waiting to be delivered.
+    /// Gets whether any job results still need to be recorded, even if Stop suppressed their wake.
     /// </summary>
     public bool HasPendingWakes
     {
@@ -197,41 +214,32 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         }
     }
 
+    // A job keeps the generation of the queue it was admitted to, including while
+    // it is handing off and not yet visible to StopContextJobs.
+    internal long HardCancelEpoch => Volatile.Read(ref _hardCancelEpoch);
+
+    // Only the foreground publishes Steers and appends notifications. A result from
+    // an older epoch is still history, but it cannot interrupt the newer request.
+    internal long LastSteerEpoch { get; private set; }
+
     /// <summary>
     /// Gets whether there is any eligible turn-level work waiting when an active turn ends.
     /// </summary>
-    public bool HasPendingTurnWork
+    public bool HasPendingTurnWork => HasPendingWork(canStartTurn: true);
+
+    internal bool HasPendingWork(bool canStartTurn)
     {
-        get
-        {
-            using var scope = _sync.EnterScope();
-            return _wakeNotifications.Count > 0 || (!_isDrainPaused && _userItems.Count > 0);
-        }
+        using var scope = _sync.EnterScope();
+        return _wakeNotifications.Count > 0 || FirstReadySteerIndex >= 0 || (canStartTurn && CanDrainQueue);
     }
 
     /// <summary>
-    /// Gets whether pending wakes or non-paused steer messages are ready to inject into the current turn
-    /// even while detached background jobs keep that turn open.
-    /// </summary>
-    public bool HasPendingInTurnWork
-    {
-        get
-        {
-            using var scope = _sync.EnterScope();
-            return _wakeNotifications.Count > 0 ||
-                (!_isDrainPaused && _userItems.Any(static item => item.DeliveryMode == ChatInputDeliveryMode.Steer));
-        }
-    }
-
-    /// <summary>
-    /// Raised when a <see cref="ChatInputDeliveryMode.Steer"/> item is added or promoted.
+    /// Raised when a newly added or promoted steer is ready for delivery.
     /// </summary>
     public event Action? SteerRequested;
 
-    /// <summary>
-    /// Raised when a background job completion notification is added.
-    /// </summary>
-    public event Action? WakeRequested;
+    // Recheck admission without interrupting a tool when the queue becomes runnable.
+    internal event Action? DrainRequested;
 
     /// <summary>
     /// Raised when user-facing drain state (<see cref="IsDrainPaused"/> or item count) changes.
@@ -245,12 +253,15 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
 
     private readonly Lock _sync = new();
     private readonly List<ChatPendingInputItem> _userItems = [];
-    private readonly Queue<ChatBackgroundJobNotification> _wakeNotifications = [];
+    private List<ChatBackgroundJobNotification> _wakeNotifications = [];
     private readonly SourceList<ChatPendingInputItem> _waitingItemsSource = new();
     private readonly CompositeDisposable _disposables = new(2);
 
-    private bool _isDrainPaused;
+    // Stop and restore pause an existing prefix. New steers skip it, but ordinary queued
+    // turns remain FIFO until the prefix is resumed or removed.
+    private int _pausedCount;
     private bool _isDisposed;
+    private long _hardCancelEpoch;
 
     /// <summary>
     /// Initializes a new pending input queue.
@@ -273,36 +284,26 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Adds a pending user input item. Optionally clears <see cref="IsDrainPaused"/>.
+    /// Adds a pending user input without resuming previously paused messages.
     /// </summary>
     public ChatPendingInputItem Enqueue(
         UserChatMessage message,
         ChatInputDeliveryMode deliveryMode,
-        CustomAssistant? customAssistant,
-        bool shouldResumeDrain = false)
+        CustomAssistant? customAssistant)
     {
         message.DeliveryMode = deliveryMode;
         var item = new ChatPendingInputItem(message, deliveryMode, customAssistant);
-        bool didPauseChange;
         using (_sync.EnterScope())
         {
             ObjectDisposedException.ThrowIf(_isDisposed, this);
             _userItems.Add(item);
             _waitingItemsSource.Add(item);
-            didPauseChange = shouldResumeDrain && _isDrainPaused;
-            if (didPauseChange)
-            {
-                _isDrainPaused = false;
-            }
         }
 
-        NotifyQueueProperties(didPauseChange, countChanged: true);
-        if (deliveryMode == ChatInputDeliveryMode.Steer)
-        {
-            SteerRequested?.Invoke();
-        }
+        NotifyQueueProperties(pauseChanged: false, countChanged: true);
         DrainStateChanged?.Invoke();
         PersistedStateChanged?.Invoke(this, EventArgs.Empty);
+        RequestDeliveryIfReady(item);
         return item;
     }
 
@@ -311,13 +312,17 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     /// </summary>
     public void EnqueueWakeNotification(ChatBackgroundJobNotification notification)
     {
-        using (_sync.EnterScope())
-        {
-            if (_isDisposed) return;
-            _wakeNotifications.Enqueue(notification);
-        }
+        EnqueueJobResult(notification, HardCancelEpoch);
+    }
 
-        WakeRequested?.Invoke();
+    // Publish before the caller releases its turn hold. Stop changes whether a result
+    // can wake the model, never whether it belongs to the conversation.
+    internal void EnqueueJobResult(ChatBackgroundJobNotification notification, long epoch)
+    {
+        using var scope = _sync.EnterScope();
+        if (_isDisposed) return;
+
+        _wakeNotifications.Add(epoch == _hardCancelEpoch ? notification : notification with { StoppedEpoch = epoch });
     }
 
     /// <summary>
@@ -349,13 +354,29 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
             }
         }
 
-        OnPropertyChanged(nameof(HasPendingSteers));
+        OnPropertyChanged(nameof(HasReadySteers));
         if (newMode == ChatInputDeliveryMode.Steer)
+        {
+            RequestDeliveryIfReady(target);
+        }
+
+        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    private void RequestDeliveryIfReady(ChatPendingInputItem item)
+    {
+        using (_sync.EnterScope())
+        {
+            if (_userItems.IndexOf(item) < _pausedCount) return;
+        }
+
+        if (item.IsSteer)
         {
             SteerRequested?.Invoke();
         }
-        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
-        return true;
+
+        DrainRequested?.Invoke();
     }
 
     /// <summary>
@@ -371,36 +392,61 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         TryRemoveCore(id, out item);
 
     /// <summary>
-    /// Atomically drains all currently pending <see cref="ChatInputDeliveryMode.Steer"/> items in FIFO order.
+    /// Selects one unit of work under the queue lock. A finishing job publishes its result
+    /// before releasing its turn, so a caller that observes the last release cannot skip it.
     /// </summary>
-    public IReadOnlyList<ChatPendingInputItem> TakeAllSteers()
+    internal (
+        IReadOnlyList<ChatBackgroundJobNotification> Wakes,
+        IReadOnlyList<ChatPendingInputItem> Steers,
+        ChatPendingInputItem? Queued) TakeNext(bool canStartTurn)
     {
-        List<ChatPendingInputItem>? taken = null;
+        var queued = default(ChatPendingInputItem);
         using (_sync.EnterScope())
         {
-            foreach (var item in _userItems)
-            {
-                if (item.DeliveryMode != ChatInputDeliveryMode.Steer) continue;
-                taken ??= [];
-                taken.Add(item);
-            }
+            if (_wakeNotifications.Count > 0) return (TakeAllWakeNotifications(), [], null);
+            var steers = SelectSteers();
+            if (steers.Count > 0) return ([], steers, null);
+            if (!canStartTurn || !CanDrainQueue) return ([], [], null);
 
-            if (taken is null) return [];
-
-            _waitingItemsSource.Edit(list =>
-            {
-                foreach (var item in taken)
-                {
-                    _userItems.Remove(item);
-                    list.Remove(item);
-                }
-            });
+            queued = _userItems[0];
+            _userItems.RemoveAt(0);
+            _waitingItemsSource.Remove(queued);
         }
 
-        NotifyQueueProperties(pauseChanged: false, countChanged: true);
+        NotifyUserItemsTaken(pauseChanged: false);
+        return ([], [], queued);
+    }
+
+    /// <summary>
+    /// Take results that require another request and select this join point's Steer candidates.
+    /// Record-only results stay pending until a Steer is actually accepted or the outer drain runs.
+    /// </summary>
+    internal (IReadOnlyList<ChatBackgroundJobNotification> Wakes, IReadOnlyList<ChatPendingInputItem> Steers) TakeForInjection()
+    {
+        using var scope = _sync.EnterScope();
+        var wakes = _wakeNotifications.Exists(static result => result.ShouldWakeModel) ? TakeAllWakeNotifications() : [];
+        return (wakes, SelectSteers());
+    }
+
+    // Snapshot batch membership under the queue lock, not ownership. Preparing one
+    // message may await an attachment; Stop must still be able to pause the rest.
+    private IReadOnlyList<ChatPendingInputItem> SelectSteers()
+    {
+        var index = FirstReadySteerIndex;
+        if (index < 0) return [];
+
+        return _userItems.AsValueEnumerable().Skip(index).Where(static item => item.IsSteer).ToArray();
+    }
+
+    internal bool TryTakeSteer(ChatPendingInputItem item) => TryRemoveCore(item.Id, out _, requireReadySteer: true);
+
+    internal void MarkSteerDelivered() => LastSteerEpoch = HardCancelEpoch;
+
+    private void NotifyUserItemsTaken(bool pauseChanged)
+    {
+        NotifyQueueProperties(pauseChanged, countChanged: true);
         DrainStateChanged?.Invoke();
         PersistedStateChanged?.Invoke(this, EventArgs.Empty);
-        return taken;
     }
 
     /// <summary>
@@ -410,59 +456,34 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     {
         using var scope = _sync.EnterScope();
         if (_wakeNotifications.Count == 0) return [];
-        var taken = new List<ChatBackgroundJobNotification>(_wakeNotifications.Count);
-        while (_wakeNotifications.TryDequeue(out var item))
-        {
-            taken.Add(item);
-        }
-
+        var taken = _wakeNotifications;
+        _wakeNotifications = [];
         return taken;
     }
 
     /// <summary>
-    /// Removes and returns the next pending <see cref="ChatInputDeliveryMode.Queue"/> item when draining is not paused.
+    /// Pauses existing inputs and suppresses model requests for both pending and late results.
     /// </summary>
-    public bool TryTakeNextQueued([NotNullWhen(true)] out ChatPendingInputItem? item)
+    internal void CancelDrain()
     {
+        bool shouldPause;
         using (_sync.EnterScope())
         {
-            if (_isDrainPaused || _userItems.Count == 0)
+            var stoppedEpoch = Interlocked.Increment(ref _hardCancelEpoch) - 1;
+            for (var i = 0; i < _wakeNotifications.Count; i++)
             {
-                item = null;
-                return false;
+                var wake = _wakeNotifications[i];
+                if (wake.ShouldWakeModel)
+                {
+                    _wakeNotifications[i] = wake with { StoppedEpoch = stoppedEpoch };
+                }
             }
 
-            var index = _userItems.FindIndex(static candidate => candidate.DeliveryMode == ChatInputDeliveryMode.Queue);
-            if (index < 0)
-            {
-                index = 0;
-            }
-
-            item = _userItems[index];
-            _userItems.RemoveAt(index);
-            _waitingItemsSource.Remove(item);
+            shouldPause = _userItems.Count > _pausedCount;
+            _pausedCount = _userItems.Count;
         }
 
-        NotifyQueueProperties(pauseChanged: false, countChanged: true);
-        DrainStateChanged?.Invoke();
-        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
-        return true;
-    }
-
-    /// <summary>
-    /// Pauses automatic draining of queued user items, leaving existing items visible in the tray.
-    /// </summary>
-    public void PauseDrain()
-    {
-        bool changed;
-        using (_sync.EnterScope())
-        {
-            if (_userItems.Count == 0 || _isDrainPaused) return;
-            _isDrainPaused = true;
-            changed = true;
-        }
-
-        if (changed)
+        if (shouldPause)
         {
             NotifyQueueProperties(pauseChanged: true, countChanged: false);
             DrainStateChanged?.Invoke();
@@ -478,8 +499,8 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         bool pauseChanged;
         using (_sync.EnterScope())
         {
-            pauseChanged = _isDrainPaused;
-            _isDrainPaused = false;
+            pauseChanged = _pausedCount > 0;
+            _pausedCount = 0;
             hasItems = _userItems.Count > 0 || _wakeNotifications.Count > 0;
         }
 
@@ -500,27 +521,18 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         bool pauseChanged;
         using (_sync.EnterScope())
         {
-            pauseChanged = _isDrainPaused;
-            _isDrainPaused = false;
-            if (_userItems.Count == 0)
-            {
-                if (!pauseChanged) return [];
-                removed = [];
-            }
-            else
-            {
-                removed = [.. _userItems];
-                _userItems.Clear();
-                _waitingItemsSource.Clear();
-            }
+            if (_userItems.Count == 0) return [];
+
+            pauseChanged = _pausedCount > 0;
+            _pausedCount = 0;
+            removed = [.. _userItems];
+            _userItems.Clear();
+            _waitingItemsSource.Clear();
         }
 
-        NotifyQueueProperties(pauseChanged, countChanged: removed.Count > 0);
+        NotifyQueueProperties(pauseChanged, countChanged: true);
         DrainStateChanged?.Invoke();
-        if (removed.Count > 0)
-        {
-            PersistedStateChanged?.Invoke(this, EventArgs.Empty);
-        }
+        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
         return removed;
     }
 
@@ -618,15 +630,13 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
             if (_isDisposed) return;
             _userItems.Clear();
             _userItems.AddRange(restored);
+            pauseChanged = (_pausedCount > 0) != pauseDrain;
+            _pausedCount = pauseDrain ? restored.Count : 0;
             _waitingItemsSource.Edit(list =>
             {
                 list.Clear();
                 list.AddRange(restored);
             });
-
-            var nextPaused = pauseDrain;
-            pauseChanged = _isDrainPaused != nextPaused;
-            _isDrainPaused = nextPaused;
         }
 
         NotifyQueueProperties(pauseChanged, countChanged: true);
@@ -644,7 +654,7 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
             removed = [.. _userItems];
             _userItems.Clear();
             _wakeNotifications.Clear();
-            _isDrainPaused = false;
+            _pausedCount = 0;
             _waitingItemsSource.Clear();
         }
 
@@ -659,6 +669,7 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         {
             if (_isDisposed) return;
             _isDisposed = true;
+            _pausedCount = 0;
             _userItems.Clear();
             _wakeNotifications.Clear();
         }
@@ -666,42 +677,46 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         _disposables.Dispose();
     }
 
-    private bool TryRemoveCore(Guid id, [NotNullWhen(true)] out ChatPendingInputItem? item)
+    private bool TryRemoveCore(Guid id, [NotNullWhen(true)] out ChatPendingInputItem? item, bool requireReadySteer = false)
     {
-        bool pauseChanged;
+        var pauseChanged = false;
         using (_sync.EnterScope())
         {
             item = null;
             for (var i = 0; i < _userItems.Count; i++)
             {
                 if (_userItems[i].Id != id) continue;
+                if (requireReadySteer && (i < _pausedCount || !_userItems[i].IsSteer)) return false;
+
+                if (requireReadySteer) MarkSteerDelivered();
                 item = _userItems[i];
                 _userItems.RemoveAt(i);
+                if (i < _pausedCount)
+                {
+                    _pausedCount--;
+                    pauseChanged = _pausedCount == 0;
+                }
+
                 _waitingItemsSource.Remove(item);
                 break;
             }
 
             if (item is null) return false;
-            pauseChanged = _userItems.Count == 0 && _isDrainPaused;
-            if (pauseChanged)
-            {
-                _isDrainPaused = false;
-            }
         }
 
-        NotifyQueueProperties(pauseChanged, countChanged: true);
-        DrainStateChanged?.Invoke();
-        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
+        NotifyUserItemsTaken(pauseChanged);
+        if (pauseChanged && WaitingCount > 0)
+        {
+            DrainRequested?.Invoke();
+        }
+
         return true;
     }
 
     private void NotifyQueueProperties(bool pauseChanged, bool countChanged)
     {
         if (pauseChanged) OnPropertyChanged(nameof(IsDrainPaused));
-        if (countChanged)
-        {
-            OnPropertyChanged(nameof(WaitingCount));
-            OnPropertyChanged(nameof(HasPendingSteers));
-        }
+        if (countChanged) OnPropertyChanged(nameof(WaitingCount));
+        if (pauseChanged || countChanged) OnPropertyChanged(nameof(HasReadySteers));
     }
 }

@@ -1,7 +1,11 @@
 using System.Text;
+using System.Text.Json;
 using Everywhere.Chat.Plugins;
 using Everywhere.Harness;
+using Everywhere.Prompting;
+using Everywhere.Prompting.Documents;
 using Everywhere.Statistics;
+using Microsoft.Extensions.Logging;
 using Tabler.Avalonia;
 using MEAI = Microsoft.Extensions.AI;
 
@@ -19,7 +23,7 @@ partial class ChatService
     {
         var session = generationContext.Session;
         var scope = generationContext.PluginScope;
-        var (span, batch) = CreateToolBatch(session, scope, invocation.FunctionCalls);
+        var (span, batch) = CreateToolBatch(generationContext, invocation.FunctionCalls);
 
         // Publish the complete, ordered batch before any side effects. Results and
         // transient previews update their own slots; completion never reorders them.
@@ -44,57 +48,91 @@ partial class ChatService
         }
 
         var hardCancelEpoch = chatContext.HardCancelEpoch;
+        var hasCompletedExecution = false;
         chatContext.PendingInputs.SteerRequested += HandleSteerRequestedInternal;
         try
         {
+            // Control is the escape hatch even when a blocked ordinary call appears first
+            // in this very response. The published span keeps the provider's original order.
+            foreach (var item in batch)
+            {
+                if (item.Mode == ToolExecutionMode.Control) await RunAsync(item);
+            }
+
             for (var start = 0; start < batch.Count;)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (chatContext.PendingInputs.HasPendingSteers)
+                if (chatContext.PendingInputs.HasReadySteers)
                 {
                     await MarkRemainingToolsSkippedAsync(chatContext, batch, start);
                     break;
                 }
 
-                var end = start + 1;
-                if (batch[start].Binding?.Function.SupportsParallelInvoke is true)
+                if (batch[start].Mode == ToolExecutionMode.Control)
                 {
-                    while (end < batch.Count && batch[end].Binding?.Function.SupportsParallelInvoke is true)
-                    {
-                        end++;
-                    }
+                    start++;
+                    continue;
                 }
 
-                if (end == start + 1)
+                if (!chatContext.ToolExecutionTail.IsCompleted)
                 {
-                    await RunAsync(batch[start]);
-                }
-                else
-                {
-                    var running = new Task[end - start];
-                    for (var i = start; i < end; i++)
+                    var remaining = new List<ToolInvocation>();
+                    for (var i = start; i < batch.Count; i++)
                     {
-                        running[i - start] = RunAsync(batch[i]);
+                        var item = batch[i];
+                        if (item.Mode == ToolExecutionMode.Control) continue;
+                        if (item.Binding is null) await RunAsync(item);
+                        else remaining.Add(item);
                     }
 
-                    await Task.WhenAll(running);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (chatContext.PendingInputs.HasReadySteers)
+                    {
+                        await MarkRemainingToolsSkippedAsync(chatContext, batch, start);
+                    }
+                    else if (remaining.Count > 0)
+                    {
+                        await QueueToolsAsync(chatContext, generationContext, remaining, hardCancelEpoch);
+                    }
+
+                    break;
                 }
 
-                start = end;
+                start = await RunToolSliceAsync(batch, start, RunAsync);
             }
+
+            hasCompletedExecution = true;
         }
         finally
         {
             chatContext.PendingInputs.SteerRequested -= HandleSteerRequestedInternal;
-            await chatContext.DispatchAsync(() =>
+            try
             {
-                foreach (var item in batch)
+                // Resume reuses the published results. Finalize their shared previews once,
+                // even if Stop interrupted the batch before all calls could start.
+                if (batch.Count > 1)
                 {
-                    Finish(item.Message);
+                    var limits = ToolOutputSpillOptions.Default.ForContext(session.Configuration.ContextLimit);
+                    await ApplyBatchOutputBudgetAsync(chatContext, batch, limits, session.SupportsToolResultBlocks);
                 }
+            }
+            catch (Exception ex) when (!hasCompletedExecution)
+            {
+                // Preserve the cancellation or failure already leaving the execution loop.
+                _logger.LogWarning(ex, "Failed to finalize output for an interrupted tool batch.");
+            }
+            finally
+            {
+                await chatContext.DispatchAsync(() =>
+                {
+                    foreach (var item in batch)
+                    {
+                        Finish(item.Message);
+                    }
 
-                span.FinishedAt = DateTimeOffset.UtcNow;
-            });
+                    span.FinishedAt = DateTimeOffset.UtcNow;
+                });
+            }
         }
 
         async Task RunAsync(ToolInvocation item)
@@ -103,7 +141,7 @@ partial class ChatService
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (chatContext.PendingInputs.HasPendingSteers)
+                if (chatContext.PendingInputs.HasReadySteers)
                 {
                     await chatContext.DispatchAsync(() =>
                     {
@@ -139,39 +177,34 @@ partial class ChatService
                     return;
                 }
 
-                var supportsBackgrounding = binding.Function.SupportsBackgrounding;
+                // A nested invocation must deliver its tool result to the subagent before
+                // run_subagent returns. Only the root has an independent wake loop.
+                var supportsBackgrounding = binding.Function.SupportsBackgrounding && chatContext is RootChatContext;
                 var jobCts = chatContext.Root.CreateBackgroundCancellationTokenSource();
                 var transferredToBackground = false;
                 FunctionCallContext? context = null;
                 CancellationTokenRegistration foregroundRegistration = default;
+
+                void CancelExecution()
+                {
+                    try
+                    {
+                        // ReSharper disable once AccessToDisposedClosure
+                        jobCts.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // The invocation finished while a cancellation callback was in flight.
+                    }
+                }
 
                 try
                 {
                     // The invocation captures approval mode on entry, not when the batch was registered.
                     context = await chatContext.DispatchAsync(() =>
                     {
-                        var created = new FunctionCallContext(
-                            generationContext.Services,
-                            chatContext,
-                            binding,
-                            message,
-                            call,
-                            _settings.Plugin.ToolBypassApprovalRulesets,
-                            chatContext.GenerationContext ?? generationContext,
-                            this,
-                            supportsBackgrounding,
-                            jobCts.Token);
-                        created.EnableUserCancellation(() =>
-                        {
-                            try
-                            {
-                                // ReSharper disable once AccessToDisposedClosure
-                                jobCts.Cancel();
-                            }
-                            catch (ObjectDisposedException)
-                            {
-                            }
-                        });
+                        var created = CreateCallContext(item, binding, generationContext, chatContext, supportsBackgrounding, jobCts.Token);
+                        created.EnableUserCancellation(CancelExecution);
                         return created;
                     });
 
@@ -183,13 +216,17 @@ partial class ChatService
                         }
                     }
 
+                    // A steer during context construction has no active handler to signal yet.
+                    // Even a tool that cannot detach must not start a stale operation.
+                    if (chatContext.PendingInputs.HasReadySteers)
+                    {
+                        await chatContext.DispatchAsync(() => message.AddResult(CreateSteerSkippedResult(call, binding)));
+                        return;
+                    }
+
                     foregroundRegistration = cancellationToken.Register(() =>
                     {
-                        if (context.TryCancelForeground())
-                        {
-                            // ReSharper disable once AccessToDisposedClosure
-                            jobCts.Cancel();
-                        }
+                        if (context.TryCancelForeground()) CancelExecution();
                     });
 
                     using var ambient = generationContext.EnterFunctionCallContext(context);
@@ -201,16 +238,30 @@ partial class ChatService
                         if (!executionTask.IsCompleted && (completedTask != executionTask || context.IsBackgrounded))
                         {
                             transferredToBackground = true;
+
+                            // A soft foreground cancellation no longer owns this call. Hard Stop
+                            // must still reach it while the snapshot is being produced or spilled.
+                            chatContext.Canceled += CancelExecution;
+                            if (chatContext.HardCancelEpoch != hardCancelEpoch) CancelExecution();
                             await foregroundRegistration.DisposeAsync();
 
                             var activeContext = context;
                             var hasGenerationHold = generationContext.TryRetainBackgroundHold();
+                            var delivery = new BackgroundToolDelivery(this, activeContext, hardCancelEpoch);
+                            var handoff = await delivery.CaptureHandoffAsync();
 
                             async Task<(ToolResultRecord Record, Exception? Error)> TrackDetachedExecutionAsync()
                             {
                                 try
                                 {
-                                    return await executionTask.ConfigureAwait(false);
+                                    var result = await executionTask.ConfigureAwait(false);
+                                    if (activeContext.PartialOutput is not null ||
+                                        (result.Error is null && result.Record.Result is not ToolContentResult { IsError: true }))
+                                    {
+                                        await delivery.CaptureCompletionAsync(result.Record).ConfigureAwait(false);
+                                    }
+
+                                    return result;
                                 }
                                 finally
                                 {
@@ -223,43 +274,39 @@ partial class ChatService
                             }
 
                             var ownerTurn = message.Owner?.Turn ?? generationContext.AppendTailNode.Turn;
-                            var job = chatContext.Root.BackgroundJobs.RegisterDetachedJob(
+                            var tracked = TrackDetachedExecutionAsync();
+                            var job = await chatContext.Root.BackgroundJobs.RegisterDetachedJobAsync(
                                 chatContext,
                                 ownerTurn,
                                 call.Name,
                                 BuildBackgroundJobLabel(call, binding),
                                 message,
-                                TrackDetachedExecutionAsync(),
+                                tracked,
                                 jobCts,
-                                this,
+                                delivery,
                                 activeContext.OutputTracker);
                             if (chatContext.HardCancelEpoch != hardCancelEpoch)
                             {
                                 job.RequestStop(shouldSuppressAutoWake: true);
                             }
 
-                            var handoffMessage =
-                                $"The tool call '{call.Name}' moved to background execution (job_id: {job.JobId}). " +
-                                $"You will be notified automatically with a <background-job> message when it completes. " +
-                                $"Continue with other independent work if any; otherwise, keep your reply brief and wait for completion instead of concluding early or polling.";
-                            var spilledOutputs = activeContext.GetSpilledOutputs();
-                            if (spilledOutputs.Count > 0)
-                            {
-                                handoffMessage = string.Concat(
-                                    handoffMessage,
-                                    "\n",
-                                    ToolOutputWriter.FormatLiveSpillSummaries(spilledOutputs, chatContext.WorkingDirectory));
-                            }
+                            var orderRelease = activeContext.WaitForOrderReleaseAsync(tracked);
+                            var header = delivery.FormatHandoffHeader(job);
+                            item.Handoff = (header, handoff);
+                            var handoffMessage = FormatHandoff(header, handoff, chatContext.WorkingDirectory);
 
                             await activeContext.DetachPresentationAsync();
                             await chatContext.DispatchAsync(() =>
                             {
-                                message.AddResult(
-                                    new ToolResultRecord(
-                                        call.Name,
-                                        binding.Plugin.Key,
-                                        call.CallId,
-                                        handoffMessage));
+                                // Publish the barrier with its receipt, even if a sibling fails or
+                                // cancels the foreground slice. Only foreground handoffs advance it.
+                                if (!orderRelease.IsCompleted)
+                                {
+                                    var tail = chatContext.ToolExecutionTail;
+                                    chatContext.ToolExecutionTail = tail.IsCompleted ? orderRelease : Task.WhenAll(tail, orderRelease);
+                                }
+
+                                message.AddResult(new ToolResultRecord(call.Name, binding.Plugin.Key, call.CallId, handoffMessage));
                                 Finish(message, isForegroundCanceled: false);
                             });
                             return;
@@ -269,6 +316,7 @@ partial class ChatService
                     }
 
                     var result = await executionTask;
+                    if (result.Error is null) item.RenderPage = context.RenderPage;
                     await chatContext.DispatchAsync(() =>
                     {
                         message.AddResult(result.Record);
@@ -293,7 +341,11 @@ partial class ChatService
                         }
                     }
 
-                    if (!transferredToBackground)
+                    if (transferredToBackground)
+                    {
+                        chatContext.Canceled -= CancelExecution;
+                    }
+                    else
                     {
                         await foregroundRegistration.DisposeAsync();
                         jobCts.Dispose();
@@ -322,6 +374,165 @@ partial class ChatService
         }
     }
 
+    private FunctionCallContext CreateCallContext(
+        ToolInvocation item,
+        ToolBinding binding,
+        GenerationContext generation,
+        ChatContext chat,
+        bool supportsBackgrounding,
+        CancellationToken token)
+    {
+        return new FunctionCallContext(
+            generation.Services,
+            chat,
+            binding,
+            item.Message,
+            item.Call,
+            _settings.Plugin.ToolBypassApprovalRulesets,
+            generation,
+            this,
+            supportsBackgrounding,
+            token)
+        {
+            ApprovalHistoryTail = item.ApprovalHistoryTail,
+            TurnEventId = _currentTurnEventId.Value
+        };
+    }
+
+    private static async Task<int> RunToolSliceAsync(List<ToolInvocation> batch, int start, Func<ToolInvocation, Task> run)
+    {
+        var end = start + 1;
+        if (batch[start].Mode == ToolExecutionMode.Shared)
+        {
+            while (end < batch.Count && batch[end].Mode == ToolExecutionMode.Shared)
+            {
+                end++;
+            }
+        }
+
+        if (end == start + 1)
+        {
+            await run(batch[start]);
+        }
+        else
+        {
+            var running = new Task[end - start];
+            for (var i = start; i < end; i++)
+            {
+                running[i - start] = run(batch[i]);
+            }
+
+            await Task.WhenAll(running);
+        }
+
+        return end;
+    }
+
+    private static string FormatHandoff(string header, ToolContentResult? body, string directory)
+    {
+        if (body is null) return header;
+        return $"{header}{Environment.NewLine}{Environment.NewLine}{body.FormatNotificationText([], directory)}";
+    }
+
+    // All foreground slices have settled. Only published results participate in the
+    // budget, including handoff bodies and partial output from interrupted tools.
+    private async Task ApplyBatchOutputBudgetAsync(
+        ChatContext chatContext,
+        List<ToolInvocation> batch,
+        ToolOutputSpillOptions limits,
+        bool supportsToolResultBlocks)
+    {
+        var directory = chatContext.WorkingDirectory;
+        var outputs = new ToolContentResult?[batch.Count];
+        var lengths = new int[batch.Count];
+        var modAttachments = default(List<ModAttachment>);
+        var reservedTokens = 0;
+        var hasSpilled = false;
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var item = batch[i];
+            if (item.Message.Results.IsEmpty) continue;
+
+            // The job ID, active paths and wake instructions must stay outside the preview.
+            var record = item.Message.Results[0];
+            var body = item.Handoff is { } handoff ? handoff.Body : record.Result;
+            if (body is ModAttachment attachment)
+            {
+                (modAttachments ??= []).Add(attachment);
+                continue;
+            }
+
+            reservedTokens += ChatHistoryBuilder.GetImageDescriptions(record, supportsToolResultBlocks).Sum(TokenHelper.EstimateTokenCount);
+            var output = ChatHistoryBuilder.GetToolResultValue(body) switch
+            {
+                ToolContentResult rich => rich,
+                string text => new ToolContentResult { Blocks = [new ToolContentBlock.Text(text)] },
+                JsonElement json => new ToolContentResult { Blocks = [new ToolContentBlock.Text(json.GetRawText())] },
+                _ => null
+            };
+            if (output is null) continue;
+
+            var length = ToolResultCapture.CountTextTokens(output, directory, record);
+            hasSpilled |= output.Blocks.Any(static block => block is ToolContentBlock.SpillOutput);
+            // Replacing a native result with a spill would discard its images, visual IDs or
+            // page cursor. A read_file page can still shrink without spilling via RenderPage.
+            if (body is ChatFunctionResult or FileAttachment ||
+                item.RenderPage is null && item.Binding?.Function.OutputSpillOptions.IsUnlimited is true)
+            {
+                reservedTokens += length;
+                continue;
+            }
+
+            outputs[i] = output;
+            lengths[i] = length;
+        }
+
+        if (modAttachments is not null)
+        {
+            // Run mod handlers on the same dispatcher as history capture. Only the text
+            // counts against sibling previews; the original attachments stay replayable.
+            var texts = await chatContext.DispatchAsync(() =>
+                ChatHistoryBuilder.CaptureModToolResultText(modAttachments, _modAttachmentRegistry));
+            reservedTokens += texts.AsValueEnumerable().Sum(TokenHelper.EstimateTokenCount);
+        }
+
+        // Decide once for the batch. A result that already spilled has crossed its
+        // threshold; its shortened preview must not reopen the hysteresis band.
+        if (!hasSpilled && reservedTokens + lengths.AsValueEnumerable().Sum(static length => (long)length) <= limits.GetSpillThresholdTokens())
+        {
+            return;
+        }
+
+        var allocations = ToolOutputBudget.Allocate(lengths, Math.Max(0, limits.MaxInlineTokens - reservedTokens));
+        for (var i = 0; i < batch.Count; i++)
+        {
+            var tokens = allocations[i];
+            if (tokens >= lengths[i] || outputs[i] is not { } output) continue;
+
+            var item = batch[i];
+            var record = item.Message.Results[0];
+            object value;
+            if (item.RenderPage is { } renderPage)
+            {
+                value = renderPage(tokens);
+            }
+            else
+            {
+                var options = item.Binding?.Function.OutputSpillOptions ?? ToolOutputSpillOptions.Default;
+                var resized = await ToolResultCapture.ApplyFallbackSpillAsync(
+                    output,
+                    directory,
+                    record.FunctionName,
+                    options with { MaxInlineTokens = tokens, SpillThresholdTokens = tokens },
+                    CancellationToken.None,
+                    record);
+                value = item.Handoff is { } handoff ? FormatHandoff(handoff.Header, resized, directory) : resized;
+            }
+
+            await chatContext.DispatchAsync(() => item.Message.ReplaceResult(0, record with { Result = value }));
+        }
+    }
+
     private static async Task AppendSkippedFunctionCallsAsync(
         GenerationContext generationContext,
         ChatContext chatContext,
@@ -329,7 +540,7 @@ partial class ChatService
         ModelInvocationResult invocation
     )
     {
-        var (span, batch) = CreateToolBatch(generationContext.Session, generationContext.PluginScope, invocation.FunctionCalls);
+        var (span, batch) = CreateToolBatch(generationContext, invocation.FunctionCalls);
         await chatContext.DispatchAsync(() =>
         {
             assistant.AddSpan(span);
@@ -364,11 +575,14 @@ partial class ChatService
     }
 
     private static (AssistantChatMessageFunctionCallSpan Span, List<ToolInvocation> Batch) CreateToolBatch(
-        ModelSession session,
-        IChatPluginScope? scope,
+        GenerationContext generation,
         IReadOnlyList<MEAI.FunctionCallContent> functionCalls
     )
     {
+        var session = generation.Session;
+        var scope = generation.PluginScope;
+        // Capture the request path once. A queued call can start after a later response or steer.
+        var approvalHistoryTail = generation.AppendTailNode;
         var span = new AssistantChatMessageFunctionCallSpan
         {
             Metadata = MetadataDictionary.FromDictionary(
@@ -393,7 +607,8 @@ partial class ChatService
                 binding?.Function.Icon ?? binding?.Plugin.Icon ?? TablerIconKind.Hammer,
                 BuildMessageHeaderKey(binding, call.Name))
             {
-                IsBusy = true
+                IsBusy = true,
+                IsUnstarted = true
             };
             var callMetadata = new Dictionary<string, object?>
             {
@@ -415,7 +630,7 @@ partial class ChatService
                     Metadata = callMetadata
                 });
             span.Add(message);
-            batch.Add(new ToolInvocation(call, message, binding, suggestions));
+            batch.Add(new ToolInvocation(call, message, binding, suggestions) { ApprovalHistoryTail = approvalHistoryTail });
         }
 
         return (span, batch);
@@ -453,7 +668,7 @@ partial class ChatService
                 var value = rawValue switch
                 {
                     string text => text,
-                    System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } element => element.GetString(),
+                    JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
                     _ => rawValue?.ToString()
                 };
                 if (string.IsNullOrWhiteSpace(value)) continue;
@@ -472,5 +687,18 @@ partial class ChatService
         FunctionCallChatMessage Message,
         ToolBinding? Binding,
         IReadOnlyList<string>? Suggestions
-    );
+    )
+    {
+        public ToolExecutionMode Mode => Binding?.Function.ExecutionMode ?? ToolExecutionMode.Exclusive;
+
+        public required ChatMessageNode ApprovalHistoryTail { get; init; }
+
+        public Task? BackgroundCompletion { get; set; }
+
+        public ChatBackgroundJob? QueuedJob { get; set; }
+
+        public Func<int, PromptNode>? RenderPage { get; set; }
+
+        public (string Header, ToolContentResult? Body)? Handoff { get; set; }
+    }
 }

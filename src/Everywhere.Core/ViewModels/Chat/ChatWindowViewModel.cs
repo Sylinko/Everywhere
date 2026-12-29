@@ -942,27 +942,17 @@ public sealed partial class ChatWindowViewModel :
 
         try
         {
-            // Wait for the local model operation, not visual RPC, generation or persistence.
-            // Clearing earlier could persist an empty input before its message joins the graph.
+            // Wait for admission into the graph or pending queue, not generation or persistence.
+            // The service decides which path owns the message, even during a background handoff.
             // Shutdown drains root work without waiting for this UI continuation. Exiting in
             // this gap may restore a redundant draft rather than discard accepted user input.
-            bool isAccepted;
-            if (editingMessageNode is not null)
-            {
-                isAccepted = await _chatService.EditAsync(destinationContext, editingMessageNode, userMessage);
-            }
-            else if (destinationContext.IsBusy)
-            {
-                isAccepted = await _chatService.SubmitMessageAsync(
+            var isAccepted = editingMessageNode is not null
+                ? await _chatService.EditAsync(destinationContext, editingMessageNode, userMessage)
+                : await _chatService.SubmitMessageAsync(
                     destinationContext,
                     userMessage,
                     Settings.Model.SelectedCustomAssistant,
                     busyDeliveryMode);
-            }
-            else
-            {
-                isAccepted = await _chatService.SendMessageAsync(destinationContext, userMessage, Settings.Model.SelectedCustomAssistant);
-            }
 
             if (!isAccepted || destinationContext.Data.IsDisposed)
             {

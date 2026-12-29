@@ -84,6 +84,15 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
     [Key(10)]
     private IEnumerable<ChatPluginDisplayBlock> SerializableDisplayBlocks => _displaySink.Items;
 
+    // A queue or skip receipt pairs a model call with a result without running the tool.
+    // Older messages have no marker and retain their result-based history semantics.
+    [Key(11)]
+    internal bool IsUnstarted
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
     /// <summary>
     /// Gets the durable display blocks published by the tool.
     /// </summary>
@@ -157,7 +166,7 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
     [IgnoreMember]
     public IEnumerable<ChatAttachment> Attachments => Results.SelectMany(GetAttachments);
 
-    private static IEnumerable<ChatAttachment> GetAttachments(ToolResultRecord result)
+    internal static IEnumerable<ChatAttachment> GetAttachments(ToolResultRecord result)
     {
         if (result.Result is ChatAttachment attachment) yield return attachment;
         if (result.Result is ChatFunctionResult structured)
@@ -307,6 +316,13 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
     public void AddResult(ToolResultRecord result)
     {
         ImmutableInterlocked.InterlockedExchange(ref _results, _results.Add(result));
+        NotifyChanged();
+    }
+
+    // A completed batch can narrow an already published preview without changing its call identity.
+    internal void ReplaceResult(int index, ToolResultRecord result)
+    {
+        ImmutableInterlocked.InterlockedExchange(ref _results, _results.SetItem(index, result));
         NotifyChanged();
     }
 

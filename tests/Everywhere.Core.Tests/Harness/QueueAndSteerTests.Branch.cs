@@ -1,10 +1,105 @@
 ﻿using Avalonia.Headless.NUnit;
 using Everywhere.Chat;
+using Everywhere.Core.Tests.Chat;
+using Everywhere.Storage;
 
 namespace Everywhere.Core.Tests.Harness;
 
 public sealed partial class QueueAndSteerTests
 {
+    [AvaloniaTest]
+    public async Task Resume_WhenAnEarlierBranchChoiceSelectsACompletedReply_DoesNotAnswerItAgain()
+    {
+        await using var harness = new TestChatHarness();
+        var root = harness.Root;
+        var data = root.Data;
+        harness.ConfigureHandler((_, _, _) => Task.FromResult(CreateTextSseResponse("Done.")));
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Answered", []), harness.Assistant);
+        await WaitUntilAsync(() => !root.HasWork, TimeSpan.FromSeconds(5));
+        var answered = data.SelectedTurns.Single().UserNode;
+        var reply = data.SelectedNodes[^1];
+        data.CreateBranchOn(answered, new UserChatMessage("Unanswered", []));
+        Assert.That(harness.ChatService.CanResume(root), Is.True);
+
+        var gate = root.TryDeferWorkWhenIdle() ?? throw new AssertionException("Expected an idle conversation.");
+        var switchBranch = root.SelectChildAsync(data.RootNode, answered);
+        harness.ChatService.Resume(root);
+        gate.SetResult();
+
+        Assert.That(await switchBranch, Is.True);
+        await WaitUntilAsync(() => !root.HasWork, TimeSpan.FromSeconds(5));
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(data.SelectedNodes[^1], Is.SameAs(reply));
+        Assert.That(harness.Requests, Has.Count.EqualTo(1));
+        Assert.That(harness.ChatService.CanResume(root), Is.False);
+    }
+
+    [AvaloniaTest]
+    public async Task Resume_WhenAnEarlierBranchChoiceSelectsAnUnloadedTurn_LoadsTheReplyBeforeDrainingQueue()
+    {
+        await using var harness = new TestChatHarness();
+        var storage = new ChatTurnStorage(harness.DbFactory);
+        using var data = new ChatData();
+        var interrupted = data.StartTurn(new UserChatMessage("Interrupted branch", []));
+        data.Append(new AssistantChatMessage { IsCanceled = true });
+        data.CreateBranchOn(interrupted, new UserChatMessage("Other branch", []));
+        await storage.SaveDataAsync(data);
+
+        await using var root = await storage.LoadContextAsync(data.Metadata.Id);
+        Assert.That(harness.ChatService.CanResume(root), Is.False);
+        await root.EnsureTurnLoadedAsync(root.Data.SelectedTurns.Single());
+        var target = root.Data.FindNode(interrupted.Id) ?? throw new AssertionException("Expected the other branch.");
+        Assert.That(target.IsMessageLoaded, Is.False);
+        root.PendingInputs.Enqueue(new UserChatMessage("Later", []), ChatInputDeliveryMode.Queue, harness.Assistant);
+        root.Cancel();
+        harness.ConfigureHandler((_, _, _) => Task.FromResult(CreateTextSseResponse("Done.")));
+
+        var gate = root.TryDeferWorkWhenIdle() ?? throw new AssertionException("Expected an idle conversation.");
+        var switchBranch = root.SelectChildAsync(root.Data.RootNode, target);
+        harness.ChatService.Resume(root);
+        gate.SetResult();
+
+        Assert.That(await switchBranch, Is.True);
+        await WaitUntilAsync(() => !root.HasWork, TimeSpan.FromSeconds(5));
+        Assert.That(harness.Requests, Has.Count.EqualTo(2));
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(harness.Requests[0].GetProperty("input").ToString(), Does.Contain("Interrupted branch").And.Not.Contain("Later"));
+        Assert.That(harness.Requests[1].GetProperty("input").ToString(), Does.Contain("Later").And.Not.Contain("Other branch"));
+    }
+
+    [AvaloniaTest]
+    public async Task EditAsync_WhenAnEarlierBranchChoiceHidesTheDraft_RejectsItBeforePublishing()
+    {
+        await using var harness = new TestChatHarness();
+        var root = harness.Root;
+        var data = root.Data;
+        var original = data.StartTurn(new UserChatMessage("Original", []));
+        var sibling = data.CreateBranchOn(original, new UserChatMessage("Sibling", []));
+        var edit = new UserChatMessage("Edited sibling", []);
+
+        // Both operations wait for the same sync publication. At submission the
+        // draft is still visible, but by the time initialization runs it is not.
+        var gate = root.TryDeferWorkWhenIdle() ?? throw new AssertionException("Expected an idle conversation.");
+        var switchBranch = root.SelectChildAsync(data.RootNode, original);
+        var submit = harness.ChatService.EditAsync(root, sibling, edit);
+        gate.SetResult();
+
+        Assert.That(await switchBranch, Is.True);
+        Assert.That(await submit, Is.False);
+        Assert.That(data.SelectedNodes[^1], Is.SameAs(original));
+        Assert.That(data.RootNode.ChoiceCount, Is.EqualTo(2));
+        Assert.That(edit.Owner, Is.Null);
+        Assert.That(harness.Requests, Is.Empty);
+
+        // Rejection keeps the draft available for submission on its own branch.
+        Assert.That(await root.SelectChildAsync(data.RootNode, sibling), Is.True);
+        harness.ConfigureHandler((_, _, _) => Task.FromResult(CreateTextSseResponse("Done.")));
+        Assert.That(await harness.ChatService.EditAsync(root, sibling, edit), Is.True);
+        await WaitUntilAsync(() => !root.IsBusy, TimeSpan.FromSeconds(5));
+        Assert.That(data.SelectedTurns.Single().UserNode.Message, Is.SameAs(edit));
+        Assert.That(harness.Requests, Has.Count.EqualTo(1));
+    }
+
     [AvaloniaTest]
     public async Task SelectChildAsync_WhenOnlyABackgroundJobIsRunning_KeepsTheWakeOnTheRetriedBranch()
     {
@@ -32,6 +127,12 @@ public sealed partial class QueueAndSteerTests
         var turn = root.Data.SelectedTurns.Single();
         var original = turn.SelectedNodes.Single(node => node.Message is AssistantChatMessage);
 
+        var completed = new List<ChatMessageNode>();
+        harness.ChatService.TurnCompleted += (completion, _) =>
+        {
+            completed.Add(completion.AssistantNode);
+            return Task.CompletedTask;
+        };
         harness.ChatService.Retry(root, original);
         try
         {
@@ -53,9 +154,7 @@ public sealed partial class QueueAndSteerTests
             release.TrySetResult("Confirmed.");
         }
 
-        await WaitUntilAsync(
-            () => !root.IsBusy && turn.SelectedNodes.Any(node => node.Message is BackgroundJobNotificationChatMessage),
-            TimeSpan.FromSeconds(5));
+        await WaitUntilAsync(() => !root.Reference.IsActive, TimeSpan.FromSeconds(5));
         var notification = turn.SelectedNodes
             .Select(node => node.Message)
             .OfType<BackgroundJobNotificationChatMessage>()
@@ -63,6 +162,7 @@ public sealed partial class QueueAndSteerTests
         Assert.That(notification.Output, Is.EqualTo("Confirmed."));
         Assert.That(turn.UserNode.ChoiceCount, Is.EqualTo(2));
         Assert.That(turn.SelectedNodes[^1].Message.ToString(), Is.EqualTo("Updated answer."));
+        Assert.That(completed, Is.EqualTo(new[] { turn.SelectedNodes[^1] }));
         Assert.That(root.CanChangeBranch, Is.True);
         Assert.That(await root.SelectChildAsync(turn.UserNode, original), Is.True);
         Assert.That(turn.SelectedNodes[^1], Is.SameAs(original));

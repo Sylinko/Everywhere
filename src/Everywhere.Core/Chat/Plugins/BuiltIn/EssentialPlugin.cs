@@ -71,11 +71,13 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         _directViewImageFunction = new NativeChatFunction(
             (Func<ChatContext, string[], CancellationToken, Task<ViewImageFunctionResult>>)ViewImageAsync,
             ChatFunctionPermissions.FileRead,
-            TablerIconKind.Photo);
+            TablerIconKind.Photo,
+            supportsBackgrounding: true);
         _delegatedViewImageFunction = new NativeChatFunction(
             (Func<IChatService, Assistant, IChatPluginUserInterface, ChatContext, string[], string, CancellationToken, Task<string>>)ViewImageAsync,
             ChatFunctionPermissions.FileRead,
-            TablerIconKind.Photo);
+            TablerIconKind.Photo,
+            supportsBackgrounding: true);
 
         _functionsSource.Edit(list =>
         {
@@ -83,8 +85,10 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     RunSubagentAsync,
                     ChatFunctionPermissions.None,
-                    TablerIconKind.Robot,
-                    supportsBackgrounding: true));
+                    TablerIconKind.Robot)
+                {
+                    Backgrounding = ToolBackgroundingPolicy.AllowIndependent
+                });
             list.Add(
                 new NativeChatFunction(
                     ManageTodoAsync,
@@ -94,9 +98,10 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 new NativeChatFunction(
                     ManageBackgroundJobsAsync,
                     ChatFunctionPermissions.None,
-                    icon: TablerIconKind.Stack2,
-                    supportsParallelInvoke: true,
-                    outputSpillOptions: ToolOutputSpillOptions.Unlimited));
+                    icon: TablerIconKind.Stack2)
+                {
+                    ExecutionMode = ToolExecutionMode.Control
+                });
             list.Add(
                 new NativeChatFunction(
                     AskUserQuestionAsync,
@@ -180,13 +185,13 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
 
         if (runInBackground)
         {
-            executionContext.TryMoveToBackground();
+            executionContext.TryMoveToBackground(BackgroundMode.Independent);
         }
 
         // The subagent has its own ChatData and FunctionCallContext. Do not let the parent
         // tool's ambient invocation context leak into nested kernel-service resolution while the
         // child generation is waiting for model output or user consent.
-        using var parentFunctionCallContextScope = FunctionCallContext.SuppressCurrent(chatContext.GenerationContext);
+        using var parentFunctionCallContextScope = FunctionCallContext.SuppressCurrent(FunctionCallContext.Current?.GenerationContext);
         var generationResult = default(ChatGenerationResult);
         try
         {
@@ -207,8 +212,12 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 },
                 cancellationToken);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
+            if (executionContext.IsBackgrounded) PublishPartialOutput();
+            if (cancellationToken.IsCancellationRequested) throw;
+            if (executionContext.IsBackgrounded) throw new OperationCanceledException("The subagent was stopped.");
+
             throw new OperationCanceledException(
                 "The subagent was stopped. Partial output: " +
                 forkedChatContext.SelectedNodes.AsValueEnumerable().Select(node => node.Message).OfType<AssistantChatMessage>().LastOrDefault());
@@ -216,12 +225,33 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
 
         if (generationResult?.Error is { } error)
         {
+            var reason = "The subagent failed: " + error.Message;
+            if (executionContext.IsBackgrounded)
+            {
+                PublishPartialOutput();
+            }
+            else
+            {
+                reason += ". Partial output: " + generationResult.Output;
+            }
+
             throw new HandledException(
-                new Exception("The subagent failed: " + error.Message + ". Partial output: " + generationResult.Output, error),
+                new Exception(reason, error),
                 error.GetFriendlyMessage());
         }
 
         return generationResult?.Output ?? string.Empty;
+
+        void PublishPartialOutput()
+        {
+            var replies = forkedChatContext.SelectedNodes
+                .Select(node => node.Message)
+                .OfType<AssistantChatMessage>()
+                .Select(message => message.ToString())
+                .Where(text => !string.IsNullOrWhiteSpace(text));
+            var text = string.Join('\n', replies);
+            if (text.Length > 0) executionContext.SetPartialOutput(ToolContentResult.PartialText(text));
+        }
     }
 
     [ChatFunction("manage_todo")]
@@ -657,7 +687,8 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
     [Description(
         """
         List, inspect live output from, or stop background jobs started during this chat session.
-        Use list to inspect active and completed background jobs; use output with jobId to read live output; use stop with jobId to cancel a running job.
+        Use list to inspect queued, running and completed jobs; use output with jobId to read live output.
+        Use stop with jobId to cancel a queued or running job. Stopping a running job does not guarantee immediate exit.
         Use this only when you genuinely need to check live progress or cancel a job; do not poll in a loop waiting for completion, as finished jobs notify you automatically.
         """)]
     [DynamicLocaleKey(
@@ -683,7 +714,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                 var builder = new StringBuilder();
                 foreach (var job in jobs)
                 {
-                    var status = !job.IsCompleted ? "running" : job.IsSuccess ? "completed" : "failed";
+                    var status = job.Status;
                     builder
                         .Append(job.JobId)
                         .Append(" | ")
@@ -711,7 +742,7 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
                     return $"Background job '{jobId}' was not found.";
                 }
 
-                var status = !job.IsCompleted ? "running" : job.IsSuccess ? "completed" : "failed";
+                var status = job.Status;
                 var liveOutput = job.ReadLiveOutput();
                 var builder = new StringBuilder();
                 builder.AppendLine($"Job: {job.JobId} ({job.ToolName}) [{status}] - {job.Label}");

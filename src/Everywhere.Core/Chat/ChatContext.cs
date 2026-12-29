@@ -27,7 +27,7 @@ public abstract partial class ChatContext : ObservableObject
         Data = data;
         Input = new ChatInputState(data.Metadata.Id);
         PendingInputs = new ChatPendingInputQueue(data.Metadata.Id);
-        PendingInputs.SteerRequested += HandlePendingSteerRequested;
+        PendingInputs.DrainRequested += RequestDrain;
         ToolPatternRulesets = toolPatternRulesets;
         InheritedApprovalState = inheritedApprovalState;
         Data.BranchChanged += HandleDataBranchChanged;
@@ -105,6 +105,13 @@ public abstract partial class ChatContext : ObservableObject
     public partial GenerationContext? GenerationContext { get; internal set; }
 
     /// <summary>
+    /// Gets the effective approvals for the running turn, including intervals when
+    /// only detached work or its pending wake remains. No model session is retained.
+    /// </summary>
+    [ObservableProperty]
+    public partial GenerationApprovalState? CurrentApprovalState { get; private set; }
+
+    /// <summary>
     /// Gets the approval state inherited from the generation that created this nested context.
     /// </summary>
     public GenerationApprovalState? InheritedApprovalState { get; }
@@ -114,9 +121,11 @@ public abstract partial class ChatContext : ObservableObject
     /// </summary>
     internal bool HasForegroundOperation => Root.HasOperation(this);
 
-    internal long HardCancelEpoch => Volatile.Read(ref _hardCancelEpoch);
+    // Only the single foreground generation advances this tail. Background workers signal
+    // completion, but never replace it. Each nested context has its own execution stream.
+    internal Task ToolExecutionTail { get; set; } = Task.CompletedTask;
 
-    private long _hardCancelEpoch;
+    internal long HardCancelEpoch => PendingInputs.HardCancelEpoch;
 
     /// <summary>
     /// Gets whether the latest turn on the selected branch still has running background jobs.
@@ -125,9 +134,13 @@ public abstract partial class ChatContext : ObservableObject
         Data.SelectedTurns.LastOrDefault()?.HasActiveBackgroundJobs == true;
 
     /// <summary>
-    /// Gets whether this conversation's active turn is currently running in the foreground or waiting on detached background jobs.
+    /// Gets whether the current turn is running or still handing a completion to the foreground.
     /// </summary>
-    public bool IsBusy => HasForegroundOperation || HasActiveBackgroundJobsForCurrentTurn;
+    public bool IsBusy => HasForegroundOperation || HasActiveBackgroundJobsForCurrentTurn || PendingInputs.HasPendingWakes;
+
+    // A final reply can yield to completion handlers or a new input once no work is
+    // eligible to run next. Paused messages remain in the tray until explicitly resumed.
+    internal bool CanYieldTurn => !HasActiveBackgroundJobsForCurrentTurn && !PendingInputs.HasPendingTurnWork;
 
     /// <summary>
     /// Gets the stable UI-thread-owned projection. Runtime work never creates it implicitly.
@@ -144,6 +157,36 @@ public abstract partial class ChatContext : ObservableObject
     }
 
     private ChatPresentation? _presentation;
+    private ChatTurn? _approvalTurn;
+
+    // Publish the mode in the same serial operation that admits the turn. Input preparation
+    // can wait on I/O long before a generation exists, and Switch now must work in that gap.
+    internal void SetTurnApproval(ChatTurn? turn, GenerationApprovalState state)
+    {
+        _approvalTurn = turn;
+        CurrentApprovalState = state;
+    }
+
+    partial void OnGenerationContextChanged(GenerationContext? value)
+    {
+        // Direct generation (including a subagent) can start without a composer submission.
+        if (value is { IsConversationTurn: true } && CurrentApprovalState is null)
+        {
+            SetTurnApproval(value.AppendTailNode.Turn, value.ApprovalState);
+        }
+    }
+
+    // The root reserves the foreground slot at the same time as this check. Read the hold
+    // before the queue: a finishing job publishes its result before dropping the hold.
+    internal bool CanStartInput(ChatInputDeliveryMode mode)
+    {
+        if (mode == ChatInputDeliveryMode.Steer)
+        {
+            return HasActiveBackgroundJobsForCurrentTurn && !PendingInputs.HasPendingWork(canStartTurn: false);
+        }
+
+        return CanYieldTurn;
+    }
 
     /// <summary>
     /// Accepts foreground work, retaining it until its final model updates have completed.
@@ -167,25 +210,32 @@ public abstract partial class ChatContext : ObservableObject
     /// <summary>
     /// Starts foreground work and waits only for its short initialization in the root's serial
     /// domain. Initialization must not wait for I/O or touch UI-owned state. Returns false when
-    /// admission is rejected; initialization errors propagate to the caller. Once initialized,
+    /// admission is rejected or initialization returns null because its target is no longer
+    /// current. Initialization errors propagate to the caller. Once initialized,
     /// background execution and cleanup remain owned by this root and report to the handler.
     /// Set <paramref name="requiresBranchChange"/> when initialization selects a new branch.
+    /// For direct input, <paramref name="inputMode"/> determines which work must finish first.
+    /// Queue starts a new turn; Steer joins a turn held open by background jobs.
     /// </summary>
     public async Task<bool> TryStartAsync<T>(
-        Func<T> initialize,
+        Func<T?> initialize,
         Func<T, CancellationToken, Task> execute,
         IExceptionHandler exceptionHandler,
-        bool requiresBranchChange = false
+        bool requiresBranchChange = false,
+        ChatInputDeliveryMode? inputMode = null
     )
     {
-        if (!Root.TryStartOperation(this, initialize, execute, requiresBranchChange, out var initialized, out var operation))
+        if (!Root.TryStartOperation(this, initialize, execute, requiresBranchChange, inputMode, out var initialized, out var operation))
         {
             return false;
         }
 
         operation.Detach(exceptionHandler);
-        await initialized.ConfigureAwait(false);
-        return true;
+        if (await initialized.ConfigureAwait(false) is not null) return true;
+
+        // Release the reservation before the caller can retry the rejected input.
+        await operation.ConfigureAwait(false);
+        return false;
     }
 
     /// <summary>
@@ -203,19 +253,14 @@ public abstract partial class ChatContext : ObservableObject
     }
 
     /// <summary>
-    /// Raised outside the root lifetime lock after an active foreground operation finishes cleanup.
-    /// </summary>
-    internal event Action<ChatContext>? ForegroundOperationCompleted;
-
-    /// <summary>
     /// Raised when the user explicitly cancels the conversation via <see cref="Cancel"/>.
     /// </summary>
-    internal event Action<ChatContext>? Canceled;
+    internal event Action? Canceled;
 
     /// <summary>
-    /// Raised when a steer message or upgrade is queued while foreground work is idle.
+    /// The chat service rechecks pending work when an input, a job or the foreground releases the way.
     /// </summary>
-    internal event Action<ChatContext>? SteerRequested;
+    internal Action<ChatContext>? DrainRequested { get; set; }
 
     /// <summary>
     /// Requests hard cancellation of this conversation's active foreground operation and detached background jobs.
@@ -224,11 +269,31 @@ public abstract partial class ChatContext : ObservableObject
     /// </summary>
     public void Cancel()
     {
-        PendingInputs.PauseDrain();
-        Interlocked.Increment(ref _hardCancelEpoch);
+        PendingInputs.CancelDrain();
         Root.CancelOperation(this);
         Root.BackgroundJobs.StopContextJobs(this, shouldSuppressAutoWake: true);
-        Canceled?.Invoke(this);
+        Canceled?.Invoke();
+    }
+
+    // Run in the root's serial domain. Recording an already-owned result is allowed
+    // during shutdown even though starting another model request is not.
+    internal (ChatMessageNode First, ChatMessageNode Last)? AppendBackgroundJobNotifications(
+        IReadOnlyList<ChatBackgroundJobNotification> notifications,
+        int contextLimit)
+    {
+        if (notifications.Count == 0 || Data.IsDisposed || Data.SelectedNodes.Count == 0) return null;
+
+        var tail = Data.SelectedNodes[^1];
+        Data.RecordPathChoices(tail);
+        ChatMessageNode? first = null;
+        var messages = BackgroundJobNotificationChatMessage.CreateBatch(notifications, contextLimit, this);
+        foreach (var notification in messages)
+        {
+            tail = Data.Append(tail, notification);
+            first ??= tail;
+        }
+
+        return first is null ? null : (first, tail);
     }
 
     /// <summary>
@@ -266,7 +331,9 @@ public abstract partial class ChatContext : ObservableObject
                     }
                 }
             });
-        return Root.CreateNested(this, data, rules, GenerationContext?.ApprovalState ?? InheritedApprovalState);
+        var source = FunctionCallContext.Current;
+        var generation = source?.ChatContext == this ? source.GenerationContext : GenerationContext;
+        return Root.CreateNested(this, data, rules, generation?.ApprovalState ?? InheritedApprovalState);
     }
 
     /// <summary>
@@ -286,13 +353,24 @@ public abstract partial class ChatContext : ObservableObject
         OnPropertyChanged(nameof(HasActiveBackgroundJobsForCurrentTurn));
         OnPropertyChanged(nameof(IsBusy));
         SetMetadataState(ChatContextMetadataStates.Busy, IsBusy);
+
+        // A queued message can start a new turn within the same foreground operation.
+        // Conversely a pending wake can keep this turn alive after its last job exits.
+        if (CurrentApprovalState is null) return;
+        if (_approvalTurn == Data.SelectedTurns.LastOrDefault() && (IsBusy || PendingInputs.HasReadySteers)) return;
+
+        ClearTurnApproval();
+    }
+
+    private protected void ClearTurnApproval()
+    {
+        _approvalTurn = null;
+        CurrentApprovalState = null;
     }
 
     private void HandleDataBranchChanged(object? sender, EventArgs e) => NotifyTurnStateChanged();
 
-    private void HandlePendingSteerRequested() => SteerRequested?.Invoke(this);
-
-    internal void NotifyForegroundOperationCompleted() => ForegroundOperationCompleted?.Invoke(this);
+    internal void RequestDrain() => DrainRequested?.Invoke(this);
 
     internal void SetMetadataState(ChatContextMetadataStates state, bool isEnabled)
     {
@@ -359,7 +437,7 @@ public abstract partial class ChatContext : ObservableObject
     internal void ReleaseResources()
     {
         Data.BranchChanged -= HandleDataBranchChanged;
-        PendingInputs.SteerRequested -= HandlePendingSteerRequested;
+        PendingInputs.DrainRequested -= RequestDrain;
         VisualState.Dispose();
         foreach (var item in PendingInputs.ReleaseAll())
         {

@@ -127,6 +127,34 @@ public sealed partial class QueueAndSteerTests
     }
 
     [AvaloniaTest]
+    [TestCase(ChatInputDeliveryMode.Queue)]
+    [TestCase(ChatInputDeliveryMode.Steer)]
+    public async Task TurnCompleted_WhenOlderInputIsPaused_NotifiesOnlyForTheNewReply(ChatInputDeliveryMode mode)
+    {
+        await using var harness = new TestChatHarness();
+        var root = harness.Root;
+        var pending = root.PendingInputs.Enqueue(new UserChatMessage("Later", []), mode, harness.Assistant);
+        root.Cancel();
+
+        var completed = new List<ChatMessageNode>();
+        harness.ConfigureHandler((_, _, _) => Task.FromResult(CreateTextSseResponse("Final reply")));
+        harness.ChatService.TurnCompleted += (turn, _) =>
+        {
+            completed.Add(turn.AssistantNode);
+            return Task.CompletedTask;
+        };
+
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("New request", []), harness.Assistant);
+        await WaitUntilAsync(() => !root.Reference.IsActive, TimeSpan.FromSeconds(5));
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(completed, Is.EqualTo(new[] { root.Data.SelectedNodes[^1] }));
+        Assert.That(harness.Requests, Has.Count.EqualTo(1));
+        Assert.That(root.PendingInputs.IsDrainPaused, Is.True);
+        Assert.That(root.PendingInputs.WaitingItems.Single(), Is.SameAs(pending));
+    }
+
+    [AvaloniaTest]
     public async Task TurnCompleted_WhenChatIsNotCurrent_CompletesAgainstTheOriginalConversation()
     {
         using var harness = new TestChatHarness();

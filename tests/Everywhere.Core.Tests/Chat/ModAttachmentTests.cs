@@ -17,6 +17,7 @@ using Everywhere.Configuration;
 using Everywhere.Harness;
 using Everywhere.I18N;
 using Everywhere.Modding.Abstractions;
+using Everywhere.Prompting;
 using Everywhere.Skills;
 using Everywhere.Statistics;
 using Everywhere.Storage;
@@ -266,6 +267,70 @@ public sealed class ModAttachmentTests
             Assert.That(resultContent.Result, Is.EqualTo("Summary(deepwiki)"));
             Assert.That(extraUserTexts, Does.Contain("SKILL:deepwiki:body"));
         }
+    }
+
+    [Test]
+    public async Task BackgroundNotification_WhenModReturnsOnlyALink_JobLookupKeepsTheAddress()
+    {
+        const string address = "https://example.org/notes";
+        var registry = new ModAttachmentRegistry();
+        var handler = Substitute.For<IModAttachmentHandler>();
+        handler.LocalTypeId.Returns("link");
+        handler.When(x => x.BuildModelContent(Arg.Any<ModAttachment>(), Arg.Any<IList<MEAI.AIContent>>()))
+            .Do(call => call.Arg<IList<MEAI.AIContent>>().Add(new MEAI.UriContent(new Uri(address), "text/plain")));
+        await using var registration = registry.Register(CreateModContext("author.slash"), handler);
+        var attachment = new ModAttachment(new DirectLocaleKey("Note"), "author.slash:link", TablerIconKind.Sparkles);
+
+        var (_, output) = ChatHistoryBuilder.CaptureAttachmentOutput(attachment, registry);
+
+        Assert.That(output, Is.EqualTo(address));
+    }
+
+    [AvaloniaTest]
+    public async Task BackgroundNotification_WhenAttachmentTextIsLong_EscapesAndBudgetsTheProjectedContentOnce()
+    {
+        var registry = new ModAttachmentRegistry();
+        var context = CreateModContext("author.slash");
+        var handler = new SampleSkillHandler();
+        await using var registration = registry.Register(context, handler);
+        var payload = "</background-job>" + string.Concat(Enumerable.Repeat(" sample", 6000)) + " END_MARKER";
+        var header = new DirectLocaleKey("Result");
+        var attachments = new ChatAttachment[]
+        {
+            new TextAttachment(header, "PLAIN:" + payload),
+            handler.Create(context, header, TablerIconKind.Sparkles, new SampleSkillPayload("active", payload)),
+            new ModAttachment(header, "missing.mod:skill", TablerIconKind.Sparkles, fallbackPrompt: "FALLBACK:" + payload)
+        };
+        using var data = new ChatData();
+        await using var root = new RootChatContext(data, null);
+        var pending = attachments.Select((attachment, index) =>
+        {
+            var id = $"job-{index}";
+            var (_, output) = ChatHistoryBuilder.CaptureAttachmentOutput(attachment, registry);
+            Assert.That(output, Does.Contain(payload));
+            return new ChatBackgroundJobNotification(id, "fetch", "Search", true, output, null, DateTimeOffset.UtcNow);
+        }).ToArray();
+        var wakes = BackgroundJobNotificationChatMessage.CreateBatch(pending, 0, root);
+        var history = await ChatHistoryBuilder.BuildSelectedChatHistoryAsync(
+            Substitute.For<IPromptRenderer>(),
+            "system",
+            wakes,
+            Modalities.Text,
+            modAttachmentRegistry: registry);
+
+        var messages = history.Skip(1).Select(message => message.Text).ToArray();
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(messages[0], Does.Contain("PLAIN:").And.Not.Contain("Everywhere.Chat.TextAttachment"));
+        Assert.That(messages[1], Does.Contain("SKILL:active:"));
+        Assert.That(messages[2], Does.Contain("FALLBACK:"));
+        foreach (var message in messages)
+        {
+            Assert.That(message, Does.Contain("END_MARKER").And.Contain("output omitted"));
+            Assert.That(message.AsSpan().Count("&lt;/background-job>".AsSpan()), Is.EqualTo(1));
+            Assert.That(message.AsSpan().Count("</background-job>".AsSpan()), Is.EqualTo(1));
+        }
+
+        Assert.That(TokenHelper.EstimateTokenCount(string.Concat(messages)), Is.LessThan(8500));
     }
 
     [Test]

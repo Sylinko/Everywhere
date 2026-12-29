@@ -21,16 +21,6 @@ partial class ChatService
                 span is AssistantChatMessageTextSpan text && !string.IsNullOrWhiteSpace(text.Content));
     }
 
-    private static bool CanCompleteTurn(RootChatContext root, GenerationContext generation)
-    {
-        return root.Data.SelectedNodes[^1] == generation.AppendTailNode &&
-            root is
-            {
-                HasActiveBackgroundJobsForCurrentTurn: false,
-                PendingInputs: { WaitingCount: 0, HasPendingWakes: false }
-            };
-    }
-
     private void QueueTurnCompletion(
         RootChatContext root,
         GenerationContext generation,
@@ -43,8 +33,9 @@ partial class ChatService
         async Task NotifyAsync(CancellationToken token)
         {
             if (TurnCompleted is not { } handlers ||
-                !CanCompleteTurn(root, generation) ||
                 root.IsBusy ||
+                !root.CanYieldTurn ||
+                ChatData.GetResponseTail(root.Data.SelectedNodes) != generation.AppendTailNode ||
                 assistant.IsCanceled ||
                 assistant.Error is not null ||
                 !ReferenceEquals(assistantNode.Message, assistant))

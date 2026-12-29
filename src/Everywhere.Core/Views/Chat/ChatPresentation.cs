@@ -1046,7 +1046,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 return;
             }
 
-            if (latest.IsCanceled || isLastSegment && segmentNodes[^1].Message is BackgroundJobNotificationChatMessage)
+            var responseTail = ChatData.GetResponseTail(segmentNodes);
+            if (latest.IsCanceled || isLastSegment && responseTail?.Message is BackgroundJobNotificationChatMessage)
             {
                 AppendCompletedProcess(segmentNodes[0], rows, desired);
                 if (isLastSegment)
@@ -1068,7 +1069,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 return;
             }
 
-            var finalStart = ReferenceEquals(segmentNodes[^1], latestNode) ? FindFinalOutputStart(rows, latestNode) : -1;
+            var finalStart = ReferenceEquals(responseTail, latestNode) ? FindFinalOutputStart(rows, latestNode) : -1;
             var process = finalStart < 0 ? rows : [.. rows.AsValueEnumerable().Take(finalStart)];
             var final = finalStart < 0 ? [] : rows.AsValueEnumerable().Skip(finalStart).ToArray();
             AppendCompletedProcess(segmentNodes[0], process, desired);
@@ -1296,13 +1297,21 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
         private static int FindFinalOutputStart(IReadOnlyList<ChatPresentationRow> rows, ChatMessageNode latest)
         {
-            var index = rows.Count;
+            // Keep late history events after the answer without folding the answer into the process summary.
+            var end = rows.Count;
+            if (end > 0 && rows[^1] is ActivityGroupPresentationRow group &&
+                group.Items.AsValueEnumerable().All(static item => item.Source is BackgroundJobNotificationChatMessage { IsSupersededBySteer: true }))
+            {
+                end--;
+            }
+
+            var index = end;
             while (index > 0 && rows[index - 1] is AssistantOutputPresentationRow output && ReferenceEquals(output.AssistantNode, latest))
             {
                 index--;
             }
 
-            return index == rows.Count ? -1 : index;
+            return index == end ? -1 : index;
         }
 
         private void AppendRows(IReadOnlyList<ChatPresentationRow> rows, List<ChatPresentationRow> desired, bool isFinal)

@@ -45,6 +45,8 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
     /// </summary>
     public TimeSpan ForegroundBudget { get; init; } = TimeSpan.FromSeconds(20);
 
+    private static readonly ToolOutputSpillOptions OutputOptions = ToolOutputSpillOptions.Tail with { FileExtension = ".log" };
+
     private readonly TerminalPluginSettings _pluginSettings;
     private readonly IWatchdogManager _watchdogManager;
     private readonly ILogger<TerminalPlugin> _logger;
@@ -64,8 +66,11 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 permissions: ChatFunctionPermissions.FullAccess,
                 TablerIconKind.Terminal,
                 canBypassApproval: false,
-                supportsBackgrounding: true,
-                permissionConsentHook: BypassPermissionConsentHook));
+                outputSpillOptions: OutputOptions,
+                permissionConsentHook: BypassPermissionConsentHook)
+            {
+                Backgrounding = ToolBackgroundingPolicy.AllowIndependent
+            });
     }
 
     /// <inheritdoc />
@@ -117,15 +122,17 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
             icon: configuredFunction.Icon,
             canBypassApproval: configuredFunction.CanBypassApproval,
             isExperimental: configuredFunction.IsExperimental,
-            supportsParallelInvoke: configuredFunction.SupportsParallelInvoke,
-            supportsBackgrounding: configuredFunction.SupportsBackgrounding,
             outputSpillOptions: configuredFunction.OutputSpillOptions,
             beforeCallHook: configuredFunction.BeforeCallHook,
             permissionConsentHook: configuredFunction.PermissionConsentHook,
             functionName: "execute_in_terminal",
             description: description,
             headerKey: configuredFunction.HeaderKey,
-            descriptionKey: configuredFunction.DescriptionKey);
+            descriptionKey: configuredFunction.DescriptionKey)
+        {
+            ExecutionMode = configuredFunction.ExecutionMode,
+            Backgrounding = configuredFunction.Backgrounding
+        };
 
         _cachedRuntimeFunction = new CachedRuntimeFunction(shellPath, shellType, runtimeFunction);
         return ValueTask.FromResult<IReadOnlyList<ChatFunction>>([runtimeFunction]);
@@ -232,7 +239,7 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
         await using var outputWriter = executionContext.CreateOutputWriter(
             $"Terminal output for: {description}",
             "terminal.log",
-            ToolOutputSpillOptions.Tail);
+            OutputOptions);
 
         try
         {
@@ -248,7 +255,14 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
                 },
                 session);
             watchdogRegistration = await _watchdogManager.RegisterProcessAsync(pty.Pid);
-            using var foregroundBudget = executionContext.BeginForegroundBudget(ForegroundBudget);
+
+            // Shell integration can publish several runs. A silent new run must not hide earlier output.
+            executionContext.SetBackgroundOutput(() =>
+            {
+                var preview = executionContext.ReadLiveOutput();
+                return string.IsNullOrWhiteSpace(preview) ? null : $"Latest terminal output:\n{preview}";
+            });
+            using var foregroundBudget = executionContext.BeginForegroundBudget(ForegroundBudget, BackgroundMode.Independent);
 
             // Detect shell integration and choose strategy
             // If scripts are not available (shellArgs is null), skip detection and use None directly
@@ -299,32 +313,39 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
 
             bracketedPasteEnabled = session.Parser.IsBracketedPasteModeEnabled;
         }
-        catch (OperationCanceledException)
+        catch (Exception ex)
         {
-            outcomeName = "canceled";
-            errorType = nameof(OperationCanceledException);
-            executeActivity?.SetTag("terminal.canceled", true);
+            if (ex is OperationCanceledException)
+            {
+                outcomeName = "canceled";
+                errorType = nameof(OperationCanceledException);
+                executeActivity?.SetTag("terminal.canceled", true);
+            }
+            else
+            {
+                outcomeName = pty is null ? "spawn_failed" : "error";
+                errorType = ex.GetType().Name;
+                executeActivity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                executeActivity?.SetTag("error.type", errorType);
+            }
+
             if (session is not null)
             {
                 session.TerminateProcessTree();
             }
             else if (pty is not null)
             {
-                try { pty.Kill(); }
+                try
+                {
+                    pty.Kill();
+                }
                 catch
                 {
-                    // Ignore kill errors during cancellation teardown.
+                    // Preserve the original failure if the session could not be initialized.
                 }
             }
 
-            throw;
-        }
-        catch (Exception ex)
-        {
-            outcomeName = pty is null ? "spawn_failed" : "error";
-            errorType = ex.GetType().Name;
-            executeActivity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            executeActivity?.SetTag("error.type", errorType);
+            await CapturePartialOutputAsync(executionContext, terminalRuns, outputWriter);
             throw;
         }
         finally
@@ -426,7 +447,45 @@ public sealed partial class TerminalPlugin : BuiltInChatPlugin
 
         var isError = terminalRuns.AsValueEnumerable()
             .Any(static r => r.Termination is { Kind: PtyTerminationKind.Signaled } || r.ExitCode is not null and not 0);
-        return await outputWriter.CompleteResultAsync(isError: isError, cancellationToken: cancellationToken);
+
+        // Once the PTY has finished, Stop must not interrupt the last flush and lose the log.
+        var result = await outputWriter.CompleteResultAsync(isError: isError, cancellationToken: CancellationToken.None);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            executionContext.SetPartialOutput(result);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return result;
+    }
+
+    private async Task CapturePartialOutputAsync(
+        IChatPluginExecutionContext executionContext,
+        List<TerminalRun> runs,
+        ToolOutputWriter outputWriter)
+    {
+        // The strategy normally flushes each run before its iterator exits. If its bounded
+        // teardown timed out, drain the remaining scrollback once before sealing the writer.
+        foreach (var run in runs)
+        {
+            if (!run.Completion.IsCompleted)
+            {
+                run.Output.FlushToOutputSink();
+            }
+        }
+
+        if (outputWriter.TotalChars == 0) return;
+
+        try
+        {
+            var result = await outputWriter.CompleteResultAsync(isError: true, cancellationToken: CancellationToken.None);
+            executionContext.SetPartialOutput(result);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A secondary disk error must not replace the execution failure or cancellation.
+            _logger.LogWarning(ex, "Failed to flush partial terminal output.");
+        }
     }
 
     /// <summary>

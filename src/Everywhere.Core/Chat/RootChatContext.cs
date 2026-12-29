@@ -92,7 +92,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     private readonly Dictionary<ChatData, NestedChatContext> _children = new(ReferenceEqualityComparer.Instance);
 
     private CancellationTokenSource _lifetimeCancellation = new();
-    private Operation? _turnCompletion;
+    private (Operation Operation, TaskCompletionSource Ready)? _turnCompletion;
     private bool _isStopping;
     private Task? _disposeTask;
     private Task _workAdmission = Task.CompletedTask;
@@ -161,14 +161,15 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     /// </summary>
     internal bool TryStartOperation<T>(
         ChatContext context,
-        Func<T> initialize,
+        Func<T?> initialize,
         Func<T, CancellationToken, Task> action,
         bool requiresBranchChange,
-        [NotNullWhen(true)] out Task<T>? initialized,
+        ChatInputDeliveryMode? inputMode,
+        [NotNullWhen(true)] out Task<T?>? initialized,
         out Task task)
     {
         using var scope = _lifetimeLock.EnterScope();
-        if (AdmitForeground(context, requiresBranchChange, CancellationToken.None) is not { } operation)
+        if (AdmitForeground(context, requiresBranchChange, CancellationToken.None, inputMode) is not { } operation)
         {
             initialized = null;
             task = Task.CompletedTask;
@@ -182,6 +183,8 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             async token =>
             {
                 var value = await initialization.ConfigureAwait(false);
+                if (value is null) return;
+
                 // As with ordinary foreground work, cancellation must enter the action's cleanup.
                 await Task.Run(() => action(value, token), CancellationToken.None).ConfigureAwait(false);
             }).Detach();
@@ -191,17 +194,24 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     }
 
     // The caller holds _lifetimeLock through admission and operation scheduling.
-    private Operation? AdmitForeground(ChatContext context, bool requiresBranchChange, CancellationToken cancellationToken)
+    private Operation? AdmitForeground(
+        ChatContext context,
+        bool requiresBranchChange,
+        CancellationToken cancellationToken,
+        ChatInputDeliveryMode? inputMode = null)
     {
         if (_isStopping || Data.Metadata.IsArchived || _disposeTask is not null || Data.IsDisposed || context.Data.IsDisposed ||
-            _foregroundOperations.ContainsKey(context) || (requiresBranchChange && HasBranchWork))
+            _foregroundOperations.ContainsKey(context) || (requiresBranchChange && HasBranchWork) ||
+            (inputMode is { } mode && !context.CanStartInput(mode)))
         {
             return null;
         }
 
-        if (context == this)
+        // A drain can still belong to the same reply. Until the branch is released,
+        // the actual change to the response tail decides whether it was superseded.
+        if (context == this && _turnCompletion is { Ready.Task.IsCompleted: true } completion)
         {
-            _turnCompletion?.RequestCancellation();
+            completion.Operation.RequestCancellation();
         }
 
         var operation = new Operation(OperationKind.Foreground, _lifetimeCancellation.Token, cancellationToken);
@@ -212,8 +222,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     internal Task StartBackgroundOperation(
         Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken,
-        bool isBackgroundTool = false)
+        CancellationToken cancellationToken)
     {
         using var scope = _lifetimeLock.EnterScope();
         if (_isStopping || _disposeTask is not null)
@@ -221,12 +230,23 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             return Task.FromCanceled(new CancellationToken(true));
         }
 
-        var kind = isBackgroundTool ? OperationKind.BackgroundTool : OperationKind.Auxiliary;
-        return StartBackgroundOperation(new Operation(kind, _lifetimeCancellation.Token, cancellationToken), action);
+        return StartBackgroundOperation(new Operation(OperationKind.Auxiliary, _lifetimeCancellation.Token, cancellationToken), action);
     }
 
-    // Register before foreground cleanup so shutdown owns the session lease, but only
-    // run callbacks after that exact foreground operation has finished draining work.
+    // Publish the job and admit its completion under the same gate as StopAsync. A rejected
+    // transfer stays with the foreground operation that already owns the running tool.
+    internal bool TryStartBackgroundTool(Action register, Func<CancellationToken, Task> action)
+    {
+        using var scope = _lifetimeLock.EnterScope();
+        if (_isStopping || _disposeTask is not null) return false;
+
+        register();
+        StartBackgroundOperation(new Operation(OperationKind.BackgroundTool, _lifetimeCancellation.Token, CancellationToken.None), action).Detach();
+        return true;
+    }
+
+    // Keep the original session until all writers release the branch. A stopped job
+    // can deliver a record-only result in a separate foreground after this reply.
     internal Task RunTurnCompletionAsync(GenerationContext generation, Func<CancellationToken, Task> action)
     {
         using var scope = _lifetimeLock.EnterScope();
@@ -236,16 +256,18 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        _turnCompletion?.RequestCancellation();
+        _turnCompletion?.Operation.RequestCancellation();
         var operation = new Operation(OperationKind.TurnCompletion, _lifetimeCancellation.Token, foreground.Cancellation.Token);
-        _turnCompletion = operation;
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _turnCompletion = (operation, ready);
         Data.BranchChanged += CancelOnBranchChange;
         return StartBackgroundOperation(operation, RunAsync);
 
         void CancelOnBranchChange(object? sender, EventArgs args)
         {
             using var gate = _lifetimeLock.EnterScope();
-            if (_turnCompletion == operation)
+            if (_turnCompletion?.Operation == operation &&
+                (ready.Task.IsCompleted || ChatData.GetResponseTail(Data.SelectedNodes) != generation.AppendTailNode))
             {
                 operation.RequestCancellation();
             }
@@ -255,8 +277,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         {
             try
             {
-                // The foreground owner reports its own failures.
-                await foreground.Completion.Task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await ready.Task.WaitAsync(token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 if (foreground.Completion.Task.IsCompletedSuccessfully && !token.IsCancellationRequested)
                 {
                     await action(token).ConfigureAwait(false);
@@ -267,7 +288,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
                 Data.BranchChanged -= CancelOnBranchChange;
                 using (_lifetimeLock.EnterScope())
                 {
-                    if (_turnCompletion == operation)
+                    if (_turnCompletion?.Operation == operation)
                     {
                         _turnCompletion = null;
                     }
@@ -387,11 +408,6 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
                     _operations.Remove(operation);
                     isIdle = operation.Kind != OperationKind.TurnCompletion && !HasChatWork;
                     Reference.IsActive = _operations.Count != 0;
-                    if (operation.OwnsBranch && !HasBranchWork)
-                    {
-                        DispatchAsync(NotifyBranchAvailabilityChanged).Detach();
-                    }
-
                     if (failure is OperationCanceledException canceled)
                     {
                         operation.Completion.TrySetCanceled(canceled.CancellationToken);
@@ -403,6 +419,12 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
                     else
                     {
                         operation.Completion.TrySetResult();
+                    }
+
+                    if (operation.OwnsBranch && !HasBranchWork)
+                    {
+                        _turnCompletion?.Ready.TrySetResult();
+                        DispatchAsync(NotifyBranchAvailabilityChanged).Detach();
                     }
                 }
                 if (isIdle)
@@ -470,35 +492,31 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
 
     private async Task FinishForegroundAsync(ChatContext context, Operation operation)
     {
-        Task? cancellation;
+        Task cancellation;
         using (_lifetimeLock.EnterScope())
         {
-            cancellation = operation.CancellationCompletion;
-            if (cancellation is null)
-            {
-                // Completion wins admission against a late Cancel call. Once removed, this
-                // operation cannot acquire new cancellation callbacks while being disposed.
-                _foregroundOperations.Remove(context);
-            }
+            cancellation = operation.CloseCancellation();
         }
 
         try
         {
-            if (cancellation is not null)
-            {
-                await cancellation.ConfigureAwait(false);
-            }
+            await cancellation.ConfigureAwait(false);
         }
         finally
         {
-            if (cancellation is not null)
+            await DispatchAsync(() =>
             {
-                using var scope = _lifetimeLock.EnterScope();
-                _foregroundOperations.Remove(context);
-            }
+                using (_lifetimeLock.EnterScope())
+                {
+                    _foregroundOperations.Remove(context);
+                }
 
-            await DispatchAsync(context.NotifyOperationChanged).ConfigureAwait(false);
-            context.NotifyForegroundOperationCompleted();
+                context.NotifyOperationChanged();
+            }).ConfigureAwait(false);
+
+            // Recheck work that arrived after the last drain (including a canceled
+            // foreground) while this operation still owns the branch and prevents idle.
+            context.RequestDrain();
         }
     }
 
@@ -512,7 +530,7 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         using var scope = _lifetimeLock.EnterScope();
         if (context == this)
         {
-            _turnCompletion?.RequestCancellation();
+            _turnCompletion?.Operation.RequestCancellation();
         }
 
         if (_foregroundOperations.TryGetValue(context, out var operation))
@@ -601,6 +619,10 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
             cancellation = _lifetimeCancellation.CancelAsync();
         }
 
+        // Archive can reuse this root after restoration. Keep undelivered inputs paused
+        // just as on a user Stop, without dropping pending or late tool results.
+        PendingInputs.CancelDrain();
+
         try
         {
             await cancellation.ConfigureAwait(false);
@@ -621,6 +643,16 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         {
             Log.ForContext<RootChatContext>().Warning(exception, "Chat work failed while stopping.");
         }
+
+        await DispatchAsync(() =>
+        {
+            // The foreground may have released its slot before the pending Steer was paused.
+            ClearTurnApproval();
+
+            // No new foreground drain can start now. Include notifications that were already
+            // waiting when shutdown began in the final save, just like jobs stopped above.
+            AppendBackgroundJobNotifications(PendingInputs.TakeAllWakeNotifications(), contextLimit: 0);
+        }).ConfigureAwait(false);
     }
 
     internal void BeginDeletion()
@@ -693,6 +725,10 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         public TaskCompletionSource Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task? CancellationCompletion { get; private set; }
+
+        // Keep the foreground slot until the final write without accepting new
+        // cancellation callbacks after the operation has started its cleanup.
+        public Task CloseCancellation() => CancellationCompletion ??= Task.CompletedTask;
 
         public void RequestCancellation()
         {

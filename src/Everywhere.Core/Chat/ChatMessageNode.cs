@@ -83,6 +83,11 @@ public sealed partial class ChatMessageNode : IDisposable
     [IgnoreMember]
     public ChatTurn? Turn { get; internal set; }
 
+    // Local statistics belong to a path, not the whole turn: retries share a user
+    // node and Steer can change the owner halfway through one response branch.
+    [IgnoreMember]
+    internal Guid? StatisticsTurnEventId { get; set; }
+
     /// <summary>
     /// Gets whether this node explicitly starts its owning <see cref="Turn"/>.
     /// Mid-turn steered user inputs and background job notifications belong to the parent turn and return <see langword="false"/>.
@@ -175,6 +180,21 @@ public sealed partial class ChatMessageNode : IDisposable
         message.Owner = this;
         Volatile.Write(ref _message, message);
         return true;
+    }
+
+    // Internal notices do not start requests. Stop at the nearest request or reply
+    // even when it has no local event (e.g. synced history or disabled statistics).
+    internal Guid? FindStatisticsTurnEventId()
+    {
+        for (var node = this; node is not null; node = node.Parent)
+        {
+            if (node.MessageKind == ChatMessageKind.Assistant || ChatData.CanStartTurn(node.MessageKind))
+            {
+                return node.StatisticsTurnEventId;
+            }
+        }
+
+        return null;
     }
 
     internal void InstallRemoteMessage(ChatMessage message)

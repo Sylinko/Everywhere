@@ -52,6 +52,14 @@ public static class ChatMessageResources
     /// </summary>
     public static IEnumerable<Harness.ToolResultFile> GetToolFiles(ChatMessage message)
     {
+        if (message is BackgroundJobNotificationChatMessage { ResultRecord: { } result })
+        {
+            foreach (var file in result.Files)
+            {
+                yield return file;
+            }
+        }
+
         foreach (var call in GetToolMessages(message))
         {
             foreach (var file in call.Results.SelectMany(result => result.Files))

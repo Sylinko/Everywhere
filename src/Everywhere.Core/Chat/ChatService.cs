@@ -14,7 +14,6 @@ using Everywhere.Harness;
 using Everywhere.Messages;
 using Everywhere.ProcessIsolation.Automation;
 using Everywhere.Prompting.Documents;
-using Everywhere.Serialization;
 using Everywhere.Skills;
 using Everywhere.Statistics;
 using Everywhere.Storage;
@@ -29,7 +28,7 @@ using PromptTemplateRenderer = Everywhere.AI.Prompts.PromptTemplateRenderer;
 
 namespace Everywhere.Chat;
 
-public sealed partial class ChatService : IChatService, IToolApprovalReviewer, IChatBackgroundJobCompletionHandler
+public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 {
     private readonly IChatContextManager _chatContextManager;
     private readonly IChatPluginManager _chatPluginManager;
@@ -115,7 +114,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 // Visual processing, statistics and generation remain outside this short operation.
                 var shouldCreateTitle = !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
                 var titleInput = shouldCreateTitle ? GetTitleInput(message) : null;
-                var node = chatData.StartTurn(message);
+                var node = StartUserTurn(chatContext, message);
                 chatData.Metadata.TouchUserMessage();
                 if (titleInput is not null)
                 {
@@ -148,7 +147,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
-            _logger.ToExceptionHandler());
+            _logger.ToExceptionHandler(),
+            inputMode: ChatInputDeliveryMode.Queue);
     }
 
     /// <inheritdoc />
@@ -168,7 +168,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 return true;
             }
         }
-        else if (!chatContext.HasForegroundOperation && deliveryMode == ChatInputDeliveryMode.Steer)
+        else if (deliveryMode == ChatInputDeliveryMode.Steer && !chatContext.HasForegroundOperation)
         {
             if (await SendSteerInCurrentTurnAsync(chatContext, message, customAssistant))
             {
@@ -184,9 +184,6 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var effectiveMode = deliveryMode is ChatInputDeliveryMode.Queue or ChatInputDeliveryMode.Steer ? deliveryMode : ChatInputDeliveryMode.Queue;
         chatContext.PendingInputs.Enqueue(message, effectiveMode, customAssistant);
         await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
-
-        // Cover the narrow window where an active foreground operation finished while this item was being enqueued.
-        TryAutoStartPendingDrain(chatContext);
         return true;
     }
 
@@ -202,6 +199,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             {
                 var tail = chatData.SelectedNodes[^1];
                 chatData.RecordPathChoices(tail);
+                chatContext.PendingInputs.MarkSteerDelivered();
                 var node = chatData.Append(tail, message);
                 chatData.Metadata.TouchUserMessage();
                 return node;
@@ -226,7 +224,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
-            _logger.ToExceptionHandler());
+            _logger.ToExceptionHandler(),
+            inputMode: ChatInputDeliveryMode.Steer);
     }
 
     /// <inheritdoc />
@@ -249,95 +248,57 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             return false;
         }
 
-        if (chatContext.PendingInputs.WaitingCount > 0)
+        return chatContext.PendingInputs.WaitingCount > 0 || GetResumeBoundary(chatContext.Data) is not null;
+    }
+
+    private static CompressionBoundary? GetResumeBoundary(ChatData data)
+    {
+        if (ChatData.GetResponseTail(data.SelectedNodes) is not { } tail) return null;
+
+        var target = data.ContinuationTarget;
+        if (tail.Message is UserChatMessage or BackgroundJobNotificationChatMessage ||
+            (target is null && data.SelectedTurns.Count > 0))
         {
-            return true;
+            return CompressionBoundary.Before(data.SelectedTurns.LastOrDefault()?.UserNode ?? tail);
         }
 
-        var tail = chatContext.Data.SelectedNodes.LastOrDefault();
-        if (tail?.Message is UserChatMessage or BackgroundJobNotificationChatMessage)
+        if (target is { IsMessageLoaded: true, Message: AssistantChatMessage assistant } &&
+            (assistant.IsCanceled || assistant.ErrorMessageKey is not null || assistant.FinishedAt == default))
         {
-            return true;
+            return CompressionBoundary.Through(target);
         }
 
-        if (chatContext.Data.ContinuationTarget is { Message: AssistantChatMessage assistant })
-        {
-            return assistant.IsCanceled || assistant.ErrorMessageKey is not null || assistant.FinishedAt == default;
-        }
-
-        return chatContext.Data.SelectedTurns.Count > 0;
+        return null;
     }
 
     /// <inheritdoc />
     public void Resume(ChatContext chatContext)
     {
-        if (chatContext.IsBusy || chatContext.Data.IsDisposed)
-        {
-            return;
-        }
+        if (!CanResume(chatContext)) return;
 
         EnsureDrainHook(chatContext);
         chatContext.PendingInputs.ResumeDrain();
-
-        var chatData = chatContext.Data;
-        var tail = chatData.SelectedNodes.LastOrDefault();
-        if (tail?.Message is UserChatMessage or BackgroundJobNotificationChatMessage ||
-            chatData is { ContinuationTarget: null, SelectedTurns.Count: > 0 })
-        {
-            var boundaryNode = chatData.SelectedTurns.LastOrDefault()?.UserNode ?? tail;
-            if (boundaryNode is null)
+        var customAssistant = _settings.Model.SelectedCustomAssistant;
+        chatContext.TryExecute(
+            async cancellationToken =>
             {
-                StartPendingDrainOperation(chatContext, isUserInitiated: true);
-                return;
-            }
-
-            var customAssistant = _settings.Model.SelectedCustomAssistant;
-            chatContext.TryExecute(
-                async cancellationToken =>
+                // A preceding branch choice can select a stored turn before its view has loaded it.
+                var tail = chatContext.Data.SelectedNodes[^1];
+                if (!tail.IsMessageLoaded)
                 {
-                    using var activity = _activitySource.StartActivity();
-                    activity?.SetTag("chat.context.id", chatData.Metadata.Id);
+                    await chatContext.EnsureTurnLoadedAsync(tail.Turn, cancellationToken);
+                }
 
-                    var appendTail = await chatContext.DispatchAsync(() =>
-                    {
-                        var selectedTail = chatData.SelectedNodes[^1];
-                        chatData.RecordPathChoices(selectedTail);
-                        chatData.Metadata.TouchUserMessage();
-                        return selectedTail;
-                    });
+                var boundary = GetResumeBoundary(chatContext.Data);
+                if (boundary is null && chatContext.PendingInputs.WaitingCount == 0) return;
 
-                    if (customAssistant is null)
-                    {
-                        await chatContext.DispatchAsync(() => chatData.Append(
-                            appendTail,
-                            CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
-                        return;
-                    }
-
-                    var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
-                    var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(appendTail, assistantChatMessage));
-                    await GenerateAsync(
-                        chatContext,
-                        customAssistant,
-                        assistantNode,
-                        CompressionBoundary.Before(boundaryNode),
-                        purpose: StatisticsModelInvocationPurpose.ContinueResponse,
-                        cancellationToken: cancellationToken);
-
-                    await DrainPendingWorkAsync(chatContext, cancellationToken);
-                },
-                _logger.ToExceptionHandler());
-            return;
-        }
-
-        if (chatData.ContinuationTarget is { Message: AssistantChatMessage assistant } continuationNode &&
-            (assistant.IsCanceled || assistant.ErrorMessageKey is not null || assistant.FinishedAt == default))
-        {
-            Continue(chatContext, continuationNode);
-            return;
-        }
-
-        StartPendingDrainOperation(chatContext, isUserInitiated: true);
+                await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
+                await DrainPendingWorkAsync(
+                    chatContext,
+                    cancellationToken,
+                    boundary is { } target ? (target, customAssistant) : null);
+            },
+            _logger.ToExceptionHandler());
     }
 
     /// <inheritdoc />
@@ -370,12 +331,16 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
 
         EnsureDrainHook(chatContext);
-        var chatData = oldNode.Data;
+        var chatData = chatContext.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
         return chatContext.TryStartAsync(
             () =>
             {
-                var node = chatData.CreateBranchOn(oldNode, newMessage);
+                // A branch choice can be queued ahead of this edit. Reject a stale draft
+                // here, in the same serial operation that would publish its new branch.
+                if (!chatData.SelectedNodes.Contains(oldNode)) return null;
+
+                var node = StartUserTurn(chatContext, newMessage, oldNode);
                 chatData.Metadata.TouchUserMessage();
                 return node;
             },
@@ -387,12 +352,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 try
                 {
                     await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
-                    var turnEventId = await _statisticsRecorder.RecordTurnAsync(
+                    userNode.StatisticsTurnEventId = await _statisticsRecorder.RecordTurnAsync(
                         chatData,
                         userNode,
                         StatisticsTurnKind.Edit,
                         cancellationToken);
-                    using var turnScope = BeginStatisticsTurn(turnEventId);
+                    using var turnScope = BeginStatisticsTurn(userNode.StatisticsTurnEventId);
 
                     if (customAssistant is null)
                     {
@@ -434,15 +399,19 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
         EnsureDrainHook(chatContext);
         var branchTarget = ResolveRetryTarget(node);
-        var chatData = branchTarget.Data;
+        var chatData = chatContext.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
 
         chatContext.TryExecute(
             async cancellationToken =>
             {
+                // Earlier branch choices have settled and this operation now owns the path.
+                if (!chatData.SelectedNodes.Contains(node)) return;
+
                 using var activity = _activitySource.StartActivity();
                 activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
+                await chatContext.DispatchAsync(() => chatContext.SetTurnApproval(branchTarget.Turn, CreateApprovalState(chatContext)));
                 await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
                 await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
                 if (customAssistant is null)
@@ -509,45 +478,56 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
 
         EnsureDrainHook(chatContext);
-        var chatData = node.Data;
+        var chatData = chatContext.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
 
         chatContext.TryExecute(
             async cancellationToken =>
             {
-                using var activity = _activitySource.StartActivity();
-                activity?.SetTag("chat.context.id", chatData.Metadata.Id);
-
-                var appendTailNode = await chatContext.DispatchAsync(() =>
-                {
-                    var tail = chatData.GetContinuationTail(node);
-                    chatData.RecordPathChoices(tail);
-                    chatData.Metadata.TouchUserMessage();
-                    return tail;
-                });
-
-                if (customAssistant is null)
-                {
-                    await chatContext.DispatchAsync(() => chatData.Append(
-                        appendTailNode,
-                        CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
-                    return;
-                }
-
-                var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
-                var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(appendTailNode, assistantChatMessage));
-
-                await GenerateAsync(
+                if (chatData.ContinuationTarget != node) return;
+                await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
+                await ContinueResponseAsync(
                     chatContext,
                     customAssistant,
-                    assistantNode,
                     CompressionBoundary.Through(node),
-                    purpose: StatisticsModelInvocationPurpose.ContinueResponse,
-                    cancellationToken: cancellationToken);
-
+                    cancellationToken);
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
             _logger.ToExceptionHandler());
+    }
+
+    private async Task ContinueResponseAsync(
+        ChatContext chatContext,
+        CustomAssistant? customAssistant,
+        CompressionBoundary boundary,
+        CancellationToken cancellationToken)
+    {
+        var chatData = chatContext.Data;
+        using var activity = _activitySource.StartActivity();
+        activity?.SetTag("chat.context.id", chatData.Metadata.Id);
+
+        var (assistantNode, turnEventId) = await chatContext.DispatchAsync(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var tail = chatData.SelectedNodes[^1];
+            chatData.RecordPathChoices(tail);
+            chatContext.SetTurnApproval(tail.Turn, CreateApprovalState(chatContext));
+            var message = customAssistant is null
+                ? CreateCustomAssistantNotSelectedErrorAssistantChatMessage()
+                : new AssistantChatMessage { IsBusy = true };
+            return (chatData.Append(tail, message), tail.FindStatisticsTurnEventId());
+        });
+
+        if (customAssistant is null) return;
+
+        using var turnScope = BeginStatisticsTurn(turnEventId);
+        await GenerateAsync(
+            chatContext,
+            customAssistant,
+            assistantNode,
+            boundary,
+            purpose: StatisticsModelInvocationPurpose.ContinueResponse,
+            cancellationToken: cancellationToken);
     }
 
     public void CompactContext()
@@ -621,43 +601,40 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
 
     private void EnsureDrainHook(ChatContext chatContext)
     {
-        chatContext.ForegroundOperationCompleted -= HandleForegroundOperationCompleted;
-        chatContext.ForegroundOperationCompleted += HandleForegroundOperationCompleted;
-        chatContext.SteerRequested -= HandleSteerRequested;
-        chatContext.SteerRequested += HandleSteerRequested;
-        chatContext.Canceled -= HandleContextCanceled;
-        chatContext.Canceled += HandleContextCanceled;
+        chatContext.DrainRequested ??= TryAutoStartPendingDrain;
     }
 
-    private void HandleForegroundOperationCompleted(ChatContext chatContext)
+    private async Task HandleBackgroundJobCompletedAsync(ChatBackgroundJob job, long hardCancelEpoch)
     {
-        TryAutoStartPendingDrain(chatContext);
-    }
-
-    private void HandleSteerRequested(ChatContext chatContext)
-    {
-        TryAutoStartPendingDrain(chatContext);
-    }
-
-    private static void HandleContextCanceled(ChatContext chatContext)
-    {
-        var wakes = chatContext.PendingInputs.TakeAllWakeNotifications();
-        if (wakes.Count > 0)
+        var targetContext = job.OwnerContext;
+        if (job.ResultRecord?.Result is ChatAttachment attachment)
         {
-            AppendBackgroundJobNotificationsAsync(chatContext, wakes, onFinally: null)
-                .Detach(IExceptionHandler.DangerouslyIgnoreAllException);
-        }
-    }
-
-    void IChatBackgroundJobCompletionHandler.OnBackgroundJobCompleted(ChatBackgroundJob job) => HandleBackgroundJobCompleted(job);
-
-    private void HandleBackgroundJobCompleted(ChatBackgroundJob job)
-    {
-        var targetContext = job.OwnerContext.HasForegroundOperation ? job.OwnerContext : job.OwnerContext.Root;
-        if (targetContext.Data.IsDisposed || !targetContext.Root.CanAcceptWork)
-        {
-            job.ReleaseTurnHold();
-            return;
+            var (contents, output) = await targetContext.DispatchAsync(() =>
+                ChatHistoryBuilder.CaptureAttachmentOutput(attachment, _modAttachmentRegistry));
+            job.Output = output;
+            if (attachment is ModAttachment or TextAttachment)
+            {
+                // Freeze the handler's output before the mod can unload. The job keeps its
+                // lookup text; the wake needs the ordered blocks only when they carry media.
+                var record = job.ResultRecord;
+                job.ResultRecord = null;
+                if (contents.Any(static part => part is MEAI.DataContent or MEAI.UriContent))
+                {
+                    try
+                    {
+                        job.ResultRecord = await ToolResultCapture.CaptureAsync(
+                            record with { Result = contents },
+                            _blobStorage,
+                            CancellationToken.None,
+                            targetContext.WorkingDirectory);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to capture attachment for job {JobId}.", job.JobId);
+                        job.Output += "\nTool attachment unavailable.";
+                    }
+                }
+            }
         }
 
         var notification = new ChatBackgroundJobNotification(
@@ -667,95 +644,25 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             job.IsSuccess,
             job.Output,
             job.ErrorMessage,
-            job.FinishedAt ?? DateTimeOffset.UtcNow);
-        if (job.IsAutoWakeSuppressed)
+            job.FinishedAt ?? DateTimeOffset.UtcNow)
         {
-            AppendBackgroundJobNotificationsAsync(targetContext, [notification], job.ReleaseTurnHold)
-                .Detach(IExceptionHandler.DangerouslyIgnoreAllException);
-            return;
-        }
-
+            StoppedEpoch = job.IsAutoWakeSuppressed ? hardCancelEpoch : null,
+            ResultRecord = job.ResultRecord,
+            RenderPage = job.RenderPage
+        };
+        job.RenderPage = null;
         EnsureDrainHook(targetContext);
-        targetContext.PendingInputs.EnqueueWakeNotification(notification);
-
-        // Release the turn hold only after the wake notification is queued so Queue drain cannot race ahead.
-        job.ReleaseTurnHold();
-        TryAutoStartPendingDrain(targetContext);
-    }
-
-    private static async Task AppendBackgroundJobNotificationsAsync(
-        ChatContext targetContext,
-        IReadOnlyList<ChatBackgroundJobNotification> notifications,
-        Action? onFinally)
-    {
-        try
-        {
-            if (targetContext.Data.IsDisposed || !targetContext.Root.CanAcceptWork)
-            {
-                return;
-            }
-
-            await targetContext.DispatchAsync(() =>
-            {
-                if (targetContext.Data.IsDisposed || targetContext.Data.SelectedNodes.Count == 0)
-                {
-                    return;
-                }
-
-                var tail = targetContext.Data.SelectedNodes[^1];
-                targetContext.Data.RecordPathChoices(tail);
-                foreach (var wake in notifications)
-                {
-                    tail = targetContext.Data.Append(
-                        tail,
-                        new BackgroundJobNotificationChatMessage(
-                            wake.JobId,
-                            wake.ToolName,
-                            wake.Label,
-                            wake.IsSuccess,
-                            wake.Output ?? string.Empty,
-                            wake.ErrorMessage,
-                            wake.CreatedAt));
-                }
-            });
-        }
-        finally
-        {
-            onFinally?.Invoke();
-        }
+        targetContext.PendingInputs.EnqueueJobResult(notification, hardCancelEpoch);
     }
 
     private void TryAutoStartPendingDrain(ChatContext chatContext)
     {
-        if (chatContext.HasForegroundOperation)
-        {
-            return;
-        }
-
-        if (chatContext.HasActiveBackgroundJobsForCurrentTurn)
-        {
-            if (chatContext.PendingInputs.HasPendingInTurnWork)
-            {
-                StartPendingDrainOperation(chatContext);
-            }
-
-            return;
-        }
-
-        if (!chatContext.PendingInputs.HasPendingTurnWork)
-        {
-            return;
-        }
-
-        StartPendingDrainOperation(chatContext);
+        if (!chatContext.HasForegroundOperation) StartPendingDrainOperation(chatContext);
     }
 
     private bool StartPendingDrainOperation(ChatContext chatContext, bool isUserInitiated = false)
     {
-        var canStart = chatContext.HasActiveBackgroundJobsForCurrentTurn
-            ? chatContext.PendingInputs.HasPendingInTurnWork
-            : chatContext.PendingInputs.HasPendingTurnWork;
-        if (!canStart)
+        if (!chatContext.PendingInputs.HasPendingWork(canStartTurn: !chatContext.HasActiveBackgroundJobsForCurrentTurn))
         {
             return false;
         }
@@ -773,50 +680,66 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             _logger.ToExceptionHandler());
     }
 
-    private async Task DrainPendingWorkAsync(ChatContext chatContext, CancellationToken cancellationToken)
+    private async Task DrainPendingWorkAsync(
+        ChatContext chatContext,
+        CancellationToken cancellationToken,
+        (CompressionBoundary Boundary, CustomAssistant? Assistant)? resume = null)
     {
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var wakes = chatContext.PendingInputs.TakeAllWakeNotifications();
+            var (wakes, steers, queued) = chatContext.PendingInputs.TakeNext(
+                canStartTurn: resume is null && !chatContext.HasActiveBackgroundJobsForCurrentTurn);
+
             if (wakes.Count > 0)
             {
                 await ExecuteWakeTurnAsync(chatContext, wakes, cancellationToken);
+                resume = null;
                 continue;
             }
 
-            if (!chatContext.PendingInputs.IsDrainPaused)
+            if (steers.Count > 0)
             {
-                var steers = chatContext.PendingInputs.TakeAllSteers();
-                if (steers.Count > 0)
+                // Selection is not delivery. A withdrawn or demoted Steer cannot replace the interrupted reply.
+                if (await ExecuteSteersInCurrentTurnAsync(chatContext, steers, cancellationToken))
                 {
-                    await ExecuteSteersInCurrentTurnAsync(chatContext, steers, cancellationToken);
-                    continue;
-                }
-            }
-
-            if (chatContext.HasActiveBackgroundJobsForCurrentTurn)
-            {
-                break;
-            }
-
-            if (chatContext.PendingInputs.TryTakeNextQueued(out var nextItem))
-            {
-                try
-                {
-                    await ExecuteQueuedUserTurnAsync(chatContext, nextItem, cancellationToken);
-                }
-                finally
-                {
-                    DisposeVisualAnchors(nextItem.Message);
+                    resume = null;
                 }
 
                 continue;
             }
 
-            break;
+            if (resume is { } continuation)
+            {
+                await ContinueResponseAsync(chatContext, continuation.Assistant, continuation.Boundary, cancellationToken);
+                resume = null;
+                continue;
+            }
+
+            if (queued is null) break;
+
+            try
+            {
+                await ExecuteQueuedUserTurnAsync(chatContext, queued, cancellationToken);
+            }
+            finally
+            {
+                DisposeVisualAnchors(queued.Message);
+            }
         }
+    }
+
+    // Direct sends, edits and dequeued messages all enter the tree here. Take the default
+    // before publishing the node, never when a message is merely waiting in the tray.
+    private ChatMessageNode StartUserTurn(ChatContext chatContext, UserChatMessage message, ChatMessageNode? editedNode = null)
+    {
+        var approvalState = CreateApprovalState(chatContext);
+        var node = editedNode is null
+            ? chatContext.Data.StartTurn(message)
+            : editedNode.Data.CreateBranchOn(editedNode, message);
+        chatContext.SetTurnApproval(node.Turn, approvalState);
+        return node;
     }
 
     private async Task ExecuteQueuedUserTurnAsync(
@@ -830,9 +753,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         {
             var shouldCreateTitle = !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
             var resolvedTitleInput = shouldCreateTitle ? GetTitleInput(message) : null;
-            var tail = chatData.SelectedNodes[^1];
-            chatData.RecordPathChoices(tail);
-            var appendedUser = chatData.StartTurn(tail, message);
+            var appendedUser = StartUserTurn(chatContext, message);
             if (resolvedTitleInput is not null)
             {
                 chatData.Metadata.Rename(
@@ -856,7 +777,38 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             cancellationToken);
     }
 
-    private async Task ExecuteSteersInCurrentTurnAsync(
+    private async Task RecordSteerAsync(ChatContext chatContext, ChatMessageNode userNode, CancellationToken cancellationToken)
+    {
+        // Record only delivered messages. A null result (statistics disabled or unavailable)
+        // also replaces the previous ID so new work cannot be charged to an older request.
+        userNode.StatisticsTurnEventId = await _statisticsRecorder.RecordTurnAsync(
+            chatContext.Data,
+            userNode,
+            StatisticsTurnKind.Send,
+            cancellationToken);
+    }
+
+    private async Task<ChatMessageNode> PrepareSteerAsync(
+        ChatContext chatContext,
+        ChatMessageNode userNode,
+        CustomAssistant? assistant,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RecordSteerAsync(chatContext, userNode, cancellationToken);
+            if (assistant is null) return userNode;
+
+            using var turnScope = BeginStatisticsTurn(userNode.StatisticsTurnEventId);
+            return await ProcessUserChatMessageAsync(chatContext, assistant, userNode, cancellationToken);
+        }
+        finally
+        {
+            DisposeVisualAnchors((UserChatMessage)userNode.Message);
+        }
+    }
+
+    private async Task<bool> ExecuteSteersInCurrentTurnAsync(
         ChatContext chatContext,
         IReadOnlyList<ChatPendingInputItem> steers,
         CancellationToken cancellationToken)
@@ -865,52 +817,33 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var lastUserNode = default(ChatMessageNode);
         var lastAssistant = default(CustomAssistant);
         var firstInjectedNode = default(ChatMessageNode);
-        try
+        foreach (var steer in steers)
         {
-            foreach (var steer in steers)
+            var userNode = await chatContext.DispatchAsync(() =>
             {
-                var userMessage = steer.Message;
-                userMessage.DeliveryMode = ChatInputDeliveryMode.Steer;
-                var userNode = await chatContext.DispatchAsync(() =>
-                {
-                    var tail = chatData.SelectedNodes[^1];
-                    chatData.RecordPathChoices(tail);
-                    var node = chatData.Append(tail, userMessage);
-                    firstInjectedNode ??= node;
-                    return node;
-                });
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!chatContext.PendingInputs.TryTakeSteer(steer)) return null;
 
-                var turnEventId = await _statisticsRecorder.RecordTurnAsync(
-                    chatData,
-                    userNode,
-                    StatisticsTurnKind.Send,
-                    cancellationToken);
-                using var turnScope = BeginStatisticsTurn(turnEventId);
+                var tail = chatData.SelectedNodes[^1];
+                if (chatContext.CurrentApprovalState is null)
+                {
+                    // A resumed Steer reuses the tail's turn. Snapshot the default before Append publishes the message.
+                    chatContext.SetTurnApproval(tail.Turn, CreateApprovalState(chatContext));
+                }
 
-                var customAssistant = steer.CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
-                if (customAssistant is not null)
-                {
-                    lastUserNode = await ProcessUserChatMessageAsync(chatContext, customAssistant, userNode, cancellationToken);
-                    lastAssistant = customAssistant;
-                }
-                else
-                {
-                    lastUserNode = userNode;
-                    lastAssistant = null;
-                }
-            }
-        }
-        finally
-        {
-            foreach (var steer in steers)
-            {
-                DisposeVisualAnchors(steer.Message);
-            }
+                chatData.RecordPathChoices(tail);
+                return chatData.Append(tail, steer.Message);
+            });
+            if (userNode is null) continue;
+
+            firstInjectedNode ??= userNode;
+            lastAssistant = steer.CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+            lastUserNode = await PrepareSteerAsync(chatContext, userNode, lastAssistant, cancellationToken);
         }
 
         if (lastUserNode is null)
         {
-            return;
+            return false;
         }
 
         using var activity = _activitySource.StartActivity();
@@ -918,17 +851,19 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         if (lastAssistant is null)
         {
             await chatContext.DispatchAsync(() => chatData.Append(lastUserNode, CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
-            return;
+            return true;
         }
 
         var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
         var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(lastUserNode, assistantChatMessage));
+        using var generationScope = BeginStatisticsTurn(lastUserNode.FindStatisticsTurnEventId());
         await GenerateAsync(
             chatContext,
             lastAssistant,
             assistantNode,
             CompressionBoundary.Before(firstInjectedNode ?? lastUserNode),
             cancellationToken: cancellationToken);
+        return true;
     }
 
     private async Task ExecuteSteerUserNodeAsync(
@@ -939,12 +874,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
-        var turnEventId = await _statisticsRecorder.RecordTurnAsync(
-            chatData,
-            userNode,
-            StatisticsTurnKind.Send,
-            cancellationToken);
-        using var turnScope = BeginStatisticsTurn(turnEventId);
+        await RecordSteerAsync(chatContext, userNode, cancellationToken);
+        using var turnScope = BeginStatisticsTurn(userNode.StatisticsTurnEventId);
 
         if (customAssistant is null)
         {
@@ -986,12 +917,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
 
         await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
-        var turnEventId = await _statisticsRecorder.RecordTurnAsync(
+        userNode.StatisticsTurnEventId = await _statisticsRecorder.RecordTurnAsync(
             chatData,
             userNode,
             turnKind,
             cancellationToken);
-        using var turnScope = BeginStatisticsTurn(turnEventId);
+        using var turnScope = BeginStatisticsTurn(userNode.StatisticsTurnEventId);
 
         if (assistant is null)
         {
@@ -1022,27 +953,14 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var chatData = chatContext.Data;
         var customAssistant = _settings.Model.SelectedCustomAssistant;
 
-        var (firstNotificationNode, lastNotificationNode) = await chatContext.DispatchAsync(() =>
+        // An idle wake appends its pages before GenerateAsync creates the receiving session.
+        var contextLimit = customAssistant?.Configuration.ContextLimit ?? 0;
+        var appended = await chatContext.DispatchAsync(() =>
+            chatContext.AppendBackgroundJobNotifications(wakes, contextLimit));
+        if (appended is not { } batch || !wakes.Any(static wake => wake.ShouldWakeModel))
         {
-            var tail = chatData.SelectedNodes[^1];
-            chatData.RecordPathChoices(tail);
-            ChatMessageNode? firstNode = null;
-            foreach (var wake in wakes)
-            {
-                var notificationMessage = new BackgroundJobNotificationChatMessage(
-                    wake.JobId,
-                    wake.ToolName,
-                    wake.Label,
-                    wake.IsSuccess,
-                    wake.Output ?? string.Empty,
-                    wake.ErrorMessage,
-                    wake.CreatedAt);
-                tail = chatData.Append(tail, notificationMessage);
-                firstNode ??= tail;
-            }
-
-            return (firstNode ?? tail, tail);
-        });
+            return;
+        }
 
         using var activity = _activitySource.StartActivity();
         activity?.SetTag("chat.context.id", chatData.Metadata.Id);
@@ -1052,111 +970,95 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         if (customAssistant is null)
         {
             await chatContext.DispatchAsync(() =>
-                chatData.Append(lastNotificationNode, CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
+                chatData.Append(batch.Last, CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
             return;
         }
 
         var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
-        var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(lastNotificationNode, assistantChatMessage));
+        var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(batch.Last, assistantChatMessage));
 
+        using var turnScope = BeginStatisticsTurn(batch.Last.FindStatisticsTurnEventId());
         await GenerateAsync(
             chatContext,
             customAssistant,
             assistantNode,
-            CompressionBoundary.Before(firstNotificationNode),
+            CompressionBoundary.Before(batch.First),
             cancellationToken: cancellationToken);
     }
 
     private async Task<(
-        bool DidInject,
-        AssistantChatMessage NextAssistantMessage,
-        ChatMessageNode NextAssistantNode,
-        CompressionBoundary NextCompressionBoundary)> InjectSteersAndWakesIfAnyAsync(
+        AssistantChatMessage Message,
+        ChatMessageNode Node,
+        CompressionBoundary Boundary)?> InjectSteersAndWakesIfAnyAsync(
         ChatContext chatContext,
         GenerationContext generationContext,
         AssistantChatMessage currentAssistantMessage,
-        ChatMessageNode currentAssistantNode,
-        CompressionBoundary currentBoundary,
         CancellationToken cancellationToken)
     {
-        var wakes = chatContext.PendingInputs.TakeAllWakeNotifications();
-        var steers = chatContext.PendingInputs.TakeAllSteers();
-        if (wakes.Count == 0 && steers.Count == 0)
-        {
-            return (false, currentAssistantMessage, currentAssistantNode, currentBoundary);
-        }
-
-        var nextBoundary = currentBoundary;
+        cancellationToken.ThrowIfCancellationRequested();
+        var (wakes, steers) = chatContext.PendingInputs.TakeForInjection();
         ChatMessageNode? firstInjectedNode = null;
 
-        await chatContext.DispatchAsync(() =>
+        if (wakes.Count > 0)
         {
-            currentAssistantMessage.FinishedAt = DateTimeOffset.UtcNow;
-            currentAssistantMessage.IsBusy = false;
-
-            foreach (var wake in wakes)
-            {
-                var wakeMessage = new BackgroundJobNotificationChatMessage(
-                    wake.JobId,
-                    wake.ToolName,
-                    wake.Label,
-                    wake.IsSuccess,
-                    wake.Output ?? string.Empty,
-                    wake.ErrorMessage,
-                    wake.CreatedAt);
-                var appendedWake = generationContext.Append(wakeMessage);
-                firstInjectedNode ??= appendedWake;
-            }
-        });
+            await chatContext.DispatchAsync(() => AppendWakes(wakes));
+        }
 
         foreach (var steer in steers)
         {
-            var userMessage = steer.Message;
-            try
+            var userNode = await chatContext.DispatchAsync(() =>
             {
-                var userNode = await chatContext.DispatchAsync(() =>
-                {
-                    var node = generationContext.Append(userMessage);
-                    firstInjectedNode ??= node;
-                    return node;
-                });
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!chatContext.PendingInputs.TryTakeSteer(steer)) return null;
 
-                var turnEventId = await _statisticsRecorder.RecordTurnAsync(
-                    chatContext.Data,
-                    userNode,
-                    StatisticsTurnKind.Send,
-                    cancellationToken);
-                using var turnScope = BeginStatisticsTurn(turnEventId);
-
-                var steerAssistant = steer.CustomAssistant ??
-                    generationContext.Assistant as CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
-                if (steerAssistant is not null)
+                if (firstInjectedNode is null && chatContext.PendingInputs.HasPendingWakes)
                 {
-                    var processedTail = await ProcessUserChatMessageAsync(
-                        chatContext,
-                        steerAssistant,
-                        userNode,
-                        cancellationToken);
-                    if (!ReferenceEquals(processedTail, userNode))
-                    {
-                        await chatContext.DispatchAsync(() => generationContext.AdvanceAppendTailNode(processedTail));
-                    }
+                    AppendWakes(chatContext.PendingInputs.TakeAllWakeNotifications());
                 }
-            }
-            finally
+
+                return Append(steer.Message);
+            });
+            if (userNode is null) continue;
+
+            var assistant = steer.CustomAssistant ??
+                generationContext.Assistant as CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+            var processedTail = await PrepareSteerAsync(chatContext, userNode, assistant, cancellationToken);
+            if (!ReferenceEquals(processedTail, userNode))
             {
-                DisposeVisualAnchors(userMessage);
+                await chatContext.DispatchAsync(() => generationContext.AdvanceAppendTailNode(processedTail));
             }
         }
 
-        if (firstInjectedNode is not null)
-        {
-            nextBoundary = CompressionBoundary.Before(firstInjectedNode);
-        }
+        if (firstInjectedNode is null) return null;
 
         var nextAssistantMessage = new AssistantChatMessage { IsBusy = true };
         var nextAssistantNode = await chatContext.DispatchAsync(() => generationContext.Append(nextAssistantMessage));
-        return (true, nextAssistantMessage, nextAssistantNode, nextBoundary);
+        return (nextAssistantMessage, nextAssistantNode, CompressionBoundary.Before(firstInjectedNode));
+
+        void AppendWakes(IReadOnlyList<ChatBackgroundJobNotification> results)
+        {
+            var contextLimit = generationContext.Session.Configuration.ContextLimit;
+            var messages = BackgroundJobNotificationChatMessage.CreateBatch(results, contextLimit, chatContext);
+            foreach (var wake in messages)
+            {
+                Append(wake);
+            }
+        }
+
+        // The selected steers can be paused, withdrawn or moved to Queue before
+        // publication. Only seal this reply when a message actually joins the turn.
+        ChatMessageNode Append(ChatMessage message)
+        {
+            if (firstInjectedNode is null)
+            {
+                currentAssistantMessage.FinishedAt = DateTimeOffset.UtcNow;
+                currentAssistantMessage.IsBusy = false;
+            }
+
+            var node = generationContext.Append(message);
+            firstInjectedNode ??= node;
+            return node;
+        }
     }
 
     private static AssistantChatMessage CreateCustomAssistantNotSelectedErrorAssistantChatMessage() =>
@@ -1367,6 +1269,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         services.AddSingleton(_chatContextManager);
         services.AddSingleton(chatContext);
         services.AddSingleton(assistant);
+
+        // An outstanding consent card uses the same defaults and local acknowledgement
+        // as the toolbar, even after its foreground generation has finished.
+        services.AddSingleton(_settings);
+        services.AddSingleton(_ => _serviceProvider.GetRequiredService<PersistentState>());
+
         services.AddTransient<IChatPluginDisplaySink>(static x =>
             (x.GetRequiredService<ChatContext>().GenerationContext?.FunctionCallContext.Value ?? FunctionCallContext.Current)?.DisplaySink ??
             throw new InvalidOperationException($"No {nameof(IChatPluginDisplaySink)} is available in current function call context."));
@@ -1401,6 +1309,11 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         return (services.BuildServiceProvider(), chatPluginScope);
     }
 
+    private GenerationApprovalState CreateApprovalState(ChatContext chatContext)
+    {
+        return chatContext.InheritedApprovalState ?? new GenerationApprovalState(_settings.Plugin.ApprovalMode);
+    }
+
     private async Task<GenerationContext> CreateGenerationContextAsync(
         ChatContext chatContext,
         ChatMessageNode appendTailNode,
@@ -1409,7 +1322,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         CancellationToken cancellationToken,
         bool isConversationTurn = true)
     {
-        var approvalState = chatContext.InheritedApprovalState ?? new GenerationApprovalState(_settings.Plugin.ApprovalMode);
+        var approvalState = chatContext.CurrentApprovalState ?? CreateApprovalState(chatContext);
         var session = _modelSessionFactory.Create(assistant);
         IServiceProvider? runServices = null;
         try
@@ -1490,7 +1403,9 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         var assistantChatMessage = (AssistantChatMessage)assistantNode.Message;
         Activity? activity = null;
         GenerationContext? generationContext = null;
+        var previousTurnEventId = _currentTurnEventId.Value;
         var previousModelInvocationEventId = _currentModelInvocationEventId.Value;
+        assistantNode.StatisticsTurnEventId = previousTurnEventId;
         try
         {
             generationContext = await CreateGenerationContextAsync(chatContext, assistantNode, assistant, systemPromptOverride, cancellationToken);
@@ -1597,7 +1512,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 _currentModelInvocationEventId.Value = invocationResult.InvocationId;
                 if (invocationResult.FunctionCalls.Count > 0)
                 {
-                    if (chatContext.PendingInputs.HasPendingSteers)
+                    if (chatContext.PendingInputs.HasReadySteers)
                     {
                         await AppendSkippedFunctionCallsAsync(generationContext, chatContext, assistantChatMessage, invocationResult);
                     }
@@ -1618,7 +1533,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 var shouldCompact = !hasAttemptedAutomaticCompaction &&
                     chatContext.ContextUsage.Snapshot.HasReachedCompressionThreshold(
                         generationContext.ContextCompressionThreshold);
-                var hasInjectedSteerOrWake = false;
+                var hasAppliedSummary = false;
                 if (shouldCompact)
                 {
                     hasAttemptedAutomaticCompaction = true;
@@ -1628,23 +1543,32 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                         ContextCompressionTrigger.Automatic,
                         compressionBoundary,
                         cancellationToken);
-                    if (!compacted.HasAppliedSummary) cancellationToken.ThrowIfCancellationRequested();
-
-                    var injection = await InjectSteersAndWakesIfAnyAsync(
-                        chatContext,
-                        generationContext,
-                        assistantChatMessage,
-                        assistantNode,
-                        compressionBoundary,
-                        cancellationToken);
-                    if (injection.DidInject)
+                    hasAppliedSummary = compacted.HasAppliedSummary;
+                    if (!hasAppliedSummary)
                     {
-                        hasInjectedSteerOrWake = true;
-                        assistantChatMessage = injection.NextAssistantMessage;
-                        assistantNode = injection.NextAssistantNode;
-                        compressionBoundary = injection.NextCompressionBoundary;
+                        cancellationToken.ThrowIfCancellationRequested();
                     }
-                    else if (compacted.HasAppliedSummary && invocationResult.FunctionCalls.Count > 0)
+                }
+
+                var injection = await InjectSteersAndWakesIfAnyAsync(
+                    chatContext,
+                    generationContext,
+                    assistantChatMessage,
+                    cancellationToken);
+                if (injection is { } next)
+                {
+                    // Update the caller's execution flow, not the generation shared
+                    // with tools that are still running under their original event.
+                    _currentTurnEventId.Value = next.Node.StatisticsTurnEventId;
+                    assistantChatMessage = next.Message;
+                    assistantNode = next.Node;
+                    compressionBoundary = next.Boundary;
+                    continue;
+                }
+
+                if (invocationResult.FunctionCalls.Count > 0)
+                {
+                    if (hasAppliedSummary)
                     {
                         await chatContext.DispatchAsync(() =>
                         {
@@ -1654,34 +1578,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                             assistantNode = generationContext.Append(assistantChatMessage);
                         });
                     }
-                }
-                else
-                {
-                    var injection = await InjectSteersAndWakesIfAnyAsync(
-                        chatContext,
-                        generationContext,
-                        assistantChatMessage,
-                        assistantNode,
-                        compressionBoundary,
-                        cancellationToken);
-                    if (injection.DidInject)
-                    {
-                        hasInjectedSteerOrWake = true;
-                        assistantChatMessage = injection.NextAssistantMessage;
-                        assistantNode = injection.NextAssistantNode;
-                        compressionBoundary = injection.NextCompressionBoundary;
-                    }
-                }
 
-                if (hasInjectedSteerOrWake || invocationResult.FunctionCalls.Count > 0)
-                {
                     continue;
                 }
 
                 if (invocationResult.CompletionInput is { } input &&
                     chatContext is RootChatContext root &&
-                    !cancellationToken.IsCancellationRequested &&
-                    CanCompleteTurn(root, generationContext))
+                    !cancellationToken.IsCancellationRequested)
                 {
                     QueueTurnCompletion(root, generationContext, assistantNode, input);
                 }
@@ -1717,6 +1620,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
         finally
         {
+            _currentTurnEventId.Value = previousTurnEventId;
             _currentModelInvocationEventId.Value = previousModelInvocationEventId;
             await chatContext.DispatchAsync(() =>
             {
@@ -1991,7 +1895,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         await _statisticsRecorder.StartToolInvocationAsync(
             new StatisticsToolInvocationDraft(
                 toolInvocationId,
-                _currentTurnEventId.Value,
+                context.TurnEventId,
                 _currentModelInvocationEventId.Value,
                 context.ChatContext.Data.Metadata.Id,
                 pluginName,
@@ -2031,7 +1935,11 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                         content.Name,
                         pluginName,
                         content.CallId,
-                        consentDecision.FormatReason("Tool execution was denied by approval.")), null);
+                        new ToolContentResult
+                        {
+                            IsError = true,
+                            Blocks = [new ToolContentBlock.Text(consentDecision.FormatReason("Tool execution was denied by approval."))]
+                        }), null);
                 }
                 case ConsentDecisionKind.Custom when
                     consentDecision.CustomOption?.Key is ToolConsentOption.BypassPluginApproval:
@@ -2045,20 +1953,20 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
                 }
             }
 
-            var completed = await context.Binding.InvokeAsync(context.Services, content, cancellationToken);
-            var output = new ToolResultRecord(content.Name, pluginName, completed.CallId, completed.Result)
+            // A receipt alone must not turn a queued, denied or canceled call into approval history.
+            await context.ChatContext.DispatchAsync(() =>
             {
-                Metadata = MetadataDictionaryMessagePackFormatter.CaptureProperties(completed.AdditionalProperties)
-            };
-            var autoSpillOptions = context.OutputTracker.HasCreatedWriters
-                ? ToolOutputSpillOptions.Unlimited
-                : context.ChatFunction.OutputSpillOptions;
-            record = await ToolResultCapture.CaptureAsync(
-                output,
-                _blobStorage,
-                cancellationToken,
-                context.ChatContext.WorkingDirectory,
-                autoSpillOptions);
+                cancellationToken.ThrowIfCancellationRequested();
+                context.FunctionCallChatMessage.IsUnstarted = false;
+            });
+
+            // Give a stalled MCP request back to the model without timing the approval dialog
+            // or releasing the call's execution position. Do not abort or retry the RPC.
+            using var requestBudget = context.ChatFunction is McpChatFunction
+                ? context.BeginForegroundBudget(TimeSpan.FromSeconds(60))
+                : null;
+            var completed = await context.Binding.InvokeAsync(context.Services, content, cancellationToken);
+            record = await CaptureResultAsync(new ToolResultRecord(content.Name, pluginName, completed.CallId, completed.Result));
             if (context.ApprovalFailure is not null || record.Result is ToolContentResult { IsError: true })
             {
                 toolStatus = StatisticsToolInvocationStatus.Error;
@@ -2086,6 +1994,17 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
             await AppendFallbackDisplayBlockAsync();
             var errorText = context.IsUserCanceled ? "Tool execution was canceled by the user." : $"Error: {ex.Message}";
             record = new ToolResultRecord(content.Name, pluginName, content.CallId, new PromptTokenLimit(4096, errorText));
+            if (context.PartialOutput is { } partial)
+            {
+                try
+                {
+                    record = await CaptureResultAsync(record with { Result = partial });
+                }
+                catch (Exception captureError) when (captureError is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogWarning(captureError, "Failed to save partial output for tool '{FunctionName}'", content.Name);
+                }
+            }
         }
         finally
         {
@@ -2097,6 +2016,28 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer, I
         }
 
         return (record, error);
+
+        // Stop cancels the invocation, not persistence of a returned result or explicit
+        // partial output. Canceling the final flush would leave a file without its record.
+        ValueTask<ToolResultRecord> CaptureResultAsync(ToolResultRecord result)
+        {
+            var options = context.ChatFunction.OutputSpillOptions;
+            if (context.OutputTracker.HasCreatedWriters)
+            {
+                options = ToolOutputSpillOptions.Unlimited;
+            }
+            else if (context.PartialOutput is not null && options == ToolOutputSpillOptions.Default)
+            {
+                options = ToolOutputSpillOptions.Tail;
+            }
+
+            return ToolResultCapture.CaptureAsync(
+                result,
+                _blobStorage,
+                CancellationToken.None,
+                context.ChatContext.WorkingDirectory,
+                context.GetSpillOptions(options));
+        }
 
         Task AppendFallbackDisplayBlockAsync()
         {

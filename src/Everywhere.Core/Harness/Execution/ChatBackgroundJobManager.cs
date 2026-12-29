@@ -2,6 +2,8 @@
 using System.Text;
 using Everywhere.Chat;
 using Everywhere.Chat.Plugins;
+using Everywhere.Prompting;
+using Everywhere.Prompting.Documents;
 using Everywhere.Terminal;
 
 namespace Everywhere.Harness;
@@ -12,9 +14,9 @@ namespace Everywhere.Harness;
 public interface IChatBackgroundJobCompletionHandler
 {
     /// <summary>
-    /// Invoked once a detached background job finishes running unless root cancellation has already triggered.
+    /// Records a detached job's final result before the owning root can finish shutting down.
     /// </summary>
-    void OnBackgroundJobCompleted(ChatBackgroundJob job);
+    Task OnBackgroundJobCompletedAsync(ChatBackgroundJob job);
 }
 
 /// <summary>
@@ -23,7 +25,7 @@ public interface IChatBackgroundJobCompletionHandler
 public sealed class ChatBackgroundJob
 {
     /// <summary>
-    /// Gets the short session-unique background job identifier (e.g. <c>bg-1</c>).
+    /// Gets the opaque identifier used to look up this job while the owning conversation is loaded.
     /// </summary>
     public string JobId { get; }
 
@@ -65,7 +67,23 @@ public sealed class ChatBackgroundJob
     /// <summary>
     /// Gets whether execution has finished.
     /// </summary>
-    public bool IsCompleted { get; private set; }
+    public bool IsCompleted => _isCompleted;
+
+    /// <summary>True until the batch admits this call or it is canceled before entry.</summary>
+    public bool IsQueued => Volatile.Read(ref _cancelQueued) is not null;
+
+    internal string Status
+    {
+        get
+        {
+            if (IsCompleted) return IsSuccess ? "completed" : IsStopRequested ? "canceled" : "failed";
+            if (IsStopRequested) return "stopping";
+            return IsQueued ? "queued" : "running";
+        }
+    }
+
+    internal ToolResultRecord? ResultRecord { get; set; }
+    internal Func<int, PromptNode>? RenderPage { get; set; }
 
     /// <summary>
     /// Gets whether the job completed without throwing an error.
@@ -75,17 +93,24 @@ public sealed class ChatBackgroundJob
     /// <summary>
     /// Gets the final string output once completed.
     /// </summary>
-    public string? Output { get; private set; }
+    public string? Output { get; internal set; }
+
+    // Only the originating agent with the lookup tool can use the incremental notification.
+    internal (string RequiredTool, ToolContentResult Content, string Reference)? IncrementalOutput { get; set; }
+
+    internal string OutputLookup => $"manage_background_jobs(action=\"output\", jobId=\"{JobId}\")";
 
     /// <summary>
     /// Gets the error message when <see cref="IsSuccess"/> is <see langword="false"/>.
     /// </summary>
     public string? ErrorMessage { get; private set; }
 
-    private readonly CancellationTokenSource _stopCts;
+    private readonly Lock _startLock = new();
+    private CancellationTokenSource? _stopCts;
+    private volatile bool _isCompleted;
+    private Action<ChatBackgroundJob>? _cancelQueued;
     private ToolOutputTracker? _outputTracker;
 
-    private int _turnHoldReleased;
     private int _isAutoWakeSuppressed;
     private int _isStopRequested;
 
@@ -109,7 +134,7 @@ public sealed class ChatBackgroundJob
         ChatContext ownerContext,
         ChatTurn? ownerTurn,
         FunctionCallChatMessage? sourceMessage,
-        CancellationTokenSource stopCts,
+        CancellationTokenSource? stopCts,
         ToolOutputTracker? outputTracker = null
     )
     {
@@ -130,15 +155,31 @@ public sealed class ChatBackgroundJob
     public IReadOnlyList<ToolOutputSpillSnapshot> GetSpilledOutputs() =>
         Volatile.Read(ref _outputTracker)?.GetSpilledSnapshots() ?? [];
 
+    internal static string CreateId() => $"bg-{Guid.NewGuid().ToString("N")[..16]}";
+
+    // Queued calls have a lookup ID and turn ownership, but no invocation, timer or CTS.
+    // Admission and cancellation must agree on which side owns completion.
+    internal void OnQueuedCancellation(Action<ChatBackgroundJob> cancel) => _cancelQueued = cancel;
+
+    internal bool TryStart(CancellationTokenSource stopCts)
+    {
+        using var scope = _startLock.EnterScope();
+        if (IsStopRequested) return false;
+
+        _cancelQueued = null;
+        _stopCts = stopCts;
+        return true;
+    }
+
+    internal void AttachOutputTracker(ToolOutputTracker tracker) => Volatile.Write(ref _outputTracker, tracker);
+
     internal void ReleaseTurnHold()
     {
-        if (Interlocked.Exchange(ref _turnHoldReleased, 1) != 0)
-        {
-            return;
-        }
-
+        // Both completion paths publish their result before releasing the turn.
+        // Even a stopped job can unblock a queued message without waking the model.
         OwnerTurn?.DecrementActiveBackgroundJobs();
         OwnerContext.DispatchAsync(OwnerContext.NotifyTurnStateChanged).Detach();
+        OwnerContext.RequestDrain();
     }
 
     /// <summary>
@@ -151,19 +192,27 @@ public sealed class ChatBackgroundJob
             Interlocked.Exchange(ref _isAutoWakeSuppressed, 1);
         }
 
-        if (IsCompleted) return;
-        if (Interlocked.Exchange(ref _isStopRequested, 1) == 0)
+        using (_startLock.EnterScope())
         {
-            OwnerTurn?.Invalidate();
+            if (IsCompleted || Interlocked.Exchange(ref _isStopRequested, 1) != 0) return;
+            if (_cancelQueued is { } scheduleCancellation)
+            {
+                // Publish the cleanup task before TryStart can observe a canceled slot and
+                // let its batch exit. The callback only schedules work, never runs it inline.
+                _cancelQueued = null;
+                scheduleCancellation(this);
+                return;
+            }
         }
 
+        OwnerTurn?.Invalidate();
         try
         {
-            _stopCts.Cancel();
+            _stopCts?.Cancel();
         }
         catch (ObjectDisposedException)
         {
-            // Already completed and disposed.
+            // Completion won the race with the stop request.
         }
     }
 
@@ -189,12 +238,17 @@ public sealed class ChatBackgroundJob
             return builder.ToString().Trim();
         }
 
-        if (SourceMessage is null) return string.Empty;
+        return SourceMessage is null ? string.Empty : ReadLiveOutput(SourceMessage.DisplayBlocks);
+    }
 
+    // The display sink publishes a stable block snapshot. Read it once for both the
+    // handoff (before job registration) and subsequent requests for live output.
+    internal static string ReadLiveOutput(IReadOnlyList<ChatPluginDisplayBlock> blocks)
+    {
         var live = new StringBuilder();
         var hasEarlierOmission = false;
         var hasTerminalBlock = false;
-        foreach (var block in SourceMessage.DisplayBlocks)
+        foreach (var block in blocks)
         {
             var text = block.ReadLiveOutput();
             if (string.IsNullOrWhiteSpace(text)) continue;
@@ -238,7 +292,7 @@ public sealed class ChatBackgroundJob
         Output = output;
         ErrorMessage = errorMessage;
         FinishedAt = DateTimeOffset.UtcNow;
-        IsCompleted = true;
+        _isCompleted = true;
         // Publish completion even when a service wake intentionally retains the turn hold.
         OwnerTurn?.Invalidate();
     }
@@ -266,7 +320,6 @@ public sealed class ChatBackgroundJobManager : IDisposable
     private readonly Dictionary<string, ChatBackgroundJob> _jobsById = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ChatBackgroundJob> _orderedJobs = [];
 
-    private int _nextJobNumber;
     private bool _isDisposed;
 
     /// <summary>
@@ -288,8 +341,9 @@ public sealed class ChatBackgroundJobManager : IDisposable
 
     /// <summary>
     /// Registers an already-running detached tool task as a background job retained under <see cref="RootChatContext"/>.
+    /// If shutdown has closed admission, cancels and awaits the task before reporting cancellation to its foreground owner.
     /// </summary>
-    public ChatBackgroundJob RegisterDetachedJob(
+    public async ValueTask<ChatBackgroundJob> RegisterDetachedJobAsync(
         ChatContext ownerContext,
         ChatTurn? ownerTurn,
         string toolName,
@@ -301,10 +355,10 @@ public sealed class ChatBackgroundJobManager : IDisposable
         ToolOutputTracker? outputTracker = null
     )
     {
-        var jobNumber = Interlocked.Increment(ref _nextJobNumber);
-        var jobId = $"bg-{jobNumber}";
+        // History outlives this registry. An old lookup or stop must not target a new job
+        // just because it was started in the same order after reloading the conversation.
         var job = new ChatBackgroundJob(
-            jobId,
+            ChatBackgroundJob.CreateId(),
             toolName,
             string.IsNullOrWhiteSpace(label) ? toolName : label,
             ownerContext,
@@ -313,77 +367,104 @@ public sealed class ChatBackgroundJobManager : IDisposable
             stopCts,
             outputTracker);
 
+        if (_root.TryStartBackgroundTool(() => Register(job), RunJobAsync)) return job;
+
+        // Shutdown already took its snapshot of operations. The foreground caller is in that
+        // snapshot, so it must not finish until the invocation releases its generation hold.
+        using (stopCts)
+        {
+            await Task.WhenAll(stopCts.CancelAsync(), executionTask).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            throw new OperationCanceledException(stopCts.Token);
+        }
+
+        async Task RunJobAsync(CancellationToken rootToken)
+        {
+            await using var linkedStop = rootToken.Register(() => job.RequestStop());
+            await ObserveAsync(job, executionTask, stopCts, completionHandler.OnBackgroundJobCompletedAsync, rootToken).ConfigureAwait(false);
+        }
+    }
+
+    internal void Register(ChatBackgroundJob job)
+    {
         using (_sync.EnterScope())
         {
             ObjectDisposedException.ThrowIf(_isDisposed, this);
-            _jobsById.Add(jobId, job);
+            _jobsById.Add(job.JobId, job);
             _orderedJobs.Add(job);
         }
 
-        ownerTurn?.IncrementActiveBackgroundJobs();
-        ownerContext.DispatchAsync(ownerContext.NotifyTurnStateChanged).Detach();
+        job.OwnerTurn?.IncrementActiveBackgroundJobs();
+        job.OwnerContext.DispatchAsync(job.OwnerContext.NotifyTurnStateChanged).Detach();
+    }
 
-        _root.StartBackgroundOperation(
-                async rootToken =>
+    internal static async Task ObserveAsync(
+        ChatBackgroundJob job,
+        Task<(ToolResultRecord Record, Exception? Error)> executionTask,
+        CancellationTokenSource stopCts,
+        Func<ChatBackgroundJob, Task> completeAsync,
+        CancellationToken rootToken)
+    {
+        var ownerContext = job.OwnerContext;
+        var isSuccess = false;
+        string? errorMessage = null;
+        string? output = null;
+        try
+        {
+            var result = await executionTask.ConfigureAwait(false);
+            var content = result.Record.Result as ToolContentResult;
+            if (result.Error is { } error)
+            {
+                errorMessage = stopCts.IsCancellationRequested ? "Stopped." : error.Message;
+            }
+
+            // Only an explicit partial result is output on failure. A display block may
+            // contain request arguments or a progress label rather than a tool response.
+            if (result.Error is null || content is not null)
+            {
+                isSuccess = result.Error is null && content?.IsError is not true;
+                if (result.Record.Result is ChatFunctionResult or ChatAttachment or PromptDocument ||
+                    result.Record.Files.Length > 0 ||
+                    content?.Blocks.Any(block => block is ToolContentBlock.SpillOutput or ToolContentBlock.Uri { MediaType: not null }) is true)
                 {
-                    await using var linkedStop = rootToken.Register(() => job.RequestStop());
-                    var isSuccess = false;
-                    string? errorMessage = null;
-                    string? output;
-                    try
-                    {
-                        var result = await executionTask.ConfigureAwait(false);
-                        var content = result.Record.Result as ToolContentResult;
-                        output = content?.FormatNotificationText(result.Record.Files, ownerContext.WorkingDirectory) ??
-                            result.Record.Result?.ToString();
-                        if (result.Error is { } error)
-                        {
-                            errorMessage = stopCts.IsCancellationRequested ? "Stopped." : error.Message;
-                            var partial = job.ReadLiveOutput();
-                            if (!string.IsNullOrWhiteSpace(partial) || stopCts.IsCancellationRequested)
-                            {
-                                output = partial;
-                            }
-                        }
-                        else
-                        {
-                            isSuccess = content?.IsError is not true;
-                        }
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        errorMessage = "Stopped.";
-                        output = job.ReadLiveOutput();
-                    }
-                    catch (Exception ex)
-                    {
-                        errorMessage = ex.Message;
-                        output = job.ReadLiveOutput();
-                    }
-                    finally
-                    {
-                        stopCts.Dispose();
-                    }
+                    job.ResultRecord = result.Record;
+                }
 
-                    job.MarkCompleted(isSuccess, output, errorMessage);
+                output = result.Record.Result switch
+                {
+                    ToolContentResult rich => rich.FormatLocalText(result.Record, ownerContext.WorkingDirectory),
+                    ChatFunctionResult value => value.Value?.ToString(),
+                    TextAttachment text => text.Text,
+                    ModAttachment { FallbackPrompt: { Length: > 0 } fallback } => fallback,
+                    ChatAttachment attachment => attachment.HeaderKey.ToString(),
+                    var value => value?.ToString()
+                };
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            errorMessage = "Stopped.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            stopCts.Dispose();
+        }
 
-                    try
-                    {
-                        if (!rootToken.IsCancellationRequested)
-                        {
-                            completionHandler.OnBackgroundJobCompleted(job);
-                        }
-                    }
-                    finally
-                    {
-                        job.ReleaseTurnHold();
-                    }
-                },
-                CancellationToken.None,
-                isBackgroundTool: true)
-            .Detach();
+        if (errorMessage is not null) errorMessage = TokenHelper.Omit(errorMessage, 1024);
+        job.MarkCompleted(isSuccess, output, errorMessage);
 
-        return job;
+        try
+        {
+            if (rootToken.IsCancellationRequested) job.RequestStop(shouldSuppressAutoWake: true);
+            await completeAsync(job).ConfigureAwait(false);
+        }
+        finally
+        {
+            job.ReleaseTurnHold();
+        }
     }
 
     /// <summary>

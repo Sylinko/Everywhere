@@ -2,6 +2,7 @@
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Configuration;
+using Everywhere.Prompting.Documents;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,6 +40,16 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
 
     public GenerationContext GenerationContext { get; }
 
+    // A pre-output compression can follow the writable assistant. The batch, not its
+    // eventual invocation, owns the path on which the model proposed this action.
+    internal ChatMessageNode ApprovalHistoryTail { get; init; }
+
+    // The generation can advance to another assistant while a call is queued, and
+    // a review from a consent card runs outside the tool's async execution flow.
+    internal ChatMessageNode? AssistantNode { get; }
+
+    internal Guid? TurnEventId { get; init; }
+
     /// <inheritdoc />
     public string InvocationId { get; }
 
@@ -63,6 +74,11 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     /// Gets whether this tool invocation supports moving from foreground execution to background execution.
     /// </summary>
     public bool SupportsBackgrounding { get; }
+
+    internal int InlineTokenBudget => GetSpillOptions(ToolOutputSpillOptions.Default).MaxInlineTokens;
+
+    // A smaller batch allocation must move a page's continuation cursor along with its content.
+    internal Func<int, PromptNode>? RenderPage { get; set; }
 
     /// <inheritdoc />
     public bool IsBackgrounded => Volatile.Read(ref _detachState) == DetachStateDetached;
@@ -105,6 +121,11 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     /// </summary>
     public Task BackgroundMovedTask => _backgroundMovedTcs.Task;
 
+    internal BackgroundOutputCallbacks? BackgroundOutput => Volatile.Read(ref _backgroundOutput);
+
+    // Only read after the invocation has returned control to the harness.
+    internal ToolContentResult? PartialOutput { get; private set; }
+
     /// <summary>
     /// Gets whether this invocation was canceled individually via its UI activity marker.
     /// </summary>
@@ -118,6 +139,9 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     private readonly FunctionCallChatMessage.ActivityPresentationSlot _activityPresentationSlot;
     private readonly IToolApprovalReviewer _approvalReviewer;
     private readonly TaskCompletionSource _backgroundMovedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private BackgroundOutputCallbacks? _backgroundOutput;
+    private readonly TaskCompletionSource? _independent;
+    private volatile bool _canReleaseOrder;
     private int _detachState;
     private int _isUserCanceled;
 
@@ -154,9 +178,15 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         FunctionCallChatMessage = functionCallChatMessage;
         FunctionCallContent = functionCallContent;
         GenerationContext = generationContext;
+        ApprovalHistoryTail = generationContext.AppendTailNode;
+        AssistantNode = functionCallChatMessage.Owner ?? generationContext.CurrentAssistantNode;
         ApprovalMode = generationContext.ApprovalMode;
         _approvalReviewer = approvalReviewer;
         SupportsBackgrounding = supportsBackgrounding;
+        if (supportsBackgrounding && binding.Function.Backgrounding == ToolBackgroundingPolicy.AllowIndependent)
+        {
+            _independent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
         ExecutionCancellationToken = executionCancellationToken;
         InvocationId = functionCallContent.CallId;
         ToolBypassApprovalRulesets = toolBypassApprovalRulesets;
@@ -193,16 +223,46 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     }
 
     /// <inheritdoc />
-    public bool TryMoveToBackground()
-    {
-        if (!SupportsBackgrounding ||
-            Interlocked.CompareExchange(ref _detachState, DetachStateDetached, DetachStateForeground) != DetachStateForeground)
-        {
-            return false;
-        }
+    public string ReadLiveOutput() => ChatBackgroundJob.ReadLiveOutput(FunctionCallChatMessage.DisplayBlocks);
 
-        _backgroundMovedTcs.TrySetResult();
-        return true;
+    /// <inheritdoc />
+    public void SetPartialOutput(ToolContentResult output) => PartialOutput = output;
+
+    /// <inheritdoc />
+    public void SetBackgroundOutput(Func<string?> captureHandoff, Func<string?>? captureCompletion = null)
+    {
+        // A steer can race registration. Publish both callbacks together so a completion can
+        // only refer to the snapshot actually taken for this handoff.
+        Volatile.Write(ref _backgroundOutput, new BackgroundOutputCallbacks(captureHandoff, captureCompletion));
+    }
+
+    /// <inheritdoc />
+    public bool TryMoveToBackground() => TryMoveToBackground(BackgroundMode.Ordered);
+
+    /// <inheritdoc />
+    public bool TryMoveToBackground(BackgroundMode mode)
+    {
+        if (!SupportsBackgrounding || mode == BackgroundMode.Independent && _independent is null) return false;
+
+        var prior = Interlocked.CompareExchange(ref _detachState, DetachStateDetached, DetachStateForeground);
+        if (prior != DetachStateForeground && prior != DetachStateDetached) return false;
+
+        var released = (mode == BackgroundMode.Independent || _canReleaseOrder) && _independent?.TrySetResult() == true;
+        if (prior == DetachStateForeground) _backgroundMovedTcs.TrySetResult();
+        return prior == DetachStateForeground || released;
+    }
+
+    internal bool IsWaitingForUserInput => _activityPresentationSlot.IsWaitingForUserInput;
+
+    internal bool HasReleasedOrder => _independent?.Task.IsCompleted == true;
+
+    // A terminal steered while awaiting consent still holds its place until it owns a PTY.
+    internal async Task WaitForOrderReleaseAsync(Task execution)
+    {
+        if (_independent is not null) execution = await Task.WhenAny(execution, _independent.Task).ConfigureAwait(false);
+        // Only the job observer owns the actual result or exception. The order signal must
+        // neither fault subsequent batches nor retain a potentially large result on the chat.
+        await execution.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     internal bool TryCancelForeground() =>
@@ -222,8 +282,17 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     }
 
     /// <inheritdoc />
-    public IDisposable BeginForegroundBudget(TimeSpan budget)
+    public IDisposable BeginForegroundBudget(TimeSpan budget) => BeginForegroundBudget(budget, BackgroundMode.Ordered);
+
+    /// <inheritdoc />
+    public IDisposable BeginForegroundBudget(TimeSpan budget, BackgroundMode mode)
     {
+        if (mode == BackgroundMode.Independent && _independent is not null)
+        {
+            _canReleaseOrder = true;
+            if (IsBackgrounded) _independent.TrySetResult();
+        }
+
         if (!SupportsBackgrounding || IsBackgrounded || budget == Timeout.InfiniteTimeSpan)
         {
             return Disposable.Empty;
@@ -425,7 +494,15 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
         string description,
         string suggestedFileName,
         ToolOutputSpillOptions? options = null
-    ) => OutputTracker.CreateWriter(description, suggestedFileName, options);
+    )
+    {
+        return OutputTracker.CreateWriter(description, suggestedFileName, GetSpillOptions(options ?? ToolOutputSpillOptions.Default));
+    }
+
+    internal ToolOutputSpillOptions GetSpillOptions(ToolOutputSpillOptions options)
+    {
+        return options.ForContext(GenerationContext.Session.Configuration.ContextLimit);
+    }
 
     /// <summary>
     /// Returns snapshots for output writers registered on this invocation that have already spilled to disk.
@@ -450,6 +527,8 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     {
         return ChatContext.DispatchAsync(() => FunctionCallChatMessage.DisplaySink.AppendBlocks(blocks));
     }
+
+    internal sealed record BackgroundOutputCallbacks(Func<string?> CaptureHandoff, Func<string?>? CaptureCompletion);
 
     /// <summary>
     /// Bridges on-demand review and automatic-mode enablement actions from a consent card to this invocation.

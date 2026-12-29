@@ -67,6 +67,12 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
                     (_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token),
                     IExceptionHandler.DangerouslyIgnoreAllException);
             });
+        service.SubmitMessageAsync(
+                Arg.Any<ChatContext>(),
+                Arg.Any<UserChatMessage>(),
+                Arg.Any<CustomAssistant?>(),
+                Arg.Any<ChatInputDeliveryMode>())
+            .Returns(call => service.SendMessageAsync(call.Arg<ChatContext>(), call.Arg<UserChatMessage>(), call.Arg<CustomAssistant?>()));
         service.EditAsync(Arg.Any<ChatContext>(), Arg.Any<ChatMessageNode>(), Arg.Any<UserChatMessage>())
             .Returns(call =>
             {
@@ -298,6 +304,9 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         await using var restored = CreateManager(storage);
         await restored.InitializeAsync(CancellationToken.None);
         var reopened = await restored.LoadChatContextAsync(metadata) ?? throw new AssertionException("Missing saved chat.");
+        // The queue is restored on the loader thread. Its tray projection arrives on the UI dispatcher.
+        Assert.That(reopened.PendingInputs.WaitingCount, Is.EqualTo(2));
+        Dispatcher.UIThread.RunJobs();
         Assert.Multiple(() =>
         {
             Assert.That(reopened.PendingInputs.IsDrainPaused, Is.True);
@@ -362,7 +371,6 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         {
             Assert.That(composer.CanResumeConversation, Is.False);
             Assert.That(composer.PrimaryComposerMode, Is.EqualTo(ChatComposerPrimaryMode.Send));
-            Assert.That(composer.IsPrimaryButtonVisible, Is.False);
             Assert.That(composer.IsPrimaryButtonEnabled, Is.False);
         });
 
@@ -397,7 +405,6 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         {
             Assert.That(composer.CanResumeConversation, Is.True);
             Assert.That(composer.PrimaryComposerMode, Is.EqualTo(ChatComposerPrimaryMode.Resume));
-            Assert.That(composer.IsPrimaryButtonVisible, Is.True);
             Assert.That(composer.IsPrimaryButtonEnabled, Is.True);
         });
 
@@ -786,17 +793,18 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             Substitute.For<IStrategyEngine>(), screenSelection, blobStorage);
     }
 
-    private static ChatWindowViewModel CreateComposer(
+    internal static ChatWindowViewModel CreateComposer(
         ChatContextManager manager,
         IChatService service,
         System.Reactive.Disposables.CompositeDisposable lifetime,
         IStrategyEngine strategies,
         IScreenSelectionService? screenSelection = null,
-        IBlobStorage? blobStorage = null)
+        IBlobStorage? blobStorage = null,
+        Settings? settings = null)
     {
         var services = new ServiceCollection().BuildServiceProvider();
         lifetime.Add(services);
-        var settings = new Settings(services);
+        settings ??= new Settings(services);
         settings.TextSelection.ShouldStartToolbarChatsAsTemporary = false;
         strategies.Registry.Returns(new StrategyRegistry([]));
         var actions = new TextSelectionToolbarActionsManager(settings, strategies);
