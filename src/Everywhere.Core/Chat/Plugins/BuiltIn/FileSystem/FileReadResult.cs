@@ -11,6 +11,11 @@ public sealed record FileReadResult
 
     public required string Unit { get; init; }
 
+    /// <summary>
+    /// One-based UTF-16 column at which the first returned line begins.
+    /// </summary>
+    internal int FirstColumn { get; init; } = 1;
+
     public int? Total { get; init; }
 
     public required bool HasMore { get; init; }
@@ -22,6 +27,7 @@ public sealed record FileReadResult
 
     /// <summary>
     /// Represents one logical line or binary block returned by a handler.
+    /// A partial line consumes zero units: the next page resumes within that line.
     /// </summary>
     public sealed record Item(string Content, int UnitCount = 1, int? PageNumber = null);
 }

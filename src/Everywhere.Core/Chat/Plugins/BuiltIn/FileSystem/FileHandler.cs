@@ -61,6 +61,21 @@ public abstract class FileHandler
         ValueTask.FromException<FileReadResult>(UnsupportedOperation(context, "read"));
 
     /// <summary>
+    /// Lets a handler apply the model's first column and character budget while reading.
+    /// Formats that return whole units leave the slicing to the renderer.
+    /// </summary>
+    internal virtual ValueTask<FileReadResult> ReadPageAsync(
+        FileHandlerContext context,
+        int offset,
+        int limit,
+        int column,
+        int maxChars,
+        CancellationToken cancellationToken)
+    {
+        return ReadAsync(context, offset, limit, cancellationToken);
+    }
+
+    /// <summary>
     /// Searches a resource and returns structured occurrences with their logical locations.
     /// </summary>
     /// <remarks>The default implementation reports that the operation is unsupported.</remarks>
