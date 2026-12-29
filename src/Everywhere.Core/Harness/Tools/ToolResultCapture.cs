@@ -72,7 +72,9 @@ public static class ToolResultCapture
             }
             case ToolContentResult rich:
             {
-                if (spillDirectory is null)
+                // Explicit writers have already captured these outputs. Only the batch-level
+                // pass may need to shorten their previews once other results are known.
+                if (spillDirectory is null || rich.Blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.SpillOutput))
                 {
                     return result;
                 }
@@ -304,124 +306,181 @@ public static class ToolResultCapture
         return $"{effectiveName}{spillOptions.GetNormalizedFileExtension()}";
     }
 
-    private static async ValueTask<ToolContentResult> ApplyFallbackSpillAsync(
+    internal static int CountTextTokens(ToolContentResult result, string workingDirectory)
+    {
+        return TokenHelper.EstimateTokenCount(GetTextProjection(result, workingDirectory));
+    }
+
+    private static string GetTextProjection(ToolContentResult result, string workingDirectory)
+    {
+        // Match the text-only connector, including resource links, JSON and separators.
+        // Images remain in the result and are not charged as base64 text.
+        return result.Blocks is [ToolContentBlock.Text single]
+            ? single.Value
+            : result.FormatNotificationText([], workingDirectory);
+    }
+
+    internal static async ValueTask<ToolContentResult> ApplyFallbackSpillAsync(
         ToolContentResult result,
         string workingDirectory,
         string? functionName,
         ToolOutputSpillOptions spillOptions,
-        CancellationToken cancellationToken
-    )
+        CancellationToken cancellationToken)
     {
-        if (result.Blocks.AsValueEnumerable().Any(static block => block is ToolContentBlock.SpillOutput))
+        if (spillOptions.IsUnlimited) return result;
+
+        var budget = spillOptions.MaxInlineTokens;
+        if (result.Blocks is [ToolContentBlock.SpillOutput existing])
         {
-            return result;
+            // In particular, never write a second file from a terminal log's tail.
+            return WithBlocks(result, [ToolOutputWriter.FitPreview(existing, workingDirectory, budget)]);
         }
 
-        var threshold = spillOptions.GetSpillThresholdTokens();
-        var totalUtf8Bytes = 0;
-        List<int>? textBlockIndices = null;
-        for (var i = 0; i < result.Blocks.Length; i++)
+        if (result.Blocks.Any(static block => block is ToolContentBlock.SpillOutput))
         {
-            if (result.Blocks[i] is ToolContentBlock.Text { Value.Length: > 0 } textBlock)
+            return FitMixedPreview(result, workingDirectory, budget);
+        }
+
+        // A later batch allocation may shorten even a link that fits now. Save the
+        // complete text projection once, not just the blocks shortened on this pass.
+        var combined = GetTextProjection(result, workingDirectory);
+        var block = await TrySpillTextAsync(combined, workingDirectory, functionName, spillOptions, cancellationToken)
+            .ConfigureAwait(false);
+        if (block is null) return result;
+
+        if (result.Blocks.All(static item => item is ToolContentBlock.Text { ProtocolDetails: null, Properties: null }))
+        {
+            return WithBlocks(result, [block]);
+        }
+
+        if (result.Blocks.Count(static item => item is not ToolContentBlock.File) == 1)
+        {
+            var index = Array.FindIndex(result.Blocks, static item => item is not ToolContentBlock.File);
+            var source = result.Blocks[index];
+            var updated = (ToolContentBlock[])result.Blocks.Clone();
+            updated[index] = block with { ProtocolDetails = source.ProtocolDetails, Properties = source.Properties };
+            return WithBlocks(result, updated);
+        }
+
+        // Keep each annotated block in its original slot beside its image. The shared
+        // reference describes the whole text, not any one block's preview.
+        ToolContentBlock notice = block is ToolContentBlock.SpillOutput spill
+            ? spill with { HeadPreview = string.Empty, TailPreview = string.Empty }
+            : new ToolContentBlock.Text("[Output truncated: file write failed.]");
+        return FitMixedPreview(WithBlocks(result, [notice, .. MergePlainText(result.Blocks)]), workingDirectory, budget);
+    }
+
+    // Preview adjacent plain lines as one passage without crossing image or metadata boundaries.
+    // Giving each search hit a token or two would turn the entire preview into ellipses.
+    private static IEnumerable<ToolContentBlock> MergePlainText(ToolContentBlock[] blocks)
+    {
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            if (blocks[i] is not ToolContentBlock.Text { ProtocolDetails: null, Properties: null } first)
             {
-                (textBlockIndices ??= []).Add(i);
-                totalUtf8Bytes += Encoding.UTF8.GetByteCount(textBlock.Value);
-            }
-        }
-
-        if (textBlockIndices is null || totalUtf8Bytes <= threshold)
-        {
-            return result;
-        }
-
-        var textEntries = new (int BlockIndex, int Tokens)[textBlockIndices.Count];
-        var totalTokens = 0;
-        for (var i = 0; i < textBlockIndices.Count; i++)
-        {
-            var blockIndex = textBlockIndices[i];
-            var textBlock = (ToolContentBlock.Text)result.Blocks[blockIndex];
-            var tokens = TokenHelper.EstimateTokenCount(textBlock.Value);
-            textEntries[i] = (blockIndex, tokens);
-            totalTokens += tokens;
-        }
-
-        if (totalTokens <= threshold)
-        {
-            return result;
-        }
-
-        // Allocate the aggregate inline token budget via water-filling: keep small blocks intact first
-        // and divide remaining budget evenly among larger blocks, preserving original block order and metadata.
-        Array.Sort(textEntries, static (left, right) => left.Tokens.CompareTo(right.Tokens));
-        var remainingBudget = Math.Max(1, spillOptions.MaxInlineTokens);
-        var perBlockBudget = 1;
-        var spillStartIndex = textEntries.Length;
-        for (var i = 0; i < textEntries.Length; i++)
-        {
-            var remainingCount = textEntries.Length - i;
-            var fairShare = remainingBudget / remainingCount;
-            if (textEntries[i].Tokens <= fairShare)
-            {
-                remainingBudget -= textEntries[i].Tokens;
+                yield return blocks[i];
                 continue;
             }
 
-            perBlockBudget = Math.Max(1, fairShare);
-            spillStartIndex = i;
-            break;
-        }
-
-        if (spillStartIndex >= textEntries.Length)
-        {
-            return result;
-        }
-
-        var effectiveName = NormalizeSpillToolName(functionName);
-        var perBlockOptions = spillOptions with { MaxInlineTokens = perBlockBudget, SpillThresholdTokens = perBlockBudget };
-        var updatedBlocks = (ToolContentBlock[])result.Blocks.Clone();
-        var hasSpilledAny = false;
-        for (var i = spillStartIndex; i < textEntries.Length; i++)
-        {
-            var (blockIndex, tokens) = textEntries[i];
-            if (tokens <= perBlockBudget)
+            var passage = default(StringBuilder);
+            while (i + 1 < blocks.Length && blocks[i + 1] is ToolContentBlock.Text { ProtocolDetails: null, Properties: null } next)
             {
-                continue;
+                passage ??= new StringBuilder(first.Value);
+                passage.Append('\n').Append(next.Value);
+                i++;
             }
 
-            var textBlock = (ToolContentBlock.Text)updatedBlocks[blockIndex];
-            var spilledBlock = await SpillTextCoreAsync(
-                    textBlock.Value,
-                    workingDirectory,
-                    effectiveName,
-                    perBlockOptions,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            if (spilledBlock is ToolContentBlock.SpillOutput)
-            {
-                hasSpilledAny = true;
-                updatedBlocks[blockIndex] = spilledBlock with
-                {
-                    ProtocolDetails = textBlock.ProtocolDetails,
-                    Properties = textBlock.Properties
-                };
-            }
+            yield return passage is null ? first : new ToolContentBlock.Text(passage.ToString());
         }
+    }
 
-        if (!hasSpilledAny)
-        {
-            return result;
-        }
-
+    private static ToolContentResult WithBlocks(ToolContentResult result, ToolContentBlock[] blocks)
+    {
         return new ToolContentResult
         {
-            Blocks = updatedBlocks,
+            Blocks = blocks,
             StructuredContent = result.StructuredContent,
             IsError = result.IsError,
             ProtocolMetadata = result.ProtocolMetadata
         };
     }
 
-    private static async ValueTask<ToolContentBlock?> TrySpillTextAsync(
+    private static ToolContentResult FitMixedPreview(ToolContentResult result, string directory, int budget)
+    {
+        var excess = CountTextTokens(result, directory) - budget;
+        if (excess <= 0) return result;
+
+        var blocks = result.Blocks;
+        var bodies = blocks.Select(block => block switch
+        {
+            ToolContentBlock.Text text => text.Value,
+            ToolContentBlock.Uri uri => uri.Address,
+            ToolContentBlock.Json json => json.Value.GetRawText(),
+            ToolContentBlock.SpillOutput spill when spill.HeadPreview.Length > 0 || spill.TailPreview.Length > 0 =>
+                ToolOutputWriter.FormatSpillBlock(spill, directory),
+            _ => string.Empty
+        }).ToArray();
+
+        // Reserve image links when possible: unlike a text link, a shortened address
+        // can no longer be sent as an image to a multimodal connector.
+        var lengths = bodies.Select(static body => TokenHelper.EstimateTokenCount(body)).ToArray();
+        var remaining = lengths.Sum();
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            if (blocks[i] is not ToolContentBlock.Uri uri ||
+                uri.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true ||
+                remaining - lengths[i] < excess)
+            {
+                continue;
+            }
+
+            remaining -= lengths[i];
+            lengths[i] = 0;
+        }
+
+        // Keep intact blocks typed. Only shortened slots become text, never a
+        // malformed URI or JSON value. Remeasure after token boundaries move.
+        var preview = result;
+        while (remaining > 0 && excess > 0)
+        {
+            remaining = Math.Max(0, remaining - excess);
+            var allocations = ToolOutputBudget.Allocate(lengths, remaining);
+            var updated = (ToolContentBlock[])blocks.Clone();
+            for (var i = 0; i < blocks.Length; i++)
+            {
+                var tokens = allocations[i];
+                if (tokens >= lengths[i]) continue;
+
+                updated[i] = blocks[i] is ToolContentBlock.SpillOutput spill
+                    ? ToolOutputWriter.FitPreview(spill, directory, tokens)
+                    : new ToolContentBlock.Text(ShortenText(bodies[i], tokens))
+                    {
+                        ProtocolDetails = blocks[i].ProtocolDetails,
+                        Properties = blocks[i].Properties
+                    };
+            }
+
+            preview = WithBlocks(result, updated);
+            excess = CountTextTokens(preview, directory) - budget;
+        }
+
+        return preview;
+    }
+
+    // The shared file reference or notification already explains how to recover
+    // omitted text. Only shorten slots that exceeded their allocation.
+    internal static string ShortenText(string text, int tokens)
+    {
+        if (tokens <= 0) return string.Empty;
+
+        const string marker = "…";
+        var remaining = tokens - TokenHelper.EstimateTokenCount(marker);
+        var head = TokenHelper.TakeHeadTokens(text, remaining / 2);
+        var tail = TokenHelper.TakeTailTokens(text, remaining - remaining / 2);
+        return head + marker + tail;
+    }
+
+    internal static async ValueTask<ToolContentBlock?> TrySpillTextAsync(
         string text,
         string workingDirectory,
         string? functionName,
@@ -429,34 +488,22 @@ public static class ToolResultCapture
         CancellationToken cancellationToken
     )
     {
-        if (string.IsNullOrEmpty(text)) return null;
+        if (string.IsNullOrEmpty(text) || spillOptions.IsUnlimited) return null;
 
         var threshold = spillOptions.GetSpillThresholdTokens();
         if (Encoding.UTF8.GetByteCount(text) <= threshold) return null;
-        if (TokenHelper.EstimateTokenCount(text) <= threshold) return null;
 
-        return await SpillTextCoreAsync(
-                text,
-                workingDirectory,
-                NormalizeSpillToolName(functionName),
-                spillOptions,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
+        var tokens = TokenHelper.EstimateTokenCount(text);
+        if (tokens <= threshold) return null;
 
-    private static async ValueTask<ToolContentBlock> SpillTextCoreAsync(
-        string text,
-        string workingDirectory,
-        string effectiveName,
-        ToolOutputSpillOptions spillOptions,
-        CancellationToken cancellationToken
-    )
-    {
+        var effectiveName = NormalizeSpillToolName(functionName);
         await using var writer = new ToolOutputWriter(
             workingDirectory,
             $"Output from tool '{effectiveName}'",
             BuildSpillFileName(effectiveName, spillOptions),
             spillOptions);
+        if (!writer.CanShortenResult(tokens)) return null;
+
         writer.Write(text);
         return await writer.CompleteBlockAsync(cancellationToken).ConfigureAwait(false);
     }

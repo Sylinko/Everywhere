@@ -46,7 +46,7 @@ public sealed record ToolOutputSpillOptions
     public bool IsUnlimited => MaxInlineTokens < 0 || SpillThresholdTokens < 0;
 
     /// <summary>
-    /// Gets the token budget kept in memory for previews (split between head and tail, or tail only).
+    /// Gets the preview budget, including the file reference and omission notice.
     /// </summary>
     public int MaxInlineTokens { get; init; } = ToolOutputWriter.DefaultMaxInlineTokens;
 
@@ -71,8 +71,24 @@ public sealed record ToolOutputSpillOptions
     /// </summary>
     public int GetSpillThresholdTokens()
     {
-        var maxInline = Math.Max(1, MaxInlineTokens);
+        var maxInline = Math.Max(0, MaxInlineTokens);
         return Math.Max(maxInline, SpillThresholdTokens ?? maxInline + maxInline / 4);
+    }
+
+    // The hysteresis band can use spare room, but never the half of a known window
+    // reserved for instructions, history and the model's response.
+    internal ToolOutputSpillOptions ForContext(int contextLimit)
+    {
+        if (IsUnlimited || contextLimit <= 0) return this;
+
+        var ceiling = contextLimit / 2;
+        if (GetSpillThresholdTokens() <= ceiling) return this;
+
+        return this with
+        {
+            MaxInlineTokens = Math.Min(MaxInlineTokens, ceiling),
+            SpillThresholdTokens = ceiling
+        };
     }
 
     /// <summary>
@@ -171,7 +187,7 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         _isUnlimited = resolvedOptions.IsUnlimited;
         if (!_isUnlimited)
         {
-            _maxInlineTokens = Math.Max(1, resolvedOptions.MaxInlineTokens);
+            _maxInlineTokens = resolvedOptions.MaxInlineTokens;
             _spillThresholdTokens = resolvedOptions.GetSpillThresholdTokens();
         }
 
@@ -207,6 +223,8 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
     /// Gets the total number of UTF-8 bytes written so far.
     /// </summary>
     public long TotalBytes => Interlocked.Read(ref _totalBytes);
+
+    private string InitialFileName => field ??= CreateFileName();
 
     /// <summary>
     /// Returns a snapshot describing the spilled file once <see cref="IsSpilled"/> becomes true.
@@ -259,6 +277,9 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
     /// </summary>
     public void WriteLine(string? text = null)
     {
+        // A terminal producer can outlive its bounded teardown. FinishWriting and disposal
+        // must observe the entire line (including its newline) or reject it before it starts.
+        using var scope = _writerLock.EnterScope();
         if (!string.IsNullOrEmpty(text))
         {
             Write(text.AsSpan());
@@ -314,14 +335,36 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         if (_confirmedTokens + _utf8BytesSinceRecount <= _spillThresholdTokens) return;
         if (_spillThresholdTokens >= 1024 && _utf8BytesSinceRecount < AdaptiveRecountMinBytes) return;
 
+        RecountInlineBuffer();
+    }
+
+    private void RecountInlineBuffer()
+    {
         var fullText = _inlineBuffer.ToString();
-        var actualTokens = TokenHelper.EstimateTokenCount(fullText);
-        _confirmedTokens = actualTokens;
+        _confirmedTokens = TokenHelper.EstimateTokenCount(fullText);
         _utf8BytesSinceRecount = 0;
 
-        if (actualTokens <= _spillThresholdTokens) return;
+        if (_confirmedTokens <= _spillThresholdTokens) return;
 
         SpillInlineBuffer(fullText);
+    }
+
+    private StreamWriter? FinishWriting()
+    {
+        using var scope = _writerLock.EnterScope();
+
+        // A short final chunk (such as the terminal exit status) may have deferred
+        // the last token count. Check it before detaching the stream for flushing.
+        if (_utf8BytesSinceRecount > 0 && _confirmedTokens + _utf8BytesSinceRecount > _spillThresholdTokens)
+        {
+            RecountInlineBuffer();
+        }
+
+        _isCompleted = true;
+        var writer = _fileWriter;
+        _fileWriter = null;
+        _unflushedBytes = 0;
+        return writer;
     }
 
     /// <summary>
@@ -332,15 +375,7 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         if (_completedBlock is { } existing) return existing;
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        StreamWriter? writer;
-        lock (_writerLock)
-        {
-            _isCompleted = true;
-            writer = _fileWriter;
-            _fileWriter = null;
-            _unflushedBytes = 0;
-        }
-
+        var writer = FinishWriting();
         if (writer is not null)
         {
             try
@@ -365,15 +400,7 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         if (_completedBlock is { } existing) return existing;
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        StreamWriter? writer;
-        lock (_writerLock)
-        {
-            _isCompleted = true;
-            writer = _fileWriter;
-            _fileWriter = null;
-            _unflushedBytes = 0;
-        }
-
+        var writer = FinishWriting();
         if (writer is not null)
         {
             try
@@ -423,35 +450,72 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
     /// </summary>
     public static string FormatSpillBlock(ToolContentBlock.SpillOutput spill, string? workingDirectory)
     {
-        var displayPath = string.IsNullOrWhiteSpace(workingDirectory) ?
-            spill.RelativePath :
-            Path.Combine(
-                workingDirectory,
-                spill.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-
+        var displayPath = GetSpillDisplayPath(spill.RelativePath, workingDirectory);
         var omittedChars = Math.Max(0L, spill.TotalChars - spill.HeadPreview.Length - spill.TailPreview.Length);
         var builder = new StringBuilder();
-        builder.Append(
-            $"[Output spilled to file: {displayPath} | description: {spill.Description} | size: {spill.TotalBytes:N0} bytes ({spill.TotalChars:N0} chars)]");
+        builder.Append(FormatSpillHeader(displayPath));
 
         if (spill.HeadPreview.Length > 0 && spill.TailPreview.Length > 0)
         {
             builder.Append('\n').Append(spill.HeadPreview);
-            builder.Append($"\n[... {omittedChars:N0} chars omitted; read {displayPath} for full output ...]\n");
+            builder.Append($"\n[... {omittedChars:N0} chars omitted ...]\n");
             builder.Append(spill.TailPreview);
         }
         else if (spill.TailPreview.Length > 0)
         {
-            builder.Append($"\n[... {omittedChars:N0} earlier chars omitted; read {displayPath} for full output ...]\n");
+            builder.Append($"\n[... {omittedChars:N0} earlier chars omitted ...]\n");
             builder.Append(spill.TailPreview);
         }
         else if (spill.HeadPreview.Length > 0)
         {
             builder.Append('\n').Append(spill.HeadPreview);
-            builder.Append($"\n[... {omittedChars:N0} trailing chars omitted; read {displayPath} for full output ...]");
+            builder.Append($"\n[... {omittedChars:N0} trailing chars omitted ...]");
         }
 
         return builder.ToString();
+    }
+
+    internal static string FormatSpillHeader(string path) => $"[Output spilled to file: {path}]";
+
+    // A completed result can be shorter than the reference itself, especially when
+    // many calls share a small budget. Live streams can still grow and spill normally.
+    internal bool CanShortenResult(int textTokens)
+    {
+        var path = Path.Combine(_workingDirectory, OutputDirectoryName, InitialFileName);
+        return TokenHelper.EstimateTokenCount(FormatSpillHeader(path)) < textTokens;
+    }
+
+    // Use the actual path and omission notice. The number of omitted digits and the
+    // token boundaries at the joins can change after shortening the preview.
+    internal static ToolContentBlock.SpillOutput FitPreview(
+        ToolContentBlock.SpillOutput spill,
+        string? workingDirectory,
+        int maxTokens,
+        Func<string, string>? project = null)
+    {
+        var preview = spill;
+        var remaining = TokenHelper.EstimateTokenCount(spill.HeadPreview) + TokenHelper.EstimateTokenCount(spill.TailPreview);
+        while (remaining > 0)
+        {
+            var text = FormatSpillBlock(preview, workingDirectory);
+            var projected = project?.Invoke(text) ?? text;
+            var tokens = TokenHelper.EstimateTokenCount(projected);
+            if (tokens <= maxTokens) break;
+
+            // Escaping a wake can expand the preview. Scale the original text instead of
+            // subtracting escaped tokens from it, then check the actual rendering again.
+            remaining = ReferenceEquals(text, projected)
+                ? Math.Max(0, remaining - (tokens - maxTokens))
+                : (int)((long)remaining * maxTokens / tokens);
+            var headTokens = spill.RetentionMode == ToolOutputRetentionMode.HeadAndTail ? remaining / 2 : 0;
+            preview = spill with
+            {
+                HeadPreview = TokenHelper.TakeHeadTokens(spill.HeadPreview, headTokens),
+                TailPreview = TokenHelper.TakeTailTokens(spill.TailPreview, remaining - headTokens)
+            };
+        }
+
+        return preview;
     }
 
     /// <summary>
@@ -468,16 +532,19 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         builder.Append("Active output streams spilled to disk:");
         foreach (var snapshot in snapshots)
         {
-            var displayPath = string.IsNullOrWhiteSpace(workingDirectory) ?
-                snapshot.RelativePath :
-                Path.Combine(
-                    workingDirectory,
-                    snapshot.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var displayPath = GetSpillDisplayPath(snapshot.RelativePath, workingDirectory);
             builder.Append(
                 $"\n- {displayPath} | description: {snapshot.Description} | written: {snapshot.TotalBytes:N0} bytes ({snapshot.TotalChars:N0} chars)");
         }
 
         return builder.ToString();
+    }
+
+    internal static string GetSpillDisplayPath(string relativePath, string? workingDirectory)
+    {
+        return string.IsNullOrWhiteSpace(workingDirectory)
+            ? relativePath
+            : Path.Combine(workingDirectory, relativePath.Replace('/', Path.DirectorySeparatorChar));
     }
 
     /// <inheritdoc />
@@ -561,6 +628,8 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         _lastFlushTimestamp = Stopwatch.GetTimestamp();
     }
 
+    private string CreateFileName() => $"{Guid.NewGuid().ToString("N")[..8]}-{_safeFileName}";
+
     private bool TryOpenSpillWriter(
         string initialText,
         [NotNullWhen(true)] out StreamWriter? writer,
@@ -575,8 +644,7 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
 
             for (var attempt = 0; attempt < 4; attempt++)
             {
-                var prefix = Guid.NewGuid().ToString("N")[..8];
-                var fileName = $"{prefix}-{_safeFileName}";
+                var fileName = attempt == 0 ? InitialFileName : CreateFileName();
                 var candidatePath = Path.Combine(outputsDirectory, fileName);
                 FileStream? stream = null;
                 StreamWriter? streamWriter = null;
@@ -644,7 +712,7 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
         {
             var tailText = ReadTailRing();
             var tailPreview = TokenHelper.TakeTailTokens(tailText, GetTailBudget());
-            return new ToolContentBlock.SpillOutput(
+            var spill = new ToolContentBlock.SpillOutput(
                 relativePath,
                 Description,
                 _headPreview,
@@ -652,20 +720,17 @@ public sealed class ToolOutputWriter : ITerminalOutputSink, IDisposable, IAsyncD
                 Interlocked.Read(ref _totalBytes),
                 Volatile.Read(ref _totalChars),
                 _retentionMode);
+            return FitPreview(spill, _workingDirectory, _maxInlineTokens);
         }
 
         if (!_hasSpillFailed) return new ToolContentBlock.Text(_inlineBuffer.ToString());
 
-        var fallbackTail = TokenHelper.TakeTailTokens(ReadTailRing(), GetTailBudget());
-        var omittedChars = Math.Max(0L, Volatile.Read(ref _totalChars) - _headPreview.Length - fallbackTail.Length);
-        if (_headPreview.Length > 0 && fallbackTail.Length > 0)
-        {
-            return new ToolContentBlock.Text($"{_headPreview}\n[... {omittedChars:N0} chars omitted ...]\n{fallbackTail}");
-        }
-
-        return fallbackTail.Length > 0 ?
-            new ToolContentBlock.Text($"[... {omittedChars:N0} earlier chars omitted ...]\n{fallbackTail}") :
-            new ToolContentBlock.Text(_headPreview);
+        const string marker = "\n[... chars omitted: file write failed ...]\n";
+        var remaining = Math.Max(0, _maxInlineTokens - TokenHelper.EstimateTokenCount(marker));
+        var headTokens = _retentionMode == ToolOutputRetentionMode.HeadAndTail ? remaining / 2 : 0;
+        var head = TokenHelper.TakeHeadTokens(_headPreview, headTokens);
+        var tail = TokenHelper.TakeTailTokens(ReadTailRing(), remaining - headTokens);
+        return new ToolContentBlock.Text(head + marker + tail);
     }
 
     private int GetTailBudget()

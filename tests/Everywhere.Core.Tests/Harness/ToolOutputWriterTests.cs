@@ -6,6 +6,7 @@ using Everywhere.Chat.Plugins.BuiltIn;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Configuration;
 using Everywhere.Harness;
+using Everywhere.Prompting;
 using Everywhere.Prompting.Documents;
 using Everywhere.Storage;
 using Everywhere.Web;
@@ -37,6 +38,20 @@ public sealed class ToolOutputWriterTests
         }
     }
 
+    [TestCase(0, 8000, 10000)]
+    [TestCase(8192, 4096, 4096)]
+    [TestCase(16384, 8000, 8192)]
+    [TestCase(18000, 8000, 9000)]
+    [TestCase(32000, 8000, 10000)]
+    public void ForContext_WhenWindowSizeVaries_LimitsBothPreviewAndThreshold(int context, int preview, int threshold)
+    {
+        var options = ToolOutputSpillOptions.Default.ForContext(context);
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(options.MaxInlineTokens, Is.EqualTo(preview));
+        Assert.That(options.GetSpillThresholdTokens(), Is.EqualTo(threshold));
+    }
+
     [Test]
     public async Task Write_WithinHysteresisBand_RemainsInMemoryWithoutCreatingWorkspaceDirectory()
     {
@@ -65,6 +80,24 @@ public sealed class ToolOutputWriterTests
             Assert.That(Directory.Exists(_workspaceRoot), Is.False);
             Assert.That(block, Is.TypeOf<ToolContentBlock.Text>());
         }
+    }
+
+    [Test]
+    public async Task CompleteBlockAsync_WhenLastChunkCrossesThreshold_SpillsTheEntireStream()
+    {
+        await using var writer = new ToolOutputWriter(_workspaceRoot, "terminal", "terminal.log", ToolOutputSpillOptions.Tail);
+        var body = string.Concat(Enumerable.Repeat(" sample", 10000));
+        const string status = "\nExit code: 0";
+        writer.Write(body);
+        writer.Write(status);
+
+        var block = await writer.CompleteBlockAsync();
+        var spill = block as ToolContentBlock.SpillOutput ?? throw new AssertionException("Missing terminal log.");
+        var preview = ToolOutputWriter.FormatSpillBlock(spill, _workspaceRoot);
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(await File.ReadAllTextAsync(Path.Combine(_workspaceRoot, spill.RelativePath)), Is.EqualTo(body + status));
+        Assert.That(preview, Does.EndWith(status));
+        Assert.That(TokenHelper.EstimateTokenCount(preview), Is.LessThanOrEqualTo(ToolOutputWriter.DefaultMaxInlineTokens));
     }
 
     [Test]
@@ -105,8 +138,9 @@ public sealed class ToolOutputWriterTests
             "sub/dir/build?.log",
             new ToolOutputSpillOptions
             {
-                MaxInlineTokens = 80,
-                SpillThresholdTokens = 100,
+                // Leave room for both ends even when the temporary path is long.
+                MaxInlineTokens = 160,
+                SpillThresholdTokens = 200,
                 RetentionMode = ToolOutputRetentionMode.HeadAndTail
             });
 
@@ -137,6 +171,8 @@ public sealed class ToolOutputWriterTests
             Assert.That(spill.HeadPreview, Does.StartWith("line-0000:"));
             Assert.That(spill.TailPreview, Does.Contain("line-0199:"));
             Assert.That(spill.TotalChars, Is.EqualTo(expectedBuilder.Length));
+            var preview = ToolOutputWriter.FormatSpillBlock(spill, _workspaceRoot);
+            Assert.That(TokenHelper.EstimateTokenCount(preview), Is.LessThanOrEqualTo(160));
         }
     }
 
@@ -149,8 +185,8 @@ public sealed class ToolOutputWriterTests
             "terminal.log",
             new ToolOutputSpillOptions
             {
-                MaxInlineTokens = 60,
-                SpillThresholdTokens = 75,
+                MaxInlineTokens = 160,
+                SpillThresholdTokens = 200,
                 RetentionMode = ToolOutputRetentionMode.Tail
             });
 
@@ -177,6 +213,8 @@ public sealed class ToolOutputWriterTests
             Assert.That(spill.RetentionMode, Is.EqualTo(ToolOutputRetentionMode.Tail));
             Assert.That(spill.HeadPreview, Is.Empty);
             Assert.That(spill.TailPreview, Does.Contain("item-119"));
+            var preview = ToolOutputWriter.FormatSpillBlock(spill, _workspaceRoot);
+            Assert.That(TokenHelper.EstimateTokenCount(preview), Is.LessThanOrEqualTo(160));
             Assert.That(diskText, Is.EqualTo(expected.ToString()));
             // Verify surrogate integrity on TailPreview.
             Assert.That(char.IsLowSurrogate(spill.TailPreview[0]), Is.False);
@@ -355,13 +393,17 @@ public sealed class ToolOutputWriterTests
         {
             onDiskText = await streamReader.ReadToEndAsync();
         }
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             Assert.That(new FileInfo(writer.FilePath!).Length, Is.EqualTo(snapshot!.TotalBytes));
             Assert.That(onDiskText, Does.EndWith("tail-chunk-below-buffer\n"));
-        });
+        }
 
-        // Each text block stays below the 50-token individual spill threshold, while their sum exceeds it.
+        // The two texts with a separator cost 499 tokens. The short link pushes
+        // the result over 500. Keep it intact in the preview and in the full file.
+        var alpha = string.Concat(Enumerable.Repeat(" alpha", 249));
+        var beta = string.Concat(Enumerable.Repeat(" beta", 249));
+        const string link = "https://example.com/item";
         var alphaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///alpha.txt" });
         var betaMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///beta.txt" });
         var alphaProps = new Dictionary<string, object?> { ["tag"] = "alpha" };
@@ -369,17 +411,17 @@ public sealed class ToolOutputWriterTests
         {
             Blocks =
             [
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"alpha{i:D2} ")))
+                new ToolContentBlock.Text(alpha)
                 {
                     ProtocolDetails = alphaMeta,
                     Properties = alphaProps
                 },
                 new ToolContentBlock.File(0),
-                new ToolContentBlock.Text(string.Concat(Enumerable.Range(0, 15).Select(i => $"beta{i:D2} ")))
+                new ToolContentBlock.Text(beta)
                 {
                     ProtocolDetails = betaMeta
                 },
-                new ToolContentBlock.Uri("https://example.com/item", "text/plain")
+                new ToolContentBlock.Uri(link, "text/plain")
             ]
         };
         var captured = await ToolResultCapture.CaptureAsync(
@@ -387,23 +429,119 @@ public sealed class ToolOutputWriterTests
             Substitute.For<IBlobStorage>(),
             CancellationToken.None,
             _workspaceRoot,
-            new ToolOutputSpillOptions { MaxInlineTokens = 40, SpillThresholdTokens = 50 });
+            new ToolOutputSpillOptions { MaxInlineTokens = 400, SpillThresholdTokens = 500 });
         var capturedRich = (ToolContentResult)captured.Result!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
-            Assert.That(capturedRich.Blocks, Has.Length.EqualTo(4));
-            Assert.That(capturedRich.Blocks[0], Is.TypeOf<ToolContentBlock.SpillOutput>());
-            Assert.That(capturedRich.Blocks[0].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///alpha.txt"));
-            Assert.That(capturedRich.Blocks[0].Properties?["tag"], Is.EqualTo("alpha"));
-            Assert.That(capturedRich.Blocks[1], Is.TypeOf<ToolContentBlock.File>());
-            Assert.That(capturedRich.Blocks[2], Is.TypeOf<ToolContentBlock.SpillOutput>());
-            Assert.That(capturedRich.Blocks[2].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///beta.txt"));
-            Assert.That(capturedRich.Blocks[3], Is.TypeOf<ToolContentBlock.Uri>());
-        });
+            Assert.That(ToolResultCapture.CountTextTokens(capturedRich, _workspaceRoot), Is.LessThanOrEqualTo(400));
+            var reference = capturedRich.Blocks.OfType<ToolContentBlock.SpillOutput>().Single();
+            var original = await File.ReadAllTextAsync(Path.Combine(_workspaceRoot, reference.RelativePath));
+            Assert.That(TokenHelper.EstimateTokenCount($"{alpha}\n{beta}"), Is.EqualTo(499));
+            Assert.That(original, Is.EqualTo($"{alpha}\n{beta}\n{link}"));
+            var blocks = capturedRich.Blocks.Where(block => block is not ToolContentBlock.SpillOutput).ToArray();
+            Assert.That(blocks, Has.Length.EqualTo(4));
+            Assert.That(blocks[0].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///alpha.txt"));
+            Assert.That(blocks[0].Properties?["tag"], Is.EqualTo("alpha"));
+            Assert.That(blocks[1], Is.SameAs(mixedResult.Blocks[1]));
+            Assert.That(blocks[2].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///beta.txt"));
+            Assert.That(blocks[3], Is.SameAs(mixedResult.Blocks[3]));
+        }
+    }
+
+    [TestCase(new[] { 100, 7000 }, 8000, new[] { 100, 7000 })]
+    [TestCase(new[] { 9000, 100, 6000, 300 }, 8000, new[] { 3800, 100, 3800, 300 })]
+    [TestCase(new[] { 9000, 100, 6000, 301 }, 8000, new[] { 3800, 100, 3799, 301 })]
+    [TestCase(new[] { 0, 100, 80, 10 }, 2, new[] { 0, 1, 1, 0 })]
+    public void Allocate_WhenDemandsDiffer_SharesUnusedTokensInOriginalOrder(int[] lengths, int budget, int[] expected)
+    {
+        var original = (int[])lengths.Clone();
+        var allocations = ToolOutputBudget.Allocate(lengths, budget);
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(allocations, Is.EqualTo(expected));
+        Assert.That(lengths, Is.EqualTo(original));
     }
 
     [Test]
-    public async Task FallbackSpill_WaterFilling_KeepsSmallBlocksInlineAndSpillsLargeAndModerateBlocks()
+    public void Allocate_WhenManyOutputsExceedTheBudget_DoesNotReserveAMinimumPerOutput()
+    {
+        // A 512-token minimum would grant 10,240 tokens in an 8,000-token batch.
+        var lengths = Enumerable.Repeat(9000, 20).ToArray();
+        Assert.That(ToolOutputBudget.Allocate(lengths, 8000), Is.All.EqualTo(400));
+    }
+
+    [Test]
+    public async Task ApplyFallbackSpillAsync_WhenTerminalAlreadySpilled_ShortensOnlyThePreview()
+    {
+        var spill = new ToolContentBlock.SpillOutput(
+            ".outputs/terminal.log",
+            "terminal",
+            string.Empty,
+            string.Concat(Enumerable.Repeat(" sample", 800)) + " Exit code: 0",
+            9000,
+            9000,
+            ToolOutputRetentionMode.Tail);
+        var result = new ToolContentResult
+        {
+            Blocks = [spill, new ToolContentBlock.File(0), new ToolContentBlock.Text("ok")]
+        };
+
+        var adjusted = await ToolResultCapture.ApplyFallbackSpillAsync(
+            result,
+            _workspaceRoot,
+            "execute_in_terminal",
+            new ToolOutputSpillOptions { MaxInlineTokens = 400, SpillThresholdTokens = 400 },
+            CancellationToken.None);
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(ToolResultCapture.CountTextTokens(adjusted, _workspaceRoot), Is.InRange(395, 400));
+        var resized = (ToolContentBlock.SpillOutput)adjusted.Blocks[0];
+        Assert.That(resized, Is.EqualTo(spill with { TailPreview = resized.TailPreview }));
+        Assert.That(resized.TailPreview, Does.EndWith(" Exit code: 0"));
+        Assert.That(adjusted.Blocks[1], Is.SameAs(result.Blocks[1]));
+        Assert.That(adjusted.Blocks[2], Is.SameAs(result.Blocks[2]));
+        Assert.That(Directory.Exists(_workspaceRoot), Is.False);
+    }
+
+    [Test]
+    public async Task FallbackSpill_WhenTheReferenceWouldBeLonger_KeepsTheOriginalText()
+    {
+        var text = string.Concat(Enumerable.Repeat(" sample", 10));
+        var block = await ToolResultCapture.TrySpillTextAsync(
+            text,
+            _workspaceRoot,
+            "search_files",
+            new ToolOutputSpillOptions { MaxInlineTokens = 5 },
+            CancellationToken.None);
+
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(block, Is.Null);
+        Assert.That(Directory.Exists(_workspaceRoot), Is.False);
+    }
+
+    [Test]
+    public async Task FallbackSpill_WhenOutputDirectoryIsBlocked_KeepsTheBoundedPreview()
+    {
+        Directory.CreateDirectory(_workspaceRoot);
+        await File.WriteAllTextAsync(Path.Combine(_workspaceRoot, ToolOutputWriter.OutputDirectoryName), "not a directory");
+        var text = string.Concat(Enumerable.Repeat(" sample", 1000));
+        var result = new ToolContentResult { Blocks = [new ToolContentBlock.Text(text)] };
+
+        var adjusted = await ToolResultCapture.ApplyFallbackSpillAsync(
+            result,
+            _workspaceRoot,
+            "search_files",
+            new ToolOutputSpillOptions { MaxInlineTokens = 40 },
+            CancellationToken.None);
+
+        var preview = (ToolContentBlock.Text)adjusted.Blocks.Single();
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(preview.Value, Does.Contain("chars omitted").And.Length.LessThan(text.Length));
+        Assert.That(TokenHelper.EstimateTokenCount(preview.Value), Is.LessThanOrEqualTo(40));
+    }
+
+    [Test]
+    public async Task FallbackSpill_WhenSeveralBlocksAreOversized_UsesOneFileAndPreservesTheirMetadata()
     {
         var largeMeta = System.Text.Json.JsonSerializer.SerializeToElement(new { resourceUri = "file:///large.txt" });
         var moderateProps = new Dictionary<string, object?> { ["part"] = "second" };
@@ -430,20 +568,22 @@ public sealed class ToolOutputWriterTests
             Substitute.For<IBlobStorage>(),
             CancellationToken.None,
             _workspaceRoot,
-            new ToolOutputSpillOptions { MaxInlineTokens = 40, SpillThresholdTokens = 50 });
+            new ToolOutputSpillOptions { MaxInlineTokens = 120, SpillThresholdTokens = 150 });
 
         var rich = (ToolContentResult)captured.Result!;
+        var spill = rich.Blocks.OfType<ToolContentBlock.SpillOutput>().Single();
+        var blocks = rich.Blocks.Where(block => block is not ToolContentBlock.SpillOutput).ToArray();
+        var content = await File.ReadAllTextAsync(Path.Combine(_workspaceRoot, spill.RelativePath));
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(rich.Blocks, Has.Length.EqualTo(5));
-            Assert.That(rich.Blocks[0], Is.TypeOf<ToolContentBlock.Text>());
-            Assert.That(((ToolContentBlock.Text)rich.Blocks[0]).Value, Is.EqualTo("ok"));
-            Assert.That(rich.Blocks[1], Is.TypeOf<ToolContentBlock.SpillOutput>());
-            Assert.That(rich.Blocks[1].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///large.txt"));
-            Assert.That(rich.Blocks[2], Is.TypeOf<ToolContentBlock.File>());
-            Assert.That(rich.Blocks[3], Is.TypeOf<ToolContentBlock.SpillOutput>());
-            Assert.That(rich.Blocks[3].Properties?["part"], Is.EqualTo("second"));
-            Assert.That(rich.Blocks[4], Is.TypeOf<ToolContentBlock.SpillOutput>());
+            Assert.That(content, Is.EqualTo(string.Join('\n', result.Blocks.OfType<ToolContentBlock.Text>().Select(text => text.Value))));
+            Assert.That(blocks, Has.Length.EqualTo(5));
+            Assert.That(blocks[0], Is.SameAs(result.Blocks[0]));
+            Assert.That(((ToolContentBlock.Text)blocks[1]).Value, Does.Contain("…"));
+            Assert.That(ToolResultCapture.CountTextTokens(rich, _workspaceRoot), Is.LessThanOrEqualTo(120));
+            Assert.That(blocks[1].ProtocolDetails?.GetProperty("resourceUri").GetString(), Is.EqualTo("file:///large.txt"));
+            Assert.That(blocks[2], Is.SameAs(result.Blocks[2]));
+            Assert.That(blocks[3].Properties?["part"], Is.EqualTo("second"));
         }
     }
 
