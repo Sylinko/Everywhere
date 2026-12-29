@@ -271,6 +271,21 @@ public abstract partial class OptionalApiKeyWebSearchEngineProvider(
         },
         isCacheEnabled: false);
 
+    /// <summary>
+    /// Uses the documentation URL for API key setup. Mods compiled before the separate
+    /// API key URL was added require this six-parameter constructor.
+    /// </summary>
+    protected OptionalApiKeyWebSearchEngineProvider(
+        string id,
+        IDynamicLocaleKey headerKey,
+        string? iconUrl,
+        string? docsUrl,
+        string defaultEndPoint,
+        ObservableCollection<ApiKey> apiKeys
+    ) : this(id, headerKey, iconUrl, docsUrl, defaultEndPoint, apiKeys, apiKeyUrl: null)
+    {
+    }
+
     private SettingsDefaultValueItem ApplyEndPointDefaultValueItem(SettingsStringItem item)
     {
         item.PlaceholderText = defaultEndPoint;
@@ -370,6 +385,21 @@ public abstract partial class ApiKeyWebSearchEngineProvider(
                 mode: BindingMode.TwoWay)
         },
         isCacheEnabled: false);
+
+    /// <summary>
+    /// Uses the documentation URL for API key setup. Mods compiled before the separate
+    /// API key URL was added require this six-parameter constructor.
+    /// </summary>
+    protected ApiKeyWebSearchEngineProvider(
+        string id,
+        IDynamicLocaleKey headerKey,
+        string? iconUrl,
+        string? docsUrl,
+        string defaultEndPoint,
+        ObservableCollection<ApiKey> apiKeys
+    ) : this(id, headerKey, iconUrl, docsUrl, defaultEndPoint, apiKeys, apiKeyUrl: null)
+    {
+    }
 
     protected SettingsDefaultValueItem ApplyEndPointDefaultValueItem(SettingsStringItem item)
     {
