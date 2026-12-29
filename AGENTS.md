@@ -25,6 +25,8 @@ Topic-specific guidance lives under `docs/References` and must be read only when
 - Follow standard .NET naming conventions, including .NET capitalization of acronyms.
 - Keep APIs open for future extensibility: prefer `public` when no concrete ownership, lifetime, or safety boundary requires `internal` or `private` visibility.
 - Use `var` for all local variable declarations.
+- Prefer ZLinq (`AsValueEnumerable()`) for synchronous in-memory query chains, especially over arrays and lists. Use a direct loop for simple traversal or to combine several passes. Keep provider queries and async streams on their native APIs.
+- Do not assume a single LINQ operator gets faster with ZLinq. For performance-sensitive changes, compare the actual source type and overload, and distinguish allocation savings from elapsed time.
 - Give Boolean properties, fields, parameters, and local variables a clear semantic prefix such as `Is`, `Has`, `Can`, or `Should`; private fields retain the underscore prefix, for example `_isDisposed` and `_hasCount`. Preserve established framework or API contract names whose Boolean semantics are already unambiguous, such as `Dispose(bool disposing)`.
 - Use expression-bodied members only when the complete declaration and expression fit readably on one line. If either the signature or expression spans multiple lines, use a block body. Prefer expression bodies for simple single-line properties. This rule does not apply to lambdas.
 - Prefer guard clauses and early returns over unnecessary nesting. This concerns control flow, not whether braces or line breaks should be omitted.
@@ -48,6 +50,7 @@ Topic-specific guidance lives under `docs/References` and must be read only when
 - Match runtime argument validation to a real boundary. Within trusted, nullable-enabled solution code, rely on the type system and nullable analysis instead of repeating null or argument checks by default. Validate data that crosses external, serialization, reflection, plugin, native, or other boundaries where compile-time contracts do not apply.
 - Prefer fewer states, objects, synchronization mechanisms, and intermediate abstractions, but never at the cost of stable identity, incremental updates, correct lifetime, or readability. Judge simplicity by ownership and behavior, not line count.
 - Constructors must express a clear production purpose. Avoid ambiguous default parameters and forwarding-only constructor chains.
+- Preserve source and binary compatibility for public and protected APIs used by mods. Adding even an optional parameter changes the CLR signature, so retain the original overload. Verify affected calls with a previously compiled mod package, not just a rebuild against the new host.
 
 ## Comments and Documentation
 
