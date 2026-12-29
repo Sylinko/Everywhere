@@ -8,10 +8,12 @@ using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins;
 using Everywhere.Core.I18N;
 using Everywhere.I18N;
 using Everywhere.Views;
+using NSubstitute;
 using ShadUI;
 
 namespace Everywhere.Core.Tests.Views;
@@ -66,6 +68,82 @@ public sealed class ChatInputResizeAndLayoutTests
                 Assert.That(denyBounds.Bottom, Is.LessThanOrEqualTo(host.Bounds.Height + 0.5d));
                 Assert.That(bodyScrollViewer.Viewport.Height, Is.LessThan(bodyScrollViewer.Extent.Height));
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task ConsentDecisionCard_WhenSwitchingChatsDuringReview_IgnoresLateApprovalAndKeepsRequestsSeparate()
+    {
+        var decision = new TaskCompletionSource<ToolApprovalResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reviewToken = CancellationToken.None;
+        var reviewer = Substitute.For<IConsentApprovalReviewHandler>();
+        reviewer.ReviewOnceAsync(Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            // Simulate a response already in transit when the UI cancels its review.
+            reviewToken = call.Arg<CancellationToken>();
+            return decision.Task;
+        });
+
+        var first = new ChatPluginUserInterfaceConsentRequestItem(
+            new DirectLocaleKey("First chat"),
+            null,
+            RequestConsentRememberMasks.All,
+            null,
+            reviewer,
+            CancellationToken.None);
+        var second = new ChatPluginUserInterfaceConsentRequestItem(
+            new DirectLocaleKey("Second chat"),
+            null,
+            RequestConsentRememberMasks.AllowOnce,
+            null,
+            Substitute.For<IConsentApprovalReviewHandler>(),
+            CancellationToken.None);
+        var host = new ChatPluginUserInterfaceHost { ItemsSource = [first] };
+        var window = CreateThemedWindow(host, width: 600, height: 400);
+        try
+        {
+            var firstCard = host.GetVisualDescendants().OfType<ConsentDecisionCard>().Single();
+            firstCard.Reason = "First chat only";
+            var review = firstCard.ReviewOnceCommand.ExecuteAsync(null);
+
+            host.ItemsSource = [first];
+            window.UpdateLayout();
+            Assert.That(firstCard.IsReviewing, Is.True);
+            Assert.That(reviewToken.IsCancellationRequested, Is.False);
+
+            host.ItemsSource = [second];
+            window.UpdateLayout();
+            var secondCard = host.GetVisualDescendants().OfType<ConsentDecisionCard>().Single();
+            var rememberButton = secondCard.GetVisualDescendants()
+                .OfType<Button>()
+                .Single(button => button.Classes.Contains("Primary") && button.Flyout is not null);
+            decision.SetResult(ToolApprovalResult.Allow("Reviewed first chat"));
+            await review;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(reviewToken.IsCancellationRequested, Is.True);
+                Assert.That(first.Task.IsCompleted, Is.False);
+                Assert.That(second.Task.IsCompleted, Is.False);
+                Assert.That(secondCard.Reason, Is.Null.Or.Empty);
+                Assert.That(rememberButton.IsVisible, Is.False);
+                Assert.That(secondCard.IsReviewing, Is.False);
+            }
+
+            secondCard.SubmitCommand.Execute(ConsentDecisionKind.AllowOnce);
+            Assert.That(second.Task.IsCompletedSuccessfully, Is.True);
+            Assert.That(first.Task.IsCompleted, Is.False);
+
+            host.ItemsSource = [first];
+            window.UpdateLayout();
+            var restoredCard = host.GetVisualDescendants().OfType<ConsentDecisionCard>().Single();
+            await restoredCard.ReviewOnceCommand.ExecuteAsync(null);
+            Assert.That(first.Task.IsCompletedSuccessfully, Is.True);
+            Assert.That(await first.Task, Is.EqualTo(ConsentDecision.AllowOnce));
         }
         finally
         {

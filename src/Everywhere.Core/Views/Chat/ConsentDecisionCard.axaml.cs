@@ -318,6 +318,10 @@ public sealed partial class ConsentDecisionCard : Card
         try
         {
             var result = await reviewOperation(cts.Token);
+
+            // A review can finish after its card has left the conversation.
+            if (cts.IsCancellationRequested) return;
+
             if (result.IsAllowed)
             {
                 IsReviewing = false;

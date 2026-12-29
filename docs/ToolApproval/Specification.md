@@ -193,6 +193,8 @@ The FullAccess warning appears if either saved or displayed effective mode is Fu
 
 Review uses lightweight invocation activity preview and restores it afterward. It does not enter human-input wait state or create a manual card.
 
+Each consent request has its own card. Switching to another request cancels the card's in-flight review, not the underlying consent request. A late result cannot submit a decision to either card. Returning to the original chat allows another review if the request is still pending.
+
 Global mode and System Assistant configuration persist in settings. Missing/unrecognized textual mode values use Ask through the fallback converter. Generations, inherited state, invocation snapshots, histories, budgets, and dismissal are runtime-only. Restart cannot resume a partial review as approved.
 
 ## 10. Outcomes and statistics

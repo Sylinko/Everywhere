@@ -5,8 +5,9 @@
   <ControlTheme
     x:Key="{x:Type v:ChatPluginUserInterfaceHost}"
     TargetType="v:ChatPluginUserInterfaceHost">
-    <Setter Property="shadui:BindingAssist.DataTemplates">
-      <DataTemplates>
+    <!--  A non-recycling template keeps each request's commands and in-flight review on its own card.  -->
+    <Setter Property="ContentTemplate">
+      <shadui:IDataTemplates>
         <DataTemplate x:DataType="plugins:ChatPluginUserInterfaceConsentRequestItem">
           <v:ConsentDecisionCard
             Command="{Binding Command, Mode=OneTime}"
@@ -22,7 +23,7 @@
             Questions="{Binding Questions, Mode=OneTime}"
             SendKeyMode="{Binding SendKeyMode, RelativeSource={RelativeSource AncestorType=v:ChatPluginUserInterfaceHost}}"/>
         </DataTemplate>
-      </DataTemplates>
+      </shadui:IDataTemplates>
     </Setter>
   </ControlTheme>
 </ResourceDictionary>
