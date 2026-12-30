@@ -1229,8 +1229,16 @@ public class VariableHeightVirtualizingStackPanel : VirtualizingPanel
 
     private void OnEffectiveViewportChanged(object? sender, EffectiveViewportChangedEventArgs e)
     {
-        if (TryGetScrollViewerViewport(out _))
+        if (TryGetScrollViewerViewport(out var viewport))
+        {
+            // An auto-sized dialog can grow after its first rows load without moving
+            // the scroll offset. Realize rows newly exposed by the larger viewport.
+            if (viewport.Height > _viewport.Height)
+            {
+                InvalidateMeasure();
+            }
             return;
+        }
 
         _viewport = e.EffectiveViewport.Intersect(new Rect(Bounds.Size));
         _hasViewport = true;

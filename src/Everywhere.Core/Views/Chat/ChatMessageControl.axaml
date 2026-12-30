@@ -20,6 +20,27 @@
         Text="{Binding ErrorMessageKey^, FallbackValue={x:Null}}"
         TextWrapping="Wrap"/>
 
+      <ItemsControl ItemsSource="{Binding Subagent?.Details}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="c:ChatSubagentActivity+Detail">
+            <StackPanel Margin="0,4,0,2" Spacing="2">
+              <TextBlock
+                Classes="Caption Muted" FontWeight="SemiBold"
+                IsVisible="{Binding LabelKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Text="{Binding LabelKey^, FallbackValue={x:Null}}"/>
+              <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+                <SelectableTextBlock
+                  FontSize="{DynamicResource FontSizeS}"
+                  Text="{Binding TextKey^}" TextWrapping="Wrap"/>
+              </ScrollViewer>
+              <TextBlock
+                Classes="Caption Muted" IsVisible="{Binding IsTruncated}"
+                Text="{I18N {x:Static LocaleKey.ChatFunctionDetails_OutputTruncated}}"/>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <ItemsControl ItemsSource="{Binding DisplayBlocks}">
         <ItemsControl.ItemTemplate>
           <DataTemplate>

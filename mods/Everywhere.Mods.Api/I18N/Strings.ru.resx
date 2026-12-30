@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Открепить от панели заголовка</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Закрыть вкладку</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>Новая вкладка</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Управляйте тем, какие зарегистрированные расширения закреплены непосредственно на панели заголовка окна чата, а какие скрыты в меню расширений.</value>
   </data>

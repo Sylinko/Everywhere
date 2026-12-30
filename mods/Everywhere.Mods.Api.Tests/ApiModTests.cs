@@ -1,13 +1,20 @@
+using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactivity;
+using DynamicData.Binding;
 using Everywhere.Chat;
 using Everywhere.Common;
 using Everywhere.Configuration;
+using Everywhere.I18N;
 using Everywhere.Interactions;
 using Everywhere.Interop;
 using Everywhere.Modding;
@@ -688,6 +695,227 @@ public sealed class ApiModTests
         }
     }
 
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public async Task SubagentTab_WhenSwitchingChatsAndUnloadingApi_FollowsTheCurrentRootWithoutTakingFocus()
+    {
+        var host = ModTestHost.Current;
+        var window = host.Services.GetRequiredService<ChatWindow>();
+        window.Show();
+        try
+        {
+            var manager = window.ViewModel.ChatContextManager;
+            var drawer = window.FindControl<Drawer>("RightSidebarDrawer")!;
+            var toggle = window.FindControl<ToggleButton>("RightSidebarToggleButton")!;
+            var content = window.FindControl<Border>("RightSidebarContentHost")!;
+            Assert.That(toggle.IsVisible, Is.False);
+
+            var first = manager.CreateChat(isTemporary: true);
+            AddSubagent(first, "Research");
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(toggle.IsVisible, Is.True);
+                Assert.That(drawer.IsOpened, Is.False);
+                Assert.That(content.Child, Is.Null);
+            }
+
+            var second = manager.CreateChat(isTemporary: true);
+            await host.DrainUIAsync();
+            Assert.That(toggle.IsVisible, Is.False);
+
+            var review = AddSubagent(second, "Review");
+            await host.DrainUIAsync();
+            Assert.That(window.RightSidebar.Tabs, Is.Empty);
+            window.OpenSubagent(review);
+            await host.DrainUIAsync();
+            var sidebar = content.Child as ChatSubagentSidebar ?? throw new AssertionException("The subagent tab did not open.");
+            Assert.That(sidebar.ChatContext, Is.SameAs(second));
+
+            manager.CurrentMetadata = first.Data.Metadata;
+            await manager.WhenValueChanged(owner => owner.Current)
+                .FirstAsync(current => ReferenceEquals(current, first))
+                .Timeout(TimeSpan.FromSeconds(5))
+                .ToTask();
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(content.Child, Is.SameAs(sidebar));
+                Assert.That(sidebar.ChatContext, Is.SameAs(first));
+            }
+
+            // The window owns the tab even if the extension API is loaded or removed mid-conversation.
+            var loaded = await host.ModManager.ImportLocalBatchAsync(
+            [
+                new ModLocalImportItem(host.StagedModPaths.Single(), ModLocalImportKind.Directory)
+            ]);
+            await host.DrainUIAsync();
+            Assert.That(loaded.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(loaded));
+            Assert.That(content.Child, Is.SameAs(sidebar));
+            Assert.That(window.RightSidebar.Tabs.Count(), Is.EqualTo(1));
+
+            var disabled = await host.ModManager.SetEnabledAsync(ApiModId, isEnabled: false);
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(disabled.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(disabled));
+                Assert.That(host.ModManager.IsRestartRequired, Is.False);
+                Assert.That(content.Child, Is.SameAs(sidebar));
+                Assert.That(drawer.IsOpened, Is.True);
+                Assert.That(toggle.IsVisible, Is.True);
+            }
+
+            manager.CreateChat(isTemporary: true);
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(content.Child, Is.Null);
+                Assert.That(drawer.IsOpened, Is.False);
+                Assert.That(toggle.IsVisible, Is.False);
+            }
+        }
+        finally
+        {
+            window.Hide();
+        }
+    }
+
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public void RightSidebar_WhenViewFactoryThrows_RemovesUnownedTabAndAllowsRetry()
+    {
+        var window = ModTestHost.Current.Services.GetRequiredService<ChatWindow>();
+        var sidebar = window.RightSidebar;
+        using var working = sidebar.OpenTab(new ChatRightSidebarTab(
+            "test.working",
+            new DirectLocaleKey("Working"),
+            () => (new TextBlock(), null)));
+        var failed = new ChatRightSidebarTab(
+            "test.retry",
+            new DirectLocaleKey("Retry"),
+            () => throw new InvalidOperationException("View creation failed."),
+            IsClosable: false);
+
+        Assert.Throws<InvalidOperationException>(() => sidebar.OpenTab(failed));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sidebar.Tabs.Select(tab => tab.Id), Is.EqualTo(new[] { "test.working" }));
+            Assert.That(sidebar.ActiveTabId, Is.EqualTo("test.working"));
+        }
+
+        var replacement = new TextBlock();
+        using var retry = sidebar.OpenTab(failed with { CreateView = () => (replacement, null) });
+        Assert.That(window.FindControl<Border>("RightSidebarContentHost")?.Child, Is.SameAs(replacement));
+    }
+
+    [EverywhereModTest(AutoLoadStagedMods = false)]
+    public async Task SubagentTab_WhenClosed_RestoresOnlyOnExplicitNavigation()
+    {
+        var host = ModTestHost.Current;
+        var window = host.Services.GetRequiredService<ChatWindow>();
+        window.Show();
+        try
+        {
+            var manager = window.ViewModel.ChatContextManager;
+            var root = manager.CreateChat(isTemporary: true);
+            var toggle = window.FindControl<ToggleButton>("RightSidebarToggleButton")!;
+            var content = window.FindControl<Border>("RightSidebarContentHost")!;
+            var add = window.FindControl<Button>("RightSidebarNewTabButton")!;
+            var sidebar = window.RightSidebar;
+            window.FindControl<Drawer>("RightSidebarDrawer")!.AnimationDuration = TimeSpan.Zero;
+            AddSubagent(root, "Research");
+            await host.DrainUIAsync();
+            window.SizeToContent = SizeToContent.Manual;
+            window.Width = 1160;
+            window.Height = 690;
+            await host.DrainUIAsync();
+            Assert.That(sidebar.Tabs, Is.Empty);
+
+            await ClickAsync(toggle);
+            var start = sidebar.Tabs.Single();
+            Assert.That(start.IsClosable, Is.True);
+            await ClickAsync(add);
+            Assert.That(sidebar.Tabs.Single().Id, Is.EqualTo(start.Id));
+            await ClickAsync(TemplateButton());
+            var tab = sidebar.Tabs.Single();
+            Assert.That(tab.Id, Is.Not.EqualTo(start.Id));
+            Assert.That(content.Child, Is.TypeOf<ChatSubagentSidebar>());
+            Assert.That(sidebar.CloseTab(tab.Id), Is.True);
+            var common = root.Data.SelectedNodes[^1];
+            var otherId = AddSubagent(root, "Review");
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(sidebar.Tabs, Is.Empty);
+                Assert.That(sidebar.IsOpened, Is.False);
+                Assert.That(content.Child, Is.Null);
+                Assert.That(toggle.IsVisible, Is.True);
+            }
+
+            await ClickAsync(toggle);
+            Assert.That(sidebar.Tabs.Single().Id, Is.EqualTo(start.Id));
+            await ClickAsync(TemplateButton());
+            Assert.That(content.Child, Is.TypeOf<ChatSubagentSidebar>());
+
+            using var inspector = sidebar.OpenTab(new ChatRightSidebarTab(
+                "test.inspector",
+                new DirectLocaleKey("Inspector"),
+                () => (new TextBlock(), null)));
+            Assert.That(sidebar.CloseTab(tab.Id), Is.True);
+            Assert.That(await root.SelectChildAsync(common, null), Is.True);
+            window.OpenSubagent(otherId);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(sidebar.ActiveTabId, Is.EqualTo("test.inspector"));
+                Assert.That(sidebar.Tabs.Count(), Is.EqualTo(1));
+            }
+
+            await ClickAsync(add);
+            Assert.That(sidebar.ActiveTabId, Is.EqualTo(start.Id));
+            await ClickAsync(TemplateButton());
+            Assert.That(sidebar.ActiveTabId, Is.EqualTo(tab.Id));
+            Assert.That(content.Child, Is.TypeOf<ChatSubagentSidebar>());
+
+            // Selecting an already open singleton consumes the start page, not the existing tab.
+            await ClickAsync(add);
+            await ClickAsync(TemplateButton());
+            Assert.That(sidebar.Tabs.Select(item => item.Id), Is.EquivalentTo(new[] { "test.inspector", tab.Id }));
+
+            manager.CreateChat(isTemporary: true);
+            await host.DrainUIAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(sidebar.ActiveTabId, Is.EqualTo("test.inspector"));
+                Assert.That(sidebar.Tabs.Count(), Is.EqualTo(1));
+                Assert.That(add.IsVisible, Is.False);
+            }
+
+            Button TemplateButton()
+            {
+                return content.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.DataContext is ChatRightSidebarTemplate);
+            }
+
+            // Exercise the actual hit targets. The old flyout contained items that were
+            // never realized, which a direct invocation of the menu item failed to detect.
+            async Task ClickAsync(Button button)
+            {
+                window.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                var center = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
+                var point = button.TranslatePoint(center, window) ?? throw new AssertionException("Missing sidebar button.");
+                window.MouseMove(point);
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                await host.DrainUIAsync();
+                window.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            }
+        }
+        finally
+        {
+            window.Hide();
+        }
+    }
+
     /// <summary>
     /// Verifies lazy visual-tree instantiation &amp; disposal of <c>inspector.right</c> and
     /// <c>sidebar.left</c> panels plus live companion <c>IChatSurfaceProjector.MountZone</c> projection.
@@ -753,6 +981,26 @@ public sealed class ApiModTests
                     Assert.That(rightTabsPanel.Children, Has.Count.EqualTo(2));
                     Assert.That(CountLogLines(eventsPath, "right-lazy:create"), Is.EqualTo(1));
                     Assert.That(CountLogLines(eventsPath, "right-lazy:dispose"), Is.EqualTo(0));
+                }
+
+                // A new template must neither open a tab nor replace the active view.
+                var manager = chatWindow.ViewModel.ChatContextManager;
+                var content = chatWindow.FindControl<Border>("RightSidebarContentHost")!;
+                var workbench = content.Child;
+                AddSubagent(manager.Current, "Research");
+                await host.DrainUIAsync();
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(rightTabsPanel.Children, Has.Count.EqualTo(2));
+                    Assert.That(content.Child, Is.SameAs(workbench));
+                }
+
+                manager.CreateChat(isTemporary: true);
+                await host.DrainUIAsync();
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(rightTabsPanel.Children, Has.Count.EqualTo(2));
+                    Assert.That(content.Child, Is.SameAs(workbench));
                 }
 
                 // Switching to the KeepAliveWhenInactive tab disposes the lazy tab and creates the keep-alive tab.
@@ -867,11 +1115,28 @@ public sealed class ApiModTests
                 Assert.That(CountLogLines(eventsPath, "capsule:mounted-once:1"), Is.EqualTo(1));
                 Assert.That(CountLogLines(eventsPath, "capsule:unmounted:0"), Is.EqualTo(1));
 
+                // The template and the tab it creates have different IDs. Neither the
+                // new-tab page nor its icons may pin the consumer after unregistering.
+                chatWindow.RightSidebar.IsOpened = true;
+                rightNewTabButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await host.DrainUIAsync();
+                chatWindow.UpdateLayout();
+                content.GetVisualDescendants().OfType<Button>()
+                    .Single(button => button.DataContext is ChatRightSidebarTemplate { Id: "api.consumer.tpl.note" })
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.That(chatWindow.RightSidebar.ActiveTabId, Is.EqualTo("api.consumer.tab.note"));
+                Assert.That(content.Child, Is.TypeOf<TextBlock>());
+                rightNewTabButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await host.DrainUIAsync();
+
                 var disabledConsumer = await host.ModManager.SetEnabledAsync(ConsumerModId, isEnabled: false);
                 var disabledApi = await host.ModManager.SetEnabledAsync(ApiModId, isEnabled: false);
                 await host.DrainUIAsync();
                 using (Assert.EnterMultipleScope())
                 {
+                    Assert.That(chatWindow.RightSidebar.Tabs, Is.Empty);
+                    Assert.That(rightDrawer.IsOpened, Is.False);
+                    Assert.That(rightToggle.IsVisible, Is.False);
                     Assert.That(disabledConsumer.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(disabledConsumer));
                     Assert.That(disabledApi.Status, Is.EqualTo(ModOperationStatus.Applied), Describe(disabledApi));
                     Assert.That(host.ModManager.IsRestartRequired, Is.False);
@@ -1125,6 +1390,22 @@ public sealed class ApiModTests
             TryDeleteDirectory(tempRoot);
         }
     }
+
+    private static Guid AddSubagent(RootChatContext root, string topic)
+    {
+        var user = root.Data.StartTurn(new UserChatMessage(topic, []));
+        var assistant = root.Data.Append(user, new AssistantChatMessage { FinishedAt = DateTimeOffset.UtcNow });
+        var child = NewSubagent(null, topic, assistant.Id);
+        child.StartTurn(new UserChatMessage(topic, []));
+        AttachSubagent(root, child);
+        return child.Metadata.Id;
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod)]
+    private static extern ChatData NewSubagent(ChatData? type, string topic, Guid? spawnNodeId);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern NestedChatContext AttachSubagent(RootChatContext root, ChatData data);
 
     private static string BuildConsumerMod(
         string tempRoot,

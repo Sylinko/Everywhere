@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Desfijar de la barra de título</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Cerrar pestaña</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>Nueva pestaña</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Administra qué extensiones registradas de la barra de título se fijan directamente en la barra de título del chat o se guardan dentro del panel de extensiones.</value>
   </data>

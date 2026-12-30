@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>从标题栏取消固定</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>关闭标签页</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>新建标签页</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>管理已注册到标题栏扩展区的模组动作是直接固定在标题栏，还是收纳于扩展抽屉中。</value>
   </data>

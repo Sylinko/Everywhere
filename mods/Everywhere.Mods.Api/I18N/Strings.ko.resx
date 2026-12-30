@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>제목 표시줄에서 고정 해제</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>탭 닫기</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>새 탭</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>제목 표시줄 확장 영역에 등록된 모드 동작을 제목 표시줄에 직접 고정할지, 확장 기능 서랍에 보관할지 관리합니다.</value>
   </data>

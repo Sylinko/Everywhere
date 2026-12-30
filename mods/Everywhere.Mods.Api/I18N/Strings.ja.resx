@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>タイトルバーのピン留めを解除</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>タブを閉じる</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>新しいタブ</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>タイトルバー拡張エリアに登録された Mod アクションをタイトルバーに直接ピン留めするか、拡張機能ドロワーに格納するかを管理します。</value>
   </data>

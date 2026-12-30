@@ -407,10 +407,10 @@
         <value>{0}개의 할 일을 업데이트했습니다</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>도우미는 복잡한 작업의 일부를 새 서브에이전트에 맡길 수 있습니다. 서브에이전트는 별도의 컨텍스트에서 작업한 뒤 결과를 반환합니다.</value>
+        <value>새 서브에이전트에 작업을 맡기거나 기존 서브에이전트와 대화를 이어 가거나 진행 중인 작업을 중지할 수 있습니다.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>서브에이전트에 위임</value>
+        <value>서브에이전트 관리</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1189,9 +1189,6 @@
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} 파일 또는 폴더</value>
     </data>
-    <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>서브에이전트 열기</value>
-    </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} 링크</value>
     </data>
@@ -1429,8 +1426,77 @@
     <data name="ChatSendKeyMode_Enter" xml:space="preserve">
         <value>Enter</value>
     </data>
+    <data name="ChatRightSidebar_CloseTab_ToolTip" xml:space="preserve">
+        <value>탭 닫기</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_Title" xml:space="preserve">
+        <value>새 탭</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_ToolTip" xml:space="preserve">
+        <value>새 탭</value>
+    </data>
+    <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
+        <value>열기</value>
+    </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>왼쪽 하단에서 도우미를 선택하세요. 없다면 설정에서 구성해 주세요.</value>
+    </data>
+    <data name="ChatSubagentActivity_Background" xml:space="preserve">
+        <value>백그라운드로 전환했습니다. 결과는 자동으로 전달됩니다.</value>
+    </data>
+    <data name="ChatSubagentActivity_Busy" xml:space="preserve">
+        <value>서브에이전트가 아직 이전 메시지를 처리하고 있습니다.</value>
+    </data>
+    <data name="ChatSubagentActivity_Continue" xml:space="preserve">
+        <value>서브에이전트에 메시지 보내기</value>
+    </data>
+    <data name="ChatSubagentActivity_Message" xml:space="preserve">
+        <value>메시지</value>
+    </data>
+    <data name="ChatSubagentActivity_NotRunning" xml:space="preserve">
+        <value>서브에이전트가 실행 중이 아닙니다.</value>
+    </data>
+    <data name="ChatSubagentActivity_Open" xml:space="preserve">
+        <value>사이드바에서 서브에이전트 보기</value>
+    </data>
+    <data name="ChatSubagentActivity_Queued" xml:space="preserve">
+        <value>대기열에 추가했습니다. 앞선 도구 호출이 끝나기를 기다리고 있습니다.</value>
+    </data>
+    <data name="ChatSubagentActivity_Reply" xml:space="preserve">
+        <value>답변</value>
+    </data>
+    <data name="ChatSubagentActivity_Result" xml:space="preserve">
+        <value>결과</value>
+    </data>
+    <data name="ChatSubagentActivity_Spawn" xml:space="preserve">
+        <value>서브에이전트에 작업 위임</value>
+    </data>
+    <data name="ChatSubagentActivity_Stop" xml:space="preserve">
+        <value>서브에이전트 중지 요청</value>
+    </data>
+    <data name="ChatSubagentActivity_StopRequested" xml:space="preserve">
+        <value>중지를 요청했습니다. 서브에이전트가 종료되기를 기다리고 있습니다.</value>
+    </data>
+    <data name="ChatSubagentActivity_Task" xml:space="preserve">
+        <value>작업</value>
+    </data>
+    <data name="ChatSubagentActivity_Unavailable" xml:space="preserve">
+        <value>현재 분기에서는 이 서브에이전트를 사용할 수 없습니다.</value>
+    </data>
+    <data name="ChatSubagentSidebar_Empty" xml:space="preserve">
+        <value>현재 분기에 서브에이전트가 없습니다</value>
+    </data>
+    <data name="ChatSubagentSidebar_Idle" xml:space="preserve">
+        <value>대기 중</value>
+    </data>
+    <data name="ChatSubagentSidebar_LoadFailed" xml:space="preserve">
+        <value>대화를 불러오지 못했습니다</value>
+    </data>
+    <data name="ChatSubagentSidebar_Running" xml:space="preserve">
+        <value>실행 중</value>
+    </data>
+    <data name="ChatSubagentSidebar_Title" xml:space="preserve">
+        <value>서브에이전트</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>“{0}”의 크기만으로도 클라우드 저장 공간 할당량 {1}을 초과합니다. 다른 채팅을 정리해도 저장할 수 없으므로, 이 채팅을 이 기기에만 저장하도록 설정할 수 있습니다.</value>
@@ -6017,7 +6083,7 @@
         <value>이미지 이해</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>채팅에서 선택한 어시스턴트가 &quot;서브에이전트에 위임&quot; 도구를 통해 작업을 위임하면, 이 어시스턴트가 독립적인 컨텍스트에서 처리하고 결과를 반환합니다.</value>
+        <value>채팅에서 선택한 어시스턴트가 &quot;서브에이전트 관리&quot; 도구를 통해 작업을 위임하면, 이 어시스턴트가 독립적인 컨텍스트에서 처리하고 결과를 반환합니다.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>서브 어시스턴트</value>

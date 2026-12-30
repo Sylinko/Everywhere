@@ -15,10 +15,28 @@ namespace Everywhere.Views;
 
 public sealed partial class ChatMessageItemsControl
 {
+    internal Action? InspectedWindowFailed { get; init; }
+
+    internal IReadOnlyList<ChatTurn>? InspectedTurns
+    {
+        get;
+        set
+        {
+            if (value is null || field?.SequenceEqual(value) is true) return;
+
+            field = value;
+            if (_presentation?.InspectedTurns is not null)
+            {
+                _presentation.UpdateInspectedTurns(value);
+            }
+        }
+    }
+
     private bool CanUseViewport => _isHostActive && VisualRoot is not null && IsEffectivelyVisible;
 
     private bool CanLoadEdges => CanUseViewport && _navigationTarget is null && _windowCancellation is null;
 
+    private ChatPresentation? _presentation;
     private ScrollViewer? _observedScrollViewer;
     private ScrollContentPresenter? _observedScrollPresenter;
     private Control? _observedScrollContent;
@@ -45,9 +63,19 @@ public sealed partial class ChatMessageItemsControl
         EndNavigation();
         _readingAnchor = null;
         ReadingTurnNode = null;
-        // The context owns the projection; view attachment never owns its disposal.
-        SetCurrentValue(ItemsSourceProperty, ChatContext?.Presentation.Rows);
-        _isTailPinned = ChatContext?.Presentation.IsAtLatest == true;
+        if (_presentation?.InspectedTurns is not null) _presentation.Dispose();
+
+        _presentation = ChatContext switch
+        {
+            null => null,
+            { } context when InspectedTurns is { } turns => VisualRoot is null ? null : new ChatPresentation(context, turns)
+            {
+                InspectedWindowFailed = InspectedWindowFailed
+            },
+            { } context => context.Presentation
+        };
+        SetCurrentValue(ItemsSourceProperty, _presentation?.Rows);
+        _isTailPinned = _presentation?.IsAtLatest == true;
         _verticalScrollDirection = 0;
         ResumeReading();
     }
@@ -80,12 +108,11 @@ public sealed partial class ChatMessageItemsControl
     /// </summary>
     public void CompactCurrentViewport()
     {
-        if (_isHostActive || ChatContext is not { } context)
+        if (_isHostActive || _presentation is not { } presentation)
         {
             return;
         }
 
-        var presentation = context.Presentation;
         if (_isTailPinned || _navigationTarget?.Kind == NavigationKind.Latest)
         {
             if (presentation.Rows.LastOrDefault() is { } last)
@@ -105,7 +132,14 @@ public sealed partial class ChatMessageItemsControl
         ReconnectScrollViewer();
         ReconnectTextSearch();
         TextSearchSurfaceRegistry.SurfaceChanged += HandleSearchSurfaceChanged;
-        ResumeReading();
+        if (_presentation is null && ChatContext is not null)
+        {
+            ResetItemsSource();
+        }
+        else
+        {
+            ResumeReading();
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -114,6 +148,14 @@ public sealed partial class ChatMessageItemsControl
         DisconnectScrollViewer();
         DisconnectTextSearch();
         TextSearchSurfaceRegistry.SurfaceChanged -= HandleSearchSurfaceChanged;
+        // Normal views borrow a shared projection. An inspector owns its projection
+        // and must stop observing the child as soon as the surface closes.
+        if (_presentation?.InspectedTurns is not null)
+        {
+            _presentation.Dispose();
+            _presentation = null;
+            SetCurrentValue(ItemsSourceProperty, null);
+        }
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -212,7 +254,7 @@ public sealed partial class ChatMessageItemsControl
         }
 
         _verticalScrollDirection = 0;
-        if (!CanUseViewport || ChatContext is not { } context)
+        if (!CanUseViewport || ChatContext is not { } context || _presentation is not { } presentation)
         {
             return;
         }
@@ -258,7 +300,6 @@ public sealed partial class ChatMessageItemsControl
                 target = new NavigationTarget(NavigationKind.Latest);
                 _navigationTarget = target;
             }
-            var presentation = context.Presentation;
             var row = default(ChatPresentationRow);
             if (target.Kind == NavigationKind.Latest)
             {
@@ -374,13 +415,13 @@ public sealed partial class ChatMessageItemsControl
     private void PositionViewport()
     {
         if (!CanUseViewport || _windowCancellation is not null || _navigationTarget is not null && !_isNavigationPrepared ||
-            _observedScrollViewer is not { Viewport.Height: > 0 } scrollViewer || ChatContext is not { } context)
+            _observedScrollViewer is not { Viewport.Height: > 0 } scrollViewer || _presentation is not { } presentation)
         {
             return;
         }
 
         var target = _navigationTarget;
-        if (target?.Node is { } node && !context.Data.SelectedNodes.Contains(node))
+        if (target?.Node is { } node && !presentation.SelectedNodes.Contains(node))
         {
             EndNavigation();
             if (target.Kind == NavigationKind.Restore)
@@ -394,7 +435,7 @@ public sealed partial class ChatMessageItemsControl
         {
             if (target?.Kind == NavigationKind.Latest || target is null && _isTailPinned)
             {
-                if (!context.Presentation.IsAtLatest)
+                if (!presentation.IsAtLatest)
                 {
                     return;
                 }
@@ -474,13 +515,13 @@ public sealed partial class ChatMessageItemsControl
 
     private void CaptureReadingAnchor()
     {
-        if (_isPositioning || _navigationTarget is not null || ChatContext is not { } context ||
+        if (_isPositioning || _navigationTarget is not null || _presentation is not { } presentation ||
             ItemsPanelRoot is not VariableHeightVirtualizingStackPanel panel || !panel.TryGetViewportSnapshot(out var snapshot))
         {
             return;
         }
 
-        var rows = context.Presentation.Rows;
+        var rows = presentation.Rows;
         if ((uint)snapshot.FirstIndex >= (uint)rows.Count || (uint)snapshot.LastIndex >= (uint)rows.Count ||
             (uint)snapshot.AnchorIndex >= (uint)rows.Count)
         {
@@ -488,7 +529,7 @@ public sealed partial class ChatMessageItemsControl
         }
 
         var row = rows[snapshot.AnchorIndex];
-        ReadingTurnNode = context.Presentation.GetUserTurnNode(row);
+        ReadingTurnNode = presentation.GetUserTurnNode(row);
         _readingAnchor = new ReadingAnchor(rows[snapshot.FirstIndex], rows[snapshot.LastIndex], row,
             snapshot.OffsetWithinAnchor, ReadingTurnNode);
     }
@@ -807,12 +848,12 @@ public sealed partial class ChatMessageItemsControl
         if (direction < 0)
         {
             var maximum = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
-            if (maximum > ScrollStateTolerance || ChatContext?.Presentation.HasEarlierTurns == true)
+            if (maximum > ScrollStateTolerance || _presentation?.HasEarlierTurns == true)
             {
                 _isTailPinned = false;
             }
         }
-        else if (!_isTailPinned && isAtBottom && ChatContext?.Presentation.IsAtLatest == true)
+        else if (!_isTailPinned && isAtBottom && _presentation?.IsAtLatest == true)
         {
             _isTailPinned = true;
         }
@@ -862,7 +903,7 @@ public sealed partial class ChatMessageItemsControl
     private void CheckWindowEdges()
     {
         if (!CanLoadEdges || _observedScrollViewer is not { Viewport.Height: > 0 } scrollViewer ||
-            ChatContext?.Presentation is not { IsWindowOperationActive: false } presentation)
+            _presentation is not { IsWindowOperationActive: false } presentation)
         {
             return;
         }

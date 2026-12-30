@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Von Titelleiste lösen</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Tab schließen</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>Neuer Tab</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Verwalten Sie, welche registrierten Titelleisten-Erweiterungen direkt an der Chatfenster-Titelleiste angeheftet oder im Erweiterungsmenü aufbewahrt werden.</value>
   </data>

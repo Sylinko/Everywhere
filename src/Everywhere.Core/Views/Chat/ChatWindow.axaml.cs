@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Reactive.Linq;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
@@ -77,6 +78,11 @@ public sealed partial class ChatWindow :
         _inputNotificationPresenter.Notifications;
 
     /// <summary>
+    /// Gets this window's native tab workspace, shared by built-in tools and extensions.
+    /// </summary>
+    public ChatRightSidebar RightSidebar { get; }
+
+    /// <summary>
     /// Gets or sets the client width threshold (in device-independent pixels) at which this window enters
     /// <see cref="ChatWindowMorphology.Expanded"/>.
     /// </summary>
@@ -109,6 +115,7 @@ public sealed partial class ChatWindow :
     /// </summary>
     public event EventHandler<ChatWindowMorphology>? MorphologyChanged;
 
+    private const string SubagentTabId = "everywhere.tab.subagents";
     private const double MaxInputEditorHeightRatio = 0.5d;
     private const double MinChatMessageAreaHeight = 100d;
     private const double MinPluginHostHeight = 180d;
@@ -133,6 +140,7 @@ public sealed partial class ChatWindow :
     private readonly ChatInputNotificationPresenter _inputNotificationPresenter;
     private readonly NotificationCenter _notificationCenter;
     private readonly ILogger<ChatWindow> _logger;
+    private readonly IDisposable _subagentTemplate;
 
     private IDisposable? _pendingHiddenCompaction;
     private IDisposable? _notificationWindow;
@@ -188,6 +196,8 @@ public sealed partial class ChatWindow :
         IsWindowPinned = persistentState.IsChatWindowTopmost;
         SyncWindowChromeState();
         UpdateMorphology(EffectiveWidth);
+        RightSidebar = new ChatRightSidebar(this);
+        _subagentTemplate = RegisterSubagentTemplate();
         ChatMessages.SetViewportActive(IsVisible && WindowState != WindowState.Minimized);
 
         AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel, true);
@@ -647,6 +657,60 @@ public sealed partial class ChatWindow :
         }
     }
 
+    /// <summary>
+    /// Opens the agent's conversation on the current branch without changing its execution path.
+    /// </summary>
+    public void OpenSubagent(Guid agentId)
+    {
+        var root = ViewModel.ChatContextManager.Current;
+        if (!root.Data.Subagents.TryGetValue(agentId, out var data) ||
+            !root.Data.IsSubagentOnCurrentBranch(data) ||
+            !root.HasNested(data))
+        {
+            return;
+        }
+
+        RightSidebar.OpenTabFromTemplate(SubagentTabId);
+        if (RightSidebarContentHost.Child is ChatSubagentSidebar sidebar)
+        {
+            sidebar.OpenSubagent(root.GetNested(data));
+        }
+    }
+
+    private IDisposable RegisterSubagentTemplate()
+    {
+        var manager = ViewModel.ChatContextManager;
+        var tab = new ChatRightSidebarTab(
+            SubagentTabId,
+            new DynamicLocaleKey(LocaleKey.ChatSubagentSidebar_Title),
+            () =>
+            {
+                var view = new ChatSubagentSidebar();
+                var binding = view.Bind(ChatSubagentSidebar.ChatContextProperty, manager.WhenValueChanged(x => x.Current));
+                return (view, binding);
+            });
+        var template = new ChatRightSidebarTemplate(tab.Id, tab.TitleKey, () => tab);
+
+        // Switching between chats with subagents rebinds the open view, not the tab.
+        var registration = new SerialDisposable();
+        var subscription = manager.WhenValueChanged(x => x.Current.HasSubagents)
+            .DistinctUntilChanged()
+            .ObserveOnAvaloniaDispatcher()
+            .Subscribe(hasSubagents =>
+            {
+                registration.Disposable = hasSubagents ? RightSidebar.RegisterTabTemplate(template) : null;
+            });
+        return new CompositeDisposable(subscription, registration);
+    }
+
+    private void HandleCloseRightSidebarTab(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ChatRightSidebarTab tab }) return;
+
+        e.Handled = true;
+        RightSidebar.CloseTab(tab.Id);
+    }
+
     private void HandleRightSidebarDrawerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == Drawer.IsOpenedProperty || e.Property == Drawer.DisplayModeProperty)
@@ -871,6 +935,8 @@ public sealed partial class ChatWindow :
         ViewModel.InputFocusRequested -= HandleInputFocusRequested;
         ViewModel.SteerSubmitted -= HandleSteerSubmitted;
         ViewModel.CancelSyncDialogs();
+        RightSidebar.Shutdown();
+        _subagentTemplate.Dispose();
         _inputNotificationPresenter.Dispose();
         _modelAvailabilityPresenter.Dispose();
 

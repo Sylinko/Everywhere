@@ -1,0 +1,113 @@
+﻿<UserControl
+  x:Class="Everywhere.Views.ChatSubagentSidebar" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:chat="using:Everywhere.Chat"
+  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI">
+  <UserControl.Styles>
+    <Style Selector="Button.Stop">
+      <Setter Property="ToolTip.Tip" Value="{I18N {x:Static LocaleKey.ActivityMarker_CancelButton_ToolTip}}"/>
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <Panel x:Name="Overview">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="Agents" Margin="8">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="chat:NestedChatContext">
+              <DockPanel Margin="0,1">
+                <Button
+                  Classes="Ghost Minimal Muted Stop" DockPanel.Dock="Right"
+                  VerticalAlignment="Center" Click="HandleStop"
+                  Content="{TablerIconContent PlayerStop, Size=14, IsFilled=True}"
+                  IsVisible="{Binding IsBusy}"/>
+                <Button
+                  Classes="Ghost NoScale" Padding="10,8"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Click="HandleOpen">
+                  <DockPanel HorizontalSpacing="10">
+                    <TablerIcon
+                      DockPanel.Dock="Right" VerticalAlignment="Center"
+                      Kind="ChevronRight" Opacity="0.55" Size="15"/>
+                    <StackPanel Spacing="2">
+                      <TextBlock
+                        MaxLines="2" Text="{Binding Data.Metadata.Topic}"
+                        TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                        <Interaction.Behaviors>
+                          <shadui:TextTrimmedToolTipBehavior/>
+                        </Interaction.Behaviors>
+                      </TextBlock>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <shadui:Loading
+                          VerticalAlignment="Center"
+                          IsVisible="{Binding IsBusy}" Size="12"/>
+                        <TextBlock
+                          Classes="Caption"
+                          Foreground="{DynamicResource PrimaryColor}"
+                          IsVisible="{Binding IsBusy}"
+                          Text="{I18N {x:Static LocaleKey.ChatSubagentSidebar_Running}}"/>
+                        <TextBlock
+                          Classes="Caption Muted"
+                          IsVisible="{Binding !IsBusy}"
+                          Text="{I18N {x:Static LocaleKey.ChatSubagentSidebar_Idle}}"/>
+                        <TextBlock
+                          Classes="Caption Muted"
+                          Text="{Binding Data.Metadata.DateCreated.LocalDateTime, StringFormat='{}{0:g}'}"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock
+        x:Name="Empty" Classes="Muted" Margin="20"
+        HorizontalAlignment="Center" VerticalAlignment="Center"
+        Text="{I18N {x:Static LocaleKey.ChatSubagentSidebar_Empty}}"
+        TextAlignment="Center" TextWrapping="Wrap"/>
+    </Panel>
+    <DockPanel
+      x:Name="Detail" x:DataType="chat:NestedChatContext"
+      IsVisible="False">
+      <Border
+        DockPanel.Dock="Top" Padding="8,6"
+        BorderBrush="{DynamicResource BorderColor30}" BorderThickness="0,0,0,1">
+        <DockPanel HorizontalSpacing="6">
+          <Button
+            x:Name="Back" Classes="Ghost Minimal Muted"
+            DockPanel.Dock="Left" Click="HandleBack"
+            Content="{TablerIconContent ArrowLeft, Size=16}"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatSubagentSidebar_Title}}"/>
+          <Button
+            Classes="Ghost Minimal Muted Stop" DockPanel.Dock="Right"
+            Click="HandleStop"
+            Content="{TablerIconContent PlayerStop, Size=14, IsFilled=True}"
+            IsVisible="{Binding IsBusy}"/>
+          <shadui:Loading
+            DockPanel.Dock="Left" VerticalAlignment="Center"
+            IsVisible="{Binding IsBusy}" Size="16"/>
+          <TextBlock
+            VerticalAlignment="Center" FontWeight="SemiBold"
+            Text="{Binding Data.Metadata.Topic}" TextTrimming="CharacterEllipsis">
+            <Interaction.Behaviors>
+              <shadui:TextTrimmedToolTipBehavior/>
+            </Interaction.Behaviors>
+          </TextBlock>
+        </DockPanel>
+      </Border>
+      <Panel>
+        <ScrollViewer
+          x:Name="History" HorizontalContentAlignment="Stretch" BringIntoViewOnFocusChange="False"
+          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"/>
+        <shadui:Loading
+          x:Name="Loading" HorizontalAlignment="Center"
+          VerticalAlignment="Center" IsVisible="False"/>
+        <TextBlock
+          x:Name="LoadFailed" Classes="Muted" Margin="20"
+          HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"
+          Text="{I18N {x:Static LocaleKey.ChatSubagentSidebar_LoadFailed}}"
+          TextAlignment="Center" TextWrapping="Wrap"/>
+      </Panel>
+    </DockPanel>
+  </Panel>
+</UserControl>

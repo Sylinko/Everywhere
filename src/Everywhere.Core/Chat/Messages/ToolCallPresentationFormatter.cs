@@ -541,7 +541,7 @@ public static class ToolCallPresentationFormatter
         return string.Concat(text.AsSpan(0, cut), "...");
     }
 
-    private static string TruncateMultiline(string text, int maxChars, out bool isTruncated)
+    internal static string TruncateMultiline(string text, int maxChars, out bool isTruncated)
     {
         if (text.Length <= maxChars)
         {

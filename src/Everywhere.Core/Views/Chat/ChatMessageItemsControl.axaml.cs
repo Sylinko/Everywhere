@@ -3,7 +3,6 @@ using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using Everywhere.Chat;
 using Everywhere.Chat.Links;
-using Everywhere.Chat.Plugins;
 using Everywhere.Interactions;
 using ShadUI;
 
@@ -197,6 +196,22 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
         AddHandler(PointerPressedEvent, HandleStreamingScrollPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
+    [RelayCommand]
+    private void OpenSubagent(ChatMetadata? agent)
+    {
+        if (agent is null ||
+            ChatContext is not RootChatContext root ||
+            TopLevel.GetTopLevel(this) is not ChatWindow window ||
+            window.ViewModel.ChatContextManager.Current != root ||
+            !root.Data.Subagents.TryGetValue(agent.Id, out var child) ||
+            !ReferenceEquals(child.Metadata, agent))
+        {
+            return;
+        }
+
+        window.OpenSubagent(agent.Id);
+    }
+
     /// <summary>
     /// Opens a URL surfaced by either a lightweight activity preview or a detailed plugin display
     /// block. Both presentations belong to this chat root, so the command is intentionally hosted
@@ -212,28 +227,6 @@ public sealed partial class ChatMessageItemsControl : ItemsControl
         }
 
         return interaction.ExecuteAsync(owner, ChatLinkTarget.Parse(address.OriginalString), ChatLinkAction.Open);
-    }
-
-    /// <summary>
-    /// Opens a subagent conversation in its independent dialog. A nested subagent view creates its
-    /// own <see cref="ChatMessageItemsControl"/>, so recursive subagent conversations retain the
-    /// same command boundary without coupling either display-block presenter to dialog services.
-    /// </summary>
-    [RelayCommand]
-    private void OpenSubagent(ChatPluginSubagentDisplayBlock block)
-    {
-        if (ChatContext is not { } context) return;
-        if (TopLevel.GetTopLevel(this) is not { } owner || DialogManager.ResolveHost(owner) is not { } host ||
-            !ReferenceEquals(TopLevel.GetTopLevel(host), owner)) return;
-
-        host
-            .CreateCustomDialog(
-                new ChatSubagentView
-                {
-                    ChatContext = context.Root.GetNested(block.ChatData)
-                })
-            .Dismissible()
-            .Show();
     }
 
     [RelayCommand]

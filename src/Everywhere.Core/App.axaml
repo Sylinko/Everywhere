@@ -34,7 +34,6 @@
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ChatPluginDisplayBlockPresenter.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ChatPluginUserInterfaceHost.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ChatPresentationRowPresenter.axaml"/>
-        <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ChatSubagentView.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ChatTextEditor.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/ConsentDecisionCard.axaml"/>
         <MergeResourceInclude Source="avares://Everywhere.Core/Views/Chat/TerminalView.axaml"/>

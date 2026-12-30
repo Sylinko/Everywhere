@@ -451,18 +451,23 @@
             </v:ActivityMarker.SecondaryHeader>
 
             <v:ActivityMarker.IsSecondaryHeaderVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                  <Binding
-                    Converter="{x:Static ObjectConverters.IsNotNull}"
-                    Path="State.ActivityPreview"/>
-                  <Binding
-                    Converter="{x:Static StringConverters.IsNotNullOrEmpty}"
-                    Path="State.Content"/>
-                </MultiBinding>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
                 <Binding
-                  Converter="{x:Static BoolConverters.Not}"
-                  Path="IsExpanded"/>
+                  Converter="{x:Static ObjectConverters.IsNotNull}"
+                  Path="State.Subagent"/>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding
+                    Converter="{x:Static BoolConverters.Not}"
+                    Path="IsExpanded"/>
+                  <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                    <Binding
+                      Converter="{x:Static ObjectConverters.IsNotNull}"
+                      Path="State.ActivityPreview"/>
+                    <Binding
+                      Converter="{x:Static StringConverters.IsNotNullOrEmpty}"
+                      Path="State.Content"/>
+                  </MultiBinding>
+                </MultiBinding>
               </MultiBinding>
             </v:ActivityMarker.IsSecondaryHeaderVisible>
 

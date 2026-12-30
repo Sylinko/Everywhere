@@ -407,10 +407,10 @@
         <value>更新了 {0} 條待辦事項</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>助手可將複雜任務的一部分交給新的子助手。子助手會在獨立的上下文中處理任務，再傳回結果。</value>
+        <value>將任務交給新的子助手、繼續與現有的子助手對話，或停止子助手正在執行的任務。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>委派給子助手</value>
+        <value>管理子助手</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1189,9 +1189,6 @@
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} 個檔案或資料夾</value>
     </data>
-    <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>查看子助手</value>
-    </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} 個網址</value>
     </data>
@@ -1429,8 +1426,77 @@
     <data name="ChatSendKeyMode_Enter" xml:space="preserve">
         <value>Enter</value>
     </data>
+    <data name="ChatRightSidebar_CloseTab_ToolTip" xml:space="preserve">
+        <value>關閉分頁</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_Title" xml:space="preserve">
+        <value>新分頁</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_ToolTip" xml:space="preserve">
+        <value>新增分頁</value>
+    </data>
+    <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
+        <value>開啟</value>
+    </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>請在左下角選擇一個助手。如果沒有，請在設定中配置。</value>
+    </data>
+    <data name="ChatSubagentActivity_Background" xml:space="preserve">
+        <value>已轉至背景執行，結果會自動傳回。</value>
+    </data>
+    <data name="ChatSubagentActivity_Busy" xml:space="preserve">
+        <value>子助手仍在處理上一則訊息。</value>
+    </data>
+    <data name="ChatSubagentActivity_Continue" xml:space="preserve">
+        <value>傳送訊息給子助手</value>
+    </data>
+    <data name="ChatSubagentActivity_Message" xml:space="preserve">
+        <value>訊息</value>
+    </data>
+    <data name="ChatSubagentActivity_NotRunning" xml:space="preserve">
+        <value>子助手目前未執行。</value>
+    </data>
+    <data name="ChatSubagentActivity_Open" xml:space="preserve">
+        <value>在側邊欄中查看子助手</value>
+    </data>
+    <data name="ChatSubagentActivity_Queued" xml:space="preserve">
+        <value>已排入佇列，正在等待先前的工具呼叫完成。</value>
+    </data>
+    <data name="ChatSubagentActivity_Reply" xml:space="preserve">
+        <value>回覆</value>
+    </data>
+    <data name="ChatSubagentActivity_Result" xml:space="preserve">
+        <value>結果</value>
+    </data>
+    <data name="ChatSubagentActivity_Spawn" xml:space="preserve">
+        <value>指派子助手</value>
+    </data>
+    <data name="ChatSubagentActivity_Stop" xml:space="preserve">
+        <value>要求停止子助手</value>
+    </data>
+    <data name="ChatSubagentActivity_StopRequested" xml:space="preserve">
+        <value>已要求停止，正在等待子助手結束。</value>
+    </data>
+    <data name="ChatSubagentActivity_Task" xml:space="preserve">
+        <value>任務</value>
+    </data>
+    <data name="ChatSubagentActivity_Unavailable" xml:space="preserve">
+        <value>目前的分支無法存取此子助手。</value>
+    </data>
+    <data name="ChatSubagentSidebar_Empty" xml:space="preserve">
+        <value>目前分支尚無子助手</value>
+    </data>
+    <data name="ChatSubagentSidebar_Idle" xml:space="preserve">
+        <value>閒置</value>
+    </data>
+    <data name="ChatSubagentSidebar_LoadFailed" xml:space="preserve">
+        <value>無法載入這段對話</value>
+    </data>
+    <data name="ChatSubagentSidebar_Running" xml:space="preserve">
+        <value>執行中</value>
+    </data>
+    <data name="ChatSubagentSidebar_Title" xml:space="preserve">
+        <value>子助手</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>「{0}」本身就超出了 {1} 的雲端空間配額。移除其他聊天也放不下它，你可以將它設為僅本機。</value>
@@ -6017,7 +6083,7 @@
         <value>圖像理解</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>當聊天所選的助手透過「委派給子助手」工具委派任務時，由它在獨立脈絡中處理並傳回結果。</value>
+        <value>當聊天所選的助手透過「管理子助手」工具委派任務時，由它在獨立脈絡中處理並傳回結果。</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>子助手</value>

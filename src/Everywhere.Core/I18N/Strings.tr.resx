@@ -407,10 +407,10 @@
         <value>{0} adet yapılacak iş güncellendi</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>Asistan, karmaşık bir görevin bir bölümünü yeni bir alt ajana devredebilir. Alt ajan ayrı bir bağlamda çalışır ve sonucu asistana iletir.</value>
+        <value>Yeni bir alt ajana görev verin, mevcut bir alt ajanla konuşmaya devam edin veya yürüttüğü görevi durdurun.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Alt ajana devret</value>
+        <value>Alt Ajanları Yönet</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1189,9 +1189,6 @@
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Dosya veya Klasör</value>
     </data>
-    <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Alt ajanı aç</value>
-    </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Bağlantı</value>
     </data>
@@ -1429,8 +1426,77 @@
     <data name="ChatSendKeyMode_Enter" xml:space="preserve">
         <value>Enter</value>
     </data>
+    <data name="ChatRightSidebar_CloseTab_ToolTip" xml:space="preserve">
+        <value>Sekmeyi kapat</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_Title" xml:space="preserve">
+        <value>Yeni sekme</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_ToolTip" xml:space="preserve">
+        <value>Yeni sekme</value>
+    </data>
+    <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
+        <value>Aç</value>
+    </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Lütfen sol altta bir asistan seçin. Yoksa, ayarlarda yapılandırın.</value>
+    </data>
+    <data name="ChatSubagentActivity_Background" xml:space="preserve">
+        <value>Görev arka plana taşındı. Sonuçlar otomatik olarak iletilecek.</value>
+    </data>
+    <data name="ChatSubagentActivity_Busy" xml:space="preserve">
+        <value>Alt ajan hâlâ önceki mesajı işliyor.</value>
+    </data>
+    <data name="ChatSubagentActivity_Continue" xml:space="preserve">
+        <value>Alt ajana mesaj gönder</value>
+    </data>
+    <data name="ChatSubagentActivity_Message" xml:space="preserve">
+        <value>Mesaj</value>
+    </data>
+    <data name="ChatSubagentActivity_NotRunning" xml:space="preserve">
+        <value>Alt ajan şu anda çalışmıyor.</value>
+    </data>
+    <data name="ChatSubagentActivity_Open" xml:space="preserve">
+        <value>Alt ajanı kenar çubuğunda göster</value>
+    </data>
+    <data name="ChatSubagentActivity_Queued" xml:space="preserve">
+        <value>Önceki araç çağrılarının ardından sıraya alındı.</value>
+    </data>
+    <data name="ChatSubagentActivity_Reply" xml:space="preserve">
+        <value>Yanıt</value>
+    </data>
+    <data name="ChatSubagentActivity_Result" xml:space="preserve">
+        <value>Sonuç</value>
+    </data>
+    <data name="ChatSubagentActivity_Spawn" xml:space="preserve">
+        <value>Alt ajana görev ver</value>
+    </data>
+    <data name="ChatSubagentActivity_Stop" xml:space="preserve">
+        <value>Alt ajanın durmasını iste</value>
+    </data>
+    <data name="ChatSubagentActivity_StopRequested" xml:space="preserve">
+        <value>Durdurma isteği gönderildi. Alt ajanın işini bitirmesi bekleniyor.</value>
+    </data>
+    <data name="ChatSubagentActivity_Task" xml:space="preserve">
+        <value>Görev</value>
+    </data>
+    <data name="ChatSubagentActivity_Unavailable" xml:space="preserve">
+        <value>Bu alt ajan geçerli dalda kullanılamıyor.</value>
+    </data>
+    <data name="ChatSubagentSidebar_Empty" xml:space="preserve">
+        <value>Bu dalda alt ajan yok</value>
+    </data>
+    <data name="ChatSubagentSidebar_Idle" xml:space="preserve">
+        <value>Beklemede</value>
+    </data>
+    <data name="ChatSubagentSidebar_LoadFailed" xml:space="preserve">
+        <value>Sohbet yüklenemedi</value>
+    </data>
+    <data name="ChatSubagentSidebar_Running" xml:space="preserve">
+        <value>Çalışıyor</value>
+    </data>
+    <data name="ChatSubagentSidebar_Title" xml:space="preserve">
+        <value>Alt ajanlar</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>“{0}” sohbeti tek başına {1} bulut depolama kotasını aşıyor. Diğer sohbetleri silseniz bile bu sohbet sığmaz; onu yalnızca bu cihazda tutulacak şekilde ayarlayabilirsiniz.</value>
@@ -6017,7 +6083,7 @@ Yayın tarihi: {2}</value>
         <value>Görüntüleri anlama</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Sohbette seçilen asistan, &quot;Alt ajana devret&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
+        <value>Sohbette seçilen asistan, &quot;Alt Ajanları Yönet&quot; aracıyla görevleri devrettiğinde, bu asistan bunları bağımsız bir bağlamda işler ve sonuçları döndürür.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Alt Asistan</value>

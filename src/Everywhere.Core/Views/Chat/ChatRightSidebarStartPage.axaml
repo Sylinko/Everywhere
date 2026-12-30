@@ -1,0 +1,36 @@
+﻿<UserControl
+  x:Class="Everywhere.Views.ChatRightSidebarStartPage" xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:v="using:Everywhere.Views"
+  x:ClassModifier="internal" x:DataType="v:ChatRightSidebar">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="12,20,12,12" Spacing="6">
+      <TextBlock
+        Classes="Muted" Margin="10,0"
+        FontSize="{DynamicResource FontSizeS}" FontWeight="SemiBold"
+        Text="{I18N {x:Static LocaleKey.ChatRightSidebar_Start_Open}}"/>
+      <ItemsControl ItemsSource="{Binding Templates}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="v:ChatRightSidebarTemplate">
+            <Button
+              Classes="Ghost NoScale" Padding="10,9"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              Click="HandleOpen">
+              <DockPanel HorizontalSpacing="10">
+                <TablerIcon
+                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                  Kind="ChevronRight" Opacity="0.55" Size="15"/>
+                <ContentControl
+                  DockPanel.Dock="Left" VerticalAlignment="Center"
+                  Content="{Binding Converter={x:Static v:ChatRightSidebarStartPage.CreateIcon}}"
+                  IsVisible="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                <TextBlock
+                  VerticalAlignment="Center" MaxLines="1"
+                  Text="{Binding TitleKey^}" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

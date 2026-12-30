@@ -13,7 +13,7 @@ public static class ChatDisplayBlockState
     /// </summary>
     public static object? Capture(object? content) => content switch
     {
-        ChatPluginContainerDisplayBlock container => new ChatContainerBlockState(container.Children),
+        ChatPluginContainerDisplayBlock container => new ChatContainerBlockState(container.DisplaySink.VisibleItems),
         ChatPluginProgressDisplayBlock progress => new ChatProgressBlockState(progress.HeaderKey, progress.Progress),
         ChatPluginFileReferencesDisplayBlock files => new ChatFileReferencesBlockState(files.References, files.TotalReferenceCount),
         ChatPluginFileDifferenceDisplayBlock difference => new ChatDifferenceBlockState(
@@ -24,7 +24,7 @@ public static class ChatDisplayBlockState
             difference.FilePath,
             difference.AddedLineCount,
             difference.RemovedLineCount),
-        ChatPluginSubagentDisplayBlock subagent => new ChatSubagentBlockState(subagent, subagent.ChatData.Metadata.Topic),
+        ChatPluginSubagentDisplayBlock or ChatPluginSubagentReferenceBlock => null,
         _ => content
     };
 }
@@ -64,11 +64,6 @@ public sealed record ChatDifferenceBlockState(
 
     public bool HasLineChanges => AddedLineCount > 0 || RemovedLineCount > 0;
 }
-
-/// <summary>
-/// Captured child-chat title, with the block retained only as the navigation target.
-/// </summary>
-public sealed record ChatSubagentBlockState(ChatPluginSubagentDisplayBlock Block, string? Topic);
 
 /// <summary>
 /// Command identity and terminal completion values; output and input stay on the live run.

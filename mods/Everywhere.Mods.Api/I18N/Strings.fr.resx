@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Désépingler de la barre de titre</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Fermer l'onglet</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>Nouvel onglet</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Gérez les extensions enregistrées qui sont épinglées directement dans la barre de titre de la fenêtre de chat ou rangées dans le tiroir des extensions.</value>
   </data>

@@ -49,13 +49,3 @@ public sealed class ChatPluginUrlsActivityPreview(IReadOnlyList<Uri> urls) : Cha
 {
     public IReadOnlyList<Uri> Urls { get; } = urls.ToArray();
 }
-
-/// <summary>
-/// Displays a subagent conversation header with its own independent dialog. The subagent's
-/// <see cref="ChatData"/> is projected into the dialog, so the subagent's conversation is fully interactive without coupling the plugin to dialog services.
-/// </summary>
-/// <param name="chatData"></param>
-public sealed class ChatPluginSubagentActivityPreview(ChatData chatData) : ChatPluginActivityPreview
-{
-    public ChatData ChatData { get; } = chatData;
-}

@@ -29,12 +29,6 @@
   <data name="Api_ExtensionsDrawer_Unpin_ToolTip" xml:space="preserve">
     <value>Başlık çubuğundan kaldır</value>
   </data>
-  <data name="Api_RightSidebar_CloseTab_ToolTip" xml:space="preserve">
-    <value>Sekmeyi kapat</value>
-  </data>
-  <data name="Api_RightSidebar_NewTab_ToolTip" xml:space="preserve">
-    <value>Yeni sekme</value>
-  </data>
   <data name="Api_Settings_PinnedExtensions_Description" xml:space="preserve">
     <value>Kayıtlı başlık çubuğu uzantılarından hangilerinin doğrudan sohbet penceresi başlık çubuğuna sabitleneceğini veya Uzantılar çekmecesinde tutulacağını yönetin.</value>
   </data>

@@ -247,21 +247,22 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
             viewedCount += images.ViewedCount;
         }
 
+        var subagent = ChatSubagentActivity.TryCreate(this);
         var headerKey = imageViews is not null && !isRunning ?
             new FormattedDynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_ViewImage_ViewedCount, new DirectLocaleKey(viewedCount)) :
-            HeaderKey;
+            subagent?.HeaderKey ?? HeaderKey;
         return new ChatFunctionState(
             Icon,
             headerKey,
             Content,
-            ActivityPreview,
-            ErrorMessageKey,
+            subagent ?? ActivityPreview,
+            subagent?.ErrorKey ?? ErrorMessageKey,
             CreatedAt,
             isRunning ? null : FinishedAt,
             isRunning,
             IsWaitingForUserInput,
             isRunning && CanCancel,
-            DisplayBlocks,
+            _displaySink.VisibleItems,
             imageViews is null ? Array.Empty<ViewImageFunctionResult>() : imageViews,
             _calls,
             _results);
@@ -391,8 +392,6 @@ public sealed partial class FunctionCallChatMessage : ChatMessage, IHaveChatAtta
 
                     return new ChatPluginTextActivityPreview(urls.Urls[0].DisplayNameKey);
                 }
-                case ChatPluginSubagentDisplayBlock subagent:
-                    return new ChatPluginSubagentActivityPreview(subagent.ChatData);
                 case ChatPluginCodeBlockDisplayBlock { Code.Length: > 0 } code:
                 {
                     var line = NormalizeSingleLine(code.Code, 160);

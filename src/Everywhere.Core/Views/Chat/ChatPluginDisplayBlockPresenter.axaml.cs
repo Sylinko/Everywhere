@@ -67,7 +67,7 @@ public partial class ChatPluginDisplayBlockPresenter : ContentControl
         // Only realized mutable details observe changes. Static blocks and Markdown/terminal
         // streams keep their specialized channels; no historical block subscription graph exists.
         if (Content is not (ChatPluginContainerDisplayBlock or ChatPluginProgressDisplayBlock or
-            ChatPluginFileReferencesDisplayBlock or ChatPluginFileDifferenceDisplayBlock or ChatPluginSubagentDisplayBlock))
+            ChatPluginFileReferencesDisplayBlock or ChatPluginFileDifferenceDisplayBlock))
         {
             return;
         }

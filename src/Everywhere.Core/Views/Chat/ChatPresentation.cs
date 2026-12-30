@@ -58,6 +58,14 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
     public bool IsWindowOperationActive => _windowOperationCancellation is not null;
 
+    // Cards inspect one invocation. The sidebar inspects its ancestry as well.
+    // Neither reader may move the child's execution path to the branch being viewed.
+    internal IReadOnlyList<ChatTurn>? InspectedTurns { get; private set; }
+
+    internal Action? InspectedWindowFailed { get; init; }
+
+    internal IEnumerable<ChatMessageNode> SelectedNodes => InspectedTurns?.SelectMany(turn => turn.SelectedNodes) ?? Data.SelectedNodes;
+
     private ChatData Data => _context.Data;
 
     private readonly ChatContext _context;
@@ -84,9 +92,12 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     /// initial window through navigation.
     /// </summary>
     /// <param name="context">The runtime owning the presented conversation and its loading.</param>
-    public ChatPresentation(ChatContext context)
+    public ChatPresentation(ChatContext context) : this(context, null) { }
+
+    internal ChatPresentation(ChatContext context, IReadOnlyList<ChatTurn>? inspectedTurns)
     {
         _context = context;
+        InspectedTurns = inspectedTurns;
 
         // Keep the chat list physically flat for VariableHeightVirtualizingStackPanel. The
         // segmented list observes each turn independently and translates local insertions to the
@@ -276,6 +287,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         _windowOperationCancellation = operationCancellation;
         var preparedTurns = new Dictionary<object, ChatTurnPresentation>(ReferenceEqualityComparer.Instance);
         var branchDescriptors = _branchDescriptors;
+        var inspectedTurns = InspectedTurns;
         var descriptors = branchDescriptors.AsValueEnumerable().Skip(start).Take(end - start).ToArray();
         var branchRevision = Data.BranchRevision;
 
@@ -311,10 +323,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
             return await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                if (_isDisposed ||
-                    operationCancellation.IsCancellationRequested ||
-                    !ReferenceEquals(_windowOperationCancellation, operationCancellation) ||
-                    !ReferenceEquals(_branchDescriptors, branchDescriptors) || branchRevision != Data.BranchRevision)
+                if (!IsCurrentWindow())
                 {
                     return false;
                 }
@@ -344,6 +353,17 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         {
             return false;
         }
+        catch (Exception) when (InspectedWindowFailed is not null)
+        {
+            // Initial navigation and later branch changes have different callers. Neither may
+            // leave an inspector showing a previous branch if the new window cannot be prepared.
+            // An edge prefetch failure, in contrast, does not invalidate the published branch.
+            if (IsCurrentWindow() && !ReferenceEquals(_windowDescriptors, branchDescriptors))
+            {
+                InspectedWindowFailed();
+            }
+            throw;
+        }
         finally
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -359,6 +379,20 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 operationCancellation.Dispose();
             });
         }
+
+        bool IsCurrentWindow()
+        {
+            return !_isDisposed && !operationCancellation.IsCancellationRequested &&
+                   ReferenceEquals(_windowOperationCancellation, operationCancellation) &&
+                   ReferenceEquals(_branchDescriptors, branchDescriptors) && branchRevision == Data.BranchRevision &&
+                   ReferenceEquals(InspectedTurns, inspectedTurns);
+        }
+    }
+
+    internal void UpdateInspectedTurns(IReadOnlyList<ChatTurn> turns)
+    {
+        InspectedTurns = turns;
+        RequestRepartition();
     }
 
     private void HandleBranchChanged(object? sender, EventArgs e) => RequestRepartition();
@@ -496,6 +530,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
     private void RefreshPendingSteers(bool isPublishingWindow = false)
     {
+        if (InspectedTurns is not null) return;
+
         var waiting = _context.PendingInputs.WaitingItems;
         if (_steerRows.Count == 0 && waiting.Count == 0) return;
 
@@ -559,7 +595,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         // Only the zero/one/many distinction is used by the surrounding window controls.
         // Stop after two visible nodes rather than scanning a long history on every token.
         var count = 0;
-        foreach (var node in Data.SelectedNodes)
+        foreach (var node in SelectedNodes)
         {
             if (node.MessageKind is ChatMessageKind.Root or ChatMessageKind.VisualContextReset or ChatMessageKind.ImageOffload ||
                 node is { IsMessageLoaded: true, Message.IsHidden: true })
@@ -687,6 +723,11 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
     private List<TurnDescriptor> BuildTurnDescriptors()
     {
+        if (InspectedTurns is { } inspected)
+        {
+            return inspected.AsValueEnumerable().Select(turn => new TurnDescriptor(turn, turn, turn.SelectedNodes)).ToList();
+        }
+
         var result = new List<TurnDescriptor>();
         var auxiliary = Data.SelectedNodes
             .AsValueEnumerable()
@@ -731,9 +772,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Releases branch subscriptions and turn-local sources. Only the owning ChatContext calls
-    /// this method, ensuring a view cannot accidentally invalidate presentation shared by another
-    /// view of the same data.
+    /// Releases branch subscriptions and turn-local sources. A context owns its shared
+    /// projection; a read-only subagent surface owns its inspected projection.
     /// </summary>
     public void Dispose()
     {

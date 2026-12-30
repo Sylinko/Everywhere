@@ -10,7 +10,7 @@
   2. `ContributeMenuItem` / `ContributeFlyoutSection`：直接扩展附件菜单（`composer.attachments.menu`）与上下文用量弹层（`composer.context-usage.flyout`）。
   3. `OverrideSlot`：基于优先级的插槽替换栈，弹出或卸载时无损恢复底层原生控件及其绑定。
   4. `DecorateSlot`：对真实渲染控件挂载可逆装饰器与交互行为，保证卸载时对称清理（也可通过 `TryGetSlotControl` / `TryGetZoneHost` 获取宿主控件与区域容器）。
-- **全高对称双侧边栏 (`IChatRightSidebar` / `RegisterLeftSidebarPanel`)**：左侧栏聚焦导航（`left-sidebar.content`），右侧栏升级为通顶多标签 `TabControl` 工作区（`right-sidebar.tabs`，支持可关闭标签、切换保活、顶部 `+` 新建模板及宽窄屏自适应）。
+- **全高对称双侧边栏 (`IChatRightSidebar` / `RegisterLeftSidebarPanel`)**：左侧栏聚焦导航（`left-sidebar.content`），右侧栏提供通顶多标签工作区（`right-sidebar.tabs`，支持可关闭标签、切换保活、顶部 `+` 新建模板及宽窄屏自适应）。
 - **跨形态表面投射 (`IChatSurfaceProjector`)**：允许悬浮胶囊等第三方壳层模组直接挂载指定扩展区并实时同步。
 
 ## 给 Mod 开发者
@@ -44,16 +44,16 @@ await Dispatcher.UIThread.InvokeAsync(() =>
         }));
 
     context.Register(chat.RightSidebar.OpenTab(
-        new ChatRightSidebarTabDescriptor
-        {
-            Id = "my.mod.inspector",
-            TitleKey = new DirectLocaleKey("工作台"),
-            IconKind = TablerIconKind.LayoutSidebarRight,
-            ContentFactory = _ => ChatSurfaceViewLease.Create(new MyInspectorView())
-        },
+        new ChatRightSidebarTabDescriptor(
+            "my.mod.inspector",
+            new DirectLocaleKey("工作台"),
+            _ => new ChatSurfaceViewLease(new MyInspectorView()),
+            IconKind: TablerIconKind.LayoutSidebarRight),
         shouldActivate: false));
 }, DispatcherPriority.Normal, cancellationToken);
 ```
+
+右侧栏由 Everywhere 原生托管，Mod 与「子助手」等内置标签页共用同一栏。释放注册句柄只会移除该句柄拥有的标签页。
 
 所有接口、参数与 `ChatSlotIds` 常量的完整说明均已随 `Everywhere.Mods.Api.xml` 打包（位于 `obj/.../everywhere-mod-deps/` 中），可在 IDE 智能提示中直接查阅。
 

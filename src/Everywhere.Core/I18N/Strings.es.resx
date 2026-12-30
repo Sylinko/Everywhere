@@ -407,10 +407,10 @@
         <value>Se han actualizado {0} tareas pendientes</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>El asistente puede delegar parte de una tarea compleja en un nuevo subagente. El subagente trabaja en un contexto independiente y devuelve el resultado.</value>
+        <value>Delegar una tarea en un nuevo subagente, continuar la conversación con uno existente o detener su tarea en curso.</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>Delegar en un subagente</value>
+        <value>Gestionar subagentes</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1189,9 +1189,6 @@
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Archivos o Carpetas</value>
     </data>
-    <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>Ver subagente</value>
-    </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} Enlaces</value>
     </data>
@@ -1429,8 +1426,77 @@
     <data name="ChatSendKeyMode_Enter" xml:space="preserve">
         <value>Intro</value>
     </data>
+    <data name="ChatRightSidebar_CloseTab_ToolTip" xml:space="preserve">
+        <value>Cerrar pestaña</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_Title" xml:space="preserve">
+        <value>Nueva pestaña</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_ToolTip" xml:space="preserve">
+        <value>Nueva pestaña</value>
+    </data>
+    <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
+        <value>Abrir</value>
+    </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Por favor, selecciona un asistente en la esquina inferior izquierda. Si no hay ninguno, configúralo en la configuración.</value>
+    </data>
+    <data name="ChatSubagentActivity_Background" xml:space="preserve">
+        <value>La tarea pasó a segundo plano. Los resultados llegarán automáticamente.</value>
+    </data>
+    <data name="ChatSubagentActivity_Busy" xml:space="preserve">
+        <value>El subagente sigue procesando el mensaje anterior.</value>
+    </data>
+    <data name="ChatSubagentActivity_Continue" xml:space="preserve">
+        <value>Enviar mensaje al subagente</value>
+    </data>
+    <data name="ChatSubagentActivity_Message" xml:space="preserve">
+        <value>Mensaje</value>
+    </data>
+    <data name="ChatSubagentActivity_NotRunning" xml:space="preserve">
+        <value>El subagente no está en ejecución.</value>
+    </data>
+    <data name="ChatSubagentActivity_Open" xml:space="preserve">
+        <value>Ver subagente en la barra lateral</value>
+    </data>
+    <data name="ChatSubagentActivity_Queued" xml:space="preserve">
+        <value>En cola tras las llamadas anteriores a herramientas.</value>
+    </data>
+    <data name="ChatSubagentActivity_Reply" xml:space="preserve">
+        <value>Respuesta</value>
+    </data>
+    <data name="ChatSubagentActivity_Result" xml:space="preserve">
+        <value>Resultado</value>
+    </data>
+    <data name="ChatSubagentActivity_Spawn" xml:space="preserve">
+        <value>Delegar en un subagente</value>
+    </data>
+    <data name="ChatSubagentActivity_Stop" xml:space="preserve">
+        <value>Solicitar que se detenga el subagente</value>
+    </data>
+    <data name="ChatSubagentActivity_StopRequested" xml:space="preserve">
+        <value>Se solicitó la detención. Esperando a que termine el subagente.</value>
+    </data>
+    <data name="ChatSubagentActivity_Task" xml:space="preserve">
+        <value>Tarea</value>
+    </data>
+    <data name="ChatSubagentActivity_Unavailable" xml:space="preserve">
+        <value>Este subagente no está disponible en la rama actual.</value>
+    </data>
+    <data name="ChatSubagentSidebar_Empty" xml:space="preserve">
+        <value>No hay subagentes en esta rama</value>
+    </data>
+    <data name="ChatSubagentSidebar_Idle" xml:space="preserve">
+        <value>Inactivo</value>
+    </data>
+    <data name="ChatSubagentSidebar_LoadFailed" xml:space="preserve">
+        <value>No se pudo cargar la conversación</value>
+    </data>
+    <data name="ChatSubagentSidebar_Running" xml:space="preserve">
+        <value>En curso</value>
+    </data>
+    <data name="ChatSubagentSidebar_Title" xml:space="preserve">
+        <value>Subagentes</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>“{0}” supera por sí solo la cuota de espacio en la nube de {1}. No cabrá aunque elimines otros chats; puedes dejarlo solo en este dispositivo.</value>
@@ -6017,7 +6083,7 @@ Fecha de lanzamiento: {2}</value>
         <value>Comprensión de imágenes</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Delegar en un subagente&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
+        <value>Cuando el asistente seleccionado en el chat delega tareas mediante la herramienta &quot;Gestionar subagentes&quot;, este asistente las procesa en un contexto independiente y devuelve los resultados.</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>Subasistente</value>

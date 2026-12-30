@@ -490,19 +490,45 @@
                     IsVisible="{Binding $self.Children.Count, Converter={x:Static vc:Int32Converters.IsNotZero}}"
                     Orientation="Horizontal" Spacing="2"/>
 
-                  <DockPanel LastChildFill="True">
+                  <DockPanel HorizontalAlignment="Left" LastChildFill="True">
                     <Button
                       x:Name="RightSidebarNewTabButton" Classes="TitleBar"
                       DockPanel.Dock="Right" Margin="2,0,0,0"
                       Content="{TablerIconContent Plus, Size=15}"
-                      IsVisible="False" WindowDecorationProperties.ElementRole="User"/>
+                      IsVisible="False"
+                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatRightSidebar_NewTab_ToolTip}}"
+                      WindowDecorationProperties.ElementRole="User"/>
 
                     <ScrollViewer
                       x:Name="RightSidebarTabsScrollViewer" HorizontalScrollBarVisibility="Hidden"
                       PointerWheelChanged="HandleRightSidebarTabsPointerWheelChanged" VerticalScrollBarVisibility="Disabled">
                       <StackPanel
                         x:Name="RightSidebarTabsPanel" VerticalAlignment="Center"
-                        Orientation="Horizontal" Spacing="2"/>
+                        Orientation="Horizontal" Spacing="2">
+                        <StackPanel.DataTemplates>
+                          <DataTemplate DataType="v:ChatRightSidebarTab">
+                            <DockPanel VerticalAlignment="Center">
+                              <ContentControl
+                                DockPanel.Dock="Left" Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                Content="{Binding Icon}" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                              <Button
+                                Classes="Ghost Compact" DockPanel.Dock="Right"
+                                Width="18" Height="18" MinWidth="18" MinHeight="18"
+                                Margin="4,0,0,0" Padding="0"
+                                VerticalAlignment="Center"
+                                Click="HandleCloseRightSidebarTab"
+                                Content="{TablerIconContent X, Size=12}" Focusable="False"
+                                IsVisible="{Binding IsClosable}"
+                                ToolTip.Tip="{I18N {x:Static LocaleKey.ChatRightSidebar_CloseTab_ToolTip}}"
+                                WindowDecorationProperties.ElementRole="User"/>
+                              <TextBlock
+                                MaxWidth="128" VerticalAlignment="Center"
+                                Text="{Binding TitleKey^}" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                          </DataTemplate>
+                        </StackPanel.DataTemplates>
+                      </StackPanel>
                     </ScrollViewer>
                   </DockPanel>
                 </DockPanel>

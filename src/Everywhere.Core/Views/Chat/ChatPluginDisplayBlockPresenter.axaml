@@ -186,22 +186,6 @@
             Language="{Binding Language}"/>
         </DataTemplate>
 
-        <DataTemplate DataType="v:ChatSubagentBlockState">
-          <Button
-            Classes="Ghost Compact" HorizontalAlignment="Left"
-            Command="{Binding $parent[v:ChatMessageItemsControl].OpenSubagentCommand}"
-            CommandParameter="{Binding Block}"
-            CornerRadius="{DynamicResource FullCornerRadius}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginDisplayBlockPresenter_OpenSubagent}}">
-            <TextBlock
-              MaxWidth="200"
-              FontSize="{DynamicResource FontSizeS}"
-              MaxLines="1"
-              Text="{Binding Topic}"
-              TextTrimming="CharacterEllipsis"/>
-          </Button>
-        </DataTemplate>
-
         <DataTemplate DataType="plugins:ChatPluginTerminalDisplayBlock">
           <v:TerminalView DisplayBlock="{Binding}"/>
         </DataTemplate>

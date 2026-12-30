@@ -100,11 +100,14 @@ public sealed record ChatFunctionState(
     ImmutableArray<ToolResultRecord> Results = default
 ) : ChatMessageState
 {
+    internal ChatSubagentActivity? Subagent => ActivityPreview as ChatSubagentActivity;
+
     /// <summary>
     /// Gets whether the call has fallback input/output details to display when no custom
     /// display blocks or image views were published.
     /// </summary>
     public bool HasFallbackDetails =>
+        Subagent is null &&
         DisplayBlocks.Count == 0 &&
         ImageViews.Count == 0 &&
         ToolCallPresentationFormatter.HasFallbackDetails(Calls, Results);
@@ -113,6 +116,7 @@ public sealed record ChatFunctionState(
     /// Gets whether the call has anything to present when expanded.
     /// </summary>
     public bool HasDetails =>
+        Subagent?.HasDetails is true ||
         ErrorMessageKey is not null ||
         DisplayBlocks.Count > 0 ||
         ImageViews.Count > 0 ||

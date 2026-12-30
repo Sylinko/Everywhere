@@ -501,7 +501,7 @@ public sealed partial class ChatTurnRenderTests
         }
     }
 
-    private static Window CreateWindow(Control content, double width, double height)
+    internal static Window CreateWindow(Control content, double width, double height)
     {
         var window = new Window { Width = width, Height = height };
         NameScope.SetNameScope(window, new NameScope());

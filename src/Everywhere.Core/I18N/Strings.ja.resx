@@ -407,10 +407,10 @@
         <value>{0} 件のタスクを更新しました</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Description" xml:space="preserve">
-        <value>アシスタントは、複雑なタスクの一部を新しいサブエージェントに任せることができます。サブエージェントは独立したコンテキストで作業し、結果を返します。</value>
+        <value>新しいサブエージェントにタスクを任せたり、既存のサブエージェントとの会話を続けたり、実行中のタスクを停止したりできます。</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Header" xml:space="preserve">
-        <value>サブエージェントに任せる</value>
+        <value>サブエージェントの管理</value>
     </data>
     <data name="BuiltInChatPlugin_Essential_RunSubagent_Title" xml:space="preserve">
         <value>🤖 {0}</value>
@@ -1189,9 +1189,6 @@
     <data name="ChatPluginDisplayBlockPresenter_FileReferences_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} ファイルまたはフォルダ</value>
     </data>
-    <data name="ChatPluginDisplayBlockPresenter_OpenSubagent" xml:space="preserve">
-        <value>サブエージェントを開く</value>
-    </data>
     <data name="ChatPluginDisplayBlockPresenter_Urls_TotalCountTextBlock_Text" xml:space="preserve">
         <value>{0} リンク</value>
     </data>
@@ -1429,8 +1426,77 @@
     <data name="ChatSendKeyMode_Enter" xml:space="preserve">
         <value>Enter</value>
     </data>
+    <data name="ChatRightSidebar_CloseTab_ToolTip" xml:space="preserve">
+        <value>タブを閉じる</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_Title" xml:space="preserve">
+        <value>新しいタブ</value>
+    </data>
+    <data name="ChatRightSidebar_NewTab_ToolTip" xml:space="preserve">
+        <value>新しいタブ</value>
+    </data>
+    <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
+        <value>開く</value>
+    </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>左下隅でアシスタントを選択してください。ない場合は、設定で構成してください。</value>
+    </data>
+    <data name="ChatSubagentActivity_Background" xml:space="preserve">
+        <value>バックグラウンドに移行しました。結果は自動で届きます。</value>
+    </data>
+    <data name="ChatSubagentActivity_Busy" xml:space="preserve">
+        <value>サブエージェントはまだ前のメッセージを処理しています。</value>
+    </data>
+    <data name="ChatSubagentActivity_Continue" xml:space="preserve">
+        <value>サブエージェントにメッセージを送信</value>
+    </data>
+    <data name="ChatSubagentActivity_Message" xml:space="preserve">
+        <value>メッセージ</value>
+    </data>
+    <data name="ChatSubagentActivity_NotRunning" xml:space="preserve">
+        <value>サブエージェントは実行中ではありません。</value>
+    </data>
+    <data name="ChatSubagentActivity_Open" xml:space="preserve">
+        <value>サイドバーでサブエージェントを表示</value>
+    </data>
+    <data name="ChatSubagentActivity_Queued" xml:space="preserve">
+        <value>キューに追加しました。先行するツール呼び出しの完了を待っています。</value>
+    </data>
+    <data name="ChatSubagentActivity_Reply" xml:space="preserve">
+        <value>返信</value>
+    </data>
+    <data name="ChatSubagentActivity_Result" xml:space="preserve">
+        <value>結果</value>
+    </data>
+    <data name="ChatSubagentActivity_Spawn" xml:space="preserve">
+        <value>サブエージェントに委任</value>
+    </data>
+    <data name="ChatSubagentActivity_Stop" xml:space="preserve">
+        <value>サブエージェントの停止を要求</value>
+    </data>
+    <data name="ChatSubagentActivity_StopRequested" xml:space="preserve">
+        <value>停止を要求しました。サブエージェントの終了を待っています。</value>
+    </data>
+    <data name="ChatSubagentActivity_Task" xml:space="preserve">
+        <value>タスク</value>
+    </data>
+    <data name="ChatSubagentActivity_Unavailable" xml:space="preserve">
+        <value>現在の分岐ではこのサブエージェントを利用できません。</value>
+    </data>
+    <data name="ChatSubagentSidebar_Empty" xml:space="preserve">
+        <value>この分岐にはサブエージェントがいません</value>
+    </data>
+    <data name="ChatSubagentSidebar_Idle" xml:space="preserve">
+        <value>待機中</value>
+    </data>
+    <data name="ChatSubagentSidebar_LoadFailed" xml:space="preserve">
+        <value>会話を読み込めませんでした</value>
+    </data>
+    <data name="ChatSubagentSidebar_Running" xml:space="preserve">
+        <value>実行中</value>
+    </data>
+    <data name="ChatSubagentSidebar_Title" xml:space="preserve">
+        <value>サブエージェント</value>
     </data>
     <data name="ChatSyncDialogs_ReleaseSpaceDialog_ChatExceedsLimit" xml:space="preserve">
         <value>「{0}」だけでクラウドストレージの上限 {1} を超えています。他のチャットを整理しても保存できないため、このチャットをこのデバイスのみ保存に設定できます。</value>
@@ -6017,7 +6083,7 @@ Mods ページからこの Mod を無効化または確認できます。</value
         <value>画像理解</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Description" xml:space="preserve">
-        <value>チャットで選択されたアシスタントが「サブエージェントに任せる」ツールでタスクを委任すると、このアシスタントが独立したコンテキストで処理し、結果を返します。</value>
+        <value>チャットで選択されたアシスタントが「サブエージェントの管理」ツールでタスクを委任すると、このアシスタントが独立したコンテキストで処理し、結果を返します。</value>
     </data>
     <data name="SystemAssistantSettings_Subagent_Header" xml:space="preserve">
         <value>サブアシスタント</value>

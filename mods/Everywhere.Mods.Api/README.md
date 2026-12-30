@@ -44,16 +44,16 @@ await Dispatcher.UIThread.InvokeAsync(() =>
         }));
 
     context.Register(chat.RightSidebar.OpenTab(
-        new ChatRightSidebarTabDescriptor
-        {
-            Id = "my.mod.inspector",
-            TitleKey = new DirectLocaleKey("Inspector"),
-            IconKind = TablerIconKind.LayoutSidebarRight,
-            ContentFactory = _ => ChatSurfaceViewLease.Create(new MyInspectorView())
-        },
+        new ChatRightSidebarTabDescriptor(
+            "my.mod.inspector",
+            new DirectLocaleKey("Inspector"),
+            _ => new ChatSurfaceViewLease(new MyInspectorView()),
+            IconKind: TablerIconKind.LayoutSidebarRight),
         shouldActivate: false));
 }, DispatcherPriority.Normal, cancellationToken);
 ```
+
+The right sidebar is hosted by Everywhere. Mod tabs share its tab strip with built-in tabs, such as Subagents. Disposing a registration removes only the tabs it owns.
 
 See `Everywhere.Mods.Api.xml` (restored alongside `Everywhere.Mods.Api.dll` under `obj/.../everywhere-mod-deps/`) and `ChatSlotIds` for complete XML documentation of every interface, slot ID, and option.
 

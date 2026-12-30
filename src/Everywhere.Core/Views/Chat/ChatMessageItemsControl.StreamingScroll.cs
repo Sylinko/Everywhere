@@ -28,7 +28,7 @@ public sealed partial class ChatMessageItemsControl
     }
 
     private bool CanAnimateStreamingLayout => IsStreamingScrollAnimationEnabled && !MotionAssist.GetIsReducedMotion(this) &&
-        _isTailPinned && _navigationTarget is null && CanUseViewport && ChatContext?.Presentation.IsAtLatest == true;
+        _isTailPinned && _navigationTarget is null && CanUseViewport && _presentation?.IsAtLatest == true;
 
     private readonly Dictionary<ChatPresentationRow, StreamingRowLayout> _streamingRowLayouts = new(ReferenceEqualityComparer.Instance);
     private Size? _streamingScrollViewport;

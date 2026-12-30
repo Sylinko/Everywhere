@@ -21,8 +21,8 @@ namespace Everywhere.Mods.Api.Internal;
 
 /// <summary>
 /// Owns all UI-thread-affine Chat extensibility state, host-anchor reconciliation, TitleBar <c>🧩</c>
-/// overflow/pinning management, four-level reversible slot mutation, full-height multi-tab right sidebar
-/// hosting, left sidebar navigation panels, and companion surface projection for <c>everywhere.api</c>.
+/// overflow/pinning management, four-level reversible slot mutation, native right sidebar
+/// integration, left sidebar navigation panels, and companion surface projection for <c>everywhere.api</c>.
 /// </summary>
 internal sealed class ChatUICoordinator :
     IChatApi,
@@ -41,15 +41,13 @@ internal sealed class ChatUICoordinator :
     private readonly List<SlotOverrideEntry> _slotOverrides = [];
     private readonly List<SlotDecoratorEntry> _slotDecorators = [];
     private readonly List<LeftSidebarPanelEntry> _leftSidebarPanels = [];
-    private readonly List<RightSidebarTabEntry> _rightTabs = [];
-    private readonly List<RightSidebarTabTemplateEntry> _rightTabTemplates = [];
+    private readonly Dictionary<int, IDisposable> _rightSidebarRegistrations = [];
     private readonly List<ProjectionSurfaceState> _projections = [];
     private readonly Dictionary<string, RealizedSlotBinding> _primaryWindowSlots = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RealizedSlotBinding> _builtInSlots = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BuiltInAnchorSpec> _builtInAnchors = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RealizedMenuSlotBinding> _menuSlots = new(StringComparer.Ordinal);
     private readonly Dictionary<string, RealizedFlyoutSectionBinding> _flyoutSectionBindings = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, ChatSurfaceViewLease> _rightTabViewLeases = new(StringComparer.Ordinal);
     private readonly Dictionary<(Control Control, int DecoratorToken), IDisposable> _activeDecorations = [];
     private readonly Dictionary<ChatTurnFooterPanel, TurnFooterSurfaceState> _turnFooterStates = [];
     private readonly Dictionary<string, IDisposable> _pinnedExtensionWrappers = new(StringComparer.Ordinal);
@@ -92,6 +90,7 @@ internal sealed class ChatUICoordinator :
     private StackPanel? _composerTrailingPanel;
     private StackPanel? _composerSubmitStopPanel;
     private StackPanel? _contextUsageFlyoutPanel;
+    private bool _isContextUsageFlyoutOpen;
 
     private Drawer? _leftSidebarDrawer;
     private Border? _leftSidebarHeaderHost;
@@ -103,16 +102,8 @@ internal sealed class ChatUICoordinator :
 
     private Drawer? _rightSidebarDrawer;
     private StackPanel? _rightSidebarTabsPanel;
-    private Button? _rightSidebarNewTabButton;
-    private MenuFlyout? _rightSidebarNewTabFlyout;
     private StackPanel? _rightSidebarActionsPanel;
     private StackPanel? _rightSidebarFooterPanel;
-    private Border? _rightSidebarContentHost;
-    private string? _activeRightTabId;
-    private ApiCompositeDisposable? _rightSidebarTabLeases;
-    private bool _hasUserClosedRightSidebarInSession;
-    private bool _isUpdatingRightSidebarOpen;
-    private bool _isContextUsageFlyoutOpen;
 
     private ChatMessageItemsControl? _chatMessages;
     private int _nextToken = 1;
@@ -140,12 +131,12 @@ internal sealed class ChatUICoordinator :
     /// <inheritdoc />
     bool IChatRightSidebar.IsOpened
     {
-        get => RunOnUIThread(() => _rightSidebarDrawer?.IsOpened is true);
+        get => RunOnUIThread(() => _window?.RightSidebar.IsOpened is true);
         set => SetRightSidebarOpened(value);
     }
 
     /// <inheritdoc />
-    public string? ActiveTabId => RunOnUIThread(() => _activeRightTabId);
+    public string? ActiveTabId => RunOnUIThread(() => _window?.RightSidebar.ActiveTabId);
 
     /// <inheritdoc />
     public IReadOnlyList<ChatRightSidebarTabInfo> Tabs => RunOnUIThread(BuildRightSidebarTabSnapshots);
@@ -240,10 +231,8 @@ internal sealed class ChatUICoordinator :
 
         _rightSidebarDrawer = window.FindControl<Drawer>("RightSidebarDrawer");
         _rightSidebarTabsPanel = window.FindControl<StackPanel>("RightSidebarTabsPanel");
-        _rightSidebarNewTabButton = window.FindControl<Button>("RightSidebarNewTabButton");
         _rightSidebarActionsPanel = window.FindControl<StackPanel>("RightSidebarActionsPanel");
         _rightSidebarFooterPanel = window.FindControl<StackPanel>("RightSidebarFooterPanel");
-        _rightSidebarContentHost = window.FindControl<Border>("RightSidebarContentHost");
 
         _chatMessages = window.FindControl<ChatMessageItemsControl>("ChatMessages");
 
@@ -489,49 +478,27 @@ internal sealed class ChatUICoordinator :
         ArgumentNullException.ThrowIfNull(tab.TitleKey);
         ArgumentNullException.ThrowIfNull(tab.ViewFactory);
 
-        return RunOnUIThread(() => OpenTabCore(tab, templateToken: null, shouldActivate));
+        return RunOnUIThread(() =>
+        {
+            ThrowIfDisposed();
+            if (_window is null) return Disposable.Empty;
+
+            return TrackSidebarRegistration(_window.RightSidebar.OpenTab(CreateTab(tab), shouldActivate));
+        });
     }
 
     /// <inheritdoc />
     public bool ActivateTab(string tabId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
-        var normalizedId = tabId.Trim();
-
-        return RunOnUIThread(() =>
-        {
-            if (_isDisposed || !HasRightTab(normalizedId))
-            {
-                return false;
-            }
-
-            SetActiveRightTabAndOpen(normalizedId);
-            return true;
-        });
+        return RunOnUIThread(() => !_isDisposed && _window?.RightSidebar.ActivateTab(tabId.Trim()) is true);
     }
 
     /// <inheritdoc />
     public bool CloseTab(string tabId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tabId);
-        var normalizedId = tabId.Trim();
-
-        return RunOnUIThread(() =>
-        {
-            if (_isDisposed)
-            {
-                return false;
-            }
-
-            var index = FindRightTabIndex(normalizedId);
-            if (index < 0 || !_rightTabs[index].Descriptor.IsClosable)
-            {
-                return false;
-            }
-
-            RemoveRightTabAt(index, raiseTabClosed: true);
-            return true;
-        });
+        return RunOnUIThread(() => !_isDisposed && _window?.RightSidebar.CloseTab(tabId.Trim()) is true);
     }
 
     /// <inheritdoc />
@@ -545,20 +512,15 @@ internal sealed class ChatUICoordinator :
         return RunOnUIThread(() =>
         {
             ThrowIfDisposed();
+            if (_window is null) return Disposable.Empty;
 
-            var normalizedId = template.TemplateId.Trim();
-            foreach (var existing in _rightTabTemplates)
-            {
-                if (string.Equals(existing.Template.TemplateId, normalizedId, StringComparison.Ordinal))
-                {
-                    throw new ArgumentException($"A right sidebar tab template with ID '{normalizedId}' is already registered.", nameof(template));
-                }
-            }
-
-            var token = _nextToken++;
-            _rightTabTemplates.Add(new RightSidebarTabTemplateEntry(token, _nextSequence++, template));
-            ReconcileRightSidebar();
-            return new ApiRegistrationHandle(this, token);
+            var native = new ChatRightSidebarTemplate(
+                template.TemplateId.Trim(),
+                template.TitleKey,
+                () => CreateTab(template.CreateTab()),
+                () => CreateSidebarIcon(template.IconFactory, template.IconKind),
+                template.Order);
+            return TrackSidebarRegistration(_window.RightSidebar.RegisterTabTemplate(native));
         });
     }
 
@@ -676,23 +638,10 @@ internal sealed class ChatUICoordinator :
     {
         RunOnUIThread(() =>
         {
-            if (_rightSidebarDrawer is null)
+            if (_window is not null)
             {
-                return;
+                _window.RightSidebar.IsOpened = isOpened;
             }
-
-            _hasUserClosedRightSidebarInSession = !isOpened;
-            _isUpdatingRightSidebarOpen = true;
-            try
-            {
-                _rightSidebarDrawer.IsOpened = isOpened;
-            }
-            finally
-            {
-                _isUpdatingRightSidebarOpen = false;
-            }
-
-            ReconcileRightSidebar();
         });
     }
 
@@ -862,37 +811,10 @@ internal sealed class ChatUICoordinator :
             }
         }
 
-        for (var i = 0; i < _rightTabs.Count; i++)
+        if (_rightSidebarRegistrations.Remove(token, out var registration))
         {
-            if (_rightTabs[i].Token == token)
-            {
-                RemoveRightTabAt(i, raiseTabClosed: false);
-                return;
-            }
-        }
-
-        for (var i = 0; i < _rightTabTemplates.Count; i++)
-        {
-            if (_rightTabTemplates[i].Token == token)
-            {
-                _rightTabTemplates.RemoveAt(i);
-                var removedAny = false;
-                for (var tabIdx = _rightTabs.Count - 1; tabIdx >= 0; tabIdx--)
-                {
-                    if (_rightTabs[tabIdx].TemplateToken == token)
-                    {
-                        RemoveRightTabAt(tabIdx, raiseTabClosed: false, skipReconcile: true);
-                        removedAny = true;
-                    }
-                }
-
-                if (removedAny || _rightTabTemplates.Count >= 0)
-                {
-                    ReconcileRightSidebar();
-                }
-
-                return;
-            }
+            registration.Dispose();
+            return;
         }
 
         for (var i = 0; i < _projections.Count; i++)
@@ -999,46 +921,6 @@ internal sealed class ChatUICoordinator :
                 FlyoutBase.SetAttachedFlyout(drawerButton, null);
                 _titleBarExtensionsHost.Children.Remove(root);
                 _titleBarExtensionsHost.IsVisible = false;
-            }));
-        }
-
-        if (_rightSidebarToggleButton is { } rightToggle)
-        {
-            EventHandler<RoutedEventArgs> toggleHandler = (_, _) =>
-            {
-                SetRightSidebarOpened(rightToggle.IsChecked is true);
-            };
-            rightToggle.Click += toggleHandler;
-
-            _windowHooks.Add(Disposable.Create(() =>
-            {
-                rightToggle.Click -= toggleHandler;
-                rightToggle.IsVisible = false;
-                rightToggle.IsChecked = false;
-            }));
-        }
-
-        if (_rightSidebarNewTabButton is { } newTabButton)
-        {
-            var menuFlyout = new MenuFlyout
-            {
-                Placement = PlacementMode.BottomEdgeAlignedRight
-            };
-            _rightSidebarNewTabFlyout = menuFlyout;
-            EventHandler closedHandler = (_, _) => menuFlyout.Items.Clear();
-            menuFlyout.Closed += closedHandler;
-            EventHandler<RoutedEventArgs> clickHandler = (_, _) => PopulateAndShowRightSidebarNewTabMenu();
-            newTabButton.Click += clickHandler;
-
-            _windowHooks.Add(Disposable.Create(() =>
-            {
-                newTabButton.Click -= clickHandler;
-                menuFlyout.Closed -= closedHandler;
-                menuFlyout.Hide();
-                menuFlyout.Items.Clear();
-                FlyoutBase.SetAttachedFlyout(newTabButton, null);
-                newTabButton.IsVisible = false;
-                _rightSidebarNewTabFlyout = null;
             }));
         }
     }
@@ -1187,7 +1069,7 @@ internal sealed class ChatUICoordinator :
         EventHandler<ChatWindowMorphology> morphologyHandler = (_, morphology) =>
         {
             MorphologyChanged?.Invoke(this, morphology);
-            RefreshAfterMorphologyChange(morphology);
+            RecalculateTitleBarOverflow();
         };
         window.MorphologyChanged += morphologyHandler;
         _windowHooks.Add(Disposable.Create(() => window.MorphologyChanged -= morphologyHandler));
@@ -1245,29 +1127,27 @@ internal sealed class ChatUICoordinator :
         window.PropertyChanged += windowStateChanged;
         _windowHooks.Add(Disposable.Create(() => window.PropertyChanged -= windowStateChanged));
 
+        void HandleOpenedChanged(object? sender, bool isOpened) => IsOpenedChanged?.Invoke(this, isOpened);
+        void HandleActiveTabChanged(object? sender, string? id) => ActiveTabChanged?.Invoke(this, id);
+        void HandleTabClosed(object? sender, string id) => TabClosed?.Invoke(this, id);
+
+        window.RightSidebar.IsOpenedChanged += HandleOpenedChanged;
+        window.RightSidebar.ActiveTabChanged += HandleActiveTabChanged;
+        window.RightSidebar.TabClosed += HandleTabClosed;
+        _windowHooks.Add(Disposable.Create(() =>
+        {
+            window.RightSidebar.IsOpenedChanged -= HandleOpenedChanged;
+            window.RightSidebar.ActiveTabChanged -= HandleActiveTabChanged;
+            window.RightSidebar.TabClosed -= HandleTabClosed;
+        }));
+
         if (_rightSidebarDrawer is not null)
         {
             EventHandler<AvaloniaPropertyChangedEventArgs> rightChanged = (_, args) =>
             {
-                if (args.Property == Drawer.IsOpenedProperty)
-                {
-                    var isOpened = _rightSidebarDrawer.IsOpened;
-                    if (!_isUpdatingRightSidebarOpen && !isOpened)
-                    {
-                        _hasUserClosedRightSidebarInSession = true;
-                    }
-
-                    if (_rightSidebarToggleButton is not null)
-                    {
-                        _rightSidebarToggleButton.IsChecked = isOpened;
-                    }
-
-                    ReconcileRightSidebar();
-                    RecalculateTitleBarOverflow();
-                    IsOpenedChanged?.Invoke(this, isOpened);
-                }
-                else if (args.Property == Drawer.DisplayModeProperty ||
-                         args.Property == Drawer.DrawerWidthProperty)
+                if (args.Property == Drawer.IsOpenedProperty ||
+                    args.Property == Drawer.DisplayModeProperty ||
+                    args.Property == Drawer.DrawerWidthProperty)
                 {
                     RecalculateTitleBarOverflow();
                 }
@@ -1324,7 +1204,6 @@ internal sealed class ChatUICoordinator :
 
         ReconcileTurnFooters();
         ReconcileLeftSidebar();
-        ReconcileRightSidebar();
         ReconcileAllProjections();
     }
 
@@ -2663,419 +2542,55 @@ internal sealed class ChatUICoordinator :
         }
     }
 
-    private IDisposable OpenTabCore(ChatRightSidebarTabDescriptor tab, int? templateToken, bool shouldActivate)
+    private ChatRightSidebarTab CreateTab(ChatRightSidebarTabDescriptor descriptor)
     {
-        ThrowIfDisposed();
-
-        var normalizedId = tab.Id.Trim();
-        if (HasRightTab(normalizedId))
-        {
-            if (shouldActivate)
+        return new ChatRightSidebarTab(
+            descriptor.Id.Trim(),
+            descriptor.TitleKey,
+            () =>
             {
-                SetActiveRightTabAndOpen(normalizedId);
-            }
+                var surface = CreatePrimarySurfaceContext($"chat.{ChatSlotIds.RightSidebarTabs}");
+                var lease = descriptor.ViewFactory(surface);
+                return (lease.View, lease.Lease);
+            },
+            CreateSidebarIcon(descriptor.IconFactory, descriptor.IconKind),
+            descriptor.IsClosable,
+            descriptor.KeepAliveWhenInactive,
+            () => descriptor.ShouldAutoOpenInExpanded && _settings.ShouldAutoOpenRightSidebarInExpanded,
+            descriptor.Order);
+    }
 
-            return Disposable.Empty;
+    private Control? CreateSidebarIcon(Func<ChatSurfaceContext, Control?>? factory, TablerIconKind? kind)
+    {
+        if (factory is not null)
+        {
+            return factory(CreatePrimarySurfaceContext($"chat.{ChatSlotIds.RightSidebarTabs}"));
         }
+
+        return kind is { } icon ? new TablerIcon { Kind = icon, Size = 14 } : null;
+    }
+
+    private IDisposable TrackSidebarRegistration(IDisposable registration)
+    {
+        if (ReferenceEquals(registration, Disposable.Empty)) return registration;
 
         var token = _nextToken++;
-        _rightTabs.Add(new RightSidebarTabEntry(token, _nextSequence++, templateToken, tab));
-        if (shouldActivate || _activeRightTabId is null)
-        {
-            SetActiveRightTab(normalizedId);
-        }
-
-        if (shouldActivate && _rightSidebarDrawer is not null)
-        {
-            _isUpdatingRightSidebarOpen = true;
-            try
-            {
-                _rightSidebarDrawer.IsOpened = true;
-            }
-            finally
-            {
-                _isUpdatingRightSidebarOpen = false;
-            }
-        }
-
-        ReconcileRightSidebar();
+        _rightSidebarRegistrations.Add(token, registration);
         return new ApiRegistrationHandle(this, token);
     }
 
-    private void SetActiveRightTabAndOpen(string tabId)
+    private IReadOnlyList<ChatRightSidebarTabInfo> BuildRightSidebarTabSnapshots()
     {
-        SetActiveRightTab(tabId);
-        if (_rightSidebarDrawer is not null && !_rightSidebarDrawer.IsOpened)
+        if (_window is null) return [];
+
+        var sidebar = _window.RightSidebar;
+        var tabs = new List<ChatRightSidebarTabInfo>();
+        foreach (var (id, titleKey, isClosable) in sidebar.Tabs)
         {
-            _isUpdatingRightSidebarOpen = true;
-            try
-            {
-                _rightSidebarDrawer.IsOpened = true;
-            }
-            finally
-            {
-                _isUpdatingRightSidebarOpen = false;
-            }
+            tabs.Add(new ChatRightSidebarTabInfo(id, titleKey, isClosable, id == sidebar.ActiveTabId));
         }
 
-        ReconcileRightSidebar();
-    }
-
-    private bool HasRightTab(string normalizedId) => FindRightTabIndex(normalizedId) >= 0;
-
-    private int FindRightTabIndex(string normalizedId)
-    {
-        for (var i = 0; i < _rightTabs.Count; i++)
-        {
-            if (string.Equals(_rightTabs[i].Descriptor.Id, normalizedId, StringComparison.Ordinal))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    private void SetActiveRightTab(string? nextTabId)
-    {
-        if (string.Equals(_activeRightTabId, nextTabId, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        _activeRightTabId = nextTabId;
-        ActiveTabChanged?.Invoke(this, _activeRightTabId);
-    }
-
-    private void RemoveRightTabAt(int index, bool raiseTabClosed, bool skipReconcile = false)
-    {
-        var removed = _rightTabs[index];
-        var removedId = removed.Descriptor.Id;
-        _rightTabs.RemoveAt(index);
-        DisposeRightTabViewLease(removedId);
-
-        if (string.Equals(_activeRightTabId, removedId, StringComparison.Ordinal))
-        {
-            var orderedRemaining = GetOrderedRightTabs();
-            SetActiveRightTab(orderedRemaining.Count > 0 ? orderedRemaining[0].Descriptor.Id : null);
-        }
-
-        if (raiseTabClosed)
-        {
-            TabClosed?.Invoke(this, removedId);
-        }
-
-        if (!skipReconcile)
-        {
-            ReconcileRightSidebar();
-        }
-    }
-
-    private void ReconcileRightSidebar()
-    {
-        if (_rightSidebarDrawer is null || _rightSidebarContentHost is null || _rightSidebarTabsPanel is null)
-        {
-            return;
-        }
-
-        var orderedTabs = GetOrderedRightTabs();
-        var orderedTemplates = GetOrderedRightTabTemplates();
-        var hasRightSidebarCapability = orderedTabs.Count > 0 || orderedTemplates.Count > 0;
-
-        if (!hasRightSidebarCapability)
-        {
-            DisposeHelper.DisposeToDefault(ref _rightSidebarTabLeases);
-            _rightSidebarTabsPanel.Children.Clear();
-            DisposeAllRightTabViewLeases();
-            _rightSidebarContentHost.Child = null;
-            if (_rightSidebarNewTabButton is not null)
-            {
-                _rightSidebarNewTabButton.IsVisible = false;
-            }
-
-            if (_rightSidebarToggleButton is not null)
-            {
-                _rightSidebarToggleButton.IsVisible = false;
-                _rightSidebarToggleButton.IsChecked = false;
-            }
-
-            SetActiveRightTab(null);
-
-            if (_rightSidebarDrawer.IsOpened)
-            {
-                _isUpdatingRightSidebarOpen = true;
-                try
-                {
-                    _rightSidebarDrawer.IsOpened = false;
-                }
-                finally
-                {
-                    _isUpdatingRightSidebarOpen = false;
-                }
-            }
-
-            return;
-        }
-
-        _rightSidebarToggleButton?.IsVisible = true;
-        if (_rightSidebarNewTabButton is not null)
-        {
-            _rightSidebarNewTabButton.IsVisible = orderedTemplates.Count > 0;
-        }
-
-        if (orderedTabs.Count == 0)
-        {
-            SetActiveRightTab(null);
-        }
-        else if (_activeRightTabId is null || !orderedTabs.Any(t => string.Equals(t.Descriptor.Id, _activeRightTabId, StringComparison.Ordinal)))
-        {
-            SetActiveRightTab(orderedTabs[0].Descriptor.Id);
-        }
-
-        if (Morphology == ChatWindowMorphology.Expanded &&
-            _settings.ShouldAutoOpenRightSidebarInExpanded &&
-            !_hasUserClosedRightSidebarInSession &&
-            !_rightSidebarDrawer.IsOpened &&
-            orderedTabs.Any(static t => t.Descriptor.ShouldAutoOpenInExpanded))
-        {
-            _isUpdatingRightSidebarOpen = true;
-            try
-            {
-                _rightSidebarDrawer.IsOpened = true;
-            }
-            finally
-            {
-                _isUpdatingRightSidebarOpen = false;
-            }
-        }
-
-        _rightSidebarToggleButton?.IsChecked = _rightSidebarDrawer.IsOpened;
-
-        DisposeHelper.DisposeToDefault(ref _rightSidebarTabLeases);
-        _rightSidebarTabsPanel.Children.Clear();
-
-        var tabLeases = new ApiCompositeDisposable();
-        _rightSidebarTabLeases = tabLeases;
-        var surface = CreatePrimarySurfaceContext($"chat.{ChatSlotIds.RightSidebarTabs}");
-
-        foreach (var entry in orderedTabs)
-        {
-            var tabButton = CreateRightSidebarTabButton(
-                entry.Descriptor,
-                surface,
-                isSelected: string.Equals(entry.Descriptor.Id, _activeRightTabId, StringComparison.Ordinal),
-                tabLeases);
-            _rightSidebarTabsPanel.Children.Add(tabButton);
-        }
-
-        var activeEntry = orderedTabs.FirstOrDefault(t => string.Equals(t.Descriptor.Id, _activeRightTabId, StringComparison.Ordinal));
-        DisposeInactiveRightTabLeases(activeEntry?.Descriptor.Id, _rightSidebarDrawer.IsOpened);
-
-        if (!_rightSidebarDrawer.IsOpened || activeEntry is null)
-        {
-            _rightSidebarContentHost.Child = null;
-            return;
-        }
-
-        var activeId = activeEntry.Descriptor.Id;
-        if (!_rightTabViewLeases.TryGetValue(activeId, out var activeLease))
-        {
-            activeLease = activeEntry.Descriptor.ViewFactory(surface);
-            _rightTabViewLeases[activeId] = activeLease;
-        }
-
-        if (activeLease.View.Parent is Decorator previousDecorator && !ReferenceEquals(previousDecorator, _rightSidebarContentHost))
-        {
-            previousDecorator.Child = null;
-        }
-        else if (activeLease.View.Parent is Panel previousPanel)
-        {
-            previousPanel.Children.Remove(activeLease.View);
-        }
-
-        _rightSidebarContentHost.Child = activeLease.View;
-    }
-
-    private void PopulateAndShowRightSidebarNewTabMenu()
-    {
-        if (_rightSidebarNewTabButton is null || _rightSidebarNewTabFlyout is null)
-        {
-            return;
-        }
-
-        var orderedTemplates = GetOrderedRightTabTemplates();
-        if (orderedTemplates.Count == 0)
-        {
-            return;
-        }
-
-        _rightSidebarNewTabFlyout.Items.Clear();
-        var surface = CreatePrimarySurfaceContext($"chat.{ChatSlotIds.RightSidebarTabs}");
-        foreach (var entry in orderedTemplates)
-        {
-            var template = entry.Template;
-            var templateToken = entry.Token;
-            var menuItem = new MenuItem();
-            menuItem.Bind(HeaderedSelectingItemsControl.HeaderProperty, template.TitleKey);
-            if (template.IconFactory is not null)
-            {
-                menuItem.Icon = template.IconFactory(surface);
-            }
-            else if (template.IconKind is { } iconKind)
-            {
-                menuItem.Icon = new TablerIcon
-                {
-                    Kind = iconKind,
-                    Size = 14
-                };
-            }
-
-            menuItem.Click += (_, _) =>
-            {
-                var tabDescriptor = template.CreateTab();
-                OpenTabCore(tabDescriptor, templateToken, shouldActivate: true);
-            };
-            _rightSidebarNewTabFlyout.Items.Add(menuItem);
-        }
-
-        FlyoutBase.SetAttachedFlyout(_rightSidebarNewTabButton, _rightSidebarNewTabFlyout);
-        FlyoutBase.ShowAttachedFlyout(_rightSidebarNewTabButton);
-    }
-
-    private Button CreateRightSidebarTabButton(
-        ChatRightSidebarTabDescriptor tab,
-        ChatSurfaceContext surface,
-        bool isSelected,
-        ApiCompositeDisposable tabLeases)
-    {
-        var contentDock = new DockPanel
-        {
-            LastChildFill = true,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        Control? iconControl = tab.IconFactory is not null
-            ? tab.IconFactory(surface)
-            : tab.IconKind is { } iconKind
-                ? new TablerIcon
-                {
-                    Kind = iconKind,
-                    Size = 14,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-                : null;
-        if (iconControl is not null)
-        {
-            DockPanel.SetDock(iconControl, Dock.Left);
-            iconControl.Margin = new Thickness(0, 0, 5, 0);
-            contentDock.Children.Add(iconControl);
-        }
-
-        if (tab.IsClosable)
-        {
-            var closeButton = new Button
-            {
-                Focusable = false,
-                Width = 18,
-                Height = 18,
-                MinWidth = 18,
-                MinHeight = 18,
-                Padding = new Thickness(0),
-                Margin = new Thickness(4, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Content = new TablerIcon
-                {
-                    Kind = TablerIconKind.X,
-                    Size = 12,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
-                }
-            };
-            closeButton.Classes.Add("Ghost");
-            closeButton.Classes.Add("Compact");
-            DockPanel.SetDock(closeButton, Dock.Right);
-            WindowDecorationProperties.SetElementRole(closeButton, WindowDecorationsElementRole.User);
-            tabLeases.Add(closeButton.Bind(ToolTip.TipProperty, new DynamicLocaleKey(LocaleKey.Api_RightSidebar_CloseTab_ToolTip)));
-
-            var closeTabId = tab.Id;
-            EventHandler<RoutedEventArgs> closeHandler = (_, args) =>
-            {
-                args.Handled = true;
-                CloseTab(closeTabId);
-            };
-            closeButton.Click += closeHandler;
-            tabLeases.Add(Disposable.Create(() => closeButton.Click -= closeHandler));
-            contentDock.Children.Add(closeButton);
-        }
-
-        var label = new TextBlock
-        {
-            MaxWidth = 128,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-        tabLeases.Add(label.Bind(TextBlock.TextProperty, tab.TitleKey));
-        contentDock.Children.Add(label);
-
-        var button = new Button
-        {
-            Name = $"PART_RightTab_{tab.Id}",
-            Focusable = false,
-            Height = 28,
-            MinHeight = 28,
-            Padding = new Thickness(8, 0),
-            Content = contentDock
-        };
-        button.Classes.Add(isSelected ? "Secondary" : "Ghost");
-        button.Classes.Add("Compact");
-        WindowDecorationProperties.SetElementRole(button, WindowDecorationsElementRole.User);
-
-        var tabId = tab.Id;
-        EventHandler<RoutedEventArgs> clickHandler = (_, _) => ActivateTab(tabId);
-        button.Click += clickHandler;
-        tabLeases.Add(Disposable.Create(() => button.Click -= clickHandler));
-
-        if (tab.IsClosable)
-        {
-            EventHandler<PointerPressedEventArgs> pointerPressedHandler = (_, args) =>
-            {
-                if (args.GetCurrentPoint(button).Properties.IsMiddleButtonPressed)
-                {
-                    args.Handled = true;
-                    CloseTab(tabId);
-                }
-            };
-            button.PointerPressed += pointerPressedHandler;
-            tabLeases.Add(Disposable.Create(() => button.PointerPressed -= pointerPressedHandler));
-        }
-
-        return button;
-    }
-
-    private List<ChatRightSidebarTabInfo> BuildRightSidebarTabSnapshots()
-    {
-        var ordered = GetOrderedRightTabs();
-        var list = new List<ChatRightSidebarTabInfo>(ordered.Count);
-        foreach (var entry in ordered)
-        {
-            list.Add(new ChatRightSidebarTabInfo(
-                entry.Descriptor.Id,
-                entry.Descriptor.TitleKey,
-                entry.Descriptor.IsClosable,
-                string.Equals(entry.Descriptor.Id, _activeRightTabId, StringComparison.Ordinal)));
-        }
-
-        return list;
-    }
-
-    private void RefreshAfterMorphologyChange(ChatWindowMorphology morphology)
-    {
-        if (morphology == ChatWindowMorphology.Expanded)
-        {
-            ReconcileRightSidebar();
-        }
-
-        RecalculateTitleBarOverflow();
+        return tabs;
     }
 
     private Button CreateSidePanelTabButton(
@@ -3143,56 +2658,6 @@ internal sealed class ChatUICoordinator :
 
             lease.Lease?.Dispose();
         }
-    }
-
-    private void DisposeRightTabViewLease(string tabId)
-    {
-        if (!_rightTabViewLeases.Remove(tabId, out var lease))
-        {
-            return;
-        }
-
-        if (_rightSidebarContentHost is not null && ReferenceEquals(_rightSidebarContentHost.Child, lease.View))
-        {
-            _rightSidebarContentHost.Child = null;
-        }
-
-        lease.Lease?.Dispose();
-    }
-
-    private void DisposeInactiveRightTabLeases(string? activeTabId, bool isDrawerOpened)
-    {
-        foreach (var tabId in _rightTabViewLeases.Keys.ToArray())
-        {
-            var index = FindRightTabIndex(tabId);
-            if (index < 0)
-            {
-                DisposeRightTabViewLease(tabId);
-                continue;
-            }
-
-            var isKeepAlive = _rightTabs[index].Descriptor.KeepAliveWhenInactive;
-            var isCurrentActiveVisible = isDrawerOpened && string.Equals(tabId, activeTabId, StringComparison.Ordinal);
-            if (!isCurrentActiveVisible && !isKeepAlive)
-            {
-                DisposeRightTabViewLease(tabId);
-            }
-        }
-    }
-
-    private void DisposeAllRightTabViewLeases()
-    {
-        foreach (var lease in _rightTabViewLeases.Values)
-        {
-            if (_rightSidebarContentHost is not null && ReferenceEquals(_rightSidebarContentHost.Child, lease.View))
-            {
-                _rightSidebarContentHost.Child = null;
-            }
-
-            lease.Lease?.Dispose();
-        }
-
-        _rightTabViewLeases.Clear();
     }
 
     private void ReconcileAllProjections()
@@ -3353,38 +2818,19 @@ internal sealed class ChatUICoordinator :
             _builtInHistoryPanel.IsVisible = true;
         }
 
-        DisposeHelper.DisposeToDefault(ref _rightSidebarTabLeases);
-        DisposeAllRightTabViewLeases();
-        if (_rightSidebarTabsPanel is not null)
+        foreach (var registration in _rightSidebarRegistrations.Values)
         {
-            _rightSidebarTabsPanel.Children.Clear();
+            registration.Dispose();
         }
 
-        if (_rightSidebarNewTabButton is not null)
-        {
-            _rightSidebarNewTabButton.IsVisible = false;
-        }
-
-        if (_rightSidebarContentHost is not null)
-        {
-            _rightSidebarContentHost.Child = null;
-        }
-
-        if (_rightSidebarDrawer is not null)
-        {
-            _rightSidebarDrawer.IsOpened = false;
-        }
-
+        _rightSidebarRegistrations.Clear();
         _zoneContributions.Clear();
         _menuItems.Clear();
         _flyoutSections.Clear();
         _slotOverrides.Clear();
         _slotDecorators.Clear();
         _leftSidebarPanels.Clear();
-        _rightTabs.Clear();
-        _rightTabTemplates.Clear();
         _builtInAnchors.Clear();
-        _activeRightTabId = null;
     }
 
     private void RemoveSlotBinding(Dictionary<string, RealizedSlotBinding> map, string key, bool detachVisual)
@@ -3672,28 +3118,6 @@ internal sealed class ChatUICoordinator :
         list.Sort(static (a, b) =>
         {
             var cmp = a.Descriptor.Order.CompareTo(b.Descriptor.Order);
-            return cmp != 0 ? cmp : a.Sequence.CompareTo(b.Sequence);
-        });
-        return list;
-    }
-
-    private List<RightSidebarTabEntry> GetOrderedRightTabs()
-    {
-        var list = new List<RightSidebarTabEntry>(_rightTabs);
-        list.Sort(static (a, b) =>
-        {
-            var cmp = a.Descriptor.Order.CompareTo(b.Descriptor.Order);
-            return cmp != 0 ? cmp : a.Sequence.CompareTo(b.Sequence);
-        });
-        return list;
-    }
-
-    private List<RightSidebarTabTemplateEntry> GetOrderedRightTabTemplates()
-    {
-        var list = new List<RightSidebarTabTemplateEntry>(_rightTabTemplates);
-        list.Sort(static (a, b) =>
-        {
-            var cmp = a.Template.Order.CompareTo(b.Template.Order);
             return cmp != 0 ? cmp : a.Sequence.CompareTo(b.Sequence);
         });
         return list;
@@ -4081,17 +3505,6 @@ internal sealed class ChatUICoordinator :
         int Token,
         long Sequence,
         ChatLeftSidebarPanelDescriptor Descriptor);
-
-    private sealed record RightSidebarTabEntry(
-        int Token,
-        long Sequence,
-        int? TemplateToken,
-        ChatRightSidebarTabDescriptor Descriptor);
-
-    private sealed record RightSidebarTabTemplateEntry(
-        int Token,
-        long Sequence,
-        ChatRightSidebarTabTemplate Template);
 
     private sealed record BuiltInAnchorSpec(
         string ZoneId,

@@ -15,6 +15,22 @@ public sealed class ChatPluginDisplaySink : IReadOnlyList<ChatPluginDisplayBlock
 
     public IReadOnlyList<ChatPluginDisplayBlock> Items => Volatile.Read(ref _items);
 
+    // Subagent blocks are durable conversation links, not custom tool details. They must not
+    // displace the standard input/output details when replaying either storage format.
+    internal IReadOnlyList<ChatPluginDisplayBlock> VisibleItems
+    {
+        get
+        {
+            var items = Items;
+            if (items.Count == 0 || items.AsValueEnumerable().All(IsVisible))
+            {
+                return items;
+            }
+
+            return items.AsValueEnumerable().Where(IsVisible).ToArray();
+        }
+    }
+
     public ChatPluginDisplayBlock this[int index] => Items[index];
 
     /// <summary>
@@ -26,6 +42,11 @@ public sealed class ChatPluginDisplaySink : IReadOnlyList<ChatPluginDisplayBlock
     private IReadOnlyList<ChatPluginDisplayBlock> _items = Array.Empty<ChatPluginDisplayBlock>();
     private ChatMessageNode? _owner;
     private bool _isDisposed;
+
+    private static bool IsVisible(ChatPluginDisplayBlock block)
+    {
+        return block is not (ChatPluginSubagentDisplayBlock or ChatPluginSubagentReferenceBlock);
+    }
 
     internal void SetOwner(ChatMessageNode? owner)
     {

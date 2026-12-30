@@ -1,8 +1,8 @@
 ﻿<ResourceDictionary
   xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:in="clr-namespace:Everywhere.Interactions" xmlns:plugins="clr-namespace:Everywhere.Chat.Plugins"
-  xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI" xmlns:v="using:Everywhere.Views"
-  xmlns:vc="clr-namespace:Everywhere.ValueConverters">
+  xmlns:c="using:Everywhere.Chat" xmlns:in="clr-namespace:Everywhere.Interactions"
+  xmlns:plugins="clr-namespace:Everywhere.Chat.Plugins" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="using:Everywhere.Views" xmlns:vc="clr-namespace:Everywhere.ValueConverters">
   <ControlTheme
     x:Key="{x:Type v:ChatActivityPreviewPresenter}"
     TargetType="v:ChatActivityPreviewPresenter">
@@ -23,6 +23,31 @@
             MaxLines="1"
             Text="{Binding TextKey^}"
             TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+        </DataTemplate>
+
+        <DataTemplate x:DataType="c:ChatSubagentActivity">
+          <Button
+            Classes="Ghost Minimal NoScale NoPadding" HorizontalAlignment="Left"
+            VerticalAlignment="Center" shadui:ButtonAssist.HoverBackground="Transparent"
+            Command="{Binding $parent[v:ChatMessageItemsControl].OpenSubagentCommand}"
+            CommandParameter="{Binding Agent}"
+            CornerRadius="0" Cursor="Hand"
+            Focusable="{Binding $self.IsHitTestVisible}"
+            IsHitTestVisible="{Binding Agent, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatSubagentActivity_Open}}">
+            <Button.Styles>
+              <Style Selector="Button:pointerover TextBlock">
+                <Setter Property="TextDecorations" Value="Underline"/>
+              </Style>
+            </Button.Styles>
+            <TextBlock
+              VerticalAlignment="Center"
+              FontSize="{DynamicResource FontSizeS}"
+              MaxLines="1"
+              Text="{Binding Title}"
+              TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+          </Button>
         </DataTemplate>
 
         <DataTemplate x:DataType="plugins:ChatPluginCommandActivityPreview">
@@ -136,24 +161,6 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-        </DataTemplate>
-
-        <DataTemplate x:DataType="plugins:ChatPluginSubagentActivityPreview">
-          <Button
-            Classes="Ghost Compact Muted NoScale" Padding="5,1"
-            HorizontalAlignment="Left"
-            Command="{Binding $parent[v:ChatMessageItemsControl].OpenSubagentCommand}"
-            CommandParameter="{Binding}"
-            CornerRadius="{DynamicResource FullCornerRadius}"
-            ToolTip.Tip="{I18N {x:Static LocaleKey.ChatPluginDisplayBlockPresenter_OpenSubagent}}">
-            <TextBlock
-              Classes="Muted" MaxWidth="200"
-              VerticalAlignment="Center"
-              FontSize="{DynamicResource FontSizeS}"
-              MaxLines="1"
-              Text="{Binding ChatData.Metadata.Topic}"
-              TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-          </Button>
         </DataTemplate>
       </DataTemplates>
     </Setter>

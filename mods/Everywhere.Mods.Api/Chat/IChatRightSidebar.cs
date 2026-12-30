@@ -14,7 +14,7 @@ namespace Everywhere.Mods.Api;
 /// <param name="IconFactory">Optional custom icon factory overriding <paramref name="IconKind"/>.</param>
 /// <param name="IsClosable">
 /// Whether the user can close the tab via its close button or middle-click. Closing a closable tab tears
-/// down its realized view lease while keeping any matching template available in the <c>+</c> menu.
+/// down its realized view lease while keeping any matching template available on the start page.
 /// </param>
 /// <param name="KeepAliveWhenInactive">
 /// Whether the realized view lease should stay alive when switching tabs or collapsing the drawer
@@ -37,14 +37,14 @@ public sealed record ChatRightSidebarTabDescriptor(
     int Order = 0);
 
 /// <summary>
-/// Registers a reusable tab factory exposed through the right sidebar's <c>+</c> new-tab menu.
+/// Describes a reusable tab factory listed on the start page that opens when the user clicks <c>+</c>.
 /// </summary>
 /// <param name="TemplateId">Unique template identifier.</param>
-/// <param name="TitleKey">Localized menu item title.</param>
+/// <param name="TitleKey">Localized template title on the start page.</param>
 /// <param name="CreateTab">Factory returning a tab descriptor whenever the user invokes the template.</param>
-/// <param name="IconKind">Optional Tabler icon displayed in the menu.</param>
+/// <param name="IconKind">Optional Tabler icon displayed beside the template title.</param>
 /// <param name="IconFactory">Optional custom icon factory overriding <paramref name="IconKind"/>.</param>
-/// <param name="Order">Sort key among registered templates in the <c>+</c> menu.</param>
+/// <param name="Order">Sort key among templates on the start page.</param>
 public sealed record ChatRightSidebarTabTemplate(
     string TemplateId,
     IDynamicLocaleKey TitleKey,
@@ -130,7 +130,7 @@ public interface IChatRightSidebar
     bool CloseTab(string tabId);
 
     /// <summary>
-    /// Registers a new-tab template displayed inside the right sidebar's <c>+</c> menu.
+    /// Registers a template on the right sidebar's start page without opening a tab.
     /// </summary>
     /// <param name="template">Template descriptor and tab factory.</param>
     /// <returns>An opaque handle that removes the template and any tabs created from it when disposed.</returns>

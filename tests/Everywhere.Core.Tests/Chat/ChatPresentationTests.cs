@@ -1198,11 +1198,17 @@ public class ChatPresentationTests
     }
 
     [AvaloniaTest]
-    public async Task StructuredSubagentBlocks_DriveSubagentCount()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Subagent_WhenExpandingTheCall_ShowsStandardToolOutputWithoutAChildCard(bool isLegacy)
     {
         var assistant = new AssistantChatMessage { IsBusy = false, FinishedAt = DateTimeOffset.UtcNow };
-        var function = FunctionMessage("renamed_tool", 1, false);
-        function.DisplaySink.AppendBlock(new ChatPluginSubagentDisplayBlock(new ChatData()));
+        var name = isLegacy ? "run_subagent" : "manage_subagent";
+        var function = FunctionMessage(name, 1, false);
+        function.DisplaySink.AppendBlock(isLegacy
+            ? new ChatPluginSubagentDisplayBlock(new ChatData())
+            : new ChatPluginSubagentReferenceBlock(Guid.NewGuid(), Guid.NewGuid()));
+        function.AddResult(new ToolResultRecord(name, null, "0", "The versions match."));
         assistant.AddSpan(new AssistantChatMessageFunctionCallSpan(function) { FinishedAt = DateTimeOffset.UtcNow });
         assistant.AddSpan(FinishedText("Done"));
         await using var context = Context(new UserChatMessage("Delegate", []), assistant);
@@ -1212,7 +1218,14 @@ public class ChatPresentationTests
         summary.IsExpanded = true;
         var item = presentation.Rows.OfType<FunctionCallActivityItemPresentationRow>().Single();
 
-        Assert.That(item.FunctionCall.Calls.Length, Is.EqualTo(1));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(item.FunctionCall.DisplayBlocks, Has.Count.EqualTo(1));
+            Assert.That(item.State.ActivityPreview, Is.Null);
+            Assert.That(item.State.DisplayBlocks, Is.Empty);
+            Assert.That(item.State.FallbackDetails?.Outputs.Single(), Is.EqualTo(
+                new ChatFunctionFallbackCodeOutputItem("The versions match.", "text", false)));
+        }
     }
 
     [AvaloniaTest]
