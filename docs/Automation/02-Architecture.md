@@ -166,7 +166,9 @@ Relations form a logical platform graph rather than one provider tree. A UIA top
 
 ## 8. Agent Turns and Historical Retention
 
-The Host-side `VisualContext` owns the only active `VisualTargetTurn`; Main's `ChatVisualState` selects the current remote Context. A new Send, Edit, or Retry completes the previous turn and begins another before attachment processing; automatic attachment publication, model calls, `query_visual`, `read_visual_text`, and actions then share it. Continue reuses the current turn. The common generation entry ensures a turn exists for direct nested/subagent generation without advancing an existing one, while each subagent's independent `ChatContext` and `ChatVisualState` naturally select an independent remote target domain.
+The Host-side `VisualContext` owns the only active `VisualTargetTurn`. Main's `ChatVisualState` selects the remote Context for one chat. A text-only chat does not create a Context just to advance a turn. On first use or reconnection, `ChatVisualService` ensures the new Context has an active turn before publishing targets.
+
+For a live Context, Send, a dequeued message, Edit, Retry, and a standalone wake requesting a model response advance the visual turn before attachment processing or generation. Continue, Steer, and background results injected into an ongoing response reuse the current turn. Each subagent has its own Context and advances it once per new delegated turn, independently of its parent.
 
 Completion is deliberately delayed until the next conversation turn begins. The latest completed response therefore keeps its targets current throughout follow-up tool calls and Continue without reopening a historical generation. Publication and successful historical lookup add targets to the active turn and retain any underlying element once.
 

@@ -103,9 +103,9 @@ Continue and Wake take the local statistics event from the nearest reply or user
 
 The single foreground operation of each `ChatContext` advances its own `ToolExecutionTail`. A nested agent waits for its own calls, never the parent's tail. Only the root can publish jobs and receive independent wakes.
 
-- **Exclusive** calls run serially. Adjacent **Shared** calls run together; the next slice waits for all of them. **Control** calls (`manage_background_jobs`) bypass the tail even when listed after a blocked call in the same model response.
+- **Exclusive** calls run serially. Adjacent **Shared** calls run together; the next slice waits for all of them. **Control** calls (`manage_background_jobs` and the `stop` action of `manage_subagent`) bypass the tail even when listed after a blocked call in the same model response.
 - **Ordered** handoff releases the model, not execution order. Any remaining ordinary calls and subsequent batches receive queued receipts with distinct job IDs. One root-owned continuation per waiting suffix waits for its predecessor. Canceling a queued call skips it without breaking that chain. Failure is a result, not a fault inherited by the next batch.
-- **AllowIndependent** permits an explicit release of execution order. A terminal can do so once it owns a PTY, including after a steer during approval. An explicitly backgrounded subagent also releases order. Otherwise steering does not grant parallelism.
+- **AllowIndependent** permits an explicit release of execution order. A terminal can do so once it owns a PTY, including after a steer during approval. An active subagent releases its place on explicit backgrounding or Steer. Otherwise steering does not grant parallelism.
 - A waiting suffix holds its original `GenerationContext` and bindings, not the next foreground generation. Only when a call enters execution does it get a cancellation source, a `FunctionCallContext`, and a snapshot of the turn's effective approval mode. The execution tail may release earlier than the generation hold when independent work remains.
 
 1. **`ChatFunction.Backgrounding`**: Legacy native opt-in maps to ordered execution. Foreground budgets limit waiting, not execution. MCP starts its budget after outer consent, not during server discovery or approval.
@@ -116,12 +116,20 @@ The single foreground operation of each `ChatContext` advances its own `ToolExec
    - Each job gets a random `bg-…` identifier. History can retain it after the in-memory registry is gone. A stale reference must not resolve to a different job after reload.
 3. **`manage_background_jobs` Tool (`EssentialPlugin`)**:
    - Control bypasses ordinary execution order. Long job lists and live output use the normal automatic spill policy.
-   - Supports `list`, `output`, and `stop` actions reading live progress from `ChatPluginTerminalDisplayBlock.Run` and `ChatPluginSubagentDisplayBlock.ChatData`. Disabled inside nested subagent contexts.
+   - Supports `list`, `output`, and `stop` for jobs in the current session. Live subagent output belongs to the delegated turn, not earlier turns in its conversation. Disabled inside nested subagent contexts.
 4. **Approval & Interaction Independence**:
    - `WaitForUserInputAsync` / `RequestConsentAsync` / `AskQuestionAsync` pass `FunctionCallContext.ExecutionCancellationToken` (job-scoped) to `RootChatContext.SharedUserInterfaceBroker`, never cancelling in-flight dialogs on Steer or background move.
    - Steer, Wake and queued calls within a turn share the same approval state, even with no foreground generation. Changing the saved mode only affects the next turn unless the user chooses Switch now. Already entered calls keep their snapshots, including open consent cards.
    - AutoSelect uses the originating session while a generation lease is alive, even after foreground disposal. Approval history ends at the request's captured tail (including pre-request compression) and the pending call within its assistant. A queue or skip receipt is not evidence that the tool ran.
    - Approval and image-understanding requests report usage against the invoking assistant, not the foreground assistant at completion. A card opened from the UI restores the original statistics turn. Auxiliary tokens remain separate from the visible answer.
+
+### Delegating and following up
+
+Use `manage_subagent(action="spawn", title="…", prompt="…")` with self-contained instructions. The child has its own history and cannot delegate further. Keep the returned `agentId` for `manage_subagent(action="continue", agentId="…", prompt="…")`, including in later turns. The follow-up starts from the last call to that agent on the caller's branch. An agent can run only one request at a time.
+
+Visual targets belong to the child that observed them. Each follow-up advances that child's live visual context once, regardless of how many tool calls it makes. Text-only agents do not allocate a visual context.
+
+Both actions wait by default. With `runInBackground=true`, the parent can work while the child runs. The `agentId` identifies the conversation; the `bg-…` job ID identifies only that invocation. Use `manage_subagent(action="stop", agentId="…")` to cancel the current task without deleting the conversation. Wait for completion before following up.
 
 ### Handoff and completion text
 
@@ -133,7 +141,7 @@ Steer, an explicit move, and budget expiry share one handoff. The harness suppli
 | `web_search` | 10 s | Standard job message | Normal result |
 | `web_extract` | 10 s for the batch | Finished URL results, including failures, and a list of pending URLs | Remaining URL results in request order, with the earlier URL list and a full-result reference |
 | `execute_in_terminal` | 20 s | One bounded `ReadLiveOutput()` snapshot across all runs of this invocation | Normal full terminal output with exit status |
-| `run_subagent` | No automatic timer | Standard job message | Normal result |
+| `manage_subagent` (spawn or continue) | No automatic timer | Job message and agent ID | Agent ID and reply from this turn |
 
 A queued receipt is the only tool result for that call ID. Its later wake uses the ordinary full result, not a second tool result or a delta. Image-bearing notifications persist their file manifest for sync and replay.
 

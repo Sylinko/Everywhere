@@ -178,7 +178,7 @@ partial class ChatService
                 }
 
                 // A nested invocation must deliver its tool result to the subagent before
-                // run_subagent returns. Only the root has an independent wake loop.
+                // manage_subagent returns. Only the root has an independent wake loop.
                 var supportsBackgrounding = binding.Function.SupportsBackgrounding && chatContext is RootChatContext;
                 var jobCts = chatContext.Root.CreateBackgroundCancellationTokenSource();
                 var transferredToBackground = false;
@@ -395,6 +395,7 @@ partial class ChatService
             token)
         {
             ApprovalHistoryTail = item.ApprovalHistoryTail,
+            QueuedJob = item.QueuedJob,
             TurnEventId = _currentTurnEventId.Value
         };
     }
@@ -689,7 +690,9 @@ partial class ChatService
         IReadOnlyList<string>? Suggestions
     )
     {
-        public ToolExecutionMode Mode => Binding?.Function.ExecutionMode ?? ToolExecutionMode.Exclusive;
+        public ToolExecutionMode Mode { get; } = Binding?.Function.IsControlCall?.Invoke(Call) is true
+            ? ToolExecutionMode.Control
+            : Binding?.Function.ExecutionMode ?? ToolExecutionMode.Exclusive;
 
         public required ChatMessageNode ApprovalHistoryTail { get; init; }
 

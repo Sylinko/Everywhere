@@ -1045,7 +1045,7 @@ public sealed class AutomationHostSessionTests
 
     // Supplies deterministic element identity and capture behavior. These tests cover RPC,
     // lifecycle, and scheduling; platform UIA/AX acquisition and adoption require platform validation.
-    private sealed class TestBackend(
+    internal sealed class TestBackend(
         TaskCompletionSource? queryStarted = null,
         ManualResetEventSlim? continueQuery = null,
         bool shouldUsePointIdentity = false) : IVisualElementBackend
@@ -1124,7 +1124,7 @@ public sealed class AutomationHostSessionTests
         }
     }
 
-    private sealed class TestVisualElement(VisualElementIdentity identity, TestBackend backend) : VisualElement(identity, "root")
+    private sealed class TestVisualElement(VisualElementIdentity<string> identity, TestBackend backend) : VisualElement(identity, identity.Value)
     {
         private const string Text = "hello world";
 
@@ -1165,10 +1165,9 @@ public sealed class AutomationHostSessionTests
                 throw new InvalidOperationException("The test Backend rejected visual-element adoption.");
             }
 
-            var sourceIdentity = (VisualElementIdentity<string>)Identity;
             return destinationRetention.Context.GetIdentityMap<string>(StringComparer.Ordinal).GetOrAdd(
                 destinationRetention,
-                sourceIdentity.Value,
+                Id,
                 backend,
                 static (identity, state) => new TestVisualElement(identity, state));
         }

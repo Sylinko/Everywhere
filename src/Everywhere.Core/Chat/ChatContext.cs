@@ -327,7 +327,7 @@ public abstract partial class ChatContext : ObservableObject
                     "builtin.essential",
                     new ToolFunctionPatternRulesets
                     {
-                        { "run_subagent", false },
+                        { "manage_subagent", false },
                         { "ask_user_question", false },
                         { "manage_background_jobs", false }
                     }

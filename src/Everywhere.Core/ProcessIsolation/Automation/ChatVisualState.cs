@@ -14,6 +14,17 @@ public sealed class ChatVisualState : IDisposable
 {
     internal SemaphoreSlim ConnectionGate { get; } = new(1, 1);
 
+    internal bool HasLiveContext
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _context is { IsConnectionClosed: false };
+            }
+        }
+    }
+
     private readonly Lock _gate = new();
     private RpcConnection? _connection;
     private RemoteVisualContext? _context;

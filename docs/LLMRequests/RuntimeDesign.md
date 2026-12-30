@@ -236,11 +236,11 @@ Main UI entry points consume the same operation/result contract as subagents. Re
 
 ### Subagent result and cancellation
 
-RunSubagentAsync resolves the assistant and creates child context/presentation as today, then awaits the shared context-operation/generation contract. It returns actual completed output, or an explicit structured tool failure carrying concise failure information and useful partial output. Use the existing tool-result infrastructure for this; do not introduce a second subagent-only exception protocol or return failed partial output as apparent success.
+For a new task or follow-up, [`manage_subagent`](../Harness/QueueAndSteer.md#delegating-and-following-up) resolves the assistant and starts a turn in the appropriate child conversation. It awaits the shared context-operation/generation contract and returns actual completed output, or an explicit tool failure with useful partial output from that turn.
 
-The parent's function-call batch still receives exactly one result for that run_subagent call. Internal request retries do not re-run the entire child generation. Local child cancellation becomes a canceled tool outcome if the parent remains active; parent cancellation stores the available tool outcome before unwinding the parent's operation. Preserve the existing ambient function-context suppression around child initialization/execution.
+The parent's function-call batch receives exactly one result per call, either the foreground outcome or a background receipt. Internal request retries do not re-run the entire child generation. Local child cancellation becomes a canceled tool outcome if the parent remains active; parent cancellation stores the available tool outcome before unwinding the parent's operation. Preserve the existing ambient function-context suppression around child initialization/execution.
 
-No approval policy, request classifier, or generic retry executor should special-case the function name run_subagent. The structured failure is a tool implementation's normal result, and the child's retries remain transparent to the outer LLM until a terminal tool outcome exists.
+No approval policy, request classifier, or generic retry executor should special-case the delegation tool name. The child's retries remain transparent to the outer LLM until a terminal tool outcome exists.
 
 ### Compression owns recovery, not request mechanics
 

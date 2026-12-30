@@ -105,50 +105,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
     /// <inheritdoc />
     public Task<bool> SendMessageAsync(ChatContext chatContext, UserChatMessage message, Assistant? assistant)
     {
-        EnsureDrainHook(chatContext);
-        var chatData = chatContext.Data;
-        return chatContext.TryStartAsync(
-            () =>
-            {
-                // Publish the first node and initial title before consuming the composer's input.
-                // Visual processing, statistics and generation remain outside this short operation.
-                var shouldCreateTitle = !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
-                var titleInput = shouldCreateTitle ? GetTitleInput(message) : null;
-                var node = StartUserTurn(chatContext, message);
-                chatData.Metadata.TouchUserMessage();
-                if (titleInput is not null)
-                {
-                    chatData.Metadata.Rename(string.Join(" ", titleInput.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
-                }
-
-                return (UserNode: node, TitleInput: titleInput, Summary: chatData.Metadata.Topic);
-            },
-            async (initialized, cancellationToken) =>
-            {
-                var (userNode, titleInput, summary) = initialized;
-                using var activity = _activitySource.StartActivity();
-                activity?.SetTag("chat.context.id", chatData.Metadata.Id);
-                try
-                {
-                    await ExecuteUserTurnCoreAsync(
-                        chatContext,
-                        message,
-                        userNode,
-                        titleInput,
-                        summary,
-                        assistant,
-                        StatisticsTurnKind.Send,
-                        cancellationToken);
-                }
-                finally
-                {
-                    DisposeVisualAnchors(message);
-                }
-
-                await DrainPendingWorkAsync(chatContext, cancellationToken);
-            },
-            _logger.ToExceptionHandler(),
-            inputMode: ChatInputDeliveryMode.Queue);
+        return TryStartUserTurnAsync(chatContext, message, assistant, editedNode: null);
     }
 
     /// <inheritdoc />
@@ -339,64 +296,46 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
             throw new InvalidOperationException("Only turn-starting user messages can be edited.");
         }
 
+        return TryStartUserTurnAsync(chatContext, newMessage, _settings.Model.SelectedCustomAssistant, oldNode);
+    }
+
+    private Task<bool> TryStartUserTurnAsync(
+        ChatContext chatContext,
+        UserChatMessage message,
+        Assistant? assistant,
+        ChatMessageNode? editedNode)
+    {
         EnsureDrainHook(chatContext);
-        var chatData = chatContext.Data;
-        var customAssistant = _settings.Model.SelectedCustomAssistant;
         return chatContext.TryStartAsync(
             () =>
             {
-                // A branch choice can be queued ahead of this edit. Reject a stale draft
-                // here, in the same serial operation that would publish its new branch.
-                if (!chatData.SelectedNodes.Contains(oldNode)) return null;
+                // A branch choice can be queued ahead of an edit. Check the draft in the
+                // same serial operation that publishes the new branch.
+                if (editedNode is not null && !chatContext.Data.SelectedNodes.Contains(editedNode))
+                {
+                    return null;
+                }
 
-                var node = StartUserTurn(chatContext, newMessage, oldNode);
-                chatData.Metadata.TouchUserMessage();
-                return node;
+                var turn = StartUserTurn(chatContext, message, editedNode);
+                chatContext.Data.Metadata.TouchUserMessage();
+                return turn;
             },
-            async (userNode, cancellationToken) =>
+            async (turn, cancellationToken) =>
             {
-                using var activity = _activitySource.StartActivity();
-                activity?.SetTag("chat.context.id", chatData.Metadata.Id);
-
                 try
                 {
-                    await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
-                    userNode.StatisticsTurnEventId = await _statisticsRecorder.RecordTurnAsync(
-                        chatData,
-                        userNode,
-                        StatisticsTurnKind.Edit,
-                        cancellationToken);
-                    using var turnScope = BeginStatisticsTurn(userNode.StatisticsTurnEventId);
-
-                    if (customAssistant is null)
-                    {
-                        await chatContext.DispatchAsync(() => chatData.Append(userNode, CreateCustomAssistantNotSelectedErrorAssistantChatMessage()));
-                        return;
-                    }
-
-                    var appendTailNode = await ProcessUserChatMessageAsync(chatContext, customAssistant, userNode, cancellationToken);
-
-                    var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
-                    var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(appendTailNode, assistantChatMessage));
-
-                    var systemPromptOverride = newMessage.As<UserStrategyChatMessage>()?.Strategy.SystemPrompt;
-                    await GenerateAsync(
-                        chatContext,
-                        customAssistant,
-                        assistantNode,
-                        CompressionBoundary.Before(userNode),
-                        systemPromptOverride: systemPromptOverride,
-                        cancellationToken: cancellationToken);
+                    await ExecuteUserTurnAsync(chatContext, turn, assistant, cancellationToken);
                 }
                 finally
                 {
-                    DisposeVisualAnchors(newMessage);
+                    DisposeVisualAnchors(message);
                 }
 
                 await DrainPendingWorkAsync(chatContext, cancellationToken);
             },
             _logger.ToExceptionHandler(),
-            requiresBranchChange: true);
+            requiresBranchChange: editedNode is not null,
+            inputMode: editedNode is null ? ChatInputDeliveryMode.Queue : null);
     }
 
     public void Retry(ChatContext chatContext, ChatMessageNode node)
@@ -421,7 +360,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                 activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
                 await chatContext.DispatchAsync(() => chatContext.SetTurnApproval(branchTarget.Turn, CreateApprovalState(chatContext)));
-                await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
+                await _visualService.AdvanceTurnIfActiveAsync(chatContext.VisualState, cancellationToken);
                 await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
                 if (customAssistant is null)
                 {
@@ -730,7 +669,10 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 
             try
             {
-                await ExecuteQueuedUserTurnAsync(chatContext, queued, cancellationToken);
+                // Submission already updated LastUserMessageAt. Start the turn only when it leaves the queue.
+                var turn = await chatContext.DispatchAsync(() => StartUserTurn(chatContext, queued.Message, editedNode: null));
+                var assistant = queued.CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+                await ExecuteUserTurnAsync(chatContext, turn, assistant, cancellationToken);
             }
             finally
             {
@@ -739,51 +681,26 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         }
     }
 
-    // Direct sends, edits and dequeued messages all enter the tree here. Take the default
-    // before publishing the node, never when a message is merely waiting in the tray.
-    private ChatMessageNode StartUserTurn(ChatContext chatContext, UserChatMessage message, ChatMessageNode? editedNode = null)
-    {
-        var approvalState = CreateApprovalState(chatContext);
-        var node = editedNode is null
-            ? chatContext.Data.StartTurn(message)
-            : editedNode.Data.CreateBranchOn(editedNode, message);
-        chatContext.SetTurnApproval(node.Turn, approvalState);
-        return node;
-    }
-
-    private async Task ExecuteQueuedUserTurnAsync(
-        ChatContext chatContext,
-        ChatPendingInputItem item,
-        CancellationToken cancellationToken)
+    // Publish the node and initial title together. Capture approval before publication,
+    // never while the message is still waiting in the tray.
+    private UserTurnStart StartUserTurn(ChatContext chatContext, UserChatMessage message, ChatMessageNode? editedNode)
     {
         var chatData = chatContext.Data;
-        var message = item.Message;
-        var (userNode, titleInput, summary) = await chatContext.DispatchAsync(() =>
+        var shouldCreateTitle = editedNode is null && !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
+        var titleInput = shouldCreateTitle ? GetTitleInput(message) : null;
+        var approvalState = CreateApprovalState(chatContext);
+        var node = editedNode is null
+            ? chatData.StartTurn(message)
+            : editedNode.Data.CreateBranchOn(editedNode, message);
+        chatContext.SetTurnApproval(node.Turn, approvalState);
+
+        if (titleInput is not null)
         {
-            var shouldCreateTitle = !chatData.HasHistory && string.IsNullOrWhiteSpace(chatData.Metadata.Topic);
-            var resolvedTitleInput = shouldCreateTitle ? GetTitleInput(message) : null;
-            var appendedUser = StartUserTurn(chatContext, message);
-            if (resolvedTitleInput is not null)
-            {
-                chatData.Metadata.Rename(
-                    string.Join(" ", resolvedTitleInput.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
-            }
+            chatData.Metadata.Rename(string.Join(" ", titleInput.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        }
 
-            return (appendedUser, resolvedTitleInput, chatData.Metadata.Topic);
-        });
-
-        using var activity = _activitySource.StartActivity();
-        activity?.SetTag("chat.context.id", chatData.Metadata.Id);
-
-        await ExecuteUserTurnCoreAsync(
-            chatContext,
-            message,
-            userNode,
-            titleInput,
-            summary,
-            item.CustomAssistant ?? _settings.Model.SelectedCustomAssistant,
-            StatisticsTurnKind.Send,
-            cancellationToken);
+        var kind = editedNode is null ? StatisticsTurnKind.Send : StatisticsTurnKind.Edit;
+        return new UserTurnStart(node, kind, titleInput, chatData.Metadata.Topic);
     }
 
     private async Task RecordSteerAsync(ChatContext chatContext, ChatMessageNode userNode, CancellationToken cancellationToken)
@@ -905,27 +822,27 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
             cancellationToken: cancellationToken);
     }
 
-    private async Task ExecuteUserTurnCoreAsync(
+    private async Task ExecuteUserTurnAsync(
         ChatContext chatContext,
-        UserChatMessage message,
-        ChatMessageNode userNode,
-        string? titleInput,
-        string? summary,
+        UserTurnStart turn,
         Assistant? assistant,
-        StatisticsTurnKind turnKind,
         CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
+        using var activity = _activitySource.StartActivity();
+        activity?.SetTag("chat.context.id", chatData.Metadata.Id);
+
+        var (userNode, turnKind, titleInput, initialTopic) = turn;
         if (titleInput is { Length: > 0 } && assistant is not null && _settings.ChatWindow.AutomaticallyGenerateTitle)
         {
             chatContext
                 .RunBackgroundAsync(
-                    token => GenerateTopicAsync(assistant, titleInput, chatContext, summary, token),
+                    token => GenerateTopicAsync(assistant, titleInput, chatContext, initialTopic, token),
                     CancellationToken.None)
                 .Detach(_logger.ToExceptionHandler());
         }
 
-        await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
+        await _visualService.AdvanceTurnIfActiveAsync(chatContext.VisualState, cancellationToken);
         userNode.StatisticsTurnEventId = await _statisticsRecorder.RecordTurnAsync(
             chatData,
             userNode,
@@ -940,11 +857,10 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         }
 
         var appendTailNode = await ProcessUserChatMessageAsync(chatContext, assistant, userNode, cancellationToken);
-
         var assistantChatMessage = new AssistantChatMessage { IsBusy = true };
         var assistantNode = await chatContext.DispatchAsync(() => chatData.Append(appendTailNode, assistantChatMessage));
 
-        var systemPromptOverride = message.As<UserStrategyChatMessage>()?.Strategy.SystemPrompt;
+        var systemPromptOverride = userNode.Message.As<UserStrategyChatMessage>()?.Strategy.SystemPrompt;
         await GenerateAsync(
             chatContext,
             assistant,
@@ -974,7 +890,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         using var activity = _activitySource.StartActivity();
         activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
-        await _visualService.AdvanceTurnAsync(chatContext.VisualState, cancellationToken);
+        await _visualService.AdvanceTurnIfActiveAsync(chatContext.VisualState, cancellationToken);
 
         if (customAssistant is null)
         {
@@ -1417,6 +1333,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         assistantNode.StatisticsTurnEventId = previousTurnEventId;
         try
         {
+            // Delegated turns enter generation directly, bypassing the ordinary user turn setup.
+            if (chatData.IsSubagent)
+            {
+                await _visualService.AdvanceTurnIfActiveAsync(chatContext.VisualState, cancellationToken);
+            }
+
             generationContext = await CreateGenerationContextAsync(chatContext, assistantNode, assistant, systemPromptOverride, cancellationToken);
             await chatContext.DispatchAsync(() => chatContext.GenerationContext = generationContext);
             var session = generationContext.Session;
@@ -2272,6 +2194,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
     private static KeyValuePair<string, object?> GetModelTag(string? modelId) => new("gen_ai.request.model", modelId);
 
     #endregion
+
+    private sealed record UserTurnStart(
+        ChatMessageNode UserNode,
+        StatisticsTurnKind Kind,
+        string? TitleInput,
+        string? InitialTopic
+    );
 
     private sealed record ModelInvocationResult(
         IReadOnlyList<MEAI.FunctionCallContent> FunctionCalls,

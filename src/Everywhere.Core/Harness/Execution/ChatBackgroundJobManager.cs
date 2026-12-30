@@ -30,7 +30,7 @@ public sealed class ChatBackgroundJob
     public string JobId { get; }
 
     /// <summary>
-    /// Gets the logical tool name (e.g. <c>execute_in_terminal</c>, <c>run_subagent</c>).
+    /// Gets the logical tool name (e.g. <c>execute_in_terminal</c>, <c>manage_subagent</c>).
     /// </summary>
     public string ToolName { get; }
 
@@ -116,8 +116,9 @@ public sealed class ChatBackgroundJob
 
     /// <summary>
     /// Gets whether cooperative cancellation has been requested for this background job.
+    /// The execution token may already have been canceled during the handoff.
     /// </summary>
-    public bool IsStopRequested => Volatile.Read(ref _isStopRequested) != 0;
+    public bool IsStopRequested => Volatile.Read(ref _isStopRequested) != 0 || _stopCts?.IsCancellationRequested == true;
 
     /// <summary>
     /// Gets whether completion of this job should record its result without automatically waking the model.
@@ -337,6 +338,13 @@ public sealed class ChatBackgroundJobManager : IDisposable
     {
         using var scope = _sync.EnterScope();
         return _orderedJobs.AsValueEnumerable().Where(j => !j.IsCompleted && ReferenceEquals(j.OwnerTurn, turn)).ToArray();
+    }
+
+    internal ChatBackgroundJob? FindSubagentJob(Guid agentId)
+    {
+        return ActiveJobs.AsValueEnumerable().LastOrDefault(candidate =>
+            candidate.SourceMessage?.DisplayBlocks.Any(block =>
+                block is ChatPluginSubagentReferenceBlock reference && reference.AgentId == agentId) is true);
     }
 
     /// <summary>

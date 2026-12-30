@@ -75,6 +75,9 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     /// </summary>
     public bool SupportsBackgrounding { get; }
 
+    // A queued invocation starts in the background without a foreground handoff.
+    internal ChatBackgroundJob? QueuedJob { get; init; }
+
     internal int InlineTokenBudget => GetSpillOptions(ToolOutputSpillOptions.Default).MaxInlineTokens;
 
     // A smaller batch allocation must move a page's continuation cursor along with its content.
@@ -141,6 +144,7 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
     private readonly TaskCompletionSource _backgroundMovedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private BackgroundOutputCallbacks? _backgroundOutput;
     private readonly TaskCompletionSource? _independent;
+    private Action? _cancelExecution;
     private volatile bool _canReleaseOrder;
     private int _detachState;
     private int _isUserCanceled;
@@ -273,12 +277,27 @@ public sealed class FunctionCallContext : IChatPluginExecutionContext, IChatPlug
 
     internal void EnableUserCancellation(Action cancelExecution)
     {
+        _cancelExecution = cancelExecution;
         _activityPresentationSlot.SetCancelAction(() =>
         {
             if (!TryCancelForeground()) return;
             Interlocked.Exchange(ref _isUserCanceled, 1);
             cancelExecution();
         });
+    }
+
+    // A child operation can be stopped during the handoff, after the foreground
+    // card lost ownership but before the job became visible.
+    internal void StopInvocation()
+    {
+        if (QueuedJob is { } job)
+        {
+            job.RequestStop();
+            return;
+        }
+
+        if (!IsBackgrounded) FunctionCallChatMessage.TryCancel();
+        if (IsBackgrounded) _cancelExecution?.Invoke();
     }
 
     /// <inheritdoc />

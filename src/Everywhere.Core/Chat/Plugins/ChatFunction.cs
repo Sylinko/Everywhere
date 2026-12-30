@@ -72,6 +72,9 @@ public abstract class ChatFunction
     /// </summary>
     public ToolExecutionMode ExecutionMode { get; init; }
 
+    // A tool can expose a control action without letting its ordinary work skip the queue.
+    internal Func<FunctionCallContent, bool>? IsControlCall { get; init; }
+
     /// <summary>
     /// Only explicitly independent work may release its place before execution ends.
     /// </summary>
@@ -258,6 +261,7 @@ public sealed class NativeChatFunction : ChatFunction
         CanBypassApproval = source.CanBypassApproval;
         IsExperimental = source.IsExperimental;
         ExecutionMode = source.ExecutionMode;
+        IsControlCall = source.IsControlCall;
         Backgrounding = source.Backgrounding;
         OutputSpillOptions = source.OutputSpillOptions;
         BeforeCallHook = beforeCallHook;

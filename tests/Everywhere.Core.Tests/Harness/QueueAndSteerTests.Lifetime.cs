@@ -541,7 +541,53 @@ public sealed partial class QueueAndSteerTests
     }
 
     [AvaloniaTest]
-    public async Task RunSubagent_WhenNestedToolExceedsItsBudget_KeepsTheResultInTheParentTurn()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ManageSubagent_WhenStoppingAtPublication_PersistsTheFirstTurnAndItsReference(bool shouldArchive)
+    {
+        await using var harness = new TestChatHarness(shouldIncludeEssentialPlugin: true);
+        var root = harness.Root;
+        var metadata = root.Data.Metadata;
+        var stopping = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        root.PropertyChanged += (_, args) =>
+        {
+            // Close admission at the first instant the sidebar can see the child.
+            if (args.PropertyName == nameof(RootChatContext.HasSubagents))
+            {
+                stopping.TrySetResult(root.StopAsync());
+            }
+        };
+        harness.ConfigureHandler((number, _, _) => Task.FromResult(number == 1
+            ? CreateToolBatchSseResponse((
+                "spawn",
+                "manage_subagent",
+                """{"action":"spawn","title":"Review","prompt":"Check imports"}"""))
+            : CreateTextSseResponse("Done")));
+
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Start", []), harness.Assistant);
+        await stopping.Task.Unwrap().WaitAsync(TimeSpan.FromSeconds(5));
+        if (shouldArchive)
+        {
+            await harness.ContextManager.ArchiveAsync(metadata);
+            Assert.That(metadata.IsArchived, Is.True);
+        }
+        else
+        {
+            await harness.ContextManager.DisposeAsync();
+        }
+
+        var storage = new ChatTurnStorage(harness.DbFactory);
+        await using var reopened = new RootChatContext(await storage.GetChatContextAsync(metadata), storage);
+        var child = reopened.Data.Subagents.Values.Single();
+        var tail = await reopened.ResolveSubagentTailAsync(child.Metadata.Id, reopened.Data.SelectedNodes[^1]);
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(child.SelectedTurns, Has.Count.EqualTo(1));
+        Assert.That(tail, Is.SameAs(child.SelectedNodes[^1]));
+        Assert.That(tail?.MessageKind, Is.EqualTo(ChatMessageKind.Assistant));
+    }
+
+    [AvaloniaTest]
+    public async Task ManageSubagent_WhenNestedToolExceedsItsBudget_KeepsTheResultInTheParentTurn()
     {
         var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -559,8 +605,8 @@ public sealed partial class QueueAndSteerTests
             {
                 return Task.FromResult(CreateToolBatchSseResponse((
                     "research",
-                    "run_subagent",
-                    """{"prompt":"Read this page","title":"Research","runInBackground":true}""")));
+                    "manage_subagent",
+                    """{"action":"spawn","prompt":"Read this page","title":"Research","runInBackground":true}""")));
             }
 
             var input = body.GetProperty("input").ToString();
@@ -592,7 +638,7 @@ public sealed partial class QueueAndSteerTests
             .Single();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(root.BackgroundJobs.ListJobs().Single().ToolName, Is.EqualTo("run_subagent"));
+            Assert.That(root.BackgroundJobs.ListJobs().Single().ToolName, Is.EqualTo("manage_subagent"));
             Assert.That(notification.Output, Does.Contain("Child read the page."));
         }
     }

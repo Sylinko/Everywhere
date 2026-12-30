@@ -32,7 +32,7 @@ There is no provider-specific forced tool selection, prose/JSON decision parser,
 
 A new turn captures the saved mode when the user message enters the conversation tree, before statistics, attachments, visual processing or generation initialization. This includes edits. A queued message captures the mode when it leaves the tray to start its turn, not when it was queued. Switch now is available during input processing.
 
-An ordinary child inherits the turn's state. Steer and background completion (Wake) continue the same active turn even if the previous foreground generation has ended. Neither takes a fresh snapshot.
+Each subagent request inherits the calling turn's approval state. Continuing an existing subagent in a later turn reuses its history, not its former approval mode. Steer and background completion (Wake) continue the same active turn even if the previous foreground generation has ended. Neither takes a fresh snapshot.
 
 Archiving pauses undelivered inputs and clears the turn's approval state after its work stops. Even if restoration reuses the same chat context, resuming a pending Steer captures the current saved mode.
 
@@ -94,7 +94,7 @@ Private messages, reasoning, and file results are transient and excluded from ma
 
 Within the writable assistant, history ends immediately before the pending invocation. Earlier calls require a recorded result and must have entered their tool binding. A queued receipt, a skipped call, an outer denial, or cancellation before entry is not a past action. Older messages without an execution marker retain result-based filtering. Projection retains names/arguments, not bulk outputs or assistant prose/reasoning. A result alone does not prove success or authorization. Attachments use existing paths, descriptions, selected text, or headers; there is no new screenshot/OCR or ingestion pipeline.
 
-Input is frozen before requests. Arguments containing `prompt`, including delegation calls, are action data. There is no `run_subagent` exception or reconstruction of its internal ChatMessage conversion.
+Input is frozen before requests. Arguments containing `prompt`, including `manage_subagent` calls, are action data. Approval does not reconstruct the child conversation from those arguments.
 
 `ToolApprovalScope.Create<T>(operation, details, JsonTypeInfo<T>?)` captures a JSON snapshot. Built-in callers supply source-generated metadata; omission uses reflection serialization. Other tools can supply their own types and metadata through the optional consent parameter.
 

@@ -1,12 +1,70 @@
 ﻿using Avalonia.Headless.NUnit;
+using Everywhere.Automation;
 using Everywhere.Chat;
 using Everywhere.Core.Tests.Chat;
+using Everywhere.Core.Tests.ProcessIsolation;
 using Everywhere.Storage;
 
 namespace Everywhere.Core.Tests.Harness;
 
 public sealed partial class QueueAndSteerTests
 {
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task VisualTurns_WhenProcessingChatInputs_OnlyAdvanceExistingContextsAtTurnBoundaries(bool hasVisualContext)
+    {
+        await using var harness = new TestChatHarness(visualBackend: new AutomationHostSessionTests.TestBackend());
+        harness.ConfigureHandler((_, _, _) => Task.FromResult(CreateTextSseResponse("Done.")));
+        var root = harness.Root;
+        var service = harness.ChatService;
+        var requests = harness.Requests;
+
+        // With no retention, observing the same element yields a new ID exactly when its turn changes.
+        var context = hasVisualContext ? await harness.AttachVisualContextAsync(maximumRetainedTurnCount: 0) : null;
+        var query = new VisualQueryRequest { Directions = VisualContextTraverseDirections.Origin };
+        await CheckAsync(0, 1);
+
+        await service.SendMessageAsync(root, new UserChatMessage("Start", []), harness.Assistant);
+        await CheckAsync(1, 2);
+
+        root.PendingInputs.Enqueue(new UserChatMessage("Queued", []), ChatInputDeliveryMode.Queue, harness.Assistant);
+        await CheckAsync(2, 3);
+
+        root.PendingInputs.Enqueue(new UserChatMessage("Steer", []), ChatInputDeliveryMode.Steer, harness.Assistant);
+        await CheckAsync(3, 3);
+
+        await service.EditAsync(root, root.Data.SelectedTurns[^1].UserNode, new UserChatMessage("Edited", []));
+        await CheckAsync(4, 4);
+
+        service.Retry(root, root.Data.SelectedNodes[^1]);
+        await CheckAsync(5, 5);
+
+        var wake = new ChatBackgroundJobNotification("bg-1", "read_file", "Read", true, "Done", null, DateTimeOffset.UtcNow);
+        root.PendingInputs.EnqueueWakeNotification(wake);
+        root.RequestDrain();
+        await CheckAsync(6, 6);
+
+        service.Continue(root, root.Data.SelectedNodes[^1]);
+        await CheckAsync(7, 6);
+
+        var stopped = wake with { JobId = "bg-2", StoppedEpoch = root.PendingInputs.HardCancelEpoch };
+        root.PendingInputs.EnqueueWakeNotification(stopped);
+        root.RequestDrain();
+        await CheckAsync(7, 6);
+        Assert.That(root.Data.SelectedNodes[^1].Message, Is.TypeOf<BackgroundJobNotificationChatMessage>());
+
+        async Task CheckAsync(int expectedRequests, int targetId)
+        {
+            await WaitUntilAsync(() => !root.HasWork && requests.Count == expectedRequests, TimeSpan.FromSeconds(5));
+            Assert.That(root.VisualState.HasLiveContext, Is.EqualTo(hasVisualContext));
+            if (context is null) return;
+
+            var result = await context.BuildDefaultAsync(query);
+            Assert.That(result.Content, Does.Contain($"id={targetId}"));
+        }
+    }
+
     [AvaloniaTest]
     public async Task Resume_WhenAnEarlierBranchChoiceSelectsACompletedReply_DoesNotAnswerItAgain()
     {

@@ -35,8 +35,35 @@ public class ObservableToolRulesets : ObservableDictionary<string, bool>, IToolR
     public bool? GetPluginRule(IChatPluginKey plugin) =>
         TryGetValue(ToolSettingsKey.ForPlugin(plugin), out var value) ? value : null;
 
-    public bool? GetFunctionRule(IChatPluginKey plugin, ChatFunction function) =>
-        TryGetValue(ToolSettingsKey.ForFunction(plugin, function), out var value) ? value : null;
+    public bool? GetFunctionRule(IChatPluginKey plugin, ChatFunction function)
+    {
+        if (TryGetValue(ToolSettingsKey.ForFunction(plugin, function), out var value)) return value;
+
+        var legacyName = ToolSettingsKey.GetLegacyFunctionName(plugin, function);
+        if (legacyName is null) return null;
+
+        return TryGetValue(ToolSettingsKey.ForFunction(plugin.Key, legacyName), out value) ? value : null;
+    }
+
+    internal void SetFunctionOverride(IChatPluginKey plugin, ChatFunction function, bool value, bool baseline)
+    {
+        var key = ToolSettingsKey.ForFunction(plugin, function);
+        if (value != baseline)
+        {
+            this[key] = value;
+        }
+
+        // Returning to the default must remove both keys, or an old override would take effect again.
+        if (ToolSettingsKey.GetLegacyFunctionName(plugin, function) is { } legacyName)
+        {
+            Remove(ToolSettingsKey.ForFunction(plugin.Key, legacyName));
+        }
+
+        if (value == baseline)
+        {
+            Remove(key);
+        }
+    }
 }
 
 /// <summary>
@@ -81,16 +108,8 @@ public static class ToolBypassApprovalPolicy
     {
         if (!function.CanBypassApproval) return;
 
-        var key = ToolSettingsKey.ForFunction(plugin, function);
         var baseline = rulesets.GetPluginRule(plugin) ?? function.IsDefaultBypassApproval;
-        if (value == baseline)
-        {
-            rulesets.Remove(key);
-        }
-        else
-        {
-            rulesets[key] = value;
-        }
+        rulesets.SetFunctionOverride(plugin, function, value, baseline);
     }
 
     public static void RemovePluginRules(ObservableToolRulesets rulesets, string pluginKey)
@@ -139,6 +158,12 @@ public static class ToolSettingsKey
 
     public static string ForFunction(string pluginKey, string functionName) =>
         $"f:{Escape(pluginKey)}/{Escape(functionName)}";
+
+    // Only settings recognize the old name. The model gets one tool declaration.
+    internal static string? GetLegacyFunctionName(IChatPluginKey plugin, ChatFunction function)
+    {
+        return function.Name == "manage_subagent" && plugin.Key == "builtin.essential" ? "run_subagent" : null;
+    }
 
     public static string ForFunctionPrefix(string pluginKey) => $"f:{Escape(pluginKey)}/";
 

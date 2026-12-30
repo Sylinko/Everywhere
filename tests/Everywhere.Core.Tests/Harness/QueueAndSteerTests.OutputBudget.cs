@@ -61,7 +61,7 @@ public sealed partial class QueueAndSteerTests
         var job = await root.BackgroundJobs.RegisterDetachedJobAsync(
             root,
             null,
-            "run_subagent",
+            "manage_subagent",
             "Read the docs",
             message,
             release.Task,

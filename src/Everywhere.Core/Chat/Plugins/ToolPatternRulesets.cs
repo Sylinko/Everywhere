@@ -84,8 +84,16 @@ public class ToolPatternRulesets : Dictionary<string, ToolFunctionPatternRuleset
     public bool? GetFunctionRule(IChatPluginKey plugin, ChatFunction function)
     {
         bool? result = null;
+        var legacyName = ToolSettingsKey.GetLegacyFunctionName(plugin, function);
         foreach (var (_, functions) in GetMatchingPluginRules(plugin.Key))
         {
+            // A legacy exact rule still outranks wildcards, but never an explicit current name.
+            if (legacyName is not null && functions.TryGetValue(legacyName, out var legacyValue))
+            {
+                result = functions.GetValueOrDefault(function.Name, legacyValue);
+                continue;
+            }
+
             foreach (var (functionPattern, enabled) in OrderBySpecificity(functions))
             {
                 if (IsMatch(functionPattern, function.Name))

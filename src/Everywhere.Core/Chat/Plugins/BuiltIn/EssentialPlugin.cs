@@ -3,13 +3,11 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Avalonia.Media;
 using Everywhere.AI;
-using Everywhere.AI.Prompts;
 using Everywhere.Chat.Permissions;
 using Everywhere.Chat.Plugins.BuiltIn.FileSystem;
 using Everywhere.Common;
 using Everywhere.Configuration;
 using Everywhere.Harness;
-using Everywhere.Statistics;
 using Everywhere.Storage;
 using KubaiIcons.Avalonia;
 using Tabler.Avalonia;
@@ -18,9 +16,9 @@ namespace Everywhere.Chat.Plugins.BuiltIn;
 
 /// <summary>
 /// Provides essential functionalities for chat interactions.
-/// e.g., run_subagent, manage_todo, etc.
+/// e.g., manage_subagent, manage_todo, etc.
 /// </summary>
-public sealed class EssentialPlugin : BuiltInChatPlugin
+public sealed partial class EssentialPlugin : BuiltInChatPlugin
 {
     /// <inheritdoc />
     public override IDynamicLocaleKey HeaderKey { get; } = new DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_Header);
@@ -83,11 +81,13 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         {
             list.Add(
                 new NativeChatFunction(
-                    RunSubagentAsync,
+                    ManageSubagentAsync,
                     ChatFunctionPermissions.None,
                     TablerIconKind.Robot)
                 {
-                    Backgrounding = ToolBackgroundingPolicy.AllowIndependent
+                    Backgrounding = ToolBackgroundingPolicy.AllowIndependent,
+                    IsControlCall = static call => call.Arguments?.TryGetValue("action", out var action) is true &&
+                        string.Equals(action?.ToString(), nameof(SubagentAction.Stop), StringComparison.OrdinalIgnoreCase)
                 });
             list.Add(
                 new NativeChatFunction(
@@ -135,123 +135,6 @@ public sealed class EssentialPlugin : BuiltInChatPlugin
         });
 
         return ValueTask.FromResult(adapted);
-    }
-
-    [ChatFunction("run_subagent")]
-    [Description(
-        """
-        Launch an isolated subagent to handle self-contained complex tasks autonomously, such as multi-file research, investigation, or parallelizable subtasks that would otherwise clutter the main context.
-        The subagent has access to the same tools except it CANNOT call run_subagent.
-        Each invocation is stateless and cannot see the parent conversation, so include all necessary context, constraints, file paths, and expected output format in the prompt.
-        Set runInBackground to true for independent or parallelizable subtasks that do not need to block the current turn.
-        """)]
-    [DynamicLocaleKey(LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Header, LocaleKey.BuiltInChatPlugin_Essential_RunSubagent_Description)]
-    private async Task<string> RunSubagentAsync(
-        [FromChatServices] IChatService chatService,
-        [FromChatServices] Assistant assistant,
-        [FromChatServices] IChatPluginUserInterface userInterface,
-        [FromChatServices] IChatPluginExecutionContext executionContext,
-        [FromChatServices] ChatContext chatContext,
-        [Description("Self-contained task instructions for the subagent, including objective, relevant context, constraints, and expected output format.")]
-        string prompt,
-        [Description("A concise title for the agent's task")] string title,
-        [Description(
-            "Set true to start the subagent in the background and return a job ID immediately; " +
-            "you will be notified automatically with a <background-job> message when it completes. " +
-            "Leave false (default) to wait for the result in the foreground when you need it before continuing.")]
-        bool runInBackground = false,
-        CancellationToken cancellationToken = default
-    )
-    {
-        // Fork a temporary chat context for the subagent
-        var (nestedContext, userNode, assistantNode) = await chatContext.DispatchAsync(() =>
-        {
-            var child = chatContext.CreateNested(title);
-            var user = child.Data.StartTurn(new UserChatMessage(prompt, []));
-            var assistantMessage = new AssistantChatMessage();
-            return (child, user, child.Data.Append(assistantMessage));
-        });
-        var forkedChatContext = nestedContext.Data;
-
-        // Display the chat data in the UI
-        if (!runInBackground)
-        {
-            await userInterface.SetActivityPreviewAsync(new ChatPluginSubagentActivityPreview(forkedChatContext));
-        }
-
-        await userInterface.DisplaySink.AppendSubagentAsync(forkedChatContext);
-
-        var specializedAssistant = _assistantSpecializationResolver.Resolve(_systemAssistantSettings.SubagentAssistant, assistant);
-
-        if (runInBackground)
-        {
-            executionContext.TryMoveToBackground(BackgroundMode.Independent);
-        }
-
-        // The subagent has its own ChatData and FunctionCallContext. Do not let the parent
-        // tool's ambient invocation context leak into nested kernel-service resolution while the
-        // child generation is waiting for model output or user consent.
-        using var parentFunctionCallContextScope = FunctionCallContext.SuppressCurrent(FunctionCallContext.Current?.GenerationContext);
-        var generationResult = default(ChatGenerationResult);
-        try
-        {
-            await nestedContext.ExecuteAsync(
-                async childToken =>
-                {
-                    // Liveness starts only after work admission. GenerateAsync owns its completion.
-                    await nestedContext.DispatchAsync(() => ((AssistantChatMessage)assistantNode.Message).IsBusy = true);
-                    generationResult = await chatService.GenerateAsync(
-                        nestedContext,
-                        specializedAssistant,
-                        assistantNode,
-                        CompressionBoundary.Before(userNode),
-                        systemPromptOverride: DefaultPrompts.SubagentSystemPrompt,
-                        enableNotifications: false,
-                        purpose: StatisticsModelInvocationPurpose.SubagentResponse,
-                        cancellationToken: childToken);
-                },
-                cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            if (executionContext.IsBackgrounded) PublishPartialOutput();
-            if (cancellationToken.IsCancellationRequested) throw;
-            if (executionContext.IsBackgrounded) throw new OperationCanceledException("The subagent was stopped.");
-
-            throw new OperationCanceledException(
-                "The subagent was stopped. Partial output: " +
-                forkedChatContext.SelectedNodes.AsValueEnumerable().Select(node => node.Message).OfType<AssistantChatMessage>().LastOrDefault());
-        }
-
-        if (generationResult?.Error is { } error)
-        {
-            var reason = "The subagent failed: " + error.Message;
-            if (executionContext.IsBackgrounded)
-            {
-                PublishPartialOutput();
-            }
-            else
-            {
-                reason += ". Partial output: " + generationResult.Output;
-            }
-
-            throw new HandledException(
-                new Exception(reason, error),
-                error.GetFriendlyMessage());
-        }
-
-        return generationResult?.Output ?? string.Empty;
-
-        void PublishPartialOutput()
-        {
-            var replies = forkedChatContext.SelectedNodes
-                .Select(node => node.Message)
-                .OfType<AssistantChatMessage>()
-                .Select(message => message.ToString())
-                .Where(text => !string.IsNullOrWhiteSpace(text));
-            var text = string.Join('\n', replies);
-            if (text.Length > 0) executionContext.SetPartialOutput(ToolContentResult.PartialText(text));
-        }
     }
 
     [ChatFunction("manage_todo")]

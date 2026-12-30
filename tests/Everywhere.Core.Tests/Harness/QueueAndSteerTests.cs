@@ -298,8 +298,11 @@ public sealed partial class QueueAndSteerTests
     }
 
     [AvaloniaTest]
-    public async Task Subagent_WhenStoppedAfterDetach_RetainsPartialAssistantOutput()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ManageSubagent_WhenStoppedWithPartialOutput_PreservesAgentIdAndReason(bool shouldDetach)
     {
+        var text = $"Beginning{string.Concat(Enumerable.Repeat(" sample", 24000))} partial subagent answer";
         var childStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var plugin = new SteerTestPlugin(onConsentTool: async (_, _, ct) =>
         {
@@ -312,10 +315,14 @@ public sealed partial class QueueAndSteerTests
         {
             if (number == 1)
             {
-                return Task.FromResult(CreateToolBatchSseResponse((
-                    "sub",
-                    "run_subagent",
-                    """{"title":"Check","prompt":"Check the file","runInBackground":true}""")));
+                var args = JsonSerializer.Serialize(new
+                {
+                    action = "spawn",
+                    title = "Check",
+                    prompt = "Check the file",
+                    runInBackground = shouldDetach
+                });
+                return Task.FromResult(CreateToolBatchSseResponse(("sub", "manage_subagent", args)));
             }
 
             if (body.GetRawText().Contains("Parent request", StringComparison.Ordinal))
@@ -324,7 +331,12 @@ public sealed partial class QueueAndSteerTests
             }
 
             return Task.FromResult(BuildSse([
-                """{"event_type":"step.start","index":0,"step":{"type":"model_output","content":[{"type":"text","text":"partial subagent answer"}]}}""",
+                JsonSerializer.Serialize(new
+                {
+                    event_type = "step.start",
+                    index = 0,
+                    step = new { type = "model_output", content = new[] { new { type = "text", text } } }
+                }),
                 """{"event_type":"step.stop","index":0}""",
                 """{"event_type":"step.start","index":1,"step":{"type":"function_call","id":"probe","name":"consent_probe","arguments":{}}}""",
                 """{"event_type":"step.stop","index":1}""",
@@ -335,34 +347,174 @@ public sealed partial class QueueAndSteerTests
         var root = harness.Root;
         await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Parent request", []), harness.Assistant);
         await childStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await WaitUntilAsync(() => root.BackgroundJobs.ActiveJobs.Count == 1, TimeSpan.FromSeconds(5));
-
-        var job = root.BackgroundJobs.ActiveJobs.Single();
-        job.RequestStop();
-        await WaitUntilAsync(() => job.IsCompleted && !root.IsBusy, TimeSpan.FromSeconds(5));
-
-        Assert.Multiple(() =>
+        var agentId = root.Data.Subagents.Keys.Single();
+        if (shouldDetach)
         {
+            await WaitUntilAsync(() => root.BackgroundJobs.ActiveJobs.Count == 1, TimeSpan.FromSeconds(5));
+            root.BackgroundJobs.ActiveJobs.Single().RequestStop();
+        }
+        else
+        {
+            root.CancelOperation(root.GetSubagent(agentId));
+        }
+
+        await WaitUntilAsync(() => !root.IsBusy && root.CanChangeBranch, TimeSpan.FromSeconds(5));
+        var file = Directory.GetFiles(Path.Combine(root.WorkingDirectory, ToolOutputWriter.OutputDirectoryName)).Single();
+        Assert.That(await File.ReadAllTextAsync(file), Does.Contain(text));
+        if (shouldDetach)
+        {
+            var job = root.BackgroundJobs.ListJobs().Single();
+            using var assertions = Assert.EnterMultipleScope();
             Assert.That(job.IsSuccess, Is.False);
             Assert.That(job.ErrorMessage, Is.EqualTo("Stopped."));
-            Assert.That(job.Output, Does.Contain("partial subagent answer"));
-        });
+            Assert.That(job.Output, Does.Contain("partial subagent answer").And.Contain(agentId.ToString("D")));
+        }
+        else
+        {
+            // No handoff preceded this result. The parent must be able to resume without reading the file.
+            var step = harness.Requests[^1].GetProperty("input").EnumerateArray().Last();
+            var preview = GetToolResultText(step);
+            using var assertions = Assert.EnterMultipleScope();
+            Assert.That(step.GetProperty("is_error").GetBoolean(), Is.True);
+            Assert.That(preview, Does.Contain("Stopped.").And.Contain(agentId.ToString("D")));
+            Assert.That(preview, Does.Contain(file).And.Contain("partial subagent answer").And.Not.Contain("Beginning"));
+        }
     }
 
     [AvaloniaTest]
-    public async Task RunSubagent_WhenRunInBackgroundIsTrue_DetachesImmediatelyWithDisplayBlockAndWakesOnCompletion()
+    public async Task ManageSubagent_WhenSteered_RejectsConcurrentContinuationAndAllowsReuseAfterStop()
     {
-        var essentialSettings = new Settings(Substitute.For<IServiceProvider>());
-        var essential = new EssentialPlugin(
-            essentialSettings,
-            new AssistantSpecializationResolver(
-                new AssistantCatalog(
-                Substitute.For<IPresetModelProvider>(),
-                Substitute.For<IOfficialModelProvider>(),
-                new Everywhere.Authentication.AuthenticationProviderRegistry()),
-                essentialSettings),
-            Substitute.For<IBlobStorage>());
-        using var harness = new TestChatHarness(extraPlugin: essential);
+        await using var harness = new TestChatHarness(shouldIncludeEssentialPlugin: true);
+        var root = harness.Root;
+        var childStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.ConfigureHandler(async (number, _, ct) =>
+        {
+            if (number == 1)
+            {
+                return CreateToolBatchSseResponse((
+                    "spawn",
+                    "manage_subagent",
+                    """{"action":"spawn","title":"Research","prompt":"Check the file"}"""));
+            }
+
+            if (number == 2)
+            {
+                childStarted.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            }
+
+            // Steer must release execution order: neither call may queue behind the blocked child.
+            var agentId = root.Data.Subagents.Keys.Single();
+            return number switch
+            {
+                3 => CreateToolBatchSseResponse((
+                    "busy",
+                    "manage_subagent",
+                    JsonSerializer.Serialize(new { action = "continue", agentId, prompt = "Do not start" }))),
+                4 => CreateToolBatchSseResponse((
+                    "stop",
+                    "manage_subagent",
+                    JsonSerializer.Serialize(new { action = "stop", agentId }))),
+                _ => CreateTextSseResponse("Noted.")
+            };
+        });
+
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Delegate this", []), harness.Assistant);
+        await childStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var agent = root.GetSubagent(root.Data.Subagents.Keys.Single());
+        Assert.That(root.BackgroundJobs.ListJobs(), Is.Empty);
+        await harness.ChatService.SubmitMessageAsync(
+            root,
+            new UserChatMessage("If the agent is busy, stop it", []),
+            harness.Assistant,
+            ChatInputDeliveryMode.Steer);
+        await WaitUntilAsync(() => !root.IsBusy && root.CanChangeBranch, TimeSpan.FromSeconds(5));
+
+        var job = root.BackgroundJobs.ListJobs().Single();
+        var id = agent.Data.Metadata.Id;
+        var rejection = harness.Requests[3].GetProperty("input").EnumerateArray()
+            .Single(step => step.GetProperty("type").GetString() == "function_result" &&
+                step.GetProperty("call_id").GetString() == "busy");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(harness.Requests[2].GetProperty("input").ToString(), Does.Contain(job.JobId).And.Contain(id.ToString("D")));
+            Assert.That(rejection.GetProperty("is_error").GetBoolean(), Is.True);
+            Assert.That(GetToolResultText(rejection), Does.Contain(id.ToString("D")).And.Contain("already running").IgnoreCase);
+            Assert.That(harness.Requests[4].GetProperty("input").ToString(), Does.Contain("Stop requested").IgnoreCase);
+            Assert.That(job.Status, Is.EqualTo("canceled"));
+            Assert.That(agent.Data.GetAllNodes().Count(node => node.IsTurnStart), Is.EqualTo(1));
+        }
+
+        var previousRequests = harness.Requests.Count;
+        var resume = JsonSerializer.Serialize(new { action = "continue", agentId = id, prompt = "Finish the check" });
+        harness.ConfigureHandler((number, _, _) => Task.FromResult((number - previousRequests) switch
+        {
+            1 => CreateToolBatchSseResponse(("resume", "manage_subagent", resume)),
+            2 => CreateTextSseResponse("Child resumed."),
+            _ => CreateTextSseResponse("Done.")
+        }));
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Resume the task", []), harness.Assistant);
+        await WaitUntilAsync(() => !root.IsBusy, TimeSpan.FromSeconds(5));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(root.GetSubagent(id), Is.SameAs(agent));
+            Assert.That(agent.Data.SelectedTurns, Has.Count.EqualTo(2));
+            Assert.That(harness.Requests[^1].GetProperty("input").ToString(), Does.Contain("Child resumed."));
+            Assert.That(root.BackgroundJobs.ListJobs(), Has.Count.EqualTo(1));
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task ManageSubagent_WhenQueuedContinuationIsUnavailable_ReportsFailure()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var plugin = new SteerTestPlugin(onConsentTool: async (_, execution, token) =>
+        {
+            execution.TryMoveToBackground();
+            await release.Task.WaitAsync(token);
+            return "Ready";
+        });
+        await using var harness = new TestChatHarness(plugin, shouldIncludeEssentialPlugin: true);
+        var root = harness.Root;
+        var agentId = Guid.NewGuid();
+        var args = JsonSerializer.Serialize(new { action = "continue", agentId, prompt = "Finish the check" });
+        harness.ConfigureHandler((number, _, _) => Task.FromResult(number == 1
+            ? CreateToolBatchSseResponse(("first", "consent_probe", "{}"), ("resume", "manage_subagent", args))
+            : CreateTextSseResponse("Noted.")));
+
+        await harness.ChatService.SendMessageAsync(root, new UserChatMessage("Resume the task", []), harness.Assistant);
+        try
+        {
+            await WaitUntilAsync(() => !root.HasForegroundOperation && root.BackgroundJobs.ActiveJobs.Count == 2, TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        await WaitUntilAsync(() => !root.IsBusy, TimeSpan.FromSeconds(5));
+        var job = root.BackgroundJobs.ListJobs().Single(item => item.ToolName == "manage_subagent");
+        var wake = root.Data.SelectedNodes.Select(node => node.Message)
+            .OfType<BackgroundJobNotificationChatMessage>()
+            .Single(message => message.JobId == job.JobId);
+        var invocation = harness.Statistics.ReceivedCalls().SelectMany(call => call.GetArguments())
+            .OfType<StatisticsToolInvocationDraft>()
+            .Single(draft => draft.FunctionName == "manage_subagent");
+        using var assertions = Assert.EnterMultipleScope();
+        Assert.That(job.Status, Is.EqualTo("failed"));
+        Assert.That(wake.IsSuccess, Is.False);
+        Assert.That(wake.Output, Does.Contain(agentId.ToString("D")).And.Contain("not available"));
+        await harness.Statistics.Received(1).CompleteToolInvocationAsync(
+            invocation.Id,
+            StatisticsToolInvocationStatus.Error,
+            Arg.Any<DateTimeOffset>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [AvaloniaTest]
+    public async Task ManageSubagent_WhenRunInBackgroundIsTrue_DetachesImmediatelyWithDisplayBlockAndWakesOnCompletion()
+    {
+        await using var harness = new TestChatHarness(shouldIncludeEssentialPlugin: true);
 
         var subagentRequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var subagentRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -389,9 +541,10 @@ public sealed partial class QueueAndSteerTests
 
             return CreateToolBatchSseResponse((
                 "c-subagent-bg",
-                "run_subagent",
+                "manage_subagent",
                 JsonSerializer.Serialize(new
                 {
+                    action = "spawn",
                     prompt = "Inspect background subtask",
                     title = "Background research",
                     runInBackground = true
@@ -410,18 +563,23 @@ public sealed partial class QueueAndSteerTests
         Dispatcher.UIThread.RunJobs();
 
         var job = root.BackgroundJobs.ActiveJobs.Single();
-        var subagentBlock = job.SourceMessage?.DisplayBlocks.OfType<ChatPluginSubagentDisplayBlock>().SingleOrDefault();
         try
         {
+            var reference = job.SourceMessage?.DisplayBlocks.OfType<ChatPluginSubagentReferenceBlock>().Single()
+                ?? throw new AssertionException("Missing subagent reference.");
+            var agent = root.GetSubagent(reference.AgentId);
+
             // The child and the parent's continuation can reach the provider in either order.
             var parentContinuation = harness.Requests.Skip(1)
                 .Select(request => request.GetProperty("input").ToString())
                 .Single(input => input.Contains("Parent background subagent start", StringComparison.Ordinal));
             using var assertions = Assert.EnterMultipleScope();
             Assert.That(parentContinuation, Does.Contain($"job_id: {job.JobId}"));
-            Assert.That(job.ToolName, Is.EqualTo("run_subagent"));
+            Assert.That(parentContinuation, Does.Contain(reference.AgentId.ToString("D")));
+            Assert.That(job.ToolName, Is.EqualTo("manage_subagent"));
             Assert.That(job.Label, Is.EqualTo("Background research"));
-            Assert.That(subagentBlock, Is.Not.Null);
+            Assert.That(agent.Data.SelectedTurns.Single().Id, Is.EqualTo(reference.TurnId));
+            Assert.That(root.CanChangeBranch, Is.False);
         }
         finally
         {
@@ -451,19 +609,9 @@ public sealed partial class QueueAndSteerTests
     }
 
     [AvaloniaTest]
-    public async Task RunSubagent_WhenRunInBackgroundIsFalse_WaitsInForegroundAndReturnsOutputDirectly()
+    public async Task ManageSubagent_WhenRunInBackgroundIsFalse_WaitsInForegroundAndReturnsOutputDirectly()
     {
-        var essentialSettings = new Settings(Substitute.For<IServiceProvider>());
-        var essential = new EssentialPlugin(
-            essentialSettings,
-            new AssistantSpecializationResolver(
-                new AssistantCatalog(
-                Substitute.For<IPresetModelProvider>(),
-                Substitute.For<IOfficialModelProvider>(),
-                new Everywhere.Authentication.AuthenticationProviderRegistry()),
-                essentialSettings),
-            Substitute.For<IBlobStorage>());
-        using var harness = new TestChatHarness(extraPlugin: essential);
+        await using var harness = new TestChatHarness(shouldIncludeEssentialPlugin: true);
 
         var subagentRequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var subagentRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -485,9 +633,10 @@ public sealed partial class QueueAndSteerTests
 
             return CreateToolBatchSseResponse((
                 "c-subagent-fg",
-                "run_subagent",
+                "manage_subagent",
                 JsonSerializer.Serialize(new
                 {
+                    action = "spawn",
                     prompt = "Inspect foreground subtask",
                     title = "Foreground research"
                 })));
@@ -512,16 +661,15 @@ public sealed partial class QueueAndSteerTests
         await WaitUntilAsync(() => !root.IsBusy, TimeSpan.FromSeconds(5));
         Dispatcher.UIThread.RunJobs();
 
-        var toolResultText = root.Data.SelectedNodes
+        var call = root.Data.SelectedNodes
             .Select(n => n.Message)
             .OfType<AssistantChatMessage>()
             .SelectMany(m => m.Items)
             .OfType<AssistantChatMessageFunctionCallSpan>()
             .SelectMany(s => s.FunctionCalls)
-            .SelectMany(fc => fc.Results)
-            .Single()
-            .Result?
-            .ToString();
+            .Single();
+        var reference = call.DisplayBlocks.OfType<ChatPluginSubagentReferenceBlock>().Single();
+        var toolResultText = call.Results.Single().Result?.ToString();
         var finalAssistantText = root.Data.SelectedNodes
             .Select(n => n.Message)
             .OfType<AssistantChatMessage>()
@@ -531,7 +679,8 @@ public sealed partial class QueueAndSteerTests
         {
             Assert.That(root.BackgroundJobs.ListJobs(), Is.Empty);
             Assert.That(root.Data.SelectedNodes.Any(n => n.Message is BackgroundJobNotificationChatMessage), Is.False);
-            Assert.That(toolResultText, Is.EqualTo("Foreground subagent output"));
+            Assert.That(toolResultText, Does.Contain(reference.AgentId.ToString("D")).And.Contain("Foreground subagent output"));
+            Assert.That(root.GetSubagent(reference.AgentId).Data.SelectedTurns.Single().Id, Is.EqualTo(reference.TurnId));
             Assert.That(finalAssistantText, Does.Contain("Parent finished using direct subagent output."));
         });
     }
@@ -1060,8 +1209,8 @@ public sealed partial class QueueAndSteerTests
         Assert.Multiple(() =>
         {
             Assert.That(essential.Functions.Any(f => f.Function.Name == "manage_background_jobs"), Is.True);
-            Assert.That(scope.TryGetBinding("run_subagent", out var runSubagentBinding, out _), Is.True);
-            Assert.That(runSubagentBinding!.Function.SupportsBackgrounding, Is.True);
+            Assert.That(scope.TryGetBinding("manage_subagent", out var subagentBinding, out _), Is.True);
+            Assert.That(subagentBinding?.Function.SupportsBackgrounding, Is.True);
             Assert.That(scope.TryGetBinding("execute_in_terminal", out var terminalBinding, out _), Is.True);
             Assert.That(terminalBinding!.Function.SupportsBackgrounding, Is.True);
             Assert.That(scope.TryGetBinding("manage_background_jobs", out var manageBinding, out _), Is.True);
@@ -1953,6 +2102,7 @@ public sealed partial class QueueAndSteerTests
         public ModAttachmentRegistry ModAttachments { get; } = new();
         public ChatContextManager ContextManager { get; }
         public ChatService ChatService { get; }
+        public ChatVisualService VisualService { get; }
         public IStatisticsRecorder Statistics { get; } = Substitute.For<IStatisticsRecorder>();
         public CustomAssistant Assistant { get; }
         public RootChatContext Root => ContextManager.Current;
@@ -1963,7 +2113,8 @@ public sealed partial class QueueAndSteerTests
             BuiltInChatPlugin? extraPlugin = null,
             ToolApprovalMode approvalMode = ToolApprovalMode.FullAccess,
             IReadOnlyList<FileHandler>? fileHandlers = null,
-            bool shouldIncludeEssentialPlugin = false)
+            bool shouldIncludeEssentialPlugin = false,
+            IVisualElementBackend? visualBackend = null)
         {
             _db = ChatTestDatabase.Create();
             var storage = new ChatTurnStorage(_db.Factory);
@@ -1985,7 +2136,7 @@ public sealed partial class QueueAndSteerTests
             _serverConnection = new RpcConnection(serverStream, isServer: true, rpcOptions);
             _clientConnection = new RpcConnection(clientStream, isServer: false, rpcOptions);
             _automationSession = new AutomationHostSession(
-                Substitute.For<IVisualElementBackend>(),
+                visualBackend ?? Substitute.For<IVisualElementBackend>(),
                 Substitute.For<IVisualPickerResolver>(),
                 Substitute.For<ITextSelectionMonitorFactory>());
             _automationSession.Bind(_serverConnection);
@@ -2047,8 +2198,8 @@ public sealed partial class QueueAndSteerTests
                 NullLoggerFactory.Instance,
                 new Everywhere.Authentication.AuthenticationProviderRegistry(),
                 new Everywhere.Authentication.AuthenticationHttpHandlerFactory(Substitute.For<System.Net.IWebProxy>()));
-            var visual = new ChatVisualService(new InMemoryHostConnectionSource(_clientConnection));
-            _disposables.Add(visual);
+            VisualService = new ChatVisualService(new InMemoryHostConnectionSource(_clientConnection));
+            _disposables.Add(VisualService);
 
             ChatService = new ChatService(
                 ContextManager,
@@ -2062,7 +2213,7 @@ public sealed partial class QueueAndSteerTests
                 ModAttachments,
                 new ChatToolRulesetRegistry(),
                 Statistics,
-                visual,
+                VisualService,
                 Substitute.For<IVisualContextScanEffect>(),
                 services,
                 new CapturingLogger<ChatService>(Logs));
@@ -2084,6 +2235,15 @@ public sealed partial class QueueAndSteerTests
 
         public void ConfigureHandler(Func<int, JsonElement, CancellationToken, Task<HttpResponseMessage>> handler) =>
             _handler.Configure(handler);
+
+        public async Task<RemoteVisualContext> AttachVisualContextAsync(int maximumRetainedTurnCount)
+        {
+            var client = new AutomationHostClient(_clientConnection);
+            var context = await client.CreateContextAsync(maximumRetainedTurnCount);
+            await context.EnsureTurnAsync();
+            Root.VisualState.ReplaceContext(_clientConnection, context);
+            return context;
+        }
 
         public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 

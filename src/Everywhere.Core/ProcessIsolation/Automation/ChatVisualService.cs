@@ -36,6 +36,19 @@ public sealed class ChatVisualService : IDisposable
     public ValueTask AdvanceTurnAsync(ChatVisualState state, CancellationToken cancellationToken = default) =>
         ExecuteAsync(state, static (context, token) => context.AdvanceTurnAsync(token), cancellationToken);
 
+    // A text-only chat has no targets to retire. On first use or after a disconnect,
+    // GetContextAsync opens the replacement context with an active turn.
+    internal ValueTask AdvanceTurnIfActiveAsync(ChatVisualState state, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!state.HasLiveContext)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        return AdvanceTurnAsync(state, cancellationToken);
+    }
+
     /// <summary>Acquires a draft-owned Anchor in the shared acquisition Context.</summary>
     public ValueTask<RemoteVisualAnchor?> AcquireAnchorAsync(
         VisualElementLocator locator,

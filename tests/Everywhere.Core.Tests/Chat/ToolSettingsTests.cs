@@ -76,6 +76,46 @@ public class ToolSettingsTests
     }
 
     [Test]
+    public void SetFunctionEnabled_WhenSubagentWasDisabledBeforeRename_CanRestoreDefaultWithoutKeepingLegacyRule()
+    {
+        using var plugin = new TestPlugin("essential", "manage_subagent");
+        var function = plugin.GetChatFunctions()[0];
+        var overrides = new ObservableToolRulesets { ["f:builtin.essential/run_subagent"] = false };
+        using var context = ToolSettingsContext.CreateAssistant(new ObservableToolRulesets(), overrides);
+
+        Assert.That(context.GetFunctionEnabled(plugin, function), Is.False);
+        context.SetFunctionEnabled(plugin, function, true);
+        Assert.That(context.GetFunctionEnabled(plugin, function), Is.True);
+        Assert.That(overrides, Is.Empty);
+
+        context.SetFunctionEnabled(plugin, function, false);
+        Assert.That(overrides["f:builtin.essential/manage_subagent"], Is.False);
+    }
+
+    [Test]
+    public void GetFunctionRule_WhenSubagentHasBothNames_PrefersCurrentNameAndLeavesOtherPluginsAlone()
+    {
+        using var plugin = new TestPlugin("essential", "manage_subagent");
+        using var other = new TestPlugin("other", "manage_subagent");
+        var function = plugin.GetChatFunctions()[0];
+        var overrides = new ObservableToolRulesets
+        {
+            ["f:builtin.essential/manage_subagent"] = false,
+            ["f:builtin.essential/run_subagent"] = true
+        };
+        var patterns = new ToolPatternRulesets
+        {
+            ["builtin.*"] = new ToolFunctionPatternRulesets { ["*"] = true, ["run_subagent"] = false }
+        };
+
+        Assert.That(overrides.GetFunctionRule(plugin, function), Is.False);
+        Assert.That(patterns.GetFunctionRule(plugin, function), Is.False);
+        Assert.That(patterns.GetFunctionRule(other, other.GetChatFunctions()[0]), Is.True);
+        patterns["builtin.*"]["manage_subagent"] = true;
+        Assert.That(patterns.GetFunctionRule(plugin, function), Is.True);
+    }
+
+    [Test]
     public void ToolPatternRulesets_WhenPatternsOverlap_MoreSpecificRulesWin()
     {
         using var plugin = new TestPlugin("web", "web_search", "web_extract");

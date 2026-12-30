@@ -158,7 +158,7 @@ public sealed class ToolSettingsContext : IDisposable
         var baseline = plugin is not McpChatPlugin ||
             _isGlobal ||
             (_global.GetFunctionRule(plugin, function) ?? true);
-        SetOverride(records, ToolSettingsKey.ForFunction(plugin, function), value, baseline);
+        records.SetFunctionOverride(plugin, function, value, baseline);
     }
 
     private static void SetOverride(ObservableToolRulesets records, string key, bool value, bool baseline)
