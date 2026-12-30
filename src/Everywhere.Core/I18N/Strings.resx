@@ -4840,6 +4840,18 @@ Option B: Clearer boundary, easier to maintain</value>
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Set your global shortcut</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Continue setup</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Skip setup</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>You can configure models and preferences yourself in the main window, and reopen the Welcome Page anytime from the bottom of the Home page. This guide will not show again at startup.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Skip setup?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

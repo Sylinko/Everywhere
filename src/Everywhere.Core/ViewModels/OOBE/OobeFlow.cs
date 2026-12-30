@@ -49,9 +49,21 @@ public abstract partial class OobeFlow : BusyViewModelBase
     public bool ShouldStartUsing { get; private set; }
 
     /// <summary>
-    /// Requests closing the host window. Native window closure also disposes this run.
+    /// Gets whether user-initiated dismissal should prompt for confirmation before skipping this flow.
+    /// </summary>
+    public virtual bool ShouldConfirmClose => false;
+
+    /// <summary>
+    /// Requests closing the host window unconditionally after the flow has completed or been skipped.
+    /// Native window closure also disposes this run.
     /// </summary>
     public event EventHandler? CloseRequested;
+
+    /// <summary>
+    /// Requests dismissing the host window through its normal close and confirmation flow without
+    /// prematurely cancelling or closing this run.
+    /// </summary>
+    public event EventHandler? DismissRequested;
 
     /// <summary>
     /// Signals the host view to play a scoped celebration effect (such as confetti on connection success).
@@ -185,6 +197,21 @@ public abstract partial class OobeFlow : BusyViewModelBase
     }
 
     /// <summary>
+    /// Allows derived flows to persist skip state when the user confirms skipping onboarding.
+    /// </summary>
+    protected virtual void OnSkipped() { }
+
+    /// <summary>
+    /// Marks the onboarding flow as skipped, cancels any in-flight operation, and closes the host window.
+    /// </summary>
+    public void Skip()
+    {
+        if (_isClosed) return;
+        OnSkipped();
+        Close();
+    }
+
+    /// <summary>
     /// Runs the flow's first-use action after its window has closed and disposed the run.
     /// Implementations dispatch application actions and must not restart owned operations.
     /// </summary>
@@ -264,6 +291,12 @@ public abstract partial class OobeFlow : BusyViewModelBase
     }
 
     [RelayCommand]
+    private void Dismiss()
+    {
+        if (_isClosed) return;
+        DismissRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void Close()
     {
         if (_isClosed) return;

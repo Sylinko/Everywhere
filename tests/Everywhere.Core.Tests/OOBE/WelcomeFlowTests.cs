@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -867,6 +868,141 @@ public sealed class WelcomeFlowTests
             Assert.That(flow.PresetConfiguration?.GetApiKeyId(), Is.EqualTo(Guid.Empty));
             Assert.That(flow.SelectedApiKey, Is.SameAs(ApiKey.Empty));
         });
+    }
+
+    [AvaloniaTest]
+    public void Skip_WhenUncompleted_RecordsWelcomeRequiredVersionWithoutMutatingFeatureSettings()
+    {
+        using var harness = new TestHarness();
+        using var flow = harness.CreateFlow();
+        var closeCount = 0;
+        flow.CloseRequested += (_, _) => closeCount++;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(flow.ShouldConfirmClose, Is.True);
+            Assert.That(harness.Settings.Shortcut.ChatWindow.IsEnabled, Is.True);
+            Assert.That(harness.Settings.TextSelection.IsToolbarEnabled, Is.False);
+        });
+
+        flow.Skip();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Settings.CompletedOobeVersion, Is.EqualTo(OobeCoordinator.WelcomeRequiredVersion));
+            Assert.That(harness.Settings.CompletedOobeVersion, Is.LessThan(OobeCoordinator.CurrentVersion));
+            Assert.That(harness.Settings.Shortcut.ChatWindow.IsEnabled, Is.True);
+            Assert.That(harness.Settings.TextSelection.IsToolbarEnabled, Is.False);
+            Assert.That(flow.ShouldStartUsing, Is.False);
+            Assert.That(flow.ShouldConfirmClose, Is.False);
+            Assert.That(closeCount, Is.EqualTo(1));
+        });
+    }
+
+    [AvaloniaTest]
+    public void Skip_WhenAlreadyCompletedCurrentVersion_PreservesCurrentVersion()
+    {
+        using var harness = new TestHarness();
+        harness.Settings.CompletedOobeVersion = OobeCoordinator.CurrentVersion;
+        using var flow = harness.CreateFlow();
+
+        Assert.That(flow.ShouldConfirmClose, Is.False);
+
+        flow.Skip();
+
+        Assert.That(harness.Settings.CompletedOobeVersion, Is.EqualTo(OobeCoordinator.CurrentVersion));
+    }
+
+    [AvaloniaTest]
+    public async Task Skip_WhenBusy_CancelsInFlightOperationAndPersistsSkip()
+    {
+        using var harness = new TestHarness();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var wasCancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendingChatClient = Substitute.For<MEAI.IChatClient>();
+        pendingChatClient.GetStreamingResponseAsync(
+                Arg.Any<IEnumerable<MEAI.ChatMessage>>(),
+                Arg.Any<MEAI.ChatOptions?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(call => StreamUntilCancelledAsync(started, wasCancelled, call.Arg<CancellationToken>()));
+        harness.ModelSessionFactory.Create(Arg.Any<Assistant>()).Returns(_ => new PendingModelSession(pendingChatClient));
+
+        using var flow = harness.CreateFlow();
+        var closeCount = 0;
+        flow.CloseRequested += (_, _) => closeCount++;
+
+        await flow.ContinueCommand.ExecuteAsync(null); // Intro -> Source
+        flow.SelectSourceCommand.Execute(WelcomeModelSource.Own);
+        flow.SelectModeCommand.Execute(true);
+        await flow.ContinueCommand.ExecuteAsync(null); // Source -> Configure
+        var advanced = (AdvancedAssistantConfiguration)flow.Assistant.Configuration;
+        advanced.Endpoint = "https://api.example.com/v1";
+        advanced.Schema = ModelProviderSchema.OpenAI;
+        advanced.ModelId = "gpt-5-mini";
+
+        var checkTask = flow.ContinueCommand.ExecuteAsync(null);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.That(flow.IsBusy, Is.True);
+
+        flow.Skip();
+
+        Assert.That(await wasCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
+        await checkTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Settings.CompletedOobeVersion, Is.EqualTo(OobeCoordinator.WelcomeRequiredVersion));
+            Assert.That(closeCount, Is.EqualTo(1));
+        });
+    }
+
+    [AvaloniaTest]
+    public void DismissCommand_WhenUncompleted_RaisesDismissRequestedWithoutClosingFlow()
+    {
+        using var harness = new TestHarness();
+        using var flow = harness.CreateFlow();
+        var dismissCount = 0;
+        var closeCount = 0;
+        flow.DismissRequested += (_, _) => dismissCount++;
+        flow.CloseRequested += (_, _) => closeCount++;
+
+        flow.DismissCommand.Execute(null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dismissCount, Is.EqualTo(1));
+            Assert.That(closeCount, Is.Zero);
+            Assert.That(harness.Settings.CompletedOobeVersion, Is.Zero);
+            Assert.That(flow.CanContinue, Is.True);
+        });
+    }
+
+    private static async IAsyncEnumerable<MEAI.ChatResponseUpdate> StreamUntilCancelledAsync(
+        TaskCompletionSource started,
+        TaskCompletionSource<bool> wasCancelled,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        started.TrySetResult();
+        try
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            wasCancelled.TrySetResult(true);
+            throw;
+        }
+
+        yield break;
+    }
+
+    private sealed class PendingModelSession(MEAI.IChatClient chatClient)
+        : ModelSession(
+            new AdvancedAssistantConfiguration(),
+            new ModelConnection(ModelProviderSchema.OpenAI, "https://example.invalid", null, new HttpClient(), null))
+    {
+        public override MEAI.IChatClient ChatClient => chatClient;
+        public override string Dialect => "openai";
     }
 
     private sealed class MessageRecorder<T>(Action onReceive) : IRecipient<T> where T : class

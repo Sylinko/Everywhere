@@ -4828,6 +4828,18 @@ Opzione B: gestisce meglio i casi limite ed è adatta alla manutenzione a lungo 
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Imposta la scorciatoia da tastiera</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Continua configurazione</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Salta configurazione</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Puoi configurare modelli e preferenze nella finestra principale e riaprire la Pagina di Benvenuto in qualsiasi momento dalla parte inferiore della Home. Questa guida non verrà più mostrata all’avvio.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Saltare la configurazione?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

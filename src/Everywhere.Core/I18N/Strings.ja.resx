@@ -4828,6 +4828,18 @@ Mods ページからこの Mod を無効化または確認できます。</value
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>呼び出しショートカットを設定</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>設定を続ける</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>ガイドをスキップ</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>メインウィンドウでモデルや設定を個別に構成でき、ホーム下部の「ウェルカムページ」からいつでも再表示できます。スキップすると、次回起動時に自動表示されなくなります。</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>初期設定ガイドをスキップしますか？</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

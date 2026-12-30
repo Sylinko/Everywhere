@@ -4828,6 +4828,18 @@ Opción B: ofrece límites más sólidos y facilita el mantenimiento a largo pla
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Configura el atajo de teclado</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Continuar configuración</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Omitir configuración</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Puedes configurar los modelos y preferencias por tu cuenta en la ventana principal y volver a abrir la Página de Bienvenida en cualquier momento desde la parte inferior de Inicio. Esta guía no volverá a mostrarse al iniciar.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>¿Omitir configuración?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

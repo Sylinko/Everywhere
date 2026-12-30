@@ -4828,6 +4828,18 @@ Seçenek B: Sınır durumlarını daha iyi ele alır, uzun vadeli bakım için u
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Kısayol Tuşunu Ayarlayın</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Kuruluma devam et</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Kurulumu atla</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Modelleri ve tercihleri ana pencerede kendiniz yapılandırabilir, Hoşgeldiniz Sayfası’nı istediğiniz zaman Ana sayfanın alt kısmından yeniden açabilirsiniz. Bu rehber başlangıçta tekrar gösterilmeyecektir.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Kurulum atlansın mı?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

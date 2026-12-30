@@ -4828,6 +4828,18 @@
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>設定喚起快捷鍵</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>繼續引導</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>略過引導</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>你可以在主介面中自行設定模型與偏好，並隨時從首頁底部的「歡迎頁面」重新開啟此引導。略過後，下次啟動將不再自動彈出。</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>略過初始引導？</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

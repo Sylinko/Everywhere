@@ -21,7 +21,8 @@ namespace Everywhere.ViewModels;
 /// <summary>
 /// Full first-use onboarding flow. Each instance owns one assistant draft and one guided prompt
 /// draft while preserving intermediate choices across source, mode, and back navigation.
-/// Saved artifacts survive cancellation, whereas completion version only advances upon shortcut confirmation.
+/// Saved artifacts survive cancellation; skipping records <see cref="OobeCoordinator.WelcomeRequiredVersion"/>,
+/// whereas completing text-selection setup advances to <see cref="OobeCoordinator.CurrentVersion"/>.
 /// </summary>
 public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
 {
@@ -333,6 +334,10 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
 
     public bool SupportsReasoning => Assistant.Configuration.DefaultReasoningCapabilities.HasReasoning;
 
+    /// <inheritdoc />
+    public override bool ShouldConfirmClose =>
+        Settings.CompletedOobeVersion < OobeCoordinator.WelcomeRequiredVersion;
+
     public TextSelectionToolbarActionsManager? TextSelectionActionsManager { get; }
 
     private readonly IModelSessionFactory _modelSessionFactory;
@@ -559,6 +564,12 @@ public sealed partial class WelcomeFlow : OobeFlow, IExceptionHandler
 
         Settings.CompletedOobeVersion = Math.Max(Settings.CompletedOobeVersion, OobeCoordinator.CurrentVersion);
         return true;
+    }
+
+    /// <inheritdoc />
+    protected override void OnSkipped()
+    {
+        Settings.CompletedOobeVersion = Math.Max(Settings.CompletedOobeVersion, OobeCoordinator.WelcomeRequiredVersion);
     }
 
     /// <inheritdoc />

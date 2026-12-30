@@ -301,10 +301,11 @@
         <Button
           Classes="Ghost Compact" DockPanel.Dock="Right"
           Padding="10,6" VerticalAlignment="Center"
-          Command="{Binding CloseCommand}"
+          Command="{Binding DismissCommand}"
           Content="{I18N {x:Static LocaleKey.Oobe_SetUpLater}}"
           CornerRadius="8" FontSize="12.5"
-          Foreground="{DynamicResource MutedColor}"/>
+          Foreground="{DynamicResource MutedColor}"
+          IsVisible="{Binding !CurrentStep?.IsFinal, FallbackValue=True}"/>
       </DockPanel>
 
       <!--  Workspace: Persistent Companion Orb + Adaptive Centered / Split Host + Bottom Footer  -->

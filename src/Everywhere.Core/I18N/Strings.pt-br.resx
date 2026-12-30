@@ -4828,6 +4828,18 @@ Opção B: oferece mais segurança nos casos-limite e é ideal para manutenção
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Defina o atalho de teclado</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Continuar configuração</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Pular configuração</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Você pode configurar modelos e preferências por conta própria na janela principal e reabrir a Página de Boas-Vindas a qualquer momento na parte inferior de Início. Este guia não será exibido novamente na inicialização.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Pular configuração?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

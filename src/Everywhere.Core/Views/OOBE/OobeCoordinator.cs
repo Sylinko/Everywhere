@@ -4,8 +4,9 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Threading;
 using Everywhere.Configuration;
 using Everywhere.Interop;
-using Everywhere.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using ShadUI;
 
 namespace Everywhere.Views;
 
@@ -98,10 +99,10 @@ public sealed class OobeCoordinator(
     /// <summary>
     /// Gets whether an onboarding window is currently active.
     /// </summary>
-    public bool IsActive => _activeWindow is not null;
+    public bool IsActive => _activeSession is not null;
 
     private IOobeHost? _host;
-    private Window? _activeWindow;
+    private OobeSession? _activeSession;
     private bool _hasCheckedStartup;
 
     /// <summary>
@@ -116,7 +117,7 @@ public sealed class OobeCoordinator(
     /// <returns><see langword="true"/> when an active onboarding window was focused; otherwise <see langword="false"/>.</returns>
     public bool TryFocusActive()
     {
-        if (_activeWindow is not { } existing) return false;
+        if (_activeSession is not { Window: var existing }) return false;
 
         FocusWindow(existing);
         return true;
@@ -167,9 +168,9 @@ public sealed class OobeCoordinator(
         _hasCheckedStartup = true;
         var session = createSession();
         var window = session.Window;
-        _activeWindow = window;
+        _activeSession = session;
         var wasMainWindowVisible = false;
-        window.Closed += HandleClosed;
+        window.Closed += HandleActiveSessionClosed;
         try
         {
             windowHelper.InitializeWindow(window);
@@ -179,8 +180,8 @@ public sealed class OobeCoordinator(
         }
         catch
         {
-            window.Closed -= HandleClosed;
-            _activeWindow = null;
+            window.Closed -= HandleActiveSessionClosed;
+            _activeSession = null;
             try
             {
                 session.Dispose();
@@ -199,35 +200,37 @@ public sealed class OobeCoordinator(
                 // Preserve the original Show/Initialize exception while restoring the shell.
             }
 
-            if (wasMainWindowVisible)
+            if (!wasMainWindowVisible) throw;
+
+            try
             {
-                try
-                {
-                    _host?.ShowMainWindow();
-                }
-                catch
-                {
-                    // Preserve the original Show/Initialize exception during rollback.
-                }
+                _host?.ShowMainWindow();
+            }
+            catch
+            {
+                // Preserve the original Show/Initialize exception during rollback.
             }
 
             throw;
         }
+    }
 
-        void HandleClosed(object? sender, EventArgs args)
+    private void HandleActiveSessionClosed(object? sender, EventArgs args)
+    {
+        if (_activeSession is not { } session) return;
+
+        session.Window.Closed -= HandleActiveSessionClosed;
+        _activeSession = null;
+        var handlePostClose = session.HandlePostClose;
+        session.Dispose();
+
+        Dispatcher.UIThread.Post(() =>
         {
-            window.Closed -= HandleClosed;
-            _activeWindow = null;
-            session.Dispose();
+            if (_host?.IsShuttingDown == true || _activeSession is not null) return;
+            if (handlePostClose?.Invoke() == true) return;
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_host?.IsShuttingDown == true || _activeWindow is not null) return;
-                if (session.HandlePostClose?.Invoke() == true) return;
-
-                _host?.ShowMainWindow();
-            });
-        }
+            _host?.ShowMainWindow();
+        });
     }
 
     /// <summary>
@@ -247,23 +250,8 @@ public sealed class OobeCoordinator(
             throw;
         }
 
-        void HandleCloseRequested(object? sender, EventArgs args) => window.Close();
-
-        flow.CloseRequested += HandleCloseRequested;
-        return new OobeSession(
-            window,
-            handlePostClose: () =>
-            {
-                if (!flow.ShouldStartUsing) return false;
-
-                flow.StartUsing();
-                return true;
-            },
-            onDisposed: () =>
-            {
-                flow.CloseRequested -= HandleCloseRequested;
-                flow.Dispose();
-            });
+        var controller = new FlowSessionController(this, flow, window);
+        return new OobeSession(window, controller.HandlePostClose, controller.Dispose);
     }
 
     private Func<OobeSession>? ResolvePendingStartupSessionFactory()
@@ -305,5 +293,117 @@ public sealed class OobeCoordinator(
         window.Topmost = true;
         window.Topmost = isTopmost;
         window.Activate();
+    }
+
+    private sealed class FlowSessionController : IDisposable
+    {
+        private readonly OobeCoordinator _coordinator;
+        private readonly OobeFlow _flow;
+        private readonly TransientWindow _window;
+        private readonly CancellationTokenSource _confirmCancellation = new();
+
+        private bool _isDirectCloseAllowed;
+        private bool _isConfirmingClose;
+        private bool _isDisposed;
+
+        public FlowSessionController(OobeCoordinator coordinator, OobeFlow flow, TransientWindow window)
+        {
+            _coordinator = coordinator;
+            _flow = flow;
+            _window = window;
+
+            _window.Closing += HandleClosing;
+            _flow.CloseRequested += HandleCloseRequested;
+            _flow.DismissRequested += HandleDismissRequested;
+        }
+
+        public bool HandlePostClose()
+        {
+            if (!_flow.ShouldStartUsing) return false;
+
+            _flow.StartUsing();
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed) return;
+
+            _isDisposed = true;
+            _window.Closing -= HandleClosing;
+            _flow.CloseRequested -= HandleCloseRequested;
+            _flow.DismissRequested -= HandleDismissRequested;
+            _confirmCancellation.Cancel();
+            _confirmCancellation.Dispose();
+            _flow.Dispose();
+        }
+
+        private void HandleCloseRequested(object? sender, EventArgs args)
+        {
+            _isDirectCloseAllowed = true;
+            _window.Close();
+        }
+
+        private void HandleDismissRequested(object? sender, EventArgs args) => _window.Close();
+
+        private void HandleClosing(object? sender, WindowClosingEventArgs args)
+        {
+            if (args.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
+            {
+                return;
+            }
+
+            if (_isDirectCloseAllowed || !_flow.ShouldConfirmClose)
+            {
+                return;
+            }
+
+            if (_isConfirmingClose)
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            if (DialogManager.ResolveHost(_window) is not { } dialogHost ||
+                !ReferenceEquals(TopLevel.GetTopLevel(dialogHost), _window))
+            {
+                Log.ForContext<OobeCoordinator>()
+                    .Warning("Skipping onboarding close confirmation because no DialogHost is attached to the onboarding window.");
+                return;
+            }
+
+            args.Cancel = true;
+            _isConfirmingClose = true;
+            ConfirmSkipAsync(dialogHost, _confirmCancellation.Token)
+                .Detach(Log.ForContext<OobeCoordinator>().ToExceptionHandler());
+        }
+
+        private async Task ConfirmSkipAsync(DialogHost dialogHost, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var result = await dialogHost
+                    .CreateDialog(
+                        LocaleKey.Oobe_SkipConfirmation_Message.I18N(),
+                        LocaleKey.Oobe_SkipConfirmation_Title.I18N())
+                    .WithPrimaryButton(LocaleKey.Oobe_SkipConfirmation_Confirm.I18N(), buttonStyle: ButtonStyle.Primary)
+                    .WithCancelButton(LocaleKey.Oobe_SkipConfirmation_Cancel.I18N())
+                    .Dismissible()
+                    .ShowAsync(cancellationToken);
+
+                if (_isDisposed || _coordinator._host?.IsShuttingDown == true) return;
+                if (result == DialogResult.Primary)
+                {
+                    _flow.Skip();
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                _isConfirmingClose = false;
+            }
+        }
     }
 }

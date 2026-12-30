@@ -4840,6 +4840,18 @@
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>设置唤起快捷键</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>继续引导</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>跳过引导</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>你可以在主界面中自行配置模型与偏好，并随时从主页底部的“欢迎页”重新打开此引导。跳过后，下次启动将不再自动弹出。</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>跳过初始引导？</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

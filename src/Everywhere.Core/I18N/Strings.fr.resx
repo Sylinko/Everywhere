@@ -4828,6 +4828,18 @@ Option B : des limites mieux définies, idéale pour une maintenance à long ter
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Configurer le raccourci d’activation</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Continuer la configuration</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Ignorer la configuration</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Vous pouvez configurer les modèles et préférences dans la fenêtre principale et rouvrir la Page de bienvenue à tout moment en bas de l’Accueil. Ce guide ne s’affichera plus au démarrage.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Ignorer la configuration ?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

@@ -4828,6 +4828,18 @@ Option B: Robustere Abgrenzung, besser langfristig wartbar</value>
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Tastenkürzel festlegen</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Einrichtung fortsetzen</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Einrichtung überspringen</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Du kannst Modelle und Einstellungen selbst im Hauptfenster konfigurieren und die Willkommensseite jederzeit unten auf der Startseite erneut öffnen. Diese Einführung wird beim Start nicht mehr angezeigt.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Einrichtung überspringen?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>

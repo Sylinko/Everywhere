@@ -4828,6 +4828,18 @@
     <data name="Oobe_Shortcut_Title" xml:space="preserve">
         <value>Настройте сочетание клавиш</value>
     </data>
+    <data name="Oobe_SkipConfirmation_Cancel" xml:space="preserve">
+        <value>Продолжить настройку</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Confirm" xml:space="preserve">
+        <value>Пропустить настройку</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Message" xml:space="preserve">
+        <value>Вы сможете настроить модели и параметры самостоятельно в главном окне и в любой момент снова открыть «Стартовую страницу» внизу раздела «Главная». После пропуска это руководство больше не будет появляться при запуске.</value>
+    </data>
+    <data name="Oobe_SkipConfirmation_Title" xml:space="preserve">
+        <value>Пропустить настройку?</value>
+    </data>
     <data name="Oobe_Source_Cloud" xml:space="preserve">
         <value>Everywhere Cloud</value>
     </data>
