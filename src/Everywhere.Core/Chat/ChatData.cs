@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MessagePack;
 
@@ -33,6 +34,16 @@ public sealed partial class ChatData : ObservableObject, IDisposable
     /// </summary>
     [Key(2)]
     public ChatMessageNode RootNode { get; }
+
+    // Stored alongside this conversation, never in its navigable node map or embedded payload.
+    [IgnoreMember]
+    internal IReadOnlyDictionary<Guid, ChatData> Subagents => Volatile.Read(ref _subagents);
+
+    [IgnoreMember]
+    internal bool IsSubagent { get; private set; }
+
+    // The serial writer publishes a new snapshot for readers of existing tool cards.
+    [IgnoreMember] private ImmutableDictionary<Guid, ChatData> _subagents = ImmutableDictionary<Guid, ChatData>.Empty;
 
     /// <summary>
     /// Map of all message nodes by their ID. This allows for quick access to any node in the data.
@@ -100,6 +111,41 @@ public sealed partial class ChatData : ObservableObject, IDisposable
         };
         _selectedNodes = [RootNode];
         PersistenceDirtyState.Mark(RootNode, ChatNodeChangeKind.All);
+    }
+
+    internal static ChatData NewSubagent(string topic, Guid? spawnNodeId)
+    {
+        var id = Guid.CreateVersion7();
+        var now = DateTimeOffset.UtcNow;
+        var metadata = new ChatMetadata(id, now, now, null) { SubagentSpawnNodeId = spawnNodeId };
+        metadata.Rename(topic);
+        var child = new ChatData(metadata, [], new ChatMessageNode(id, new RootChatMessage())) { IsSubagent = true };
+        child.PersistenceDirtyState.Mark(child.RootNode, ChatNodeChangeKind.All);
+        return child;
+    }
+
+    internal bool IsSubagentOnCurrentBranch(ChatData child)
+    {
+        return child.Metadata.SubagentSpawnNodeId is { } id && SelectedNodes.Contains(FindNode(id));
+    }
+
+    internal void AttachSubagent(ChatData child)
+    {
+        child.IsSubagent = true;
+        child.Metadata.DurableChanged += HandleSubagentChanged;
+        Volatile.Write(ref _subagents, _subagents.Add(child.Metadata.Id, child));
+    }
+
+    private void HandleSubagentChanged(object? sender, ChatMetadataField? field)
+    {
+        // Queue a save of the physical graph without dirtying the original tool call.
+        if (field == ChatMetadataFields.Topic && sender is ChatMetadata metadata)
+        {
+            var child = _subagents[metadata.Id];
+            child.PersistenceDirtyState.Mark(child.RootNode, ChatNodeChangeKind.Payload);
+        }
+
+        Metadata.Touch();
     }
 
     /// <summary>
@@ -214,21 +260,28 @@ public sealed partial class ChatData : ObservableObject, IDisposable
 
     private void UpdateBranchAfter(int index, ChatMessageNode node)
     {
-        var previous = SelectedNodes;
-        var selected = previous.Take(index + 1).ToList();
+        var selected = SelectedNodes.Take(index + 1).ToList();
         while (node.ChosenChild is { } child)
         {
             selected.Add(child);
             node = child;
         }
 
-        // A newly selected suffix follows durable choices. Derive every visible turn from
-        // this same path, including retained prefixes within a turn.
+        PublishPath(selected);
+    }
+
+    // Opening a previous subagent call ends at that turn even if newer descendants exist.
+    // Only starting work on this path should record a new set of durable choices.
+    internal void ShowPathTo(ChatMessageNode endpoint) => PublishPath(GetPathTo(endpoint));
+
+    private void PublishPath(IReadOnlyList<ChatMessageNode> selected)
+    {
+        // Derive every visible turn from this same path, including retained prefixes within a turn.
         foreach (var group in selected.Where(candidate => candidate.Turn is not null).GroupBy(candidate => candidate.Turn))
         {
             group.Key?.SetSelectedNodes(group.ToArray());
         }
-        if (previous.SequenceEqual(selected))
+        if (SelectedNodes.SequenceEqual(selected))
         {
             OnPropertyChanged(nameof(HasSyncedBranchUpdate));
             return;
@@ -244,6 +297,12 @@ public sealed partial class ChatData : ObservableObject, IDisposable
     {
         if (_isDisposed) return;
         _isDisposed = true;
+
+        foreach (var child in _subagents.Values)
+        {
+            child.Metadata.DurableChanged -= HandleSubagentChanged;
+            child.Dispose();
+        }
 
         foreach (var node in _messageNodeMap.Values)
         {

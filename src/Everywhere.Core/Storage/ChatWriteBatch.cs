@@ -23,25 +23,55 @@ public sealed record ChatWriteBatch(ChatMetadataWrite Metadata, IReadOnlyList<Ch
 
     /// <summary>
     /// Captures payloads, topology, and the exact revisions they acknowledge together.
-    /// Embedded conversations are already materialized when constructed or deserialized.
+    /// Child nodes share the physical batch, but each conversation acknowledges its own revisions.
     /// </summary>
     public static CapturedChatWrite Capture(ChatData data)
     {
         var pending = data.PersistenceDirtyState.Capture();
         var nodes = new List<ChatNodeWrite>(pending.Count);
+        CaptureNodes(data, pending, nodes, null);
+        var metadata = ChatMetadataWrite.Capture(data.Metadata, out var metadataChanges);
+        var capture = new CapturedChatWrite(new ChatWriteBatch(metadata, nodes), pending, metadataChanges);
+        foreach (var child in data.Subagents.Values)
+        {
+            if (!child.PersistenceDirtyState.HasChanges) continue;
+
+            var changes = child.PersistenceDirtyState.Capture();
+            CaptureNodes(child, changes, nodes, data.RootNode.Id);
+            capture.TrackSubagent(child, changes);
+        }
+
+        return capture;
+    }
+
+    private static void CaptureNodes(
+        ChatData data,
+        IReadOnlyList<DirtyChatNode> pending,
+        List<ChatNodeWrite> nodes,
+        Guid? ownerRootId)
+    {
         foreach (var change in pending)
         {
             var node = change.Node;
+            var isSubagentRoot = ownerRootId.HasValue && node == data.RootNode;
             var topology = new ChatNodeTopology(
-                node.Id, node.Parent?.Id, node.Turn?.Id, node.ChoiceChildId,
-                node.MessageKind, node.SummaryThroughNodeId, node.CreatedAt, node.DateModified);
+                node.Id,
+                node.Parent?.Id ?? ownerRootId,
+                node.Turn?.Id,
+                node.ChoiceChildId,
+                isSubagentRoot ? ChatMessageKind.SubagentRoot : node.MessageKind,
+                node.SummaryThroughNodeId,
+                isSubagentRoot ? data.Metadata.DateCreated : node.CreatedAt,
+                node.DateModified);
             if ((change.Kind & (ChatNodeChangeKind.Insert | ChatNodeChangeKind.Payload)) == 0)
             {
                 nodes.Add(new ChatNodeWrite(topology, change.Kind, null, []));
                 continue;
             }
 
-            var capture = ChatPayloadCapture.Capture(change.Node.Message);
+            var capture = ChatPayloadCapture.Capture(isSubagentRoot
+                ? new SubagentRootChatMessage(data.Metadata.Topic, data.Metadata.DateCreated, data.Metadata.SubagentSpawnNodeId)
+                : node.Message);
             var summaryThrough = capture.SummaryThroughNodeId == Guid.Empty ? data.RootNode.Id : capture.SummaryThroughNodeId;
             var files = capture.Files
                 .AsValueEnumerable()
@@ -50,9 +80,6 @@ public sealed record ChatWriteBatch(ChatMetadataWrite Metadata, IReadOnlyList<Ch
                 .ToArray();
             nodes.Add(new ChatNodeWrite(topology with { SummaryThroughNodeId = summaryThrough }, change.Kind, capture.Payload, files));
         }
-
-        var metadata = ChatMetadataWrite.Capture(data.Metadata, out var metadataChanges);
-        return new CapturedChatWrite(new ChatWriteBatch(metadata, nodes), pending, metadataChanges);
     }
 }
 
@@ -120,4 +147,25 @@ public sealed record ChatInputWrite(byte[]? Payload, IReadOnlyList<ChatBlobWrite
 /// <summary>
 /// A detached save and the exact revisions that a successful commit acknowledges.
 /// </summary>
-public sealed record CapturedChatWrite(ChatWriteBatch Batch, IReadOnlyList<DirtyChatNode> Changes, ChatMetadataChange MetadataChanges);
+public sealed record CapturedChatWrite(ChatWriteBatch Batch, IReadOnlyList<DirtyChatNode> Changes, ChatMetadataChange MetadataChanges)
+{
+    private List<(ChatData Data, IReadOnlyList<DirtyChatNode> Changes, ChatMetadataChange Metadata)>? _subagents;
+
+    internal void TrackSubagent(ChatData data, IReadOnlyList<DirtyChatNode> changes)
+    {
+        (_subagents ??= []).Add((data, changes, data.Metadata.CaptureChanges()));
+    }
+
+    internal void Acknowledge(ChatData data)
+    {
+        data.PersistenceDirtyState.Acknowledge(Changes);
+        data.Metadata.Acknowledge(MetadataChanges);
+        if (_subagents is null) return;
+
+        foreach (var child in _subagents)
+        {
+            child.Data.PersistenceDirtyState.Acknowledge(child.Changes);
+            child.Data.Metadata.Acknowledge(child.Metadata);
+        }
+    }
+}

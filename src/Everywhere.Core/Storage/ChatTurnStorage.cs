@@ -22,9 +22,20 @@ public sealed partial class ChatTurnStorage(IDbContextFactory<ChatV2DbContext> d
         await db.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = ((SqliteConnection)db.Database.GetDbConnection()).BeginTransaction(deferred: true);
         await using var readScope = await db.Database.UseTransactionAsync(transaction, cancellationToken);
-        var topology = await ReadTopologyAsync(db, chatId, cancellationToken);
+        var (topology, subagents) = await ReadTopologyAsync(db, chatId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        var data = Materialize(metadata, topology);
+        foreach (var child in subagents)
+        {
+            data.AttachSubagent(Materialize(child.Metadata, child.Nodes));
+        }
+
+        return data;
+    }
+
+    internal static ChatData Materialize(ChatMetadata metadata, ChatNodeTopology[] topology)
+    {
         var nodes = topology.AsValueEnumerable().ToDictionary(
             row => row.Id,
             row => new ChatMessageNode(row.Id, row.MessageKind, row.TurnId, row.CreatedAt, row.UpdatedAt)
@@ -72,7 +83,7 @@ public sealed partial class ChatTurnStorage(IDbContextFactory<ChatV2DbContext> d
         await using var readScope = await db.Database.UseTransactionAsync(transaction, cancellationToken);
         var rows = await db.Nodes
             .AsNoTracking()
-            .Where(row => row.ChatContextId == chatId && row.TurnId == turnId)
+            .Where(row => row.ChatContextId == chatId && row.TurnId == turnId && row.MessageKind != ChatMessageKind.SubagentRoot)
             .Select(row => new { row.Id, row.Payload })
             .ToArrayAsync(cancellationToken);
         var nodeIds = rows.AsValueEnumerable().Select(row => row.Id).ToArray();
@@ -170,11 +181,14 @@ public sealed partial class ChatTurnStorage(IDbContextFactory<ChatV2DbContext> d
         return reader.ReadString() ?? string.Empty;
     }
 
-    private static Task<ChatNodeTopology[]> ReadTopologyAsync(ChatV2DbContext db, Guid chatId, CancellationToken cancellationToken)
+    private static async Task<(ChatNodeTopology[] Main, StoredSubagent[] Subagents)> ReadTopologyAsync(
+        ChatV2DbContext db,
+        Guid chatId,
+        CancellationToken cancellationToken,
+        bool isRemote = false)
     {
-        return db.Nodes
-            .AsNoTracking()
-            .Where(row => row.ChatContextId == chatId)
+        var rows = db.Nodes.AsNoTracking().Where(row => row.ChatContextId == chatId);
+        var topology = await rows
             .Select(row => new ChatNodeTopology(
                 row.Id,
                 row.ParentId,
@@ -185,5 +199,39 @@ public sealed partial class ChatTurnStorage(IDbContextFactory<ChatV2DbContext> d
                 row.CreatedAt,
                 row.UpdatedAt))
             .ToArrayAsync(cancellationToken);
+        if (!isRemote && !topology.AsValueEnumerable().Any(row => row.MessageKind == ChatMessageKind.SubagentRoot))
+        {
+            return (topology, []);
+        }
+
+        var (main, children) = PartitionTopology(topology);
+        if (children.Length == 0) return (main, []);
+
+        // Only boundary payloads carry titles. Never read tool or assistant bodies here.
+        var markers = await rows
+            .Where(row => row.MessageKind == ChatMessageKind.SubagentRoot)
+            .Select(row => new { row.Id, row.Payload })
+            .ToDictionaryAsync(row => row.Id, row => row.Payload, cancellationToken);
+        var subagents = new StoredSubagent[children.Length];
+        for (var index = 0; index < children.Length; index++)
+        {
+            var nodes = children[index];
+            var root = nodes[0];
+            if (MessagePackSerializer.Deserialize<ChatMessage>(markers[root.Id], cancellationToken: cancellationToken)
+                is not SubagentRootChatMessage marker)
+            {
+                throw new InvalidDataException("Missing subagent root metadata.");
+            }
+
+            var metadata = new ChatMetadata(root.Id, root.CreatedAt, root.UpdatedAt, marker.Topic)
+            {
+                SubagentSpawnNodeId = marker.SpawnNodeId
+            };
+            subagents[index] = new StoredSubagent(metadata, nodes);
+        }
+
+        return (main, subagents);
     }
 }
+
+internal readonly record struct StoredSubagent(ChatMetadata Metadata, ChatNodeTopology[] Nodes);

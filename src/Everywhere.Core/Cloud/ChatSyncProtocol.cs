@@ -13,6 +13,11 @@ namespace Everywhere.Cloud;
 public static class ChatSyncProtocol
 {
     /// <summary>
+    /// Client capability advertised even when the current upload needs only an older data format.
+    /// </summary>
+    public static ChatSyncCompatibility ClientCompatibility { get; } = new(Version, 1, 4);
+
+    /// <summary>
     /// Wire-protocol generation advertised on each v2 HTTP request.
     /// </summary>
     public const int Version = 2;
@@ -253,7 +258,7 @@ public sealed partial record ChatSyncSnapshotEntry
     public string? ParentId { get; init; }
 
     /// <summary>
-    /// Owning turn for a node entry; null for the graph root.
+    /// Owning turn for a node entry; null for the physical root and subagent roots.
     /// </summary>
     [Key("turnId")]
     public string? TurnId { get; init; }

@@ -18,6 +18,7 @@ namespace Everywhere.Chat;
 [MessagePackUnion(8, typeof(VisualContextResetChatMessage))]
 [MessagePackUnion(9, typeof(ChatImageOffloadMessage))]
 [MessagePackUnion(10, typeof(BackgroundJobNotificationChatMessage))]
+[MessagePackUnion(11, typeof(SubagentRootChatMessage))]
 public abstract partial class ChatMessage
 {
     /// <summary>

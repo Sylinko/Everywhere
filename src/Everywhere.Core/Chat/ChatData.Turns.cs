@@ -162,6 +162,11 @@ partial class ChatData
     private ChatMessageNode AppendNode(ChatMessageNode parent, ChatMessage message, bool shouldSelectChild, bool startsTurn)
     {
         VerifyOwnedNode(parent);
+        // The physical chat has one auxiliary (null-turn) scope, owned by the main conversation.
+        if (IsSubagent && !startsTurn && parent.Turn is null)
+        {
+            throw new InvalidOperationException("A subagent conversation must start with a user turn.");
+        }
 
         var node = new ChatMessageNode(message)
         {

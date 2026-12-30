@@ -5,6 +5,19 @@ namespace Everywhere.Core.Tests.Chat;
 
 internal static class ChatStorageTestExtensions
 {
+    // Storage fixtures build the graph directly, without starting a tool operation.
+    public static NestedChatContext CreateSubagent(this RootChatContext root, string topic, Guid? spawnNodeId = null)
+    {
+        return root.AttachSubagent(ChatData.NewSubagent(topic, spawnNodeId));
+    }
+
+    public static ChatData CreateSubagent(this ChatData data, string topic)
+    {
+        var child = ChatData.NewSubagent(topic, null);
+        data.AttachSubagent(child);
+        return child;
+    }
+
     // Some persistence fixtures need to register their exact graph rather than deserialize a copy.
     // Keep that arrangement in tests; production roots are created only by the manager.
     public static RootChatContext AttachRoot(ChatContextManager manager, ChatData data)
@@ -16,10 +29,9 @@ internal static class ChatStorageTestExtensions
 
     public static async Task SaveDataAsync(this IChatContextStorage storage, ChatData data)
     {
-        var (batch, changes, metadataChanges) = ChatWriteBatch.Capture(data);
-        await storage.SaveChatContextAsync(batch);
-        data.PersistenceDirtyState.Acknowledge(changes);
-        data.Metadata.Acknowledge(metadataChanges);
+        var capture = ChatWriteBatch.Capture(data);
+        await storage.SaveChatContextAsync(capture.Batch);
+        capture.Acknowledge(data);
     }
 
     public static async Task<RootChatContext> LoadContextAsync(this IChatContextStorage storage, Guid id)

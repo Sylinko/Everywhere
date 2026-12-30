@@ -224,7 +224,7 @@ partial class ChatTurnStorage
                                      Payload = excluded.Payload, SummaryThroughNodeId = excluded.SummaryThroughNodeId
                                  """,
                                 cancellationToken);
-                            if (loadedNodes.Contains(id))
+                            if (loadedNodes.Contains(id) && entry.Kind != (int)ChatMessageKind.SubagentRoot)
                             {
                                 var message = MessagePackSerializer.Deserialize<ChatMessage>(bytes, cancellationToken: cancellationToken);
                                 if (message.Kind != (ChatMessageKind)entry.Kind)
@@ -341,20 +341,21 @@ partial class ChatTurnStorage
                 }
             }
             ChatMetadataMapper.ApplyFields(chat, fields);
+            var (nodes, subagents) = await ReadTopologyAsync(db, chatId, cancellationToken, isRemote: true);
 
             // Derive LastUserMessageAt when the remote snapshot omits it (for example from an older client),
             // without ever regressing a newer value already stored locally.
             if (!hasRemoteLastUserMessageAt)
             {
-                var maxUserNodeCreatedAt = await db.Nodes
-                    .Where(row =>
-                        row.ChatContextId == chatId &&
-                        (row.MessageKind == ChatMessageKind.User ||
-                            row.MessageKind == ChatMessageKind.UserStrategy ||
-                            row.MessageKind == ChatMessageKind.UserAction))
-                    .OrderByDescending(row => row.CreatedAt)
-                    .Select(row => (DateTimeOffset?)row.CreatedAt)
-                    .FirstOrDefaultAsync(cancellationToken);
+                DateTimeOffset? maxUserNodeCreatedAt = null;
+                foreach (var node in nodes)
+                {
+                    if (ChatData.CanStartTurn(node.MessageKind) && (maxUserNodeCreatedAt is null || node.CreatedAt > maxUserNodeCreatedAt))
+                    {
+                        maxUserNodeCreatedAt = node.CreatedAt;
+                    }
+                }
+
                 var derived = chat.LastUserMessageAt;
                 if (isNewRemoteChat)
                 {
@@ -374,12 +375,10 @@ partial class ChatTurnStorage
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            var nodes = await ReadTopologyAsync(db, chatId, cancellationToken);
             await BindToolFilesAsync(db, messages.Values, cancellationToken);
-            ValidateTopology(nodes);
             await SaveHeadAsync(db, accountId, chatId, head, shouldDiscardSubmission, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new ReceivedChatCommit(chat, nodes, messages);
+            return new ReceivedChatCommit(chat, nodes, messages) { Subagents = subagents };
         }
         catch
         {
@@ -434,43 +433,86 @@ partial class ChatTurnStorage
         }
     }
 
-    private static void ValidateTopology(ChatNodeTopology[] nodes)
+    // Validate the physical tree before acknowledging a snapshot. Only the boundary node
+    // changes shape; the rest of each graph keeps its node, turn and compression identities.
+    internal static (ChatNodeTopology[] Main, ChatNodeTopology[][] Subagents) PartitionTopology(ChatNodeTopology[] nodes)
     {
         var map = nodes.AsValueEnumerable().ToDictionary(row => row.Id, row => row);
         var roots = nodes.AsValueEnumerable().Where(row => row.ParentId is null).ToArray();
-        if (roots.Length != 1 || roots[0].MessageKind != ChatMessageKind.Root)
+        if (roots.Length != 1 || roots[0].MessageKind != ChatMessageKind.Root || roots[0].TurnId is not null)
         {
             throw new InvalidDataException("A remote chat must have one root.");
         }
 
         var children = nodes.AsValueEnumerable().Where(row => row.ParentId is not null).ToLookup(row => row.ParentId);
-        var queue = new Queue<ChatNodeTopology>();
-        queue.Enqueue(roots[0]);
+        var main = nodes.AsValueEnumerable().Any(node => node.MessageKind == ChatMessageKind.SubagentRoot)
+            ? new List<ChatNodeTopology>()
+            : null;
+        var subagents = new List<List<ChatNodeTopology>>();
+        var queue = new Queue<(ChatNodeTopology Node, List<ChatNodeTopology>? Graph)>();
+        queue.Enqueue((roots[0], main));
         var count = 0;
-        while (queue.TryDequeue(out var parent))
+        while (queue.TryDequeue(out var item))
         {
+            var (parent, graph) = item;
             count++;
-            if (parent.ChoiceChildId is { } choice && (!map.TryGetValue(choice, out var chosen) || chosen.ParentId != parent.Id))
+            graph?.Add(parent);
+            if (parent.ChoiceChildId is { } choice &&
+                (!map.TryGetValue(choice, out var chosen) || chosen.ParentId != parent.Id || chosen.MessageKind == ChatMessageKind.SubagentRoot))
             {
-                throw new InvalidDataException("A choice must identify a direct child.");
+                throw new InvalidDataException("A choice must identify a direct child in the same conversation.");
             }
 
             foreach (var child in children[parent.Id])
             {
+                if (child.Id == Guid.Empty || child.MessageKind == ChatMessageKind.Root)
+                {
+                    throw new InvalidDataException("Invalid non-root node.");
+                }
+
+                if (child.MessageKind == ChatMessageKind.SubagentRoot)
+                {
+                    if (parent.Id != roots[0].Id || child.TurnId is not null || child.SummaryThroughNodeId is not null)
+                    {
+                        throw new InvalidDataException("Subagents must be attached directly to the physical root.");
+                    }
+
+                    var branch = new List<ChatNodeTopology>();
+                    subagents.Add(branch);
+                    queue.Enqueue((child with { ParentId = null, MessageKind = ChatMessageKind.Root }, branch));
+                    continue;
+                }
+
                 var isValidTurn = child.TurnId == parent.TurnId ||
                     (ChatData.CanStartTurn(child.MessageKind) && child.TurnId == child.Id);
-                if (!isValidTurn)
+                if (!isValidTurn || graph != main && child.TurnId is null)
                 {
                     throw new InvalidDataException("Turn membership disagrees with parentage.");
                 }
 
-                queue.Enqueue(child);
+                if (graph is not null && child.SummaryThroughNodeId is { } anchor)
+                {
+                    var ancestor = parent;
+                    while (ancestor.Id != anchor)
+                    {
+                        if (ancestor.ParentId is not { } id || ancestor.MessageKind == ChatMessageKind.SubagentRoot)
+                        {
+                            throw new InvalidDataException("A summary must cover an ancestor in the same conversation.");
+                        }
+
+                        ancestor = map[id];
+                    }
+                }
+
+                queue.Enqueue((child, graph));
             }
         }
         if (count != nodes.Length)
         {
             throw new InvalidDataException("The remote graph is disconnected.");
         }
+
+        return (main?.ToArray() ?? nodes, subagents.AsValueEnumerable().Select(graph => graph.ToArray()).ToArray());
     }
 
     private static Guid? ParseId(string? value) => value is null ? null : Guid.ParseExact(value, "D");
@@ -486,4 +528,7 @@ public sealed record ReceivedChatCommit(
     ChatV2Entity? Metadata,
     ChatNodeTopology[] Nodes,
     Dictionary<Guid, ChatMessage> Messages
-);
+)
+{
+    internal StoredSubagent[] Subagents { get; init; } = [];
+}

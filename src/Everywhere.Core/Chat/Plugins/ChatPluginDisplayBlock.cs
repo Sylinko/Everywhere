@@ -23,6 +23,7 @@ namespace Everywhere.Chat.Plugins;
 [MessagePackUnion(9, typeof(ChatPluginCodeBlockDisplayBlock))]
 [MessagePackUnion(10, typeof(ChatPluginSubagentDisplayBlock))]
 [MessagePackUnion(11, typeof(ChatPluginTerminalDisplayBlock))]
+[MessagePackUnion(12, typeof(ChatPluginSubagentReferenceBlock))]
 public abstract partial class ChatPluginDisplayBlock
 {
     /// <summary>
@@ -449,7 +450,32 @@ public sealed partial class ChatPluginCodeBlockDisplayBlock(string code, string?
 }
 
 /// <summary>
-/// Displays an embedded conversation while retaining its persisted data.
+/// Identifies the child turn started by this call. The conversation belongs to the
+/// root, so replacing or disposing a tool message never releases it.
+/// </summary>
+[MessagePackObject(AllowPrivate = true, OnlyIncludeKeyedMembers = true)]
+internal sealed partial class ChatPluginSubagentReferenceBlock(Guid agentId, Guid turnId) : ChatPluginDisplayBlock
+{
+    [Key(0)]
+    public Guid AgentId { get; } = agentId;
+
+    [Key(1)]
+    public Guid TurnId { get; } = turnId;
+
+    /// <inheritdoc />
+    public override string? ReadLiveOutput()
+    {
+        // During deserialization the message can have an owner before its graph is attached.
+        return Owner is { Turn: not null } owner &&
+            owner.Data.Subagents.TryGetValue(AgentId, out var child) &&
+            child.FindTurn(TurnId) is { } turn
+            ? ChatPluginSubagentDisplayBlock.ReadOutput(turn.SelectedNodes)
+            : null;
+    }
+}
+
+/// <summary>
+/// Retains the embedded conversation from a legacy subagent call.
 /// </summary>
 /// <remarks>
 /// Owns the ChatData and will dispose it when this block is disposed. This is important to prevent memory leaks and ensure that resources are released properly.
@@ -487,12 +513,14 @@ public sealed partial class ChatPluginSubagentDisplayBlock : ChatPluginDisplayBl
     }
 
     /// <inheritdoc />
-    public override string? ReadLiveOutput()
+    public override string? ReadLiveOutput() => ReadOutput(ChatData.SelectedNodes);
+
+    internal static string? ReadOutput(IReadOnlyList<ChatMessageNode> nodes)
     {
         var builder = new StringBuilder();
-        foreach (var node in ChatData.SelectedNodes)
+        foreach (var node in nodes)
         {
-            if (node.Message is not AssistantChatMessage assistantMessage) continue;
+            if (!node.IsMessageLoaded || node.Message is not AssistantChatMessage assistantMessage) continue;
             var text = assistantMessage.ToString();
             if (!string.IsNullOrWhiteSpace(text))
             {

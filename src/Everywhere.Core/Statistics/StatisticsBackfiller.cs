@@ -5,6 +5,7 @@ using Everywhere.Common;
 using Everywhere.Common.Notification;
 using Everywhere.Database;
 using Everywhere.Statistics.Database;
+using Everywhere.Storage;
 using MessagePack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -144,6 +145,22 @@ public sealed class StatisticsBackfiller(
     {
         var device = await EnsureDeviceAsync(statisticsDb, cancellationToken);
         var rows = await chatDb.Nodes.AsNoTracking().Where(x => x.ChatContextId == chat.Id).ToListAsync(cancellationToken);
+        if (rows.Exists(row => row.MessageKind == ChatMessageKind.SubagentRoot))
+        {
+            // Keep the same scope as embedded subagents: their prompts are not user sends.
+            var topology = rows.AsValueEnumerable().Select(row => new ChatNodeTopology(
+                row.Id,
+                row.ParentId,
+                row.TurnId,
+                row.ChoiceChildId,
+                row.MessageKind,
+                row.SummaryThroughNodeId,
+                row.CreatedAt,
+                row.UpdatedAt)).ToArray();
+            var mainIds = ChatTurnStorage.PartitionTopology(topology).Main.AsValueEnumerable().Select(row => row.Id).ToHashSet();
+            rows.RemoveAll(row => !mainIds.Contains(row.Id));
+        }
+
         var rowsById = rows.AsValueEnumerable().ToDictionary(x => x.Id);
         var toolMessages = new List<(int SpanIndex, int MessageIndex, FunctionCallChatMessage Message)>();
 

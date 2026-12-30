@@ -65,6 +65,10 @@ public sealed class StatisticsBackfillerTests
         var user = data.StartTurn(new UserChatMessage("question", []));
         data.Append(new ContextCompressionChatMessage(data.RootNode.Id, "test-model", ContextCompressionTrigger.Manual, null, null));
         var assistant = data.Append(new AssistantChatMessage());
+        // A second logical conversation in this physical chat is not another user send.
+        var child = data.CreateSubagent("Research");
+        child.StartTurn(new UserChatMessage("Delegated question", []));
+        child.Append(new AssistantChatMessage());
         await new ChatTurnStorage(chatDatabase.Factory).SaveDataAsync(data);
 
         var notificationCenter = new NotificationCenter(new InMemoryKeyValueStorage());

@@ -13,6 +13,7 @@ using MessagePack;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
+using ZLinq;
 
 namespace Everywhere.Core.Tests.Chat;
 
@@ -75,7 +76,7 @@ partial class ChatSyncTransferTests
             Assert.That((await db.NodeBlobs.SingleAsync(row => row.ChatNodeId == node.Id)).BlobSha256, Is.EqualTo(hash));
         }
 
-        await TransferAsync(source, data.Metadata.Id, async (destination, _, factory) =>
+        await TransferAsync(source, data.Metadata.Id, async (destination, factory) =>
         {
             await using var reopened = await destination.LoadContextAsync(data.Metadata.Id);
             var syncedNode = reopened.Data.FindNode(node.Id) ?? throw new AssertionException("Missing synced assistant node.");
@@ -119,37 +120,11 @@ partial class ChatSyncTransferTests
     private async Task TransferAsync(
         ChatTurnStorage source,
         Guid chatId,
-        Func<ChatTurnStorage, HttpClient, IDbContextFactory<ChatV2DbContext>, Task> verify)
+        Func<ChatTurnStorage, IDbContextFactory<ChatV2DbContext>, Task> verify)
     {
         await using var sender = Open();
         await source.FreezeUploadAsync("A", chatId, true);
-        var parts = await sender.SyncParts.AsNoTracking().OrderBy(p => p.Position).Select(p => p.Body).ToArrayAsync();
-
-        using var frames = new MemoryStream();
-        var head = new ChatSyncHead(chatId.ToString("D"), 1, ChatSyncLifecycle.Active, 1, ChatSyncAvailability.Available, parts.Sum(part => part.Length));
-        AppendFrame(new ChatSyncSnapshot(Guid.NewGuid().ToString("D"), head));
-        foreach (var payload in parts)
-        {
-            var part = MessagePackSerializer.Deserialize<ChatSyncUploadPart>(payload);
-            var entry = new ChatSyncSnapshotEntry
-            {
-                Type = part.Type, Revision = 1, Id = part.Node?.Id ?? part.Id, ParentId = part.Node?.ParentId,
-                TurnId = part.Node?.TurnId, Kind = part.Node?.Kind ?? 0, CreatedAt = part.Node?.CreatedAt,
-                SummaryThroughNodeId = part.Node?.SummaryThroughNodeId, ChildId = part.ChildId, Name = part.Name
-            };
-            AppendFrame(new ChatSyncSnapshotPart(entry, part.Body ?? [], part.Node is null || part.IsComplete));
-        }
-
-        AppendFrame<ChatSyncSnapshotPart?>(null);
-        using var http = CreateClient(new Handler((request, _) =>
-        {
-            if (request.Method == HttpMethod.Delete) return Task.FromResult(Reply<object?>(null));
-            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(frames.ToArray()) };
-            response.Content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.everywhere.snapshot-stream");
-            return Task.FromResult(response);
-        }));
-        var transport = new ChatSyncTransport(http, "A", new ChatSyncCompatibility(2, 1, 1));
-        using var snapshot = await ChatSyncDownloadedSnapshot.ReadAsync(transport, chatId, 0, CancellationToken.None);
+        using var snapshot = await DownloadFrozenSnapshotAsync(sender, chatId, 0, 1);
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         var options = new DbContextOptionsBuilder<ChatV2DbContext>().UseSqlite(connection).Options;
@@ -163,7 +138,53 @@ partial class ChatSyncTransferTests
 
         var destination = new ChatTurnStorage(otherFactory) { SyncAccountId = "A" };
         await destination.MergeSnapshotAsync("A", snapshot, new HashSet<Guid>(), false, CancellationToken.None);
-        await verify(destination, http, otherFactory);
+        await verify(destination, otherFactory);
+    }
+
+    internal static async Task<ChatSyncDownloadedSnapshot> DownloadFrozenSnapshotAsync(
+        ChatV2DbContext sender,
+        Guid chatId,
+        long since,
+        long revision)
+    {
+        var parts = await sender.SyncParts.AsNoTracking()
+            .Where(row => row.AccountId == "A" && row.ChatId == chatId)
+            .OrderBy(row => row.Position)
+            .Select(row => row.Body)
+            .ToArrayAsync();
+
+        using var frames = new MemoryStream();
+        var head = new ChatSyncHead(
+            chatId.ToString("D"), revision, ChatSyncLifecycle.Active, 1, ChatSyncAvailability.Available, parts.Sum(part => part.Length));
+        AppendFrame(new ChatSyncSnapshot(Guid.NewGuid().ToString("D"), head));
+        // ChatSyncStore.snapshot orders nodes before choices, then fields, independently of upload order.
+        var ordered = parts.AsValueEnumerable()
+            .Select(payload => MessagePackSerializer.Deserialize<ChatSyncUploadPart>(payload))
+            .OrderBy(part => part.Type)
+            .ThenBy(part => part.Node?.Id ?? part.Id ?? part.Name, StringComparer.Ordinal)
+            .ThenBy(part => part.Offset);
+        foreach (var part in ordered)
+        {
+            var entry = new ChatSyncSnapshotEntry
+            {
+                Type = part.Type, Revision = revision, Id = part.Node?.Id ?? part.Id, ParentId = part.Node?.ParentId,
+                TurnId = part.Node?.TurnId, Kind = part.Node?.Kind ?? 0, CreatedAt = part.Node?.CreatedAt,
+                SummaryThroughNodeId = part.Node?.SummaryThroughNodeId, ChildId = part.ChildId, Name = part.Name
+            };
+            AppendFrame(new ChatSyncSnapshotPart(entry, part.Body ?? [], part.Node is null || part.IsComplete));
+        }
+
+        AppendFrame<ChatSyncSnapshotPart?>(null);
+        var snapshot = frames.ToArray();
+        using var http = CreateClient(new Handler((request, _) =>
+        {
+            if (request.Method == HttpMethod.Delete) return Task.FromResult(Reply<object?>(null));
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(snapshot) };
+            response.Content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.everywhere.snapshot-stream");
+            return Task.FromResult(response);
+        }));
+        var transport = new ChatSyncTransport(http, "A", ChatSyncProtocol.ClientCompatibility);
+        return await ChatSyncDownloadedSnapshot.ReadAsync(transport, chatId, since, CancellationToken.None);
 
         void AppendFrame<T>(T value)
         {

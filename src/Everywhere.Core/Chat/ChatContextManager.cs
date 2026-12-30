@@ -563,8 +563,7 @@ public sealed partial class ChatContextManager :
             await root.DispatchAsync(() =>
                 {
                     pendingSave.Metadata.IsPersisted = true;
-                    root.Data.PersistenceDirtyState.Acknowledge(capture.Changes);
-                    pendingSave.Metadata.Acknowledge(capture.MetadataChanges);
+                    capture.Acknowledge(root.Data);
                 })
                 .ConfigureAwait(false);
             if (capture.Batch.LocalInput is { } input)
@@ -1318,7 +1317,8 @@ public sealed partial class ChatContextManager :
             }
 
             // Capture through the existing writer. Only the detached batch changes retention before commit.
-            var (batch, changes, metadataChanges) = await root.DispatchAsync(() => ChatWriteBatch.Capture(root.Data)).ConfigureAwait(false);
+            var capture = await root.DispatchAsync(() => ChatWriteBatch.Capture(root.Data)).ConfigureAwait(false);
+            var batch = capture.Batch;
             batch.Metadata.Snapshot.IsTemporary = false;
             batch = batch with
             {
@@ -1332,8 +1332,7 @@ public sealed partial class ChatContextManager :
             await root.DispatchAsync(() =>
                 {
                     metadata.IsPersisted = true;
-                    root.Data.PersistenceDirtyState.Acknowledge(changes);
-                    metadata.Acknowledge(metadataChanges);
+                    capture.Acknowledge(root.Data);
                     metadata.IsTemporary = false;
                 })
                 .ConfigureAwait(false);

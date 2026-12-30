@@ -316,7 +316,9 @@ public abstract partial class ChatContext : ObservableObject
         return CreateNested(data);
     }
 
-    private NestedChatContext CreateNested(ChatData data)
+    private protected NestedChatContext CreateNested(ChatData data) => Root.AttachNested(PrepareNested(data));
+
+    internal NestedChatContext PrepareNested(ChatData data)
     {
         var rules = ToolPatternRulesets.TryUnion(
             new ToolPatternRulesets(2)
@@ -331,9 +333,13 @@ public abstract partial class ChatContext : ObservableObject
                     }
                 }
             });
+
+        // A reusable child takes the caller's approval state on each admitted turn.
+        if (data.IsSubagent) return new NestedChatContext(this, data, rules, null);
+
         var source = FunctionCallContext.Current;
         var generation = source?.ChatContext == this ? source.GenerationContext : GenerationContext;
-        return Root.CreateNested(this, data, rules, generation?.ApprovalState ?? InheritedApprovalState);
+        return new NestedChatContext(this, data, rules, generation?.ApprovalState ?? InheritedApprovalState);
     }
 
     /// <summary>

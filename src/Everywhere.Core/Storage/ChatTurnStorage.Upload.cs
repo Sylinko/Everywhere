@@ -73,38 +73,7 @@ partial class ChatTurnStorage
             return;
         }
 
-        var requiresGeneration3 = false;
-        if (isRepublish)
-        {
-            requiresGeneration3 = await db.Nodes
-                .Where(row => row.ChatContextId == chatId)
-                .AnyAsync(
-                    row => row.MessageKind >= ChatMessageKind.BackgroundJobNotification ||
-                        (row.MessageKind == ChatMessageKind.User ||
-                            row.MessageKind == ChatMessageKind.UserStrategy ||
-                            row.MessageKind == ChatMessageKind.UserAction) && row.TurnId != row.Id,
-                    cancellationToken);
-        }
-        else if (action != ChatSyncAction.Delete && (head.Revision == 0 || lifecycle is null))
-        {
-            var nodeIds = pending
-                .Where(row => row.Kind == ChatSyncRecordKind.Node)
-                .Select(row => Guid.ParseExact(row.Key, "D"))
-                .ToArray();
-            if (nodeIds.Length > 0)
-            {
-                requiresGeneration3 = await db.Nodes
-                    .Where(row => row.ChatContextId == chatId && ((IEnumerable<Guid>)nodeIds).Contains(row.Id))
-                    .AnyAsync(
-                        row => row.MessageKind >= ChatMessageKind.BackgroundJobNotification ||
-                            (row.MessageKind == ChatMessageKind.User ||
-                                row.MessageKind == ChatMessageKind.UserStrategy ||
-                                row.MessageKind == ChatMessageKind.UserAction) && row.TurnId != row.Id,
-                        cancellationToken);
-            }
-        }
-
-        var requiredDataGeneration = requiresGeneration3 ? 3 : isRepublish ? 2 : 1;
+        var requiredDataGeneration = await GetRequiredDataGenerationAsync(db.Nodes.Where(row => row.ChatContextId == chatId));
         var header = new ChatSyncUploadHeader(
             Guid.NewGuid().ToString("D"),
             chatId.ToString("D"),
@@ -207,6 +176,32 @@ partial class ChatTurnStorage
             }
         }
         await transaction.CommitAsync(cancellationToken);
+
+        async Task<int> GetRequiredDataGenerationAsync(IQueryable<ChatV2NodeEntity> nodes)
+        {
+            // The server retains the account floor after a subagent root is published. Only
+            // inspect nodes sent now; a republish includes the entire graph, even clean nodes.
+            if (!isRepublish)
+            {
+                var nodeIds = pending.AsValueEnumerable()
+                    .Where(row => row.Kind == ChatSyncRecordKind.Node)
+                    .Select(row => Guid.ParseExact(row.Key, "D"))
+                    .ToArray();
+                if (nodeIds.Length == 0)
+                {
+                    return 1;
+                }
+                nodes = nodes.Where(row => ((IEnumerable<Guid>)nodeIds).Contains(row.Id));
+            }
+
+            var generation = await nodes
+                .Where(row => row.MessageKind >= ChatMessageKind.BackgroundJobNotification ||
+                    (row.MessageKind == ChatMessageKind.User ||
+                        row.MessageKind == ChatMessageKind.UserStrategy ||
+                        row.MessageKind == ChatMessageKind.UserAction) && row.TurnId != row.Id)
+                .MaxAsync(row => row.MessageKind == ChatMessageKind.SubagentRoot ? (int?)4 : 3, cancellationToken);
+            return generation ?? (isRepublish ? 2 : 1);
+        }
 
         async Task WriteAsync(ChatSyncUploadPart part)
         {

@@ -90,10 +90,13 @@ partial class ChatContextManager
             var currentRoot = root;
             var loaded = !hasContent || currentRoot is null || download.Head.Lifecycle == ChatSyncLifecycle.Deleted ?
                 [] :
-                await currentRoot
-                    .DispatchAsync(() =>
-                        currentRoot.Data.GetAllNodes().AsValueEnumerable().Where(node => node.IsMessageLoaded).Select(node => node.Id).ToHashSet())
-                    .ConfigureAwait(false);
+                await currentRoot.DispatchAsync(() => currentRoot.Data.Subagents.Values
+                    .AsValueEnumerable()
+                    .Prepend(currentRoot.Data)
+                    .SelectMany(data => data.GetAllNodes())
+                    .Where(node => node.IsMessageLoaded)
+                    .Select(node => node.Id)
+                    .ToHashSet()).ConfigureAwait(false);
             var result = await _chatContextStorage.MergeSnapshotAsync(
                 accountId,
                 download,
@@ -129,16 +132,41 @@ partial class ChatContextManager
             {
                 await root.DispatchAsync(() =>
                 {
-                    foreach (var (id, message) in result.Messages)
+                    var shouldRetainCurrentPath = ReferenceEquals(_current, root);
+                    foreach (var child in result.Subagents)
                     {
-                        var node = root.Data.FindNode(id) ?? throw new InvalidDataException("A loaded node disappeared during sync installation.");
-                        root.DetachNestedContexts(node.Message);
-                        node.InstallRemoteMessage(message);
-                        root.AttachNestedContexts(message);
+                        if (root.Data.Subagents.TryGetValue(child.Metadata.Id, out var data))
+                        {
+                            data.Metadata.Topic = child.Metadata.Topic;
+                            Install(root.GetNested(data), child.Nodes);
+                        }
+                        else
+                        {
+                            root.AttachSubagent(ChatTurnStorage.Materialize(child.Metadata, child.Nodes));
+                        }
                     }
 
-                    root.Data.ApplyCommittedTopology(result.Nodes, ReferenceEquals(_current, root));
+                    Install(root, result.Nodes);
                     ChatMetadataMapper.Publish(row, metadata);
+
+                    void Install(ChatContext context, ChatNodeTopology[] nodes)
+                    {
+                        foreach (var source in nodes)
+                        {
+                            if (!result.Messages.TryGetValue(source.Id, out var message))
+                            {
+                                continue;
+                            }
+
+                            var node = context.Data.FindNode(source.Id)
+                                ?? throw new InvalidDataException("A loaded node disappeared during sync installation.");
+                            root.DetachNestedContexts(node.Message);
+                            node.InstallRemoteMessage(message);
+                            context.AttachNestedContexts(message);
+                        }
+
+                        context.Data.ApplyCommittedTopology(nodes, shouldRetainCurrentPath);
+                    }
                 }).ConfigureAwait(false);
             }
             else

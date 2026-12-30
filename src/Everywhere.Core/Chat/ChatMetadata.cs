@@ -38,6 +38,11 @@ public partial class ChatMetadata(
     [Key(0)]
     public Guid Id { get; } = id;
 
+    // The boundary payload carries this immutable link so listing a branch's agents
+    // does not require reading every assistant body in the parent conversation.
+    [IgnoreMember]
+    internal Guid? SubagentSpawnNodeId { get; init; }
+
     [Key(1)]
     [ObservableProperty]
     public partial DateTimeOffset DateCreated { get; internal set; } = dateCreated;

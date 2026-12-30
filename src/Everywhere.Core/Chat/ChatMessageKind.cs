@@ -19,4 +19,5 @@ public enum ChatMessageKind
     VisualContextReset = 8,
     ImageOffload = 9,
     BackgroundJobNotification = 10,
+    SubagentRoot = 11,
 }

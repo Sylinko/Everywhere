@@ -34,7 +34,8 @@ partial class ChatContext
     private async Task LoadTurnAsync(Guid? turnId, CancellationToken cancellationToken)
     {
         var loader = Root.Loader ?? throw new InvalidOperationException("The conversation has no stored message source.");
-        var messages = await loader.LoadMessagesAsync(Data.Metadata.Id, turnId, cancellationToken).ConfigureAwait(false);
+        // Turn and node IDs are unique within the physical graph, including all subagents.
+        var messages = await loader.LoadMessagesAsync(Root.Data.Metadata.Id, turnId, cancellationToken).ConfigureAwait(false);
         try
         {
             await DispatchAsync(() =>
@@ -77,7 +78,7 @@ partial class ChatContext
         var loader = Root.Loader ?? throw new InvalidOperationException("The conversation has no stored message source.");
         var text = string.Empty;
         await RunBackgroundAsync(
-            async token => text = await loader.ReadUserTextAsync(Data.Metadata.Id, node.Id, node.MessageKind, token).ConfigureAwait(false),
+            async token => text = await loader.ReadUserTextAsync(Root.Data.Metadata.Id, node.Id, node.MessageKind, token).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
         return node.IsMessageLoaded ? ((UserChatMessage)node.Message).Content : text;
     }

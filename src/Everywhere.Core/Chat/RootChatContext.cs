@@ -38,6 +38,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     public ChatBackgroundJobManager BackgroundJobs { get; }
 
     /// <summary>
+    /// Gets whether this conversation has reusable subagents on any branch.
+    /// </summary>
+    public bool HasSubagents => Data.Subagents.Count > 0;
+
+    /// <summary>
     /// Gets whether the displayed branch can be changed without redirecting a generation
     /// or a detached tool's completion. Other conversations can still be opened.
     /// </summary>
@@ -86,6 +91,9 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
     /// </summary>
     public event EventHandler? Idle;
 
+    // A continuation adds a parent reference without necessarily changing the parent branch.
+    internal event EventHandler<NestedChatContext>? SubagentContinued;
+
     private readonly Lock _lifetimeLock = new();
     private readonly Dictionary<ChatContext, Operation> _foregroundOperations = new();
     private readonly HashSet<Operation> _operations = [];
@@ -107,6 +115,11 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         WorkingDirectory = GetWorkingDirectoryPath(data.Metadata);
         SharedUserInterfaceBroker = new ChatPluginUserInterfaceBroker(SetHasNotification);
         BackgroundJobs = new ChatBackgroundJobManager(this);
+        foreach (var child in data.Subagents.Values)
+        {
+            CreateNested(child);
+        }
+
         foreach (var node in data.GetAllNodes().Where(node => node.IsMessageLoaded))
         {
             AttachNestedContexts(node.Message);
@@ -545,6 +558,98 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         return CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCancellation.Token);
     }
 
+    internal NestedChatContext AttachSubagent(ChatData data)
+    {
+        Data.AttachSubagent(data);
+        var child = CreateNested(data);
+        OnPropertyChanged(nameof(HasSubagents));
+        return child;
+    }
+
+    // Run in the root's serial domain after admission. Neither persistence nor the sidebar
+    // should see a new agent without its first turn and the parent's reference to it.
+    internal (ChatMessageNode User, ChatMessageNode Reply, ChatPluginSubagentReferenceBlock Reference) StartSubagentTurn(
+        NestedChatContext child,
+        ChatMessageNode tail,
+        string prompt,
+        FunctionCallContext call)
+    {
+        var data = child.Data;
+        if (data.SelectedNodes[^1] != tail)
+        {
+            data.ShowPathTo(tail);
+        }
+
+        var user = data.StartTurn(new UserChatMessage(prompt, []));
+        var reply = data.Append(new AssistantChatMessage { IsBusy = true });
+        child.SetTurnApproval(user.Turn, call.GenerationContext.ApprovalState);
+
+        var isNew = tail == data.RootNode;
+        if (isNew)
+        {
+            AttachNested(child);
+            Data.AttachSubagent(data);
+        }
+
+        var reference = new ChatPluginSubagentReferenceBlock(data.Metadata.Id, user.Id);
+        call.FunctionCallChatMessage.DisplaySink.AppendBlock(reference);
+        if (isNew)
+        {
+            OnPropertyChanged(nameof(HasSubagents));
+        }
+        else
+        {
+            SubagentContinued?.Invoke(this, child);
+        }
+
+        return (user, reply, reference);
+    }
+
+    internal NestedChatContext GetSubagent(Guid agentId) => GetNested(Data.Subagents[agentId]);
+
+    /// <summary>
+    /// Resolves the last child turn visible to a caller, not the latest turn on another
+    /// branch or device. A queued tool must not see calls later in the same assistant.
+    /// </summary>
+    internal async Task<ChatMessageNode?> ResolveSubagentTailAsync(
+        Guid agentId,
+        ChatMessageNode historyTail,
+        FunctionCallChatMessage? beforeCall = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Data.Subagents.TryGetValue(agentId, out var child))
+        {
+            return null;
+        }
+
+        var path = Data.GetPathTo(historyTail);
+        for (var index = path.Count - 1; index >= 0; index--)
+        {
+            var node = path[index];
+            if (node.MessageKind != ChatMessageKind.Assistant) continue;
+            if (!node.IsMessageLoaded)
+            {
+                await EnsureTurnLoadedAsync(node.Turn, cancellationToken);
+            }
+
+            var assistant = (AssistantChatMessage)node.Message;
+            var reference = assistant.Items
+                .AsValueEnumerable()
+                .OfType<AssistantChatMessageFunctionCallSpan>()
+                .SelectMany(span => span.Items)
+                .TakeWhile(call => call != beforeCall)
+                .SelectMany(call => call.DisplayBlocks)
+                .OfType<ChatPluginSubagentReferenceBlock>()
+                .LastOrDefault(block => block.AgentId == agentId);
+            if (reference is not null)
+            {
+                return child.FindTurn(reference.TurnId)?.SelectedNodes[^1];
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Resolves an embedded conversation already attached to this root, without creating a runtime
     /// or searching another root. The owning presentation uses this when opening a subagent view.
@@ -578,20 +683,15 @@ public sealed partial class RootChatContext : ChatContext, IAsyncDisposable
         }
     }
 
-    internal NestedChatContext CreateNested(
-        ChatContext parent,
-        ChatData data,
-        ToolPatternRulesets? rules,
-        GenerationApprovalState? approvalState)
+    internal NestedChatContext AttachNested(NestedChatContext child)
     {
         using var scope = _lifetimeLock.EnterScope();
         // Registering an embedded runtime does not admit agent work. Loading and received
         // commits must finish attaching their already-owned data while StopAsync drains work.
         // Foreground/background admission remains closed until ResumeAfterStop.
         ObjectDisposedException.ThrowIf(Data.IsDisposed, this);
-        var child = new NestedChatContext(parent, data, rules, approvalState);
-        _children.Add(data, child);
-        foreach (var node in data.GetAllNodes().Where(node => node.IsMessageLoaded))
+        _children.Add(child.Data, child);
+        foreach (var node in child.Data.GetAllNodes().Where(node => node.IsMessageLoaded))
         {
             child.AttachNestedContexts(node.Message);
         }
