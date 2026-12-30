@@ -202,6 +202,7 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                 chatContext.PendingInputs.MarkSteerDelivered();
                 var node = chatData.Append(tail, message);
                 chatData.Metadata.TouchUserMessage();
+                chatContext.PendingInputs.NotifySteerSubmitted();
                 return node;
             },
             async (userNode, cancellationToken) =>
@@ -317,6 +318,14 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
     public void ClearPendingInputs(ChatContext chatContext)
     {
         foreach (var item in chatContext.PendingInputs.ClearAllUserItems())
+        {
+            DisposeVisualAnchors(item.Message);
+        }
+    }
+
+    internal static void ClearQueuedInputs(ChatContext chatContext)
+    {
+        foreach (var item in chatContext.PendingInputs.ClearQueuedItems())
         {
             DisposeVisualAnchors(item.Message);
         }

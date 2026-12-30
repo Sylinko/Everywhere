@@ -34,6 +34,17 @@ public sealed partial class ChatPendingInputItem : ObservableObject
     public partial ChatInputDeliveryMode DeliveryMode { get; internal set; }
 
     /// <summary>
+    /// Gets whether this input was pending at Stop or restored in a paused session.
+    /// Inputs submitted later do not inherit the pause.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsPaused { get; internal set; }
+
+    // A taken Steer is about to be appended to history. The UI can transfer its row
+    // instead of treating the removal as a withdrawal or deletion.
+    internal bool WasTakenForSteer { get; set; }
+
+    /// <summary>
     /// Gets the assistant selected when the user submitted this item.
     /// </summary>
     public CustomAssistant? CustomAssistant { get; }
@@ -157,9 +168,14 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     public Guid ChatId { get; }
 
     /// <summary>
-    /// Gets the UI-thread-observed list of pending user items shown in the tray.
+    /// Gets all pending user items in submission order, observed on the UI thread.
     /// </summary>
     public IReadOnlyBindableList<ChatPendingInputItem> WaitingItems { get; }
+
+    /// <summary>
+    /// Gets the UI-thread projection of follow-up turns displayed in the queue tray.
+    /// </summary>
+    public IReadOnlyBindableList<ChatPendingInputItem> QueuedItems { get; }
 
     /// <summary>
     /// Gets whether earlier inputs are paused. New steers can still interrupt a later turn.
@@ -169,7 +185,7 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         get
         {
             using var scope = _sync.EnterScope();
-            return _pausedCount > 0;
+            return HasPausedItems;
         }
     }
 
@@ -198,9 +214,13 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         }
     }
 
-    private int FirstReadySteerIndex => _userItems.FindIndex(_pausedCount, static item => item.IsSteer);
+    // Stop and restore pause an existing prefix. New steers skip it, but ordinary queued
+    // turns remain FIFO until the prefix is resumed or removed.
+    private bool HasPausedItems => _userItems.Count > 0 && _userItems[0].IsPaused;
 
-    private bool CanDrainQueue => _pausedCount == 0 && _userItems.Count > 0;
+    private int FirstReadySteerIndex => _userItems.FindIndex(static item => !item.IsPaused && item.IsSteer);
+
+    private bool CanDrainQueue => _userItems.Count > 0 && !_userItems[0].IsPaused;
 
     /// <summary>
     /// Gets whether any job results still need to be recorded, even if Stop suppressed their wake.
@@ -238,6 +258,10 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     /// </summary>
     public event Action? SteerRequested;
 
+    // Submission is a one-time UI signal, independent of tool handoff. Direct Steers
+    // also submit, but draining a previously queued Steer must not navigate again.
+    internal event Action? SteerSubmitted;
+
     // Recheck admission without interrupting a tool when the queue becomes runnable.
     internal event Action? DrainRequested;
 
@@ -255,11 +279,8 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     private readonly List<ChatPendingInputItem> _userItems = [];
     private List<ChatBackgroundJobNotification> _wakeNotifications = [];
     private readonly SourceList<ChatPendingInputItem> _waitingItemsSource = new();
-    private readonly CompositeDisposable _disposables = new(2);
+    private readonly CompositeDisposable _disposables = new(3);
 
-    // Stop and restore pause an existing prefix. New steers skip it, but ordinary queued
-    // turns remain FIFO until the prefix is resumed or removed.
-    private int _pausedCount;
     private bool _isDisposed;
     private long _hardCancelEpoch;
 
@@ -278,6 +299,12 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         ChatId = chatId;
         WaitingItems = _waitingItemsSource
             .Connect()
+            .ObserveOnAvaloniaDispatcher()
+            .BindEx(_disposables);
+        QueuedItems = _waitingItemsSource
+            .Connect()
+            .AutoRefresh(static item => item.DeliveryMode)
+            .Filter(static item => item.IsQueue)
             .ObserveOnAvaloniaDispatcher()
             .BindEx(_disposables);
         _waitingItemsSource.DisposeWith(_disposables);
@@ -303,6 +330,11 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         NotifyQueueProperties(pauseChanged: false, countChanged: true);
         DrainStateChanged?.Invoke();
         PersistedStateChanged?.Invoke(this, EventArgs.Empty);
+        if (deliveryMode == ChatInputDeliveryMode.Steer)
+        {
+            NotifySteerSubmitted();
+        }
+
         RequestDeliveryIfReady(item);
         return item;
     }
@@ -331,32 +363,36 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     /// </summary>
     public bool TryToggleDeliveryMode(Guid id, out ChatInputDeliveryMode newMode)
     {
-        newMode = default;
-        ChatPendingInputItem? target = null;
+        return TryChangeDeliveryMode(id, null, out newMode);
+    }
+
+    internal bool TrySteer(Guid id) => TryChangeDeliveryMode(id, ChatInputDeliveryMode.Steer, out _);
+
+    internal bool TryQueue(Guid id) => TryChangeDeliveryMode(id, ChatInputDeliveryMode.Queue, out _);
+
+    private bool TryChangeDeliveryMode(Guid id, ChatInputDeliveryMode? requestedMode, out ChatInputDeliveryMode newMode)
+    {
+        ChatPendingInputItem? target;
         using (_sync.EnterScope())
         {
-            foreach (var item in _userItems)
-            {
-                if (item.Id != id) continue;
-                newMode = item.DeliveryMode == ChatInputDeliveryMode.Steer
-                    ? ChatInputDeliveryMode.Queue
-                    : ChatInputDeliveryMode.Steer;
-                item.DeliveryMode = newMode;
-                item.Message.DeliveryMode = newMode;
-                target = item;
-                break;
-            }
-
-            if (target is null)
+            target = _userItems.Find(item => item.Id == id);
+            // The one-way "Steer now" action must not silently change a paused input.
+            // The public toggle still allows editing its mode for a later resume.
+            if (target is null || target.DeliveryMode == requestedMode || (requestedMode == ChatInputDeliveryMode.Steer && target.IsPaused))
             {
                 newMode = default;
                 return false;
             }
+
+            newMode = requestedMode ?? (target.IsSteer ? ChatInputDeliveryMode.Queue : ChatInputDeliveryMode.Steer);
+            target.Message.DeliveryMode = newMode;
+            target.DeliveryMode = newMode;
         }
 
         OnPropertyChanged(nameof(HasReadySteers));
-        if (newMode == ChatInputDeliveryMode.Steer)
+        if (newMode == ChatInputDeliveryMode.Steer && !target.IsPaused)
         {
+            NotifySteerSubmitted();
             RequestDeliveryIfReady(target);
         }
 
@@ -364,11 +400,13 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         return true;
     }
 
+    internal void NotifySteerSubmitted() => SteerSubmitted?.Invoke();
+
     private void RequestDeliveryIfReady(ChatPendingInputItem item)
     {
         using (_sync.EnterScope())
         {
-            if (_userItems.IndexOf(item) < _pausedCount) return;
+            if (item.IsPaused || !_userItems.Contains(item)) return;
         }
 
         if (item.IsSteer)
@@ -479,8 +517,13 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
                 }
             }
 
-            shouldPause = _userItems.Count > _pausedCount;
-            _pausedCount = _userItems.Count;
+            shouldPause = _userItems.Count > 0 && !_userItems[^1].IsPaused;
+            // Grow from the front and resume from the back so even synchronous property
+            // observers see a contiguous paused prefix.
+            foreach (var item in _userItems)
+            {
+                item.IsPaused = true;
+            }
         }
 
         if (shouldPause)
@@ -499,8 +542,11 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         bool pauseChanged;
         using (_sync.EnterScope())
         {
-            pauseChanged = _pausedCount > 0;
-            _pausedCount = 0;
+            pauseChanged = HasPausedItems;
+            for (var i = _userItems.Count - 1; i >= 0; i--)
+            {
+                _userItems[i].IsPaused = false;
+            }
             hasItems = _userItems.Count > 0 || _wakeNotifications.Count > 0;
         }
 
@@ -515,7 +561,11 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
     /// <summary>
     /// Removes all pending user items and returns them to the caller for resource cleanup.
     /// </summary>
-    public IReadOnlyList<ChatPendingInputItem> ClearAllUserItems()
+    public IReadOnlyList<ChatPendingInputItem> ClearAllUserItems() => ClearUserItems(shouldIncludeSteers: true);
+
+    internal IReadOnlyList<ChatPendingInputItem> ClearQueuedItems() => ClearUserItems(shouldIncludeSteers: false);
+
+    private IReadOnlyList<ChatPendingInputItem> ClearUserItems(bool shouldIncludeSteers)
     {
         List<ChatPendingInputItem> removed;
         bool pauseChanged;
@@ -523,16 +573,26 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         {
             if (_userItems.Count == 0) return [];
 
-            pauseChanged = _pausedCount > 0;
-            _pausedCount = 0;
-            removed = [.. _userItems];
-            _userItems.Clear();
-            _waitingItemsSource.Clear();
+            var wasPaused = HasPausedItems;
+            if (shouldIncludeSteers)
+            {
+                removed = [.. _userItems];
+                _userItems.Clear();
+                _waitingItemsSource.Clear();
+            }
+            else
+            {
+                removed = _userItems.FindAll(static item => item.IsQueue);
+                if (removed.Count == 0) return [];
+
+                _userItems.RemoveAll(static item => item.IsQueue);
+                _waitingItemsSource.RemoveMany(removed);
+            }
+
+            pauseChanged = wasPaused && !HasPausedItems;
         }
 
-        NotifyQueueProperties(pauseChanged, countChanged: true);
-        DrainStateChanged?.Invoke();
-        PersistedStateChanged?.Invoke(this, EventArgs.Empty);
+        NotifyUserItemsTaken(pauseChanged);
         return removed;
     }
 
@@ -616,7 +676,7 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
                     message,
                     snapshot.DeliveryMode,
                     assistant,
-                    snapshot.CreatedAt));
+                    snapshot.CreatedAt) { IsPaused = pauseDrain });
         }
 
         if (restored.Count == 0)
@@ -628,10 +688,9 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         using (_sync.EnterScope())
         {
             if (_isDisposed) return;
+            pauseChanged = HasPausedItems != pauseDrain;
             _userItems.Clear();
             _userItems.AddRange(restored);
-            pauseChanged = (_pausedCount > 0) != pauseDrain;
-            _pausedCount = pauseDrain ? restored.Count : 0;
             _waitingItemsSource.Edit(list =>
             {
                 list.Clear();
@@ -654,7 +713,6 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
             removed = [.. _userItems];
             _userItems.Clear();
             _wakeNotifications.Clear();
-            _pausedCount = 0;
             _waitingItemsSource.Clear();
         }
 
@@ -669,7 +727,6 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
         {
             if (_isDisposed) return;
             _isDisposed = true;
-            _pausedCount = 0;
             _userItems.Clear();
             _wakeNotifications.Clear();
         }
@@ -686,17 +743,17 @@ public sealed class ChatPendingInputQueue : ObservableObject, IDisposable
             for (var i = 0; i < _userItems.Count; i++)
             {
                 if (_userItems[i].Id != id) continue;
-                if (requireReadySteer && (i < _pausedCount || !_userItems[i].IsSteer)) return false;
+                if (requireReadySteer && (_userItems[i].IsPaused || !_userItems[i].IsSteer)) return false;
 
-                if (requireReadySteer) MarkSteerDelivered();
                 item = _userItems[i];
-                _userItems.RemoveAt(i);
-                if (i < _pausedCount)
+                if (requireReadySteer)
                 {
-                    _pausedCount--;
-                    pauseChanged = _pausedCount == 0;
+                    MarkSteerDelivered();
+                    item.WasTakenForSteer = true;
                 }
 
+                _userItems.RemoveAt(i);
+                pauseChanged = item.IsPaused && !HasPausedItems;
                 _waitingItemsSource.Remove(item);
                 break;
             }
