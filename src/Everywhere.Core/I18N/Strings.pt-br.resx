@@ -1045,9 +1045,6 @@
     <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
         <value>Configurações</value>
     </data>
-    <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
-        <value>Direcionar agora</value>
-    </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>Digite uma mensagem para complementar ou enfileirar…</value>
     </data>
@@ -1056,9 +1053,6 @@
     </data>
     <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
         <value>Na fila</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>Direcionar</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Gerenciar</value>
@@ -1960,14 +1954,17 @@
     <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
         <value>Pausado</value>
     </data>
+    <data name="ChatWindow_PendingInputs_Queue_ToolTip" xml:space="preserve">
+        <value>Voltar para a fila</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_QueuedHeader" xml:space="preserve">
+        <value>Mensagens na fila</value>
+    </data>
     <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
         <value>Retomar</value>
     </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>Alternar entre Fila e Direcionar</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>Mensagens pendentes</value>
+    <data name="ChatWindow_PendingInputs_WaitingForSteer" xml:space="preserve">
+        <value>Aguardando direcionamento</value>
     </data>
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Retornar para a caixa de entrada</value>
@@ -1977,6 +1974,9 @@
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Rolar para o final</value>
+    </data>
+    <data name="ChatWindow_SteerNow" xml:space="preserve">
+        <value>Direcionar agora</value>
     </data>
     <data name="ChatWindow_TextSearchScope_All_ToolTip" xml:space="preserve">
         <value>Pesquisar todas as mensagens</value>

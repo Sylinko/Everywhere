@@ -35,6 +35,7 @@ using Everywhere.Storage;
 using Everywhere.StrategyEngine;
 using Everywhere.TextSelection;
 using Everywhere.ViewModels;
+using Everywhere.Views;
 using MessagePack;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -307,10 +308,13 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
         // The queue is restored on the loader thread. Its tray projection arrives on the UI dispatcher.
         Assert.That(reopened.PendingInputs.WaitingCount, Is.EqualTo(2));
         Dispatcher.UIThread.RunJobs();
+        await reopened.Presentation.PrepareInitialWindowAsync();
         Assert.Multiple(() =>
         {
             Assert.That(reopened.PendingInputs.IsDrainPaused, Is.True);
             Assert.That(reopened.PendingInputs.WaitingItems.Count, Is.EqualTo(2));
+            Assert.That(reopened.PendingInputs.WaitingItems.All(item => item.IsPaused), Is.True);
+            Assert.That(reopened.PendingInputs.QueuedItems.Single(), Is.SameAs(reopened.PendingInputs.WaitingItems[0]));
             Assert.That(reopened.PendingInputs.WaitingItems[0].Id, Is.EqualTo(firstPendingId));
             Assert.That(reopened.PendingInputs.WaitingItems[0].DeliveryMode, Is.EqualTo(ChatInputDeliveryMode.Queue));
             Assert.That(reopened.PendingInputs.WaitingItems[0].PreviewText, Is.EqualTo("queued follow-up"));
@@ -319,6 +323,10 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
                 Is.EqualTo(@"C:\temp\note.txt"));
             Assert.That(reopened.PendingInputs.WaitingItems[1].DeliveryMode, Is.EqualTo(ChatInputDeliveryMode.Steer));
             Assert.That(reopened.PendingInputs.WaitingItems[1].PreviewText, Is.EqualTo("steer hint"));
+            var pending = reopened.Presentation.Rows.OfType<PendingSteerPresentationRow>().Single();
+            Assert.That(pending.Item, Is.SameAs(reopened.PendingInputs.WaitingItems[1]));
+            Assert.That(pending.Item.IsPaused, Is.True);
+            Assert.That(reopened.Data.SelectedNodes.Count(node => node.Message is UserChatMessage), Is.EqualTo(1));
         });
 
         reopened.PendingInputs.ClearAllUserItems();
@@ -329,7 +337,116 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
     }
 
     [AvaloniaTest]
-    public async Task ComposerPrimaryAction_WhenIdleWithPausedQueueOrInterruptedTurn_SwitchesBetweenResumeAndSend()
+    public void PendingInputCommands_WhenSteeringAndRequeuing_KeepOriginalOrderAndOnlyScrollOnPromotion()
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var composer = CreateComposer(manager, Substitute.For<IChatService>(), lifetime, Substitute.For<IStrategyEngine>());
+        var queue = manager.Current.PendingInputs;
+        var first = queue.Enqueue(new UserChatMessage("First", []), ChatInputDeliveryMode.Queue, null);
+        var middle = queue.Enqueue(new UserChatMessage("Middle", []), ChatInputDeliveryMode.Queue, null);
+        var last = queue.Enqueue(new UserChatMessage("Last", []), ChatInputDeliveryMode.Queue, null);
+        var submissions = 0;
+        composer.SteerSubmitted += (_, _) => submissions++;
+        middle.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ChatPendingInputItem.DeliveryMode))
+            {
+                // The bubble captures the message synchronously when the mode changes.
+                Assert.That(middle.Message.DeliveryMode, Is.EqualTo(middle.DeliveryMode));
+            }
+        };
+
+        composer.SteerPendingInputCommand.Execute(middle);
+        composer.SteerPendingInputCommand.Execute(middle);
+        Assert.That(queue.QueuedItems, Is.EqualTo(new[] { first, last }));
+        Assert.That(queue.WaitingItems, Is.EqualTo(new[] { first, middle, last }));
+        Assert.That(queue.HasReadySteers, Is.True);
+
+        composer.QueuePendingInputCommand.Execute(middle);
+        composer.QueuePendingInputCommand.Execute(middle);
+        Assert.That(queue.QueuedItems, Is.EqualTo(new[] { first, middle, last }));
+        Assert.That(queue.HasReadySteers, Is.False);
+        Assert.That(submissions, Is.EqualTo(1));
+    }
+
+    [AvaloniaTest]
+    [TestCase(ChatInputDeliveryMode.Queue)]
+    [TestCase(ChatInputDeliveryMode.Steer)]
+    public async Task SendMessage_WhenReceiptFollowsPromotionOrRemoval_ScrollsOnlyWhenSteerAppears(ChatInputDeliveryMode mode)
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var service = Substitute.For<IChatService>();
+        var queue = manager.Current.PendingInputs;
+        var receipt = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.SubmitMessageAsync(manager.Current, Arg.Any<UserChatMessage>(), Arg.Any<CustomAssistant?>(), mode)
+            .Returns(call =>
+            {
+                // ChatService exposes the pending input before the metadata update completes.
+                queue.Enqueue(call.Arg<UserChatMessage>(), mode, call.Arg<CustomAssistant?>());
+                return receipt.Task;
+            });
+        var composer = CreateComposer(manager, service, lifetime, Substitute.For<IStrategyEngine>());
+        composer.Settings.ChatWindow.BusySubmissionMode = mode;
+        var submissions = 0;
+        composer.SteerSubmitted += (_, _) => submissions++;
+
+        var sending = composer.SendMessageCommand.ExecuteAsync("Correction");
+        var item = queue.WaitingItems.Single();
+        Assert.That(submissions, Is.EqualTo(mode == ChatInputDeliveryMode.Steer ? 1 : 0));
+        if (mode == ChatInputDeliveryMode.Queue)
+        {
+            composer.SteerPendingInputCommand.Execute(item);
+        }
+        else
+        {
+            Assert.That(queue.TryRemove(item.Id, out _), Is.True);
+        }
+        Assert.That(submissions, Is.EqualTo(1));
+
+        receipt.SetResult(true);
+        await sending;
+        Assert.That(submissions, Is.EqualTo(1));
+    }
+
+    [AvaloniaTest]
+    public void ClearQueuedInputs_WithPausedAndFreshInputs_RemovesOnlyQueueAndPreservesSteerPause()
+    {
+        using var manager = CreateManager(new TestChatContextStorage([]));
+        using var lifetime = new System.Reactive.Disposables.CompositeDisposable();
+        var composer = CreateComposer(manager, Substitute.For<IChatService>(), lifetime, Substitute.For<IStrategyEngine>());
+        var queue = manager.Current.PendingInputs;
+        var pausedQueue = queue.Enqueue(new UserChatMessage("Later", []), ChatInputDeliveryMode.Queue, null);
+        var pausedSteer = queue.Enqueue(new UserChatMessage("Correction", []), ChatInputDeliveryMode.Steer, null);
+        queue.CancelDrain();
+        var fresh = queue.Enqueue(new UserChatMessage("Change course", []), ChatInputDeliveryMode.Queue, null);
+        queue.Enqueue(new UserChatMessage("Follow-up", []), ChatInputDeliveryMode.Queue, null);
+
+        composer.SteerPendingInputCommand.Execute(pausedQueue);
+        composer.SteerPendingInputCommand.Execute(fresh);
+        Assert.That(pausedQueue.IsPaused && pausedQueue.IsQueue, Is.True);
+        Assert.That(fresh.IsPaused, Is.False);
+        Assert.That(queue.TakeForInjection().Steers.Single(), Is.SameAs(fresh));
+
+        composer.ClearQueuedInputsCommand.Execute(null);
+        Assert.That(queue.QueuedItems, Is.Empty);
+        Assert.That(queue.WaitingItems, Is.EqualTo(new[] { pausedSteer, fresh }));
+        Assert.That(queue.TryTakeSteer(fresh), Is.True);
+        Assert.That(fresh.WasTakenForSteer, Is.True);
+        Assert.That(queue.IsDrainPaused, Is.True);
+        Assert.That(queue.TryTakeSteer(pausedSteer), Is.False);
+        Assert.That(pausedSteer.WasTakenForSteer, Is.False);
+
+        Assert.That(queue.ResumeDrain(), Is.True);
+        Assert.That(pausedSteer.IsPaused, Is.False);
+        Assert.That(queue.TryTakeSteer(pausedSteer), Is.True);
+    }
+
+    [AvaloniaTest]
+    [TestCase(ChatInputDeliveryMode.Queue)]
+    [TestCase(ChatInputDeliveryMode.Steer)]
+    public async Task ComposerPrimaryAction_WhenIdleWithPausedInputOrInterruptedTurn_SwitchesBetweenResumeAndSend(ChatInputDeliveryMode mode)
     {
         using var files = ChatTestDatabase.Create();
         var storage = new ChatTurnStorage(files.Factory);
@@ -394,7 +511,7 @@ public sealed partial class ChatContextManagerIncrementalLoadingTests
             [new ChatPendingInputSnapshot(
                 Guid.NewGuid(),
                 new ChatInputDraftSnapshot("paused", [], null),
-                ChatInputDeliveryMode.Queue,
+                mode,
                 null,
                 DateTimeOffset.UtcNow)],
             _ => null,

@@ -1260,9 +1260,10 @@ public sealed partial class QueueAndSteerTests
             Is.True);
 
         await toolStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        // Steer mid-turn (triggers immediate foreground cancel -> move active tool to background -> steers in same turn).
+        // Steer hands the running tool to the background and joins the same turn.
+        var steer = new UserChatMessage("Steer hint", []);
         Assert.That(
-            await harness.ChatService.SubmitMessageAsync(harness.Root, new UserChatMessage("Steer hint", []), harness.Assistant, ChatInputDeliveryMode.Steer),
+            await harness.ChatService.SubmitMessageAsync(harness.Root, steer, harness.Assistant, ChatInputDeliveryMode.Steer),
             Is.True);
 
         // Wait until foreground pauses and async presentation preheating publishes the waiting row.
@@ -1297,15 +1298,18 @@ public sealed partial class QueueAndSteerTests
         {
             Assert.That(turn2Started.Task.IsCompleted, Is.False);
             Assert.That(harness.Root.PendingInputs.WaitingItems, Has.Count.EqualTo(1));
+            Assert.That(harness.Root.PendingInputs.QueuedItems.Single().Message.Content, Is.EqualTo("Turn 2 queued"));
             Assert.That(harness.Root.Data.SelectedTurns, Has.Count.EqualTo(1));
         });
 
         // Release background job -> Turn 1 wakes, finishes, THEN Queue launches Turn 2.
         toolRelease.TrySetResult("bg done");
         await turn2Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        await WaitUntilAsync(() => !harness.Root.IsBusy && harness.Root.Data.SelectedTurns.Count == 2, TimeSpan.FromSeconds(5));
-        await Task.Delay(500);
-        Dispatcher.UIThread.RunJobs();
+        await WaitUntilAsync(
+            () => !harness.Root.IsBusy && harness.Root.Data.SelectedTurns.Count == 2 &&
+                  presentation.Rows.OfType<TurnFooterPresentationRow>().Count() == 2 &&
+                  presentation.Rows.OfType<ProcessSummaryPresentationRow>().Any(),
+            TimeSpan.FromSeconds(5));
 
         var turn1 = harness.Root.Data.SelectedTurns[0];
         var turn2 = harness.Root.Data.SelectedTurns[1];
@@ -1323,6 +1327,10 @@ public sealed partial class QueueAndSteerTests
 
             var summaries = turn1Rows.OfType<ProcessSummaryPresentationRow>().ToArray();
             Assert.That(summaries, Has.Length.EqualTo(1));
+            Assert.That(summaries[0].IsExpanded, Is.False);
+            Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+            var steerRow = turn1Rows.OfType<ChatMessagePresentationRow>().Single(row => row.State is ChatUserState { IsSteered: true });
+            Assert.That(steerRow.Node.Message, Is.SameAs(steer));
 
             var firstAssistantNode = turn1.SelectedNodes.First(n => n.Message is AssistantChatMessage);
             var lastAssistantNode = turn1.SelectedNodes.Last(n => n.Message is AssistantChatMessage);
@@ -1338,8 +1346,8 @@ public sealed partial class QueueAndSteerTests
             summaries[0].IsExpanded = true;
             Dispatcher.UIThread.RunJobs();
             Assert.That(
-                presentation.Rows.OfType<ChatMessagePresentationRow>().Count(r => !r.Node.IsTurnStart && r.Node.Message is UserChatMessage),
-                Is.EqualTo(1));
+                presentation.Rows.OfType<ChatMessagePresentationRow>().Single(r => !r.Node.IsTurnStart && r.Node.Message is UserChatMessage),
+                Is.SameAs(steerRow));
             var backgroundJobRows = presentation.Rows.OfType<ActivityGroupPresentationRow>()
                 .SelectMany(g => g.Items)
                 .Concat(presentation.Rows.OfType<ActivityItemPresentationRow>())

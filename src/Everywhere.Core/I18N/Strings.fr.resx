@@ -1045,9 +1045,6 @@
     <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
         <value>Paramètres</value>
     </data>
-    <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
-        <value>Guider maintenant</value>
-    </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>Saisissez un message pour compléter ou mettre en file…</value>
     </data>
@@ -1056,9 +1053,6 @@
     </data>
     <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
         <value>En attente</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>Orienter</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Gérer</value>
@@ -1960,14 +1954,17 @@
     <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
         <value>En pause</value>
     </data>
+    <data name="ChatWindow_PendingInputs_Queue_ToolTip" xml:space="preserve">
+        <value>Remettre dans la file d’attente</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_QueuedHeader" xml:space="preserve">
+        <value>Messages en file d’attente</value>
+    </data>
     <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
         <value>Reprendre</value>
     </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>Basculer entre File et Orienter</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>Messages en attente</value>
+    <data name="ChatWindow_PendingInputs_WaitingForSteer" xml:space="preserve">
+        <value>Guidage en attente</value>
     </data>
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Remettre dans le champ de saisie</value>
@@ -1977,6 +1974,9 @@
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Faire défiler vers le bas</value>
+    </data>
+    <data name="ChatWindow_SteerNow" xml:space="preserve">
+        <value>Guider maintenant</value>
     </data>
     <data name="ChatWindow_TextSearchScope_All_ToolTip" xml:space="preserve">
         <value>Rechercher tous les messages</value>

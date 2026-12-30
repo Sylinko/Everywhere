@@ -1045,9 +1045,6 @@
     <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
         <value>Impostazioni</value>
     </data>
-    <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
-        <value>Guida ora</value>
-    </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>Scrivi un messaggio per integrare o accodare…</value>
     </data>
@@ -1056,9 +1053,6 @@
     </data>
     <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
         <value>In coda</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>Indirizza</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Gestisci</value>
@@ -1960,14 +1954,17 @@
     <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
         <value>In pausa</value>
     </data>
+    <data name="ChatWindow_PendingInputs_Queue_ToolTip" xml:space="preserve">
+        <value>Rimetti in coda</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_QueuedHeader" xml:space="preserve">
+        <value>Messaggi in coda</value>
+    </data>
     <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
         <value>Riprendi</value>
     </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>Cambia tra Coda e Indirizza</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>Messaggi in sospeso</value>
+    <data name="ChatWindow_PendingInputs_WaitingForSteer" xml:space="preserve">
+        <value>In attesa di guidare la conversazione</value>
     </data>
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Riporta nella casella di input</value>
@@ -1977,6 +1974,9 @@
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Scorri in fondo</value>
+    </data>
+    <data name="ChatWindow_SteerNow" xml:space="preserve">
+        <value>Guida ora</value>
     </data>
     <data name="ChatWindow_TextSearchScope_All_ToolTip" xml:space="preserve">
         <value>Cerca tutti i messaggi</value>

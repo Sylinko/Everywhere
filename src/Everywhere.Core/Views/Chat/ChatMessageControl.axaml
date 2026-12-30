@@ -251,6 +251,82 @@
   </DataTemplate>
 
   <ControlTheme
+    x:Key="ChatBubbleTheme" TargetType="shadui:SmoothBorder">
+    <Setter Property="Padding" Value="12,6"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
+    <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </ControlTheme>
+
+  <DataTemplate
+    x:Key="ChatUserMessageBodyTemplate" x:DataType="c:ChatUserState">
+    <StackPanel Spacing="4">
+      <ContentControl
+        HorizontalContentAlignment="Right"
+        Content="{Binding}">
+        <ContentControl.DataTemplates>
+          <DataTemplate x:DataType="c:ChatUserStrategyState">
+            <shadui:SmoothBorder
+              Classes="ChatBubble"
+              Theme="{StaticResource ChatBubbleTheme}">
+              <v:ConditionalContentControl Condition="{Binding Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <v:ConditionalContentControl.TrueContent>
+                  <DataTemplate x:DataType="c:ChatUserStrategyState">
+                    <md:MarkdownTextBlock LineHeight="NaN">
+                      <Interaction.Behaviors>
+                        <in:ChatTextSearchSurfaceBehavior
+                          Coordinator="{Binding $parent[v:ChatMessageItemsControl].TextSearch}"
+                          Host="{Binding $parent[v:ChatMessageItemsControl]}"
+                          Row="{Binding $parent[v:ChatPresentationRowPresenter].Content}"/>
+                      </Interaction.Behaviors>
+
+                      <Run
+                        Foreground="{DynamicResource PrimaryColor}"
+                        Text="{Binding StrategyNameKey^}"/>
+                      <Run Text="{Binding Content}"/>
+                    </md:MarkdownTextBlock>
+                  </DataTemplate>
+                </v:ConditionalContentControl.TrueContent>
+
+                <v:ConditionalContentControl.FalseContent>
+                  <DataTemplate x:DataType="c:ChatUserStrategyState">
+                    <TextBlock
+                      Foreground="{DynamicResource PrimaryColor}"
+                      Text="{Binding StrategyNameKey^}"/>
+                  </DataTemplate>
+                </v:ConditionalContentControl.FalseContent>
+              </v:ConditionalContentControl>
+            </shadui:SmoothBorder>
+          </DataTemplate>
+
+          <DataTemplate x:DataType="c:ChatUserState">
+            <shadui:SmoothBorder
+              Classes="ChatBubble"
+              IsVisible="{Binding Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              Theme="{StaticResource ChatBubbleTheme}">
+              <md:MarkdownTextBlock
+                LineHeight="NaN"
+                Text="{Binding Content}">
+                <Interaction.Behaviors>
+                  <in:ChatTextSearchSurfaceBehavior
+                    Coordinator="{Binding $parent[v:ChatMessageItemsControl].TextSearch}"
+                    Host="{Binding $parent[v:ChatMessageItemsControl]}"
+                    Row="{Binding $parent[v:ChatPresentationRowPresenter].Content}"/>
+                </Interaction.Behaviors>
+              </md:MarkdownTextBlock>
+            </shadui:SmoothBorder>
+          </DataTemplate>
+        </ContentControl.DataTemplates>
+      </ContentControl>
+
+      <v:ChatAttachmentItemsControl
+        HorizontalAlignment="Right"
+        IsVisible="{Binding !!Attachments.Count}"
+        ItemsSource="{Binding Attachments}"/>
+    </StackPanel>
+  </DataTemplate>
+
+  <ControlTheme
     x:Key="{x:Type v:ChatMessageControl}"
     TargetType="v:ChatMessageControl">
     <Setter Property="Template">
@@ -261,13 +337,6 @@
           <ContentPresenter.Styles>
             <Style Selector="shadui|Loading">
               <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}"/>
-            </Style>
-
-            <Style Selector="shadui|SmoothBorder.ChatBubble">
-              <Setter Property="Padding" Value="12,6"/>
-              <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
-              <Setter Property="Background" Value="{DynamicResource PrimaryColor10}"/>
-              <Setter Property="BorderThickness" Value="1"/>
             </Style>
 
             <Style Selector="shadui|SmoothBorder.Invalid">
@@ -301,157 +370,6 @@
     <Setter Property="ClipToBounds" Value="False"/>
     <Setter Property="shadui:BindingAssist.DataTemplates">
       <DataTemplates>
-        <DataTemplate x:DataType="c:ChatUserStrategyState">
-          <StackPanel
-            x:Name="PART_RootPanel" Classes="ChatMessage User"
-            Margin="36,0,0,0" HorizontalAlignment="Right"
-            Background="Transparent" Orientation="Vertical"
-            Spacing="4">
-            <StackPanel.Styles>
-              <Style Selector="shadui|SmoothBorder.Editing">
-                <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}"/>
-                <Setter Property="Opacity" Value="0.7"/>
-              </Style>
-
-              <Style Selector="v|ConditionalContentControl#PART_ActionsControl">
-                <Setter Property="Opacity" Value="0"/>
-              </Style>
-              <Style Selector="StackPanel#PART_RootPanel:pointerover > v|ConditionalContentControl#PART_ActionsControl">
-                <Setter Property="Opacity" Value="1"/>
-              </Style>
-            </StackPanel.Styles>
-
-            <StackPanel
-              HorizontalAlignment="Right"
-              IsVisible="{Binding IsSteered}"
-              Orientation="Horizontal" Spacing="4">
-              <Border
-                Padding="6,2"
-                Background="{DynamicResource PrimaryColor20}"
-                CornerRadius="{DynamicResource FullCornerRadius}">
-                <StackPanel
-                  Orientation="Horizontal" Spacing="4">
-                  <TablerIcon
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource PrimaryColor}"
-                    Kind="CornerDownRight"
-                    Size="{DynamicResource FontSizeXs}"/>
-                  <TextBlock
-                    Classes="Caption" VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSizeXs}"
-                    Foreground="{DynamicResource PrimaryColor}"
-                    Text="{I18N {x:Static LocaleKey.ChatMessageControl_SteerBadge}}"/>
-                </StackPanel>
-              </Border>
-            </StackPanel>
-
-            <StackPanel
-              HorizontalAlignment="Right"
-              IsVisible="{Binding IsQueued}"
-              Orientation="Horizontal" Spacing="4">
-              <Border
-                Padding="6,1"
-                Background="{DynamicResource SecondaryCardBackgroundColor}"
-                CornerRadius="{DynamicResource FullCornerRadius}">
-                <TextBlock
-                  Classes="Caption Muted"
-                  FontSize="{DynamicResource FontSizeXs}"
-                  Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
-              </Border>
-            </StackPanel>
-
-            <shadui:SmoothBorder
-              Classes="ChatBubble" HorizontalAlignment="Right">
-              <Classes.Editing>
-                <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
-                  <Binding Path="$parent[v:ChatMessageControl].Row.Node"/>
-                  <Binding Path="$parent[v:ChatMessageItemsControl].EditingMessageNode"/>
-                </MultiBinding>
-              </Classes.Editing>
-
-              <v:ConditionalContentControl Condition="{Binding Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <v:ConditionalContentControl.TrueContent>
-                  <DataTemplate x:DataType="c:ChatUserStrategyState">
-                    <md:MarkdownTextBlock>
-                      <Interaction.Behaviors>
-                        <in:ChatTextSearchSurfaceBehavior
-                          Coordinator="{Binding $parent[v:ChatMessageItemsControl].TextSearch}"
-                          Host="{Binding $parent[v:ChatMessageItemsControl]}"
-                          Row="{Binding $parent[v:ChatPresentationRowPresenter].Content}"/>
-                      </Interaction.Behaviors>
-
-                      <Run
-                        Foreground="{DynamicResource PrimaryColor}"
-                        Text="{Binding StrategyNameKey^}"/>
-                      <Run Text="{Binding Content}"/>
-                    </md:MarkdownTextBlock>
-                  </DataTemplate>
-                </v:ConditionalContentControl.TrueContent>
-
-                <v:ConditionalContentControl.FalseContent>
-                  <DataTemplate x:DataType="c:ChatUserStrategyState">
-                    <TextBlock
-                      Foreground="{DynamicResource PrimaryColor}"
-                      Text="{Binding StrategyNameKey^}"/>
-                  </DataTemplate>
-                </v:ConditionalContentControl.FalseContent>
-              </v:ConditionalContentControl>
-            </shadui:SmoothBorder>
-
-            <v:ChatAttachmentItemsControl
-              HorizontalAlignment="Right"
-              ItemsSource="{Binding Attachments}"/>
-
-            <v:ConditionalContentControl
-              x:Name="PART_ActionsControl" HorizontalAlignment="Right"
-              Condition="{Binding IsReadonly, RelativeSource={RelativeSource AncestorType={x:Type v:ChatMessageItemsControl}}}"
-              ContentDataBinding="{Binding Row.Branch, RelativeSource={RelativeSource AncestorType={x:Type v:ChatMessageControl}}}">
-              <v:ConditionalContentControl.FalseContent>
-                <DataTemplate x:DataType="v:ChatBranchSelection">
-                  <v:ChatMessageOperationPanel>
-                    <NumericUpDown
-                      x:Name="ChoiceSelector" Margin="0,0,4,0"
-                      Maximum="{Binding ChoiceCount, FallbackValue=1}"
-                      Minimum="1"
-                      Value="{Binding ChoiceIndex, FallbackValue=1, Converter={x:Static vc:Int32Converters.Plus}, ConverterParameter=1}">
-                      <NumericUpDown.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                          <Binding Path="Node.IsTurnStart"/>
-                          <Binding
-                            Converter="{x:Static vc:Int32Converters.GreaterThan}"
-                            ConverterParameter="1" FallbackValue="False"
-                            Path="ChoiceCount"/>
-                        </MultiBinding>
-                      </NumericUpDown.IsVisible>
-                    </NumericUpDown>
-                    <Button
-                      Classes="Ghost Minimal"
-                      shadui:ButtonAssist.Icon="{TablerIconContent Edit}"
-                      shadui:ButtonAssist.IconSize="{DynamicResource FontSizeL}"
-                      Command="{Binding $parent[v:ChatMessageItemsControl].EditMessageNodeCommand}"
-                      CommandParameter="{Binding Node, Mode=OneTime}"
-                      Focusable="False"
-                      IsVisible="{Binding Node.IsTurnStart}"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatMessageControl_EditButton_Content}}"/>
-                    <Button
-                      Classes="Ghost Minimal"
-                      shadui:ButtonAssist.Icon="{TablerIconContent Copy}"
-                      shadui:ButtonAssist.IconSize="{DynamicResource FontSizeL}"
-                      Command="{Binding $parent[v:ChatMessageItemsControl].CopyMessageNodeCommand}"
-                      CommandParameter="{Binding Node, Mode=OneTime}"
-                      Focusable="False"
-                      ToolTip.Tip="{I18N {x:Static LocaleKey.Common_Copy}}">
-                      <Interaction.Behaviors>
-                        <in:CopiedButtonBehavior/>
-                      </Interaction.Behaviors>
-                    </Button>
-                  </v:ChatMessageOperationPanel>
-                </DataTemplate>
-              </v:ConditionalContentControl.FalseContent>
-            </v:ConditionalContentControl>
-          </StackPanel>
-        </DataTemplate>
-
         <DataTemplate DataType="c:ChatUserState">
           <StackPanel
             x:Name="PART_RootPanel" Classes="ChatMessage User"
@@ -459,7 +377,7 @@
             Background="Transparent" Orientation="Vertical"
             Spacing="4">
             <StackPanel.Styles>
-              <Style Selector="shadui|SmoothBorder.Editing">
+              <Style Selector="ContentControl.Editing shadui|SmoothBorder.ChatBubble">
                 <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}"/>
                 <Setter Property="Opacity" Value="0.7"/>
               </Style>
@@ -472,66 +390,37 @@
             </StackPanel.Styles>
 
             <StackPanel
-              HorizontalAlignment="Right"
+              Margin="6,2" HorizontalAlignment="Right"
               IsVisible="{Binding IsSteered}"
-              Orientation="Horizontal" Spacing="4">
-              <Border
-                Padding="6,2"
-                Background="{DynamicResource PrimaryColor20}"
-                CornerRadius="{DynamicResource FullCornerRadius}">
-                <StackPanel
-                  Orientation="Horizontal" Spacing="4">
-                  <TablerIcon
-                    VerticalAlignment="Center"
-                    Foreground="{DynamicResource PrimaryColor}"
-                    Kind="CornerDownRight"
-                    Size="{DynamicResource FontSizeXs}"/>
-                  <TextBlock
-                    Classes="Caption" VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSizeXs}"
-                    Foreground="{DynamicResource PrimaryColor}"
-                    Text="{I18N {x:Static LocaleKey.ChatMessageControl_SteerBadge}}"/>
-                </StackPanel>
-              </Border>
+              Orientation="Horizontal" Spacing="4"
+              TextElement.Foreground="{DynamicResource PrimaryColor}">
+              <TablerIcon
+                VerticalAlignment="Center" Kind="CornerDownRight"
+                Size="{DynamicResource FontSizeXs}"/>
+              <TextBlock
+                Classes="Caption" VerticalAlignment="Center"
+                FontSize="{DynamicResource FontSizeXs}"
+                Text="{I18N {x:Static LocaleKey.ChatMessageControl_SteerBadge}}"/>
             </StackPanel>
 
-            <StackPanel
+            <TextBlock
+              Classes="Caption Muted" Margin="6,2"
               HorizontalAlignment="Right"
+              FontSize="{DynamicResource FontSizeXs}"
               IsVisible="{Binding IsQueued}"
-              Orientation="Horizontal" Spacing="4">
-              <Border
-                Padding="6,1"
-                Background="{DynamicResource SecondaryCardBackgroundColor}"
-                CornerRadius="{DynamicResource FullCornerRadius}">
-                <TextBlock
-                  Classes="Caption Muted"
-                  FontSize="{DynamicResource FontSizeXs}"
-                  Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
-              </Border>
-            </StackPanel>
+              Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
 
-            <shadui:SmoothBorder
-              Classes="ChatBubble" HorizontalAlignment="Right"
-              IsVisible="{Binding Content, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <ContentControl
+              HorizontalContentAlignment="Right"
+              Content="{Binding}"
+              ContentTemplate="{StaticResource ChatUserMessageBodyTemplate}">
               <Classes.Editing>
                 <MultiBinding Converter="{x:Static vc:CommonConverters.AllEquals}">
                   <Binding Path="$parent[v:ChatMessageControl].Row.Node"/>
                   <Binding Path="$parent[v:ChatMessageItemsControl].EditingMessageNode"/>
                 </MultiBinding>
               </Classes.Editing>
-              <md:MarkdownTextBlock Text="{Binding Content}">
-                <Interaction.Behaviors>
-                  <in:ChatTextSearchSurfaceBehavior
-                    Coordinator="{Binding $parent[v:ChatMessageItemsControl].TextSearch}"
-                    Host="{Binding $parent[v:ChatMessageItemsControl]}"
-                    Row="{Binding $parent[v:ChatPresentationRowPresenter].Content}"/>
-                </Interaction.Behaviors>
-              </md:MarkdownTextBlock>
-            </shadui:SmoothBorder>
-
-            <v:ChatAttachmentItemsControl
-              HorizontalAlignment="Right"
-              ItemsSource="{Binding Attachments}"/>
+            </ContentControl>
 
             <v:ConditionalContentControl
               x:Name="PART_ActionsControl" HorizontalAlignment="Right"
@@ -589,7 +478,8 @@
             Background="Transparent" Orientation="Vertical"
             Spacing="4">
             <shadui:SmoothBorder
-              Classes="ChatBubble" HorizontalAlignment="Right">
+              Classes="ChatBubble" HorizontalAlignment="Right"
+              Theme="{StaticResource ChatBubbleTheme}">
               <StackPanel
                 Orientation="Horizontal" Spacing="2">
                 <TablerIcon

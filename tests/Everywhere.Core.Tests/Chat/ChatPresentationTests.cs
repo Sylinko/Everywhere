@@ -25,6 +25,178 @@ namespace Everywhere.Core.Tests.Chat;
 public class ChatPresentationTests
 {
     [AvaloniaTest]
+    public async Task PendingSteer_WhenTakenBeforeHistoryPublication_KeepsOneBubbleAndTransfersItsAnimation()
+    {
+        await using var context = Context(new UserChatMessage("First request", []));
+        var presentation = context.Presentation;
+        await presentation.PrepareInitialWindowAsync();
+        var queue = context.PendingInputs;
+        var first = queue.Enqueue(new UserChatMessage("Same text", []), ChatInputDeliveryMode.Steer, null);
+        var second = queue.Enqueue(new UserChatMessage("Same text", []), ChatInputDeliveryMode.Steer, null);
+        var pending = presentation.Rows.OfType<PendingSteerPresentationRow>().ToArray();
+        Assert.That(pending, Has.Length.EqualTo(2));
+        Assert.That(pending[0].TryMarkPresented(), Is.True);
+
+        // The queue removal can reach the UI while the branch is still preparing.
+        Assert.That(queue.TryTakeSteer(first), Is.True);
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.EqualTo(pending));
+        Assert.That(pending[0].IsPending, Is.False);
+        Assert.That(pending[1].IsPending, Is.True);
+
+        var changes = new List<NotifyCollectionChangedAction>();
+        presentation.Rows.CollectionChanged += (_, args) => changes.Add(args.Action);
+        var node = context.Data.Append(first.Message);
+        await presentation.PrepareInitialWindowAsync();
+        Dispatcher.UIThread.RunJobs();
+        var delivered = presentation.Rows.OfType<ChatMessagePresentationRow>().Single(row => row.Node == node);
+        Assert.That(changes, Is.EqualTo(new[] { NotifyCollectionChangedAction.Replace }));
+        Assert.That(delivered.TryMarkPresented(), Is.False);
+        Assert.That(presentation.Rows[^1], Is.SameAs(pending[1]));
+        Assert.That(queue.TryWithdraw(second.Id, out _), Is.True);
+        Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+        Assert.That(presentation.Rows[^1], Is.SameAs(delivered));
+    }
+
+    [AvaloniaTest]
+    public async Task PendingSteer_WhenHistoryPublishesBeforeQueueRemoval_DoesNotReappearOnEitherBranch()
+    {
+        await using var context = Context(new UserChatMessage("First request", []), new AssistantChatMessage { IsCanceled = true });
+        var presentation = context.Presentation;
+        await presentation.PrepareInitialWindowAsync();
+        var queue = context.PendingInputs;
+        var item = queue.Enqueue(new UserChatMessage("Change direction", []), ChatInputDeliveryMode.Steer, null);
+        var pending = presentation.Rows.OfType<PendingSteerPresentationRow>().Single();
+        var data = context.Data;
+        var originalAssistant = data.SelectedNodes[^1];
+
+        // Keep the UI thread here until the worker has posted both notifications. The graph
+        // publishes at normal priority, ahead of the queue's background-priority projection.
+        var node = context.DispatchAsync(() =>
+        {
+            Assert.That(queue.TryTakeSteer(item), Is.True);
+            return data.Append(item.Message);
+        }).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+        // Even an already loaded turn checks its bodies in the root's execution domain.
+        // Allow that round trip without processing the lower-priority collection change.
+        Assert.That(SpinWait.SpinUntil(() =>
+        {
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Input);
+            return presentation.Rows.OfType<ChatMessagePresentationRow>().Last().Node == node;
+        }, TimeSpan.FromSeconds(5)), Is.True);
+        Assert.That(queue.WaitingItems, Does.Contain(item));
+        Assert.That(presentation.Rows, Does.Not.Contain(pending));
+
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(queue.WaitingItems, Is.Empty);
+        Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+
+        // Retry can own the foreground before the UI has seen the second accepted input.
+        var second = queue.Enqueue(new UserChatMessage("Also check the tests", []), ChatInputDeliveryMode.Steer, null);
+        Assert.That(queue.TryTakeSteer(second), Is.True);
+        var accepted = data.Append(second.Message);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var retry = context.ExecuteAsync(_ => release.Task);
+        try
+        {
+            data.CreateBranchOn(originalAssistant, new AssistantChatMessage { IsBusy = true });
+            Dispatcher.UIThread.RunJobs();
+            await presentation.PrepareInitialWindowAsync();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(data.SelectedNodes, Does.Not.Contain(accepted));
+                Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+                Assert.That(presentation.Rows.OfType<ChatMessagePresentationRow>().Single().Node, Is.SameAs(originalAssistant.Parent));
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+            await retry;
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task ShowLatest_WhenCanceledDuringSteerRefresh_PublishesReplyWithoutShrinkingHistory()
+    {
+        var (context, _) = CreateTurnHistory(ChatPresentation.TurnBatchSize * 2);
+        await using (context)
+        using (var cancellation = new CancellationTokenSource())
+        {
+            var presentation = context.Presentation;
+            await presentation.PrepareInitialWindowAsync();
+            await presentation.LoadEarlierAsync();
+            var first = presentation.Rows[0];
+            var queue = context.PendingInputs;
+            var item = queue.Enqueue(new UserChatMessage("Change direction", []), ChatInputDeliveryMode.Steer, null);
+            Assert.That(queue.TryTakeSteer(item), Is.True);
+            var steer = context.Data.Append(item.Message);
+            var reply = new AssistantChatMessage { IsBusy = true };
+            context.Data.Append(reply);
+
+            // The jump takes over an in-flight refresh. Cancel only the jump, as a wheel
+            // event would, without generating any further branch changes to rescue the view.
+            var didJump = await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                Assert.That(presentation.IsWindowOperationActive, Is.True);
+                var jump = presentation.ShowLatestAsync(cancellation.Token);
+                cancellation.Cancel();
+                return jump;
+            });
+            Assert.That(didJump, Is.False);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (presentation.IsWindowOperationActive)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            var text = new AssistantChatMessageTextSpan("Updated answer");
+            reply.AddSpan(text);
+            Dispatcher.UIThread.RunJobs();
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(presentation.Rows[0], Is.SameAs(first));
+                Assert.That(presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+                Assert.That(presentation.Rows.OfType<ChatMessagePresentationRow>().Last().Node, Is.SameAs(steer));
+                Assert.That(presentation.Rows.OfType<AssistantTextOutputPresentationRow>().Last().TextSpan, Is.SameAs(text));
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task PendingSteer_WhenReadingEarlierTurns_OnlyAppearsAtTheLatestWindow()
+    {
+        var (context, targets) = CreateTurnHistory(ChatPresentation.TurnBatchSize * 2);
+        await using (context)
+        {
+            var presentation = context.Presentation;
+            await presentation.PrepareInitialWindowAsync();
+            var queue = context.PendingInputs;
+            var item = queue.Enqueue(new UserChatMessage("Change direction", []), ChatInputDeliveryMode.Queue, null);
+            Assert.That(queue.TrySteer(item.Id), Is.True);
+            var bubble = presentation.Rows.OfType<PendingSteerPresentationRow>().Single();
+            Assert.That(bubble.State.IsSteered, Is.True);
+            Assert.That(presentation.GetUserTurnNode(bubble), Is.SameAs(context.Data.SelectedTurns[^1].UserNode));
+
+            await presentation.RevealAsync(targets[0].Node, targets[0].Span);
+            Assert.That(presentation.Rows, Does.Not.Contain(bubble));
+            queue.CancelDrain();
+            await presentation.ShowLatestAsync();
+            Assert.That(presentation.Rows[^1], Is.SameAs(bubble));
+            Assert.That(bubble.Item.IsPaused, Is.True);
+
+            var fresh = queue.Enqueue(new UserChatMessage("New request", []), ChatInputDeliveryMode.Steer, null);
+            var last = presentation.Rows.OfType<PendingSteerPresentationRow>().Last();
+            Assert.That(last.Item, Is.SameAs(fresh));
+            Assert.That(last.Item.IsPaused, Is.False);
+            Assert.That(queue.TryQueue(fresh.Id), Is.True);
+            Assert.That(presentation.Rows[^1], Is.SameAs(bubble));
+            queue.ResumeDrain();
+            Assert.That(bubble.Item.IsPaused, Is.False);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task BranchSelector_WhenUnselectedSiblingIsAppended_RefreshesWithoutReplacingRow()
     {
         await using var context = new RootChatContext(new ChatData(), null);

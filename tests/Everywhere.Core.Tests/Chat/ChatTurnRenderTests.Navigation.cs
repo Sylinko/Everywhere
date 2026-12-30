@@ -55,6 +55,81 @@ public sealed partial class ChatTurnRenderTests
         }
     }
 
+    private static async Task Navigation_WhenSteerArrivesDuringLatestJump_RespectsNewerUserIntent()
+    {
+        await using var context = CreateHistory(24);
+        await using var replacement = CreateHistory(16);
+        var items = new ChatMessageItemsControl { ChatContext = context };
+        var scroll = new ScrollViewer { Content = items };
+        var window = CreateNavigationWindow(items, scroll);
+        try
+        {
+            window.Show();
+            await WaitForNavigationAsync(window, items);
+            var early = context.Data.SelectedTurns[2].UserNode;
+            await items.RevealTurnAsync(early);
+            await WaitForNavigationAsync(window, items);
+            Assert.That(context.Presentation.HasLaterTurns, Is.True);
+
+            var delivered = await SteerNowAsync(context);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.Presentation.IsAtLatest, Is.True);
+                Assert.That(context.Presentation.Rows.OfType<ChatMessagePresentationRow>().Last().Node, Is.SameAs(delivered));
+                Assert.That(context.Presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+                AssertAtBottom(scroll);
+            }
+
+            await items.RevealTurnAsync(early);
+            await WaitForNavigationAsync(window, items);
+            var interrupted = SteerNowAsync(context);
+            using var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, true);
+            items.RaiseEvent(new PointerWheelEventArgs(
+                items, pointer, window, new Point(250, 300), 0, new PointerPointProperties(), KeyModifiers.None, new Vector(0, 1)));
+            await interrupted;
+            Assert.That(context.Presentation.HasLaterTurns, Is.True);
+
+            await replacement.Presentation.RevealAsync(replacement.Data.SelectedTurns[2].UserNode, null);
+            var previous = SteerNowAsync(context);
+            items.ChatContext = replacement;
+            await previous;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(replacement.Presentation.HasLaterTurns, Is.True);
+                Assert.That(items.ItemsView.Cast<ChatPresentationRow>(), Is.EqualTo(replacement.Presentation.Rows));
+            }
+
+            items.ChatContext = context;
+            await WaitForNavigationAsync(window, items);
+            Assert.That(context.Presentation.HasLaterTurns, Is.True);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        async Task<ChatMessageNode> SteerNowAsync(ChatContext chat)
+        {
+            var queue = chat.PendingInputs;
+            var item = queue.Enqueue(new UserChatMessage("Change direction", []), ChatInputDeliveryMode.Queue, null);
+            Assert.That(queue.TrySteer(item.Id), Is.True);
+
+            // Keep the dispatcher on this input until the root has advanced the branch,
+            // before the tail can publish or the caller can supersede the jump.
+            var jump = items.ShowLatestCommand.ExecuteAsync(null);
+            Assert.That(jump.IsCompleted, Is.False);
+            var delivered = chat.DispatchAsync(() =>
+            {
+                Assert.That(queue.TryTakeSteer(item), Is.True);
+                return chat.Data.Append(item.Message);
+            }).WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+
+            await jump;
+            await WaitForNavigationAsync(window, items);
+            return delivered;
+        }
+    }
+
     private static async Task Navigation_WhenEdgeLoadIsSuperseded_DoesNotRestoreOldDirection()
     {
         await using var context = CreateHistory(32);

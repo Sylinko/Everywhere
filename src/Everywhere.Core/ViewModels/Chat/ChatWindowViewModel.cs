@@ -246,6 +246,11 @@ public sealed partial class ChatWindowViewModel :
     /// </summary>
     public event EventHandler? InputFocusRequested;
 
+    /// <summary>
+    /// Raised after the user submits or promotes a Steer in the displayed conversation.
+    /// </summary>
+    internal event EventHandler? SteerSubmitted;
+
     private ChatInputState Input => ChatContextManager.Current.Input;
     private bool CanChangeDraft => !_submittingDrafts.Contains(Input.ActiveDraft);
     private SourceList<ChatAttachment> ChatAttachmentsSource => Input.ActiveDraft.AttachmentsSource;
@@ -975,9 +980,15 @@ public sealed partial class ChatWindowViewModel :
     }
 
     [RelayCommand]
-    private void TogglePendingInputDeliveryMode(ChatPendingInputItem item)
+    private void SteerPendingInput(ChatPendingInputItem item)
     {
-        ChatContextManager.Current.PendingInputs.TryToggleDeliveryMode(item.Id, out _);
+        ChatContextManager.Current.PendingInputs.TrySteer(item.Id);
+    }
+
+    [RelayCommand]
+    private void QueuePendingInput(ChatPendingInputItem item)
+    {
+        ChatContextManager.Current.PendingInputs.TryQueue(item.Id);
     }
 
     [RelayCommand]
@@ -1024,9 +1035,9 @@ public sealed partial class ChatWindowViewModel :
     }
 
     [RelayCommand]
-    private void ClearPendingInputs()
+    private void ClearQueuedInputs()
     {
-        _chatService.ClearPendingInputs(ChatContextManager.Current);
+        ChatService.ClearQueuedInputs(ChatContextManager.Current);
     }
 
     [RelayCommand]
@@ -1214,6 +1225,14 @@ public sealed partial class ChatWindowViewModel :
 
         void HandleBranchChanged(object? sender, EventArgs e) => HandleStateChanged();
 
+        void HandleSteerSubmitted() => Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (ReferenceEquals(ChatContextManager.Current, context))
+            {
+                SteerSubmitted?.Invoke(this, EventArgs.Empty);
+            }
+        });
+
         void HandleMetadataPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(ChatMetadata.Topic) or nameof(ChatMetadata.IsTemporary))
@@ -1230,11 +1249,13 @@ public sealed partial class ChatWindowViewModel :
 
         context.Data.BranchChanged += HandleBranchChanged;
         context.PendingInputs.DrainStateChanged += HandleStateChanged;
+        context.PendingInputs.SteerSubmitted += HandleSteerSubmitted;
         context.Data.Metadata.PropertyChanged += HandleMetadataPropertyChanged;
         _contextSubscriptions.Disposable = Disposable.Create(() =>
         {
             context.Data.BranchChanged -= HandleBranchChanged;
             context.PendingInputs.DrainStateChanged -= HandleStateChanged;
+            context.PendingInputs.SteerSubmitted -= HandleSteerSubmitted;
             context.Data.Metadata.PropertyChanged -= HandleMetadataPropertyChanged;
         });
 

@@ -13,6 +13,7 @@ using Everywhere.Core.Tests.Statistics;
 using Everywhere.Core.I18N;
 using Everywhere.I18N;
 using Everywhere.Storage;
+using Everywhere.StrategyEngine;
 using Everywhere.Views;
 using Tabler.Avalonia;
 using ShadUI;
@@ -22,6 +23,79 @@ namespace Everywhere.Core.Tests.Chat;
 [NonParallelizable]
 public sealed partial class ChatTurnRenderTests
 {
+    [AvaloniaTest]
+    public async Task Steer_WhenSwitchingConversations_RendersPendingAndDeliveredContentOnlyInItsOwnChat()
+    {
+        await using var first = new RootChatContext(new ChatData(), null);
+        await using var second = new RootChatContext(new ChatData(), null);
+        first.Data.StartTurn(new UserChatMessage("Review the repository.", []));
+        var assistant = new AssistantChatMessage { IsBusy = true };
+        assistant.AddSpan(new AssistantChatMessageTextSpan("I will start with the recent changes."));
+        first.Data.Append(assistant);
+        second.Data.StartTurn(new UserChatMessage("Other conversation", []));
+        await first.Presentation.PrepareInitialWindowAsync();
+        await second.Presentation.PrepareInitialWindowAsync();
+        var items = new ChatMessageItemsControl { ChatContext = first, Margin = new Thickness(20) };
+        var window = CreateWindow(new ScrollViewer { Content = items }, 660, 480);
+        try
+        {
+            window.Show();
+            var file = new FileAttachment(new DirectLocaleKey("notes.txt"), "notes.txt", "notes", "text/plain");
+            var strategy = new Strategy { Id = "review", NameKey = new DirectLocaleKey("Review") };
+            var message = new UserStrategyChatMessage(" Focus on the source.\nSkip the issues.", [file], strategy);
+            var pending = first.PendingInputs.Enqueue(message, ChatInputDeliveryMode.Steer, null);
+            SettleLayout(window);
+            var bubble = items.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "PART_PendingSteer");
+            Assert.That(bubble.GetVisualDescendants().OfType<ChatAttachmentItemsControl>().Single().ItemsSource, Is.SameAs(message.Attachments));
+            Assert.That(
+                bubble.GetVisualDescendants().OfType<TablerIcon>().Any(icon => icon is { Kind: TablerIconKind.Clock, IsEffectivelyVisible: true }),
+                Is.True);
+            SaveRender(window, "steer-waiting.png");
+
+            var point = bubble.TranslatePoint(new Point(bubble.Bounds.Width / 2, bubble.Bounds.Height / 2), window)
+                ?? throw new AssertionException("The pending bubble is outside the window.");
+            window.MouseMove(point);
+            SettleLayout(window);
+            var actions = bubble.GetVisualDescendants().OfType<ChatMessageOperationPanel>().Single();
+            Assert.That(actions.Opacity, Is.EqualTo(1));
+            Assert.That(actions.Children.OfType<Button>().Select(button => button.CommandParameter), Is.All.SameAs(pending));
+            SaveRender(window, "steer-actions.png");
+
+            items.ChatContext = second;
+            first.PendingInputs.CancelDrain();
+            SettleLayout(window);
+            Assert.That(items.GetVisualDescendants().OfType<StackPanel>().Any(panel => panel.Name == "PART_PendingSteer"), Is.False);
+            items.ChatContext = first;
+            SettleLayout(window);
+            bubble = items.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "PART_PendingSteer");
+            Assert.That(
+                bubble.GetVisualDescendants().OfType<TablerIcon>().Any(icon => icon is { Kind: TablerIconKind.PlayerPause, IsEffectivelyVisible: true }),
+                Is.True);
+            SaveRender(window, "steer-paused.png");
+
+            items.ChatContext = second;
+            first.PendingInputs.ResumeDrain();
+            Assert.That(first.PendingInputs.TryTakeSteer(pending), Is.True);
+            first.Data.Append(message);
+            assistant.IsBusy = false;
+            var answer = new AssistantChatMessage();
+            answer.AddSpan(new AssistantChatMessageTextSpan("I will review the source first."));
+            first.Data.Append(answer);
+            Dispatcher.UIThread.RunJobs();
+            await first.Presentation.PrepareInitialWindowAsync();
+            items.ChatContext = first;
+            SettleLayout(window);
+            Assert.That(items.GetVisualDescendants().OfType<StackPanel>().Any(panel => panel.Name == "PART_PendingSteer"), Is.False);
+            var attachments = items.GetVisualDescendants().OfType<ChatAttachmentItemsControl>().Single(control => control.IsEffectivelyVisible);
+            Assert.That(attachments.ItemsSource, Is.SameAs(message.Attachments));
+            SaveRender(window, "steer-delivered.png");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static async Task VerifyHistoryOpeningAndSwitchingAsync()
     {
         await using var empty = new RootChatContext(new ChatData(), null);
@@ -229,6 +303,7 @@ public sealed partial class ChatTurnRenderTests
         // ShadUI owns process-wide theme resources; keep real-template scenarios in one app lifetime.
         await Timeline_WhenFailedToolHasNoOtherDetails_ShowsLocalizedError();
         await Navigation_WhenTurnJumpSupersedesLatest_KeepsNewestTargetAndStableRows();
+        await Navigation_WhenSteerArrivesDuringLatestJump_RespectsNewerUserIntent();
         await Navigation_WhenEdgeLoadIsSuperseded_DoesNotRestoreOldDirection();
         await SearchNavigation_WhenSurfaceUpdatesAfterUserScroll_DoesNotRecenter();
         await SearchNavigation_WhenResultsArriveAfterNewerIntent_DoesNotTakeBackViewport();

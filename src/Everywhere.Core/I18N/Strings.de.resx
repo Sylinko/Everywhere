@@ -1045,9 +1045,6 @@
     <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
         <value>Einstellungen</value>
     </data>
-    <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
-        <value>Jetzt steuern</value>
-    </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>Nachricht eingeben zum Ergänzen oder Einreihen…</value>
     </data>
@@ -1056,9 +1053,6 @@
     </data>
     <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
         <value>Warteschlange</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>Steuern</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>Verwalten</value>
@@ -1960,14 +1954,17 @@
     <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
         <value>Pausiert</value>
     </data>
+    <data name="ChatWindow_PendingInputs_Queue_ToolTip" xml:space="preserve">
+        <value>Zurück in die Warteschlange</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_QueuedHeader" xml:space="preserve">
+        <value>Nachrichten in der Warteschlange</value>
+    </data>
     <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
         <value>Fortsetzen</value>
     </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>Zwischen Warteschlange und Steuern wechseln</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>Ausstehende Nachrichten</value>
+    <data name="ChatWindow_PendingInputs_WaitingForSteer" xml:space="preserve">
+        <value>Steuerung ausstehend</value>
     </data>
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>Zurück in das Eingabefeld ziehen</value>
@@ -1977,6 +1974,9 @@
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>Nach unten scrollen</value>
+    </data>
+    <data name="ChatWindow_SteerNow" xml:space="preserve">
+        <value>Jetzt steuern</value>
     </data>
     <data name="ChatWindow_TextSearchScope_All_ToolTip" xml:space="preserve">
         <value>Alle Nachrichten durchsuchen</value>

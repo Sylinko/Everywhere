@@ -3,6 +3,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Everywhere.Chat;
 using Everywhere.Collections;
+using Everywhere.Common;
 using Everywhere.Harness;
 using Everywhere.Utilities;
 using Serilog;
@@ -48,7 +49,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     /// <summary>
     /// Gets whether this conversation contains displayable messages, independently of its window.
     /// </summary>
-    public bool HasMessages => _visibleMessageThreshold > 0;
+    public bool HasMessages => _visibleMessageThreshold > 0 || _steerRows.Count > 0;
 
     /// <summary>
     /// Gets whether the initial single-message UI should give way to the compact conversation UI.
@@ -60,9 +61,11 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     private ChatData Data => _context.Data;
 
     private readonly ChatContext _context;
-    private readonly SourceList<ChatTurnPresentation> _segments = new();
+    private readonly SourceList<IObservableList<ChatPresentationRow>> _segments = new();
     private readonly Dictionary<object, ChatTurnPresentation> _turns = new(ReferenceEqualityComparer.Instance);
-    private readonly DynamicSegmentedList<ChatTurnPresentation, ChatPresentationRow> _visibleRows;
+    private readonly DynamicSegmentedList<IObservableList<ChatPresentationRow>, ChatPresentationRow> _visibleRows;
+    private readonly SourceList<ChatPresentationRow> _steerRows = new();
+    private readonly IDisposable _pendingInputSubscription;
 
     // Branch descriptors are the next preparation target. The published window keeps its own
     // list reference until preparation succeeds; its bounds must never index the next branch.
@@ -88,13 +91,21 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         // Keep the chat list physically flat for VariableHeightVirtualizingStackPanel. The
         // segmented list observes each turn independently and translates local insertions to the
         // correct global index without replacing rows owned by other turns.
-        _visibleRows = new DynamicSegmentedList<ChatTurnPresentation, ChatPresentationRow>(_segments, segment => segment.Rows, int.MaxValue);
+        _visibleRows = new DynamicSegmentedList<IObservableList<ChatPresentationRow>, ChatPresentationRow>(
+            _segments,
+            static rows => rows,
+            int.MaxValue);
         Rows = _visibleRows.Items;
 
         Data.BranchChanged += HandleBranchChanged;
 
         _branchDescriptors = BuildTurnDescriptors();
         RefreshConversationState();
+        _pendingInputSubscription = context.PendingInputs.WaitingItems
+            .ToObservableChangeSet<IReadOnlyBindableList<ChatPendingInputItem>, ChatPendingInputItem>()
+            .AutoRefresh(static item => item.DeliveryMode)
+            .ObserveOnAvaloniaDispatcher()
+            .Subscribe(_ => RefreshPendingSteers());
     }
 
     /// <summary>
@@ -422,7 +433,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             foreach (var node in descriptor.Nodes)
             {
                 if (node.Message is not AssistantChatMessage assistant) continue;
-                if (assistant.Items.AsValueEnumerable().OfType<AssistantChatMessageTextSpan>()
+                if (assistant.Items.AsValueEnumerable()
+                    .OfType<AssistantChatMessageTextSpan>()
                     .Any(span => !assistant.IsBusy || span.FinishedAt is not null))
                 {
                     return false;
@@ -447,8 +459,15 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
     private void SynchronizeMaterializedWindow()
     {
+        // A Steer can leave the pending tail and appear in a turn in the same update. Do not
+        // publish the intermediate concatenation containing both versions of the bubble.
+        _visibleRows.Edit(PublishWindow);
+    }
+
+    private void PublishWindow()
+    {
         RefreshConversationState();
-        var desired = new List<ChatTurnPresentation>(_windowEnd - _windowStart);
+        var desired = new List<IObservableList<ChatPresentationRow>>(_windowEnd - _windowStart + 1);
         var retained = new HashSet<object>(ReferenceEqualityComparer.Instance);
         for (var index = _windowStart; index < _windowEnd; index++)
         {
@@ -461,9 +480,11 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             }
 
             turn.UpdateSources(descriptor.Nodes);
-            desired.Add(turn);
+            desired.Add(turn.Rows);
         }
 
+        RefreshPendingSteers(isPublishingWindow: true);
+        if (IsAtLatest) desired.Add(_steerRows);
         ReconcileByReference(_segments, desired);
 
         foreach (var removed in _turns.AsValueEnumerable().Where(pair => !retained.Contains(pair.Key)).ToArray())
@@ -471,6 +492,66 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             _turns.Remove(removed.Key);
             removed.Value.Dispose();
         }
+    }
+
+    private void RefreshPendingSteers(bool isPublishingWindow = false)
+    {
+        var waiting = _context.PendingInputs.WaitingItems;
+        if (_steerRows.Count == 0 && waiting.Count == 0) return;
+
+        var hadMessages = HasMessages;
+        var pending = new Dictionary<ChatPendingInputItem, PendingSteerPresentationRow>();
+        var desired = new List<ChatPresentationRow>();
+
+        // The queue and branch arrive on the UI thread independently. A claimed input stays
+        // visible (without actions) until the published window catches up, even during Markdown
+        // preparation. Withdrawal and returning to Queue, in contrast, remove it immediately.
+        foreach (var row in _steerRows.Items.OfType<PendingSteerPresentationRow>())
+        {
+            if (!row.Item.WasTakenForSteer)
+            {
+                pending.Add(row.Item, row);
+                continue;
+            }
+
+            row.IsPending = false;
+            if (isPublishingWindow && row.Item.Message.Owner is { Parent: { } parent } node)
+            {
+                var key = (object?)node.Turn ?? Data.RootNode;
+                if (_turns.TryGetValue(key, out var turn) && turn.ResolveTargetRow(node, null) is { } delivered)
+                {
+                    delivered.InheritPresentation(row);
+                    continue;
+                }
+
+                // Append assigns the owner before publishing the new path. While the parent
+                // is still the tail, keep the bubble. A retry on another path cannot claim it.
+                var path = Data.SelectedNodes;
+                if (!IsAtLatest || (path[^1] != parent && !path.Contains(node)))
+                {
+                    continue;
+                }
+            }
+
+            desired.Add(row);
+        }
+
+        foreach (var item in waiting)
+        {
+            if (!item.IsSteer) continue;
+            if (!pending.TryGetValue(item, out var row))
+            {
+                // WaitingItems can lag behind the branch notification. Never resurrect a
+                // bubble already handed off above, even when two inputs have identical text.
+                if (item.WasTakenForSteer) continue;
+                row = new PendingSteerPresentationRow(item);
+            }
+
+            desired.Add(row);
+        }
+
+        ReconcileByReference(_steerRows, desired);
+        if (hadMessages != HasMessages) OnPropertyChanged(nameof(HasMessages));
     }
 
     private void RefreshConversationState()
@@ -554,20 +635,24 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     /// </summary>
     public ChatMessageNode? GetUserTurnNode(ChatPresentationRow row)
     {
-        return _segments.Items.AsValueEnumerable().FirstOrDefault(turn => turn.ContainsRow(row))?.UserNode;
+        var index = FindTurnIndex(row);
+        return index < 0 ? null : _windowDescriptors[index].Turn?.UserNode;
     }
 
     private int FindTurnIndex(ChatPresentationRow row)
     {
-        var index = _windowStart;
-        foreach (var turn in _segments.Items)
+        // A pending bubble anchors scrolling to the last real turn, never to a fictitious turn.
+        if (row is PendingSteerPresentationRow && IsAtLatest && _steerRows.Items.Contains(row))
         {
-            if (turn.ContainsRow(row))
+            return _windowEnd - 1;
+        }
+
+        for (var index = _windowStart; index < _windowEnd; index++)
+        {
+            if (_turns[_windowDescriptors[index].Key].ContainsRow(row))
             {
                 return index;
             }
-
-            index++;
         }
 
         return -1;
@@ -606,7 +691,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         var auxiliary = Data.SelectedNodes
             .AsValueEnumerable()
             .TakeWhile(node => node.Turn is null)
-            .Where(node => !ReferenceEquals(node, Data.RootNode)).ToArray();
+            .Where(node => !ReferenceEquals(node, Data.RootNode))
+            .ToArray();
         if (auxiliary.Length > 0)
         {
             result.Add(new TurnDescriptor(Data.RootNode, null, auxiliary));
@@ -656,6 +742,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
 
         DisposeHelper.CancelAndDisposeToDefault(ref _windowOperationCancellation);
         Data.BranchChanged -= HandleBranchChanged;
+        _pendingInputSubscription.Dispose();
         _segments.Clear();
         foreach (var turn in _turns.Values) turn.Dispose();
         _turns.Clear();
@@ -663,6 +750,7 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         _windowDescriptors.Clear();
         _visibleRows.Dispose();
         _segments.Dispose();
+        _steerRows.Dispose();
     }
 
     private sealed record TurnDescriptor(object Key, ChatTurn? Turn, IReadOnlyList<ChatMessageNode> Nodes);
@@ -677,8 +765,6 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         private ChatData Data => _context.Data;
 
         public IObservableList<ChatPresentationRow> Rows => _visibleRows;
-
-        public ChatMessageNode? UserNode => _turn?.UserNode;
 
         public async Task PrepareMarkdownAsync(IReadOnlyList<ChatMessageNode> nodes, CancellationToken cancellationToken)
         {
@@ -709,7 +795,8 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
         private readonly Dictionary<ChatMessageNode, ProcessSummaryPresentationRow> _summaryRows = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<ProcessSummaryPresentationRow, List<ChatPresentationRow>> _summaryContents = new();
         private readonly Dictionary<ChatBusyActivity, BusyActivityItemPresentationRow> _busyRows = new(ReferenceEqualityComparer.Instance);
-        private readonly Dictionary<ChatBackgroundJob, BackgroundJobWaitingPresentationRow> _backgroundJobWaitingRows = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<ChatBackgroundJob, BackgroundJobWaitingPresentationRow> _backgroundJobWaitingRows =
+            new(ReferenceEqualityComparer.Instance);
         private readonly Action _conversationStateChanged;
         private readonly ChatTurn? _turn;
         private readonly ChatContext _context;
@@ -820,17 +907,19 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 _busyRows.Remove(removed);
             }
 
-            _busyActivities = activities.AsValueEnumerable().Select(activity =>
-            {
-                if (!_busyRows.TryGetValue(activity, out var row))
+            _busyActivities = activities.AsValueEnumerable()
+                .Select(activity =>
                 {
-                    row = new BusyActivityItemPresentationRow(activity);
-                    _busyRows.Add(activity, row);
-                }
+                    if (!_busyRows.TryGetValue(activity, out var row))
+                    {
+                        row = new BusyActivityItemPresentationRow(activity);
+                        _busyRows.Add(activity, row);
+                    }
 
-                row.Refresh();
-                return row;
-            }).ToArray();
+                    row.Refresh();
+                    return row;
+                })
+                .ToArray();
 
             var activeBackgroundJobs = _turn is { HasActiveBackgroundJobs: true }
                 ? _context.Root.BackgroundJobs.GetActiveTurnJobs(_turn)
@@ -840,17 +929,19 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
                 _backgroundJobWaitingRows.Remove(removed);
             }
 
-            _backgroundJobWaitingActivities = activeBackgroundJobs.AsValueEnumerable().Select(job =>
-            {
-                if (!_backgroundJobWaitingRows.TryGetValue(job, out var row))
+            _backgroundJobWaitingActivities = activeBackgroundJobs.AsValueEnumerable()
+                .Select(job =>
                 {
-                    row = new BackgroundJobWaitingPresentationRow(job);
-                    _backgroundJobWaitingRows.Add(job, row);
-                }
+                    if (!_backgroundJobWaitingRows.TryGetValue(job, out var row))
+                    {
+                        row = new BackgroundJobWaitingPresentationRow(job);
+                        _backgroundJobWaitingRows.Add(job, row);
+                    }
 
-                row.Refresh();
-                return row;
-            }).ToArray();
+                    row.Refresh();
+                    return row;
+                })
+                .ToArray();
 
             var activeSpans = _nodes
                 .AsValueEnumerable()
@@ -928,9 +1019,16 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             foreach (var row in _projectedRows)
             {
                 desired.Add(row);
-                if (row is ProcessSummaryPresentationRow { IsExpanded: true } summary && _summaryContents.TryGetValue(summary, out var contents))
+                if (row is not ProcessSummaryPresentationRow summary || !_summaryContents.TryGetValue(summary, out var contents))
                 {
-                    desired.AddRange(contents);
+                    continue;
+                }
+
+                // Folding hides the assistant's process, not the user's changes of direction.
+                // Reuse the original rows in both views so expansion restores their exact order.
+                foreach (var child in contents)
+                {
+                    if (summary.IsExpanded || IsSteerRow(child)) desired.Add(child);
                 }
             }
 
@@ -1301,9 +1399,17 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             desired.Add(GetFooterRow(latestNode, assistants[0], turnAssistants, hasActiveBackgroundJobs: false));
         }
 
+        private static bool IsSteerRow(ChatPresentationRow row) => row is ChatMessagePresentationRow { State: ChatUserState { IsSteered: true } };
+
         private void AppendCompletedProcess(ChatMessageNode firstNode, IReadOnlyList<ChatPresentationRow> rows, List<ChatPresentationRow> desired)
         {
             if (rows.Count == 0) return;
+            if (rows.AsValueEnumerable().All(IsSteerRow))
+            {
+                desired.AddRange(rows);
+                return;
+            }
+
             if (!_summaryRows.TryGetValue(firstNode, out var summaryRow))
             {
                 summaryRow = new ProcessSummaryPresentationRow();

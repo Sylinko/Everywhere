@@ -1,4 +1,5 @@
 ﻿using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
 using Everywhere.Chat;
 using Everywhere.Core.Tests.Chat;
 using Everywhere.Harness;
@@ -154,8 +155,18 @@ public sealed partial class QueueAndSteerTests
 
         await harness.ChatService.SendMessageAsync(root, start, harness.Assistant);
         await WaitUntilAsync(() => harness.Requests.Count == 1, TimeSpan.FromSeconds(5));
+        await root.Presentation.PrepareInitialWindowAsync();
+        var rows = root.Presentation.Rows;
         await harness.ChatService.SubmitMessageAsync(root, first, harness.Assistant, ChatInputDeliveryMode.Steer);
         await harness.ChatService.SubmitMessageAsync(root, second, harness.Assistant, ChatInputDeliveryMode.Steer);
+        Dispatcher.UIThread.RunJobs();
+
+        var pending = rows.OfType<PendingSteerPresentationRow>().ToArray();
+        Assert.That(pending.Select(row => row.Item.Message), Is.EqualTo(new[] { first, second }));
+        Assert.That(pending[0].State.Attachments.Single(), Is.SameAs(attachment));
+        Assert.That(pending[1].Item.IsPaused, Is.False);
+        Assert.That(root.PendingInputs.QueuedItems, Is.Empty);
+
         if (shouldResumeBeforePreparation)
         {
             root.Cancel();
@@ -167,24 +178,41 @@ public sealed partial class QueueAndSteerTests
             finishReply.SetResult();
         }
 
-        // The first Steer is already in history. Stop must leave the second one in the tray.
+        // The first Steer is already in history. Stop pauses only the second bubble.
         await handler.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         root.Cancel();
-        await WaitUntilAsync(() => !root.IsBusy && root.CanChangeBranch, TimeSpan.FromSeconds(5));
+        await WaitUntilAsync(
+            () => !root.IsBusy && root.CanChangeBranch && rows.OfType<ChatMessagePresentationRow>().Any(row => row.Node.Message == first),
+            TimeSpan.FromSeconds(5));
         var published = root.Data.GetAllNodes().Select(node => node.Message).OfType<UserChatMessage>();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(root.PendingInputs.IsDrainPaused, Is.True);
             Assert.That(root.PendingInputs.WaitingItems.Select(item => item.Message), Is.EqualTo(new[] { second }));
+            Assert.That(rows.OfType<PendingSteerPresentationRow>().Single(), Is.SameAs(pending[1]));
+            Assert.That(pending[1].Item.IsPaused, Is.True);
             Assert.That(published, Is.EquivalentTo(new[] { start, first }));
         }
 
+        var other = harness.ContextManager.CreateChat(isTemporary: false);
+        await other.Presentation.PrepareInitialWindowAsync();
+        Assert.That(other.Presentation.Rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+        harness.ContextManager.CurrentMetadata = root.Data.Metadata;
+        await WaitUntilAsync(() => harness.Root == root, TimeSpan.FromSeconds(5));
+        Assert.That(harness.Root.Presentation.Rows.OfType<PendingSteerPresentationRow>().Single(), Is.SameAs(pending[1]));
+        Assert.That(pending[1].IsPending, Is.True);
+
         harness.ChatService.Resume(root);
-        await WaitUntilAsync(() => !root.IsBusy && root.CanChangeBranch, TimeSpan.FromSeconds(5));
+        await WaitUntilAsync(
+            () => !root.IsBusy && root.CanChangeBranch && rows.OfType<ChatMessagePresentationRow>().Any(row => row.Node.Message == second),
+            TimeSpan.FromSeconds(5));
+        var expected = new[] { start, first, second };
         var messages = root.Data.SelectedNodes.Select(node => node.Message).OfType<UserChatMessage>();
         using var assertions = Assert.EnterMultipleScope();
         Assert.That(root.PendingInputs.WaitingCount, Is.Zero);
-        Assert.That(messages, Is.EqualTo(new[] { start, first, second }));
+        Assert.That(rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+        Assert.That(rows.OfType<ChatMessagePresentationRow>().Select(row => row.Node.Message).OfType<UserChatMessage>(), Is.EqualTo(expected));
+        Assert.That(messages, Is.EqualTo(expected));
         Assert.That(harness.Requests, Has.Count.EqualTo(2));
         Assert.That(harness.Requests[^1].GetProperty("input").ToString(), Does.Contain(first.Content).And.Contain(second.Content));
     }
@@ -231,6 +259,12 @@ public sealed partial class QueueAndSteerTests
         {
             await harness.ChatService.SubmitMessageAsync(root, steer, harness.Assistant, ChatInputDeliveryMode.Steer);
             await recording.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await root.Presentation.PrepareInitialWindowAsync();
+            var rows = root.Presentation.Rows;
+            Assert.That(rows.OfType<PendingSteerPresentationRow>(), Is.Empty);
+            var delivered = rows.OfType<ChatMessagePresentationRow>().Single(row => row.State is ChatUserState { IsSteered: true });
+            Assert.That(delivered.Node.Message, Is.SameAs(steer));
+
             if (hasCompletedBeforeStop)
             {
                 finishTool.SetResult();

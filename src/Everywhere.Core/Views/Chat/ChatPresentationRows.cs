@@ -23,6 +23,14 @@ public abstract class ChatPresentationRow : ObservableObject
     /// not replay insertion animation for a row that has already appeared.
     /// </summary>
     internal bool TryMarkPresented() => !_hasBeenPresented && (_hasBeenPresented = true);
+
+    /// <summary>
+    /// A delivered Steer takes over the bubble that was already visible while waiting.
+    /// </summary>
+    internal void InheritPresentation(ChatPresentationRow previous)
+    {
+        _hasBeenPresented |= previous._hasBeenPresented;
+    }
 }
 
 /// <summary>
@@ -46,6 +54,23 @@ public class ChatMessagePresentationRow(ChatContext context, ChatMessageNode nod
         SetProperty(ref _state, Node.Message.Capture(), nameof(State));
         Branch.Refresh();
     }
+}
+
+/// <summary>
+/// A submitted user message that has not yet appeared in the published history.
+/// Its pending input, rather than a branch node, owns the available actions.
+/// </summary>
+public sealed partial class PendingSteerPresentationRow(ChatPendingInputItem item) : ChatPresentationRow
+{
+    public ChatPendingInputItem Item { get; } = item;
+
+    public ChatUserState State { get; } = item.Message.Capture();
+
+    /// <summary>
+    /// Stops offering queue actions as soon as the input is claimed, before history is ready.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsPending { get; internal set; } = true;
 }
 
 /// <summary>

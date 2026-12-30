@@ -1045,9 +1045,6 @@
     <data name="ChatInputArea_SettingsButton_ToolTip" xml:space="preserve">
         <value>설정</value>
     </data>
-    <data name="ChatInputArea_Steer_ToolTip" xml:space="preserve">
-        <value>지금 유도</value>
-    </data>
     <data name="ChatInputArea_Watermark_Busy" xml:space="preserve">
         <value>추가 지시나 대기열 메시지를 입력하세요…</value>
     </data>
@@ -1056,9 +1053,6 @@
     </data>
     <data name="ChatInputDeliveryMode_Queue" xml:space="preserve">
         <value>대기</value>
-    </data>
-    <data name="ChatInputDeliveryMode_Steer" xml:space="preserve">
-        <value>조향</value>
     </data>
     <data name="ChatInputNotificationPresenter_ManageChatSyncButton_Content" xml:space="preserve">
         <value>관리</value>
@@ -1960,14 +1954,17 @@
     <data name="ChatWindow_PendingInputs_PausedBadge" xml:space="preserve">
         <value>일시 중지됨</value>
     </data>
+    <data name="ChatWindow_PendingInputs_Queue_ToolTip" xml:space="preserve">
+        <value>대기열로 되돌리기</value>
+    </data>
+    <data name="ChatWindow_PendingInputs_QueuedHeader" xml:space="preserve">
+        <value>대기열의 메시지</value>
+    </data>
     <data name="ChatWindow_PendingInputs_ResumeButton" xml:space="preserve">
         <value>재개</value>
     </data>
-    <data name="ChatWindow_PendingInputs_ToggleMode_ToolTip" xml:space="preserve">
-        <value>대기열 / 조향 전환</value>
-    </data>
-    <data name="ChatWindow_PendingInputs_WaitingHeader" xml:space="preserve">
-        <value>대기 중인 메시지</value>
+    <data name="ChatWindow_PendingInputs_WaitingForSteer" xml:space="preserve">
+        <value>유도 대기 중</value>
     </data>
     <data name="ChatWindow_PendingInputs_Withdraw_ToolTip" xml:space="preserve">
         <value>입력 상자로 되돌려 수정</value>
@@ -1977,6 +1974,9 @@
     </data>
     <data name="ChatWindow_ScrollToBottom_ToolTip" xml:space="preserve">
         <value>맨 아래로 스크롤</value>
+    </data>
+    <data name="ChatWindow_SteerNow" xml:space="preserve">
+        <value>지금 유도</value>
     </data>
     <data name="ChatWindow_TextSearchScope_All_ToolTip" xml:space="preserve">
         <value>모든 메시지 검색</value>

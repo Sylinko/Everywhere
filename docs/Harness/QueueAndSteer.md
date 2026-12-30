@@ -7,7 +7,7 @@
 1. **Allow sending while busy**: Users are never blocked from composing and submitting follow-up inputs while an agent turn is active (except while editing an earlier historical message node).
 2. **Dual delivery modes (`Queue` vs `Steer`)**:
    - **Queue** (default in `ChatWindowSettings.BusySubmissionMode`): Run sequentially as the next turn after the active turn completes cleanly.
-   - **Steer** (switchable in settings, via composer toggle button, per waiting item, or `Alt+Enter` / `Ctrl+Alt+Enter`): Redirect the active turn at the next safe execution boundary without tearing down conversation invariants or colliding with context compression.
+   - **Steer** (via the busy-send preference, alternate send shortcut, or **Steer now** on a queued message): Redirect the active turn at the next safe execution boundary without tearing down conversation invariants or colliding with context compression.
 3. **Background execution**: Returning control to the model need not release the tool's place in execution order. A `BackgroundJobNotificationChatMessage` delivers the actual result of each handed-off call.
 4. **Approval independence**: Human consent / question dialogs (`RootChatContext.SharedUserInterfaceBroker`) and AI `Auto` approval (`ReviewToolApprovalAsync`) remain completely independent of Queue/Steer and Foreground/Background transitions.
 
@@ -38,9 +38,15 @@ Rather than running concurrent `GenerateAsync` loops on the same `ChatContext` o
   - `ChatWindowSettings.BusySubmissionMode` defaults to `ChatInputDeliveryMode.Queue`.
   - `ChatInputDeliveryMode` (`Queue = 0`, `Steer = 1`) is persisted on `UserChatMessage` (`[Key(6)]`, nullable: `null` for direct idle turns, `Queue`/`Steer` when submitted while busy) so steered and queued turns retain lightweight badges in history.
   - While generation is busy, the composer watermark shows contextual Queue/Steer guidance based on `ChatWindowSettings.BusySubmissionMode` (instead of random tips).
-  - `Cancel()` (Stop) pauses the inputs already in the tray. They remain editable; toggling a paused item to Steer does not release it. A new Steer can interrupt a later turn without resuming older inputs. Ordinary Queue items stay in FIFO order until the paused prefix is resumed or removed. Removing the last paused item can restart an idle drain, but never requests tool handoff.
+  - `Cancel()` (Stop) pauses the inputs already waiting, including Steers in the message list. They remain editable; changing a paused item's mode does not release it. A new Steer can interrupt a later turn without resuming older inputs. Ordinary Queue items stay in FIFO order until the paused prefix is resumed or removed. Removing the last paused item can restart an idle drain, but never requests tool handoff.
   - Stop marks pending results as record-only and advances the cancellation epoch under the same queue lock. Late results from the old epoch are also record-only. Neither leaves the queue until it can be appended to the original turn.
   - A stopped job that reports after a newer Steer was accepted stays in history. Its notification records that the Steer superseded it, so neither the UI nor Resume treats a completed reply as interrupted, even after reload.
+
+### Display and handoff
+
+The tray lists and clears only `QueuedItems`. **Steer now** promotes an unpaused item in place without changing the send preference. A pending Steer can return to Queue, be withdrawn into the draft, or be removed. Resume remains available even if only paused Steers remain.
+
+`ChatPresentation` appends pending Steers to the latest window as a separate segment, not a turn. A taken item loses its actions but keeps its bubble until the real message is published. The same `UserChatMessage` identifies the handoff; the segment update transfers the bubble's animation state and publishes the two lists together. A direct Steer needs no pending row. Folding a completed process keeps its user Steers visible, and expansion restores those same rows in chronological order.
 
 ---
 

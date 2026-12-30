@@ -193,6 +193,7 @@ public sealed partial class ChatWindow :
         AddHandler(KeyDownEvent, HandleKeyDown, RoutingStrategies.Tunnel, true);
         ViewModel.TextSearch.FocusRequested += HandleTextSearchFocusRequested;
         ViewModel.InputFocusRequested += HandleInputFocusRequested;
+        ViewModel.SteerSubmitted += HandleSteerSubmitted;
 
         ViewModel.CaptureHost = this;
 
@@ -868,6 +869,7 @@ public sealed partial class ChatWindow :
         _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
         ViewModel.InputFocusRequested -= HandleInputFocusRequested;
+        ViewModel.SteerSubmitted -= HandleSteerSubmitted;
         ViewModel.CancelSyncDialogs();
         _inputNotificationPresenter.Dispose();
         _modelAvailabilityPresenter.Dispose();
@@ -878,6 +880,11 @@ public sealed partial class ChatWindow :
     private void HandleInputFocusRequested(object? sender, EventArgs e)
     {
         ChatInputArea.Focus();
+    }
+
+    private void HandleSteerSubmitted(object? sender, EventArgs e)
+    {
+        ChatMessages.ShowLatestCommand.Execute(null);
     }
 
     private sealed class ChatWindowDragDropHandler(ChatWindow owner) : IDragDropHandler

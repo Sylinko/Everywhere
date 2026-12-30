@@ -932,7 +932,7 @@
                                           Text="{I18N {x:Static LocaleKey.ChatInputArea_Queue_ToolTip}}"/>
                                         <v:KeyboardShortcutLabel
                                           Shortcut="{Binding #ChatInputArea.OppositeModeShortcut}"
-                                          Text="{I18N {x:Static LocaleKey.ChatInputArea_Steer_ToolTip}}"/>
+                                          Text="{I18N {x:Static LocaleKey.ChatWindow_SteerNow}}"/>
                                       </StackPanel>
                                     </DataTemplate>
 
@@ -941,7 +941,7 @@
                                       <StackPanel Spacing="4">
                                         <v:KeyboardShortcutLabel
                                           Shortcut="{Binding #ChatInputArea.SendShortcut}"
-                                          Text="{I18N {x:Static LocaleKey.ChatInputArea_Steer_ToolTip}}"/>
+                                          Text="{I18N {x:Static LocaleKey.ChatWindow_SteerNow}}"/>
                                         <v:KeyboardShortcutLabel
                                           Shortcut="{Binding #ChatInputArea.OppositeModeShortcut}"
                                           Text="{I18N {x:Static LocaleKey.ChatInputArea_Queue_ToolTip}}"/>
@@ -1279,16 +1279,22 @@
                           Padding="8,6"
                           Background="{DynamicResource LightCardBackgroundColor}"
                           BorderBrush="{DynamicResource BorderColor60}"
-                          BorderThickness="0,0,0,1" CornerRadius="0"
-                          IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.WaitingItems.Count}">
+                          BorderThickness="0,0,0,1" CornerRadius="0">
+                          <shadui:SmoothBorder.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                              <Binding Path="!!ChatContextManager.Current.PendingInputs.QueuedItems.Count"/>
+                              <Binding Path="ChatContextManager.Current.PendingInputs.IsDrainPaused"/>
+                            </MultiBinding>
+                          </shadui:SmoothBorder.IsVisible>
                           <StackPanel Spacing="4">
                             <DockPanel
                               HorizontalSpacing="6" LastChildFill="True">
                               <Button
                                 Classes="Ghost Compact" DockPanel.Dock="Right"
                                 Padding="6,1" VerticalAlignment="Center"
-                                Command="{Binding ClearPendingInputsCommand}"
-                                Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ClearButton}}"/>
+                                Command="{Binding ClearQueuedInputsCommand}"
+                                Content="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ClearButton}}"
+                                IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.QueuedItems.Count}"/>
                               <Button
                                 Classes="Primary Compact" DockPanel.Dock="Right"
                                 Padding="6,1" VerticalAlignment="Center"
@@ -1308,13 +1314,16 @@
                                   Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_PausedBadge}}"/>
                               </Border>
                               <TextBlock
-                                Classes="Caption Muted" VerticalAlignment="Center">
-                                <Run Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_WaitingHeader}}"/>
-                                <Run Text=" ("/><Run Text="{Binding ChatContextManager.Current.PendingInputs.WaitingItems.Count}"/><Run Text=")"/>
+                                Classes="Caption Muted" VerticalAlignment="Center"
+                                IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.QueuedItems.Count}">
+                                <Run Text="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_QueuedHeader}}"/>
+                                <Run Text=" ("/><Run Text="{Binding ChatContextManager.Current.PendingInputs.QueuedItems.Count}"/><Run Text=")"/>
                               </TextBlock>
                             </DockPanel>
 
-                            <ItemsControl ItemsSource="{Binding ChatContextManager.Current.PendingInputs.WaitingItems}">
+                            <ItemsControl
+                              IsVisible="{Binding !!ChatContextManager.Current.PendingInputs.QueuedItems.Count}"
+                              ItemsSource="{Binding ChatContextManager.Current.PendingInputs.QueuedItems}">
                               <ItemsControl.Styles>
                                 <Style Selector="DockPanel.PendingInputItem:not(:pointerover) Button#PART_PendingEditButton">
                                   <Setter Property="IsVisible" Value="False"/>
@@ -1352,33 +1361,24 @@
                                       Margin="0,0,2,0" Padding="6,2"
                                       VerticalAlignment="Center"
                                       shadui:ButtonAssist.HoverBackground="{DynamicResource SelectionColor}"
-                                      Command="{Binding #Self.ViewModel.TogglePendingInputDeliveryModeCommand}"
+                                      Command="{Binding #Self.ViewModel.SteerPendingInputCommand}"
                                       CommandParameter="{Binding}"
                                       CornerRadius="{DynamicResource FullCornerRadius}"
                                       Cursor="Hand"
-                                      ToolTip.Tip="{I18N {x:Static LocaleKey.ChatWindow_PendingInputs_ToggleMode_ToolTip}}">
+                                      IsEnabled="{Binding !IsPaused}">
                                       <StackPanel
                                         Orientation="Horizontal" Spacing="4">
                                         <TablerIcon
                                           VerticalAlignment="Center"
-                                          Foreground="{DynamicResource MutedColor}"
-                                          Kind="ArrowLeftRight"
+                                          Foreground="{DynamicResource PrimaryColor}"
+                                          Kind="CornerDownRight"
                                           Size="{DynamicResource FontSizeXs}"/>
-                                        <Panel>
-                                          <TextBlock
-                                            Classes="Caption" VerticalAlignment="Center"
-                                            FontSize="{DynamicResource FontSizeXs}"
-                                            FontWeight="Medium"
-                                            Foreground="{DynamicResource PrimaryColor}"
-                                            IsVisible="{Binding IsSteer}"
-                                            Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Steer}}"/>
-                                          <TextBlock
-                                            Classes="Caption Muted" VerticalAlignment="Center"
-                                            FontSize="{DynamicResource FontSizeXs}"
-                                            FontWeight="Medium"
-                                            IsVisible="{Binding IsQueue}"
-                                            Text="{I18N {x:Static LocaleKey.ChatInputDeliveryMode_Queue}}"/>
-                                        </Panel>
+                                        <TextBlock
+                                          Classes="Caption" VerticalAlignment="Center"
+                                          FontSize="{DynamicResource FontSizeXs}"
+                                          FontWeight="Medium"
+                                          Foreground="{DynamicResource PrimaryColor}"
+                                          Text="{I18N {x:Static LocaleKey.ChatWindow_SteerNow}}"/>
                                       </StackPanel>
                                     </Button>
                                     <TextBlock
