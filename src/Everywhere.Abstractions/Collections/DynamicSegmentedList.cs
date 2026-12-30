@@ -25,7 +25,7 @@ public sealed class DynamicSegmentedList<TSegment, TItem> : IDisposable where TS
     private readonly IDisposable _itemsConnection;
     private readonly IDisposable _segmentsConnection;
     private CompositeDisposable _childConnections = new();
-    private bool _isRewiring;
+    private bool _isUpdating;
     private bool _isDisposed;
 
     public DynamicSegmentedList(IObservableList<TSegment> segments, Func<TSegment, IObservableList<TItem>> itemsSelector, int resetThreshold = 25)
@@ -37,6 +37,25 @@ public sealed class DynamicSegmentedList<TSegment, TItem> : IDisposable where TS
     }
 
     /// <summary>
+    /// Publishes one flat change when an item moves between separately observed child lists.
+    /// The sources themselves continue to notify their subscribers synchronously.
+    /// </summary>
+    public void Edit(Action update)
+    {
+        var wasUpdating = _isUpdating;
+        _isUpdating = true;
+        try
+        {
+            update();
+        }
+        finally
+        {
+            _isUpdating = wasUpdating;
+            Synchronize();
+        }
+    }
+
+    /// <summary>
     /// Reconnects only when the top-level segment set changes. Child subscriptions then remain
     /// stable for ordinary activity/output updates within a turn.
     /// </summary>
@@ -44,17 +63,15 @@ public sealed class DynamicSegmentedList<TSegment, TItem> : IDisposable where TS
     {
         if (_isDisposed) return;
 
-        _isRewiring = true;
-        _childConnections.Dispose();
-        _childConnections = new CompositeDisposable();
-
-        foreach (var segment in _segments.Items)
+        Edit(() =>
         {
-            _childConnections.Add(_itemsSelector(segment).Connect().Subscribe(_ => Synchronize()));
-        }
-
-        _isRewiring = false;
-        Synchronize();
+            _childConnections.Dispose();
+            _childConnections = new CompositeDisposable();
+            foreach (var segment in _segments.Items)
+            {
+                _childConnections.Add(_itemsSelector(segment).Connect().Subscribe(_ => Synchronize()));
+            }
+        });
     }
 
     /// <summary>
@@ -64,7 +81,7 @@ public sealed class DynamicSegmentedList<TSegment, TItem> : IDisposable where TS
     /// </summary>
     private void Synchronize()
     {
-        if (_isDisposed || _isRewiring) return;
+        if (_isDisposed || _isUpdating) return;
 
         var desired = new List<TItem>();
         foreach (var segment in _segments.Items)
@@ -87,9 +104,15 @@ public sealed class DynamicSegmentedList<TSegment, TItem> : IDisposable where TS
             }
 
             var removeCount = current.Count - prefix - suffix;
+            var insertCount = desired.Count - prefix - suffix;
+            if (removeCount == 1 && insertCount == 1)
+            {
+                current[prefix] = desired[prefix];
+                return;
+            }
+
             if (removeCount > 0) current.RemoveRange(prefix, removeCount);
 
-            var insertCount = desired.Count - prefix - suffix;
             if (insertCount > 0) current.InsertRange(desired.Skip(prefix).Take(insertCount), prefix);
         });
     }
