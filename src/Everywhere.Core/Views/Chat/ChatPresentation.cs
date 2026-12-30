@@ -135,16 +135,33 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
     /// <summary>
     /// Replaces the current navigation window with a bounded, preheated tail window.
     /// </summary>
-    public Task<bool> ShowLatestAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> ShowLatestAsync(CancellationToken cancellationToken = default)
     {
-        var start = Math.Max(0, _branchDescriptors.Count - TurnBatchSize);
-        if (_windowOperationCancellation is null && ReferenceEquals(_windowDescriptors, _branchDescriptors) &&
-            _windowStart == start && _windowEnd == _branchDescriptors.Count)
+        while (!_isDisposed && !cancellationToken.IsCancellationRequested)
         {
-            return Task.FromResult(true);
+            var branch = _branchDescriptors;
+            var revision = Data.BranchRevision;
+            var start = Math.Max(0, branch.Count - TurnBatchSize);
+            if (_windowOperationCancellation is null && ReferenceEquals(_windowDescriptors, branch) &&
+                _windowStart == start && _windowEnd == branch.Count)
+            {
+                return true;
+            }
+
+            if (await NavigateWindowAsync(start, branch.Count, cancellationToken))
+            {
+                return true;
+            }
+
+            // A Steer can advance the branch before or during its UI repartition. Only a
+            // moving tail warrants another attempt; the viewport still owns cancellation.
+            if (ReferenceEquals(branch, _branchDescriptors) && revision == Data.BranchRevision)
+            {
+                return false;
+            }
         }
 
-        return ChangeWindowAsync(start, _branchDescriptors.Count, supersedeCurrentOperation: true, cancellationToken);
+        return false;
     }
 
     /// <summary>
@@ -200,12 +217,28 @@ public sealed class ChatPresentation : ObservableObject, IDisposable
             return existing;
         }
 
-        if (!await ChangeWindowAsync(start, end, supersedeCurrentOperation: true, cancellationToken))
+        if (!await NavigateWindowAsync(start, end, cancellationToken))
         {
             return null;
         }
 
         return await Dispatcher.UIThread.InvokeAsync(() => ResolveTargetRow(node, span));
+    }
+
+    private async Task<bool> NavigateWindowAsync(int start, int end, CancellationToken cancellationToken)
+    {
+        var isPublished = await ChangeWindowAsync(start, end, supersedeCurrentOperation: true, cancellationToken);
+
+        // Navigation can supersede a branch refresh. Canceling the jump gives up positioning,
+        // not the model update. Resume only the published range unless another load owns it.
+        if (cancellationToken.IsCancellationRequested && !_isDisposed && _windowOperationCancellation is null &&
+            !ReferenceEquals(_windowDescriptors, _branchDescriptors))
+        {
+            var (windowStart, windowEnd) = GetTargetWindowRange();
+            ApplyRepartitionAsync(windowStart, windowEnd).Detach();
+        }
+
+        return isPublished;
     }
 
     private async Task<bool> ChangeWindowAsync(
