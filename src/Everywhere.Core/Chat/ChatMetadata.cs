@@ -141,6 +141,14 @@ public partial class ChatMetadata(
     public partial bool IsPinned { get; internal set; }
 
     /// <summary>
+    /// Gets the local-only preferred custom assistant ID for this conversation, or null to follow the global default.
+    /// Never synchronized because custom assistant definitions are device-local.
+    /// </summary>
+    [IgnoreMember]
+    [ObservableProperty]
+    public partial Guid? CustomAssistantId { get; internal set; }
+
+    /// <summary>
     /// Signals an explicit local metadata edit, independently of property publication.
     /// Embedded owners use this to persist serialized child metadata.
     /// </summary>
@@ -148,6 +156,7 @@ public partial class ChatMetadata(
 
     [IgnoreMember] private readonly Dictionary<ChatMetadataField, long> _fieldRevisions = new();
     [IgnoreMember] private long _retentionRevision;
+    [IgnoreMember] private long _customAssistantRevision;
     [IgnoreMember] private long _revision;
 
     /// <summary>
@@ -176,6 +185,23 @@ public partial class ChatMetadata(
         NotifyDurableChanged(null);
     }
 
+    /// <summary>
+    /// Updates this conversation's local-only preferred custom assistant ID.
+    /// Invoke in the root execution domain.
+    /// </summary>
+    public void SetCustomAssistantId(Guid? customAssistantId)
+    {
+        if (customAssistantId == Guid.Empty)
+        {
+            customAssistantId = null;
+        }
+
+        if (CustomAssistantId == customAssistantId) return;
+        CustomAssistantId = customAssistantId;
+        _customAssistantRevision = ++_revision;
+        NotifyDurableChanged(null);
+    }
+
     internal void Touch()
     {
         DateModified = DateTimeOffset.UtcNow;
@@ -190,7 +216,10 @@ public partial class ChatMetadata(
 
     internal ChatMetadataChange CaptureChanges()
     {
-        return new ChatMetadataChange(new Dictionary<ChatMetadataField, long>(_fieldRevisions), _retentionRevision);
+        return new ChatMetadataChange(new Dictionary<ChatMetadataField, long>(_fieldRevisions), _retentionRevision)
+        {
+            CustomAssistantRevision = _customAssistantRevision
+        };
     }
 
     internal void Acknowledge(ChatMetadataChange change)
@@ -206,6 +235,11 @@ public partial class ChatMetadata(
         if (_retentionRevision == change.RetentionRevision)
         {
             _retentionRevision = 0;
+        }
+
+        if (_customAssistantRevision == change.CustomAssistantRevision)
+        {
+            _customAssistantRevision = 0;
         }
     }
 
@@ -243,9 +277,14 @@ public partial class ChatMetadata(
 public sealed record ChatMetadataChange(IReadOnlyDictionary<ChatMetadataField, long> FieldRevisions, long RetentionRevision)
 {
     /// <summary>
+    /// Revision of the local-only preferred custom assistant edit.
+    /// </summary>
+    public long CustomAssistantRevision { get; init; }
+
+    /// <summary>
     /// Whether any local metadata edit still needs persistence.
     /// </summary>
-    public bool HasChanges => FieldRevisions.Count != 0 || RetentionRevision != 0;
+    public bool HasChanges => FieldRevisions.Count != 0 || RetentionRevision != 0 || CustomAssistantRevision != 0;
 
     /// <summary>
     /// Whether a pending field can request synchronization while content is running.

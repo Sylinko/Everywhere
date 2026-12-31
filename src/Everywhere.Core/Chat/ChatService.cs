@@ -120,7 +120,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         if (!chatContext.IsBusy)
         {
             message.DeliveryMode = null;
-            if (await SendMessageAsync(chatContext, message, customAssistant))
+            if (await TryStartUserTurnAsync(
+                    chatContext,
+                    message,
+                    customAssistant,
+                    editedNode: null,
+                    resolveConversationAssistant: customAssistant is null))
             {
                 return true;
             }
@@ -140,7 +145,11 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 
         var effectiveMode = deliveryMode is ChatInputDeliveryMode.Queue or ChatInputDeliveryMode.Steer ? deliveryMode : ChatInputDeliveryMode.Queue;
         chatContext.PendingInputs.Enqueue(message, effectiveMode, customAssistant);
-        await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
+        await chatContext.DispatchAsync(() =>
+        {
+            chatContext.Data.Metadata.TouchUserMessage();
+            RecordConversationAssistant(chatContext, customAssistant ?? ResolveCustomAssistant(chatContext));
+        });
         return true;
     }
 
@@ -154,15 +163,17 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         return chatContext.TryStartAsync(
             () =>
             {
+                var effectiveAssistant = customAssistant ?? ResolveCustomAssistant(chatContext);
                 var tail = chatData.SelectedNodes[^1];
                 chatData.RecordPathChoices(tail);
                 chatContext.PendingInputs.MarkSteerDelivered();
                 var node = chatData.Append(tail, message);
                 chatData.Metadata.TouchUserMessage();
+                RecordConversationAssistant(chatContext, effectiveAssistant);
                 chatContext.PendingInputs.NotifySteerSubmitted();
-                return node;
+                return new SteerStart(node, effectiveAssistant);
             },
-            async (userNode, cancellationToken) =>
+            async (start, cancellationToken) =>
             {
                 using var activity = _activitySource.StartActivity();
                 activity?.SetTag("chat.context.id", chatData.Metadata.Id);
@@ -171,8 +182,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                     await ExecuteSteerUserNodeAsync(
                         chatContext,
                         message,
-                        userNode,
-                        customAssistant ?? _settings.Model.SelectedCustomAssistant,
+                        start.Node,
+                        start.Assistant,
                         cancellationToken);
                 }
                 finally
@@ -236,7 +247,6 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 
         EnsureDrainHook(chatContext);
         chatContext.PendingInputs.ResumeDrain();
-        var customAssistant = _settings.Model.SelectedCustomAssistant;
         chatContext.TryExecute(
             async cancellationToken =>
             {
@@ -250,7 +260,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                 var boundary = GetResumeBoundary(chatContext.Data);
                 if (boundary is null && chatContext.PendingInputs.WaitingCount == 0) return;
 
-                await chatContext.DispatchAsync(() => chatContext.Data.Metadata.TouchUserMessage());
+                var customAssistant = await chatContext.DispatchAsync(() =>
+                {
+                    var resolved = ResolveCustomAssistant(chatContext);
+                    chatContext.Data.Metadata.TouchUserMessage();
+                    RecordConversationAssistant(chatContext, resolved);
+                    return resolved;
+                });
                 await DrainPendingWorkAsync(
                     chatContext,
                     cancellationToken,
@@ -296,14 +312,15 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
             throw new InvalidOperationException("Only turn-starting user messages can be edited.");
         }
 
-        return TryStartUserTurnAsync(chatContext, newMessage, _settings.Model.SelectedCustomAssistant, oldNode);
+        return TryStartUserTurnAsync(chatContext, newMessage, assistant: null, oldNode, resolveConversationAssistant: true);
     }
 
     private Task<bool> TryStartUserTurnAsync(
         ChatContext chatContext,
         UserChatMessage message,
         Assistant? assistant,
-        ChatMessageNode? editedNode)
+        ChatMessageNode? editedNode,
+        bool resolveConversationAssistant = false)
     {
         EnsureDrainHook(chatContext);
         return chatContext.TryStartAsync(
@@ -316,15 +333,17 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                     return null;
                 }
 
+                var resolvedAssistant = resolveConversationAssistant ? ResolveCustomAssistant(chatContext) : assistant;
                 var turn = StartUserTurn(chatContext, message, editedNode);
                 chatContext.Data.Metadata.TouchUserMessage();
-                return turn;
+                RecordConversationAssistant(chatContext, resolvedAssistant);
+                return new UserTurnLaunch(turn, resolvedAssistant);
             },
-            async (turn, cancellationToken) =>
+            async (launch, cancellationToken) =>
             {
                 try
                 {
-                    await ExecuteUserTurnAsync(chatContext, turn, assistant, cancellationToken);
+                    await ExecuteUserTurnAsync(chatContext, launch.Turn, launch.Assistant, cancellationToken);
                 }
                 finally
                 {
@@ -348,7 +367,6 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         EnsureDrainHook(chatContext);
         var branchTarget = ResolveRetryTarget(node);
         var chatData = chatContext.Data;
-        var customAssistant = _settings.Model.SelectedCustomAssistant;
 
         chatContext.TryExecute(
             async cancellationToken =>
@@ -361,7 +379,13 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 
                 await chatContext.DispatchAsync(() => chatContext.SetTurnApproval(branchTarget.Turn, CreateApprovalState(chatContext)));
                 await _visualService.AdvanceTurnIfActiveAsync(chatContext.VisualState, cancellationToken);
-                await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
+                var customAssistant = await chatContext.DispatchAsync(() =>
+                {
+                    var resolved = ResolveCustomAssistant(chatContext);
+                    chatData.Metadata.TouchUserMessage();
+                    RecordConversationAssistant(chatContext, resolved);
+                    return resolved;
+                });
                 if (customAssistant is null)
                 {
                     await chatContext.DispatchAsync(() => chatData.CreateBranchOn(
@@ -427,13 +451,18 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
 
         EnsureDrainHook(chatContext);
         var chatData = chatContext.Data;
-        var customAssistant = _settings.Model.SelectedCustomAssistant;
 
         chatContext.TryExecute(
             async cancellationToken =>
             {
                 if (chatData.ContinuationTarget != node) return;
-                await chatContext.DispatchAsync(() => chatData.Metadata.TouchUserMessage());
+                var customAssistant = await chatContext.DispatchAsync(() =>
+                {
+                    var resolved = ResolveCustomAssistant(chatContext);
+                    chatData.Metadata.TouchUserMessage();
+                    RecordConversationAssistant(chatContext, resolved);
+                    return resolved;
+                });
                 await ContinueResponseAsync(
                     chatContext,
                     customAssistant,
@@ -487,7 +516,6 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         }
 
         var chatData = chatContext.Data;
-        var assistant = _settings.Model.SelectedCustomAssistant;
 
         chatContext.TryExecute(
             async cancellationToken =>
@@ -495,11 +523,11 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                 using var activity = _activitySource.StartActivity();
                 activity?.SetTag("chat.context.id", chatData.Metadata.Id);
 
-                var appendTailNode = await chatContext.DispatchAsync(() =>
+                var (appendTailNode, assistant) = await chatContext.DispatchAsync(() =>
                 {
                     var tail = chatData.SelectedNodes[^1];
                     chatData.RecordPathChoices(tail);
-                    return tail;
+                    return (tail, ResolveCustomAssistant(chatContext));
                 });
 
                 if (assistant is null)
@@ -670,8 +698,12 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
             try
             {
                 // Submission already updated LastUserMessageAt. Start the turn only when it leaves the queue.
-                var turn = await chatContext.DispatchAsync(() => StartUserTurn(chatContext, queued.Message, editedNode: null));
-                var assistant = queued.CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+                var (turn, assistant) = await chatContext.DispatchAsync(() =>
+                {
+                    var resolved = queued.CustomAssistant ?? ResolveCustomAssistant(chatContext);
+                    RecordConversationAssistant(chatContext, resolved);
+                    return (StartUserTurn(chatContext, queued.Message, editedNode: null), resolved);
+                });
                 await ExecuteUserTurnAsync(chatContext, turn, assistant, cancellationToken);
             }
             finally
@@ -745,10 +777,10 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         var firstInjectedNode = default(ChatMessageNode);
         foreach (var steer in steers)
         {
-            var userNode = await chatContext.DispatchAsync(() =>
+            var (userNode, steerAssistant) = await chatContext.DispatchAsync(() =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!chatContext.PendingInputs.TryTakeSteer(steer)) return null;
+                if (!chatContext.PendingInputs.TryTakeSteer(steer)) return ((ChatMessageNode?)null, (CustomAssistant?)null);
 
                 var tail = chatData.SelectedNodes[^1];
                 if (chatContext.CurrentApprovalState is null)
@@ -757,13 +789,15 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
                     chatContext.SetTurnApproval(tail.Turn, CreateApprovalState(chatContext));
                 }
 
+                var resolved = steer.CustomAssistant ?? ResolveCustomAssistant(chatContext);
+                RecordConversationAssistant(chatContext, resolved);
                 chatData.RecordPathChoices(tail);
-                return chatData.Append(tail, steer.Message);
+                return (chatData.Append(tail, steer.Message), resolved);
             });
             if (userNode is null) continue;
 
             firstInjectedNode ??= userNode;
-            lastAssistant = steer.CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+            lastAssistant = steerAssistant;
             lastUserNode = await PrepareSteerAsync(chatContext, userNode, lastAssistant, cancellationToken);
         }
 
@@ -876,12 +910,14 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
         CancellationToken cancellationToken)
     {
         var chatData = chatContext.Data;
-        var customAssistant = _settings.Model.SelectedCustomAssistant;
 
         // An idle wake appends its pages before GenerateAsync creates the receiving session.
-        var contextLimit = customAssistant?.Configuration.ContextLimit ?? 0;
-        var appended = await chatContext.DispatchAsync(() =>
-            chatContext.AppendBackgroundJobNotifications(wakes, contextLimit));
+        var (customAssistant, appended) = await chatContext.DispatchAsync(() =>
+        {
+            var resolved = ResolveCustomAssistant(chatContext);
+            var contextLimit = resolved?.Configuration.ContextLimit ?? 0;
+            return (resolved, chatContext.AppendBackgroundJobNotifications(wakes, contextLimit));
+        });
         if (appended is not { } batch || !wakes.Any(static wake => wake.ShouldWakeModel))
         {
             return;
@@ -946,7 +982,8 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
             if (userNode is null) continue;
 
             var assistant = steer.CustomAssistant ??
-                generationContext.Assistant as CustomAssistant ?? _settings.Model.SelectedCustomAssistant;
+                generationContext.Assistant as CustomAssistant ??
+                await chatContext.DispatchAsync(() => ResolveCustomAssistant(chatContext));
             var processedTail = await PrepareSteerAsync(chatContext, userNode, assistant, cancellationToken);
             if (!ReferenceEquals(processedTail, userNode))
             {
@@ -2194,6 +2231,21 @@ public sealed partial class ChatService : IChatService, IToolApprovalReviewer
     private static KeyValuePair<string, object?> GetModelTag(string? modelId) => new("gen_ai.request.model", modelId);
 
     #endregion
+
+    private CustomAssistant? ResolveCustomAssistant(ChatContext chatContext) =>
+        _settings.Model.ResolveCustomAssistant(chatContext.Root.Data.Metadata.CustomAssistantId);
+
+    private static void RecordConversationAssistant(ChatContext chatContext, Assistant? assistant)
+    {
+        if (!chatContext.Data.IsSubagent && assistant is CustomAssistant customAssistant && customAssistant.Id != Guid.Empty)
+        {
+            chatContext.Data.Metadata.SetCustomAssistantId(customAssistant.Id);
+        }
+    }
+
+    private sealed record SteerStart(ChatMessageNode Node, CustomAssistant? Assistant);
+
+    private sealed record UserTurnLaunch(UserTurnStart Turn, Assistant? Assistant);
 
     private sealed record UserTurnStart(
         ChatMessageNode UserNode,

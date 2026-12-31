@@ -60,7 +60,12 @@ public static class ChatMetadataMapper
     /// </summary>
     public static ChatV2Entity Capture(ChatMetadata metadata)
     {
-        var row = new ChatV2Entity { Id = metadata.Id, IsTemporary = metadata.IsTemporary };
+        var row = new ChatV2Entity
+        {
+            Id = metadata.Id,
+            IsTemporary = metadata.IsTemporary,
+            CustomAssistantId = metadata.CustomAssistantId
+        };
         foreach (var mapping in Mappings)
         {
             mapping.CopyFromModel(metadata, row);
@@ -90,6 +95,7 @@ public static class ChatMetadataMapper
         }
         metadata.ArchivedAt = row.ArchivedAt;
         metadata.IsTemporary = row.IsTemporary;
+        metadata.CustomAssistantId = row.CustomAssistantId;
     }
 
     /// <summary>

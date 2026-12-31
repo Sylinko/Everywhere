@@ -48,6 +48,26 @@ public sealed partial class ModelSettings : SettingsBase
         CustomAssistants = []; // Initialize the collection with event subscription
     }
 
+    /// <summary>
+    /// Resolves a custom assistant by <paramref name="customAssistantId"/>, falling back to
+    /// <see cref="SelectedCustomAssistant"/> when no id is specified or the referenced assistant no longer exists.
+    /// </summary>
+    public CustomAssistant? ResolveCustomAssistant(Guid? customAssistantId)
+    {
+        if (customAssistantId is { } id && id != Guid.Empty)
+        {
+            foreach (var assistant in CustomAssistants)
+            {
+                if (assistant.Id == id)
+                {
+                    return assistant;
+                }
+            }
+        }
+
+        return SelectedCustomAssistant;
+    }
+
     private void HandleCustomAssistantsChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
         OnPropertyChanged(nameof(SelectedCustomAssistant));
 }

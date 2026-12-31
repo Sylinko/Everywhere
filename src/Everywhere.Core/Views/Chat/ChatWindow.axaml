@@ -709,7 +709,7 @@
                       PlaceholderText="{Binding ChatInputAreaWatermarkKey^}"
                       PreferredEditorHeight="{Binding PersistentState.ChatWindowInputEditorHeight, Mode=TwoWay}"
                       RemoveAttachmentCommand="{Binding RemoveAttachmentCommand}"
-                      SelectedCustomAssistant="{Binding Settings.Model.SelectedCustomAssistant, Mode=TwoWay}"
+                      SelectedCustomAssistant="{Binding SelectedCustomAssistant, Mode=TwoWay}"
                       SendKeyMode="{Binding Settings.ChatWindow.SendKeyMode}"
                       Text="{Binding ChatInputAreaText, Mode=TwoWay}">
                       <v:ChatInputArea.Transitions>
@@ -1108,7 +1108,7 @@
                           <v:ChatCustomAssistantSelector
                             x:Name="CustomAssistantSelector" DockPanel.Dock="Left"
                             ItemsSource="{Binding Settings.Model.CustomAssistants}"
-                            SelectedItem="{Binding Settings.Model.SelectedCustomAssistant, Mode=TwoWay}"
+                            SelectedItem="{Binding SelectedCustomAssistant, Mode=TwoWay}"
                             ToolTip.Placement="Top"
                             ToolTip.Tip="{I18N {x:Static LocaleKey.ChatInputArea_CustomAssistantSelector_ToolTip}}"/>
 
@@ -1117,7 +1117,7 @@
                             DockPanel.Dock="Left"
                             EffectiveItem="{Binding EffectiveApprovalOption}"
                             IsEnabled="{Binding !SelectApprovalModeCommand.IsRunning}"
-                            IsVisible="{Binding Settings.Model.SelectedCustomAssistant?.Configuration.SupportsToolCall, TargetNullValue={x:False}}"
+                            IsVisible="{Binding SelectedCustomAssistant?.Configuration.SupportsToolCall, TargetNullValue={x:False}}"
                             ItemsSource="{Binding ApprovalModeOptions}"
                             SelectItemCommand="{Binding SelectApprovalModeCommand}"
                             SelectedItem="{Binding SelectedApprovalOption, Mode=OneWay}"/>

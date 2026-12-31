@@ -92,13 +92,23 @@ public sealed record ChatMetadataWrite(
     bool ShouldWriteRetention)
 {
     /// <summary>
+    /// Whether the local-only preferred custom assistant ID was edited and must be persisted.
+    /// </summary>
+    public bool ShouldWriteCustomAssistant { get; init; }
+
+    /// <summary>
     /// Captures the current metadata without retaining its observable object.
     /// </summary>
     public static ChatMetadataWrite Capture(ChatMetadata metadata, out ChatMetadataChange changes)
     {
         changes = metadata.CaptureChanges();
         return new ChatMetadataWrite(
-            ChatMetadataMapper.Capture(metadata), changes.FieldRevisions.Keys.ToArray(), changes.RetentionRevision != 0);
+            ChatMetadataMapper.Capture(metadata),
+            changes.FieldRevisions.Keys.ToArray(),
+            changes.RetentionRevision != 0)
+        {
+            ShouldWriteCustomAssistant = changes.CustomAssistantRevision != 0
+        };
     }
 }
 

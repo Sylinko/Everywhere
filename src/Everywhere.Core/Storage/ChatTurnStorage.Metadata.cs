@@ -24,7 +24,7 @@ partial class ChatTurnStorage
 
     private static async Task UpdateMetadataAsync(ChatV2DbContext db, ChatMetadataWrite metadata, CancellationToken cancellationToken)
     {
-        if (metadata.ChangedFields.Count == 0 && !metadata.ShouldWriteRetention)
+        if (metadata.ChangedFields.Count == 0 && !metadata.ShouldWriteRetention && !metadata.ShouldWriteCustomAssistant)
         {
             return;
         }
@@ -40,6 +40,10 @@ partial class ChatTurnStorage
         if (metadata.ShouldWriteRetention)
         {
             chat.IsTemporary = metadata.Snapshot.IsTemporary;
+        }
+        if (metadata.ShouldWriteCustomAssistant)
+        {
+            chat.CustomAssistantId = metadata.Snapshot.CustomAssistantId;
         }
         await db.SaveChangesAsync(cancellationToken);
     }

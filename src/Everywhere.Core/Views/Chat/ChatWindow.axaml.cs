@@ -133,7 +133,6 @@ public sealed partial class ChatWindow :
 
     private readonly IWindowHelper _windowHelper;
     private readonly INativeHelper _nativeHelper;
-    private readonly Settings _settings;
     private readonly PersistentState _persistentState;
     private readonly IKeyValueStorage _keyValueStorage;
     private readonly ChatModelAvailabilityPresenter _modelAvailabilityPresenter;
@@ -160,7 +159,6 @@ public sealed partial class ChatWindow :
         IServiceProvider serviceProvider,
         IWindowHelper windowHelper,
         INativeHelper nativeHelper,
-        Settings settings,
         PersistentState persistentState,
         NotificationCenter notificationCenter,
         AssistantCatalog assistantCatalog,
@@ -174,7 +172,6 @@ public sealed partial class ChatWindow :
     {
         _windowHelper = windowHelper;
         _nativeHelper = nativeHelper;
-        _settings = settings;
         _persistentState = persistentState;
         _keyValueStorage = keyValueStorage;
         _notificationCenter = notificationCenter;
@@ -223,9 +220,9 @@ public sealed partial class ChatWindow :
         WeakReferenceMessenger.Default.Register<FlashChatWindowMessage>(this);
         WeakReferenceMessenger.Default.Register<ApplicationMessage>(this);
 
-        settings.Model.PropertyChanged += HandleModelSettingsChanged;
+        ViewModel.PropertyChanged += HandleViewModelPropertyChanged;
         persistentState.PropertyChanged += HandlePersistentStateChanged;
-        _modelAvailabilityPresenter.SetAssistant(settings.Model.SelectedCustomAssistant);
+        _modelAvailabilityPresenter.SetAssistant(ViewModel.SelectedCustomAssistant);
     }
 
     protected override void OnLoaded(RoutedEventArgs e)
@@ -355,7 +352,7 @@ public sealed partial class ChatWindow :
             }
             case { Key: Key.T } when e.KeyModifiers.IsApplicationShortcutModifierOnly():
             {
-                if (ViewModel.Settings.Model.SelectedCustomAssistant is { } assistant)
+                if (ViewModel.SelectedCustomAssistant is { } assistant)
                 {
                     assistant.IsToolCallEnabled = !assistant.IsToolCallEnabled;
                     e.Handled = true;
@@ -435,10 +432,10 @@ public sealed partial class ChatWindow :
         }
     }
 
-    private void HandleModelSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ModelSettings.SelectedCustomAssistant))
-            Dispatcher.PostOnDemand(() => _modelAvailabilityPresenter.SetAssistant(_settings.Model.SelectedCustomAssistant));
+        if (e.PropertyName == nameof(ChatWindowViewModel.SelectedCustomAssistant))
+            Dispatcher.PostOnDemand(() => _modelAvailabilityPresenter.SetAssistant(ViewModel.SelectedCustomAssistant));
     }
 
     private void HandlePersistentStateChanged(object? sender, PropertyChangedEventArgs e)
@@ -930,7 +927,7 @@ public sealed partial class ChatWindow :
         RightSidebarDrawer.PropertyChanged -= HandleRightSidebarDrawerPropertyChanged;
         LeftSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);
         RightSidebarDrawer.RemoveHandler(PointerPressedEvent, HandleDrawerSplitterPointerPressed);
-        _settings.Model.PropertyChanged -= HandleModelSettingsChanged;
+        ViewModel.PropertyChanged -= HandleViewModelPropertyChanged;
         _persistentState.PropertyChanged -= HandlePersistentStateChanged;
         ViewModel.InputFocusRequested -= HandleInputFocusRequested;
         ViewModel.SteerSubmitted -= HandleSteerSubmitted;

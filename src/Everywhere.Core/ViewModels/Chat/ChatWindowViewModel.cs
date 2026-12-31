@@ -215,6 +215,53 @@ public sealed partial class ChatWindowViewModel :
         set => Input.ActiveDraft.SelectedStrategy = value;
     }
 
+    /// <summary>
+    /// Gets or sets the effective custom assistant for the currently displayed conversation.
+    /// Switching on an existing conversation updates only that conversation; switching on a
+    /// blank new conversation updates the global default inherited by future conversations.
+    /// </summary>
+    public CustomAssistant? SelectedCustomAssistant
+    {
+        get => _selectedCustomAssistant;
+        set
+        {
+            if (ReferenceEquals(_selectedCustomAssistant, value))
+            {
+                return;
+            }
+
+            if (value is null && Settings.Model.CustomAssistants.Count > 0)
+            {
+                // Re-publish asynchronously so any TwoWay-bound control snaps back without synchronous reentrancy.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!_isDisposed)
+                    {
+                        OnPropertyChanged();
+                    }
+                });
+                return;
+            }
+
+            var current = ChatContextManager.Current;
+            var isBlankNewChat = !current.HasWork && !current.Data.HasHistory && !current.Data.Metadata.IsPersisted;
+            SetEffectiveCustomAssistant(value);
+
+            if (isBlankNewChat)
+            {
+                Settings.Model.SelectedCustomAssistant = value;
+                if (current.Data.Metadata.CustomAssistantId is not null)
+                {
+                    QueueConversationAssistantUpdate(current, null);
+                }
+            }
+            else
+            {
+                QueueConversationAssistantUpdate(current, value?.Id);
+            }
+        }
+    }
+
     public static int ChatInputAreaTextMaxLength => 100_000;
 
     /// <summary>
@@ -280,6 +327,9 @@ public sealed partial class ChatWindowViewModel :
     private readonly Meter _meter = new(typeof(ChatWindowViewModel).FullName.NotNull(), App.Version);
     private readonly Gauge<int> _activeChatWindowsGauge;
 
+    private readonly Dictionary<Guid, int> _pendingAssistantUpdates = [];
+
+    private CustomAssistant? _selectedCustomAssistant;
     private ChatInputState? _observedInput;
 
     private int _textSelectionVersion;
@@ -320,6 +370,7 @@ public sealed partial class ChatWindowViewModel :
 
         _activeChatWindowsGauge = _meter.CreateGauge<int>("app.active_chat_windows");
 
+        _selectedCustomAssistant = Settings.Model.ResolveCustomAssistant(ChatContextManager.Current.Data.Metadata.CustomAssistantId);
         ChatInputAreaWatermarkKey = _defaultWatermarkKey;
         CurrentTitleKey = ResolveTitleKey(ChatContextManager.Current);
         LifetimeDisposables.Add(_inputSubscriptions);
@@ -329,6 +380,7 @@ public sealed partial class ChatWindowViewModel :
         _chatPluginManager.NativePlugins.CollectionChanged += HandleStrategyCollectionChanged;
         _chatPluginManager.McpPlugins.CollectionChanged += HandleStrategyCollectionChanged;
         Settings.Plugin.ToolEnablementRulesets.CollectionChanged += HandleStrategyCollectionChanged;
+        Settings.Model.PropertyChanged += HandleModelSettingsChanged;
         LifetimeDisposables.Add(
             Disposable.Create(() =>
             {
@@ -336,9 +388,10 @@ public sealed partial class ChatWindowViewModel :
                 _chatPluginManager.NativePlugins.CollectionChanged -= HandleStrategyCollectionChanged;
                 _chatPluginManager.McpPlugins.CollectionChanged -= HandleStrategyCollectionChanged;
                 Settings.Plugin.ToolEnablementRulesets.CollectionChanged -= HandleStrategyCollectionChanged;
+                Settings.Model.PropertyChanged -= HandleModelSettingsChanged;
             }));
         LifetimeDisposables.Add(
-            Settings.Model.WhenValueChanged(x => x.SelectedCustomAssistant)
+            this.WhenValueChanged(x => x.SelectedCustomAssistant)
                 .Select(assistant =>
                     assistant is null
                         ? Observable.Return<ObservableToolRulesets?>(null)
@@ -375,7 +428,7 @@ public sealed partial class ChatWindowViewModel :
                 .Subscribe(HandleCurrentChatContextIsBusyChanged)
         );
         LifetimeDisposables.Add(
-            Settings.Model.WhenValueChanged(x => x.SelectedCustomAssistant)
+            this.WhenValueChanged(x => x.SelectedCustomAssistant)
                 .Select(assistant => assistant is null
                     ? Observable.Return(0)
                     : assistant.WhenValueChanged(x => x.Configuration.ModelId)
@@ -956,7 +1009,7 @@ public sealed partial class ChatWindowViewModel :
                 : await _chatService.SubmitMessageAsync(
                     destinationContext,
                     userMessage,
-                    Settings.Model.SelectedCustomAssistant,
+                    SelectedCustomAssistant,
                     busyDeliveryMode);
 
             if (!isAccepted || destinationContext.Data.IsDisposed)
@@ -1187,9 +1240,87 @@ public sealed partial class ChatWindowViewModel :
         IsBusy = isBusy;
     }
 
+    private void HandleModelSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ModelSettings.SelectedCustomAssistant))
+        {
+            return;
+        }
+
+        // Listen directly to PropertyChanged rather than WhenValueChanged because deleting a
+        // non-default assistant bound to the current chat leaves SelectedCustomAssistant unchanged.
+        Dispatcher.UIThread.PostOnDemand(() =>
+        {
+            if (!_isDisposed)
+            {
+                RefreshSelectedCustomAssistant();
+            }
+        });
+    }
+
+    private void RefreshSelectedCustomAssistant()
+    {
+        var current = ChatContextManager.Current;
+        SetEffectiveCustomAssistant(Settings.Model.ResolveCustomAssistant(current.Data.Metadata.CustomAssistantId));
+    }
+
+    private void SetEffectiveCustomAssistant(CustomAssistant? value)
+    {
+        if (ReferenceEquals(_selectedCustomAssistant, value))
+        {
+            return;
+        }
+
+        _selectedCustomAssistant = value;
+        OnPropertyChanged(nameof(SelectedCustomAssistant));
+    }
+
+    private void QueueConversationAssistantUpdate(RootChatContext context, Guid? assistantId)
+    {
+        var chatId = context.Data.Metadata.Id;
+        _pendingAssistantUpdates[chatId] = _pendingAssistantUpdates.GetValueOrDefault(chatId) + 1;
+        UpdateConversationAssistantAsync(context, chatId, assistantId).Detach(_logger.ToExceptionHandler());
+    }
+
+    private async Task UpdateConversationAssistantAsync(RootChatContext context, Guid chatId, Guid? assistantId)
+    {
+        try
+        {
+            await context.ApplyAsync(() => context.Data.Metadata.SetCustomAssistantId(assistantId)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            // Ignore updates queued right as a conversation is being stopped, released, or closed.
+        }
+        finally
+        {
+            Dispatcher.UIThread.PostOnDemand(() =>
+            {
+                if (_pendingAssistantUpdates.TryGetValue(chatId, out var count))
+                {
+                    if (count <= 1)
+                    {
+                        _pendingAssistantUpdates.Remove(chatId);
+                    }
+                    else
+                    {
+                        _pendingAssistantUpdates[chatId] = count - 1;
+                    }
+                }
+
+                if (!_isDisposed &&
+                    !_pendingAssistantUpdates.ContainsKey(chatId) &&
+                    ReferenceEquals(ChatContextManager.Current, context))
+                {
+                    RefreshSelectedCustomAssistant();
+                }
+            });
+        }
+    }
+
     private void UpdateCurrentContextUsageModel()
     {
-        var assistant = Settings.Model.SelectedCustomAssistant;
+        var assistant = SelectedCustomAssistant;
         ChatContextManager.Current.UpdateContextUsageModelAsync(
                 assistant?.Configuration.ModelId,
                 assistant?.Configuration.ContextLimit ?? 0)
@@ -1245,6 +1376,18 @@ public sealed partial class ChatWindowViewModel :
                     }
                 });
             }
+            else if (e.PropertyName == nameof(ChatMetadata.CustomAssistantId))
+            {
+                Dispatcher.UIThread.PostOnDemand(() =>
+                {
+                    if (!_isDisposed &&
+                        ReferenceEquals(ChatContextManager.Current, context) &&
+                        !_pendingAssistantUpdates.ContainsKey(context.Data.Metadata.Id))
+                    {
+                        RefreshSelectedCustomAssistant();
+                    }
+                });
+            }
         }
 
         context.Data.BranchChanged += HandleBranchChanged;
@@ -1261,6 +1404,7 @@ public sealed partial class ChatWindowViewModel :
 
         NotifyComposerStateChanged();
         UpdateCurrentTitleKey();
+        RefreshSelectedCustomAssistant();
     }
 
     private void UpdateCurrentTitleKey()
@@ -1559,7 +1703,7 @@ public sealed partial class ChatWindowViewModel :
     private HashSet<string> CaptureEnabledPluginKeys()
     {
         var enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var assistantRulesets = Settings.Model.SelectedCustomAssistant?.ToolEnablementRulesets;
+        var assistantRulesets = SelectedCustomAssistant?.ToolEnablementRulesets;
         var globalRulesets = Settings.Plugin.ToolEnablementRulesets;
 
         foreach (var nativePlugin in _chatPluginManager.NativePlugins)

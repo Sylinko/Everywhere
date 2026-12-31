@@ -257,6 +257,12 @@ public sealed class ChatV2Entity
     public bool IsTemporary { get; set; }
 
     /// <summary>
+    /// Local-only preferred custom assistant ID for this conversation, or null to follow the global default.
+    /// Never synchronized because custom assistant definitions are device-local.
+    /// </summary>
+    public Guid? CustomAssistantId { get; set; }
+
+    /// <summary>
     /// The account that retained this local history, independently of its current sync preference.
     /// Unattributed histories can be claimed only by an enabled account after discovery.
     /// </summary>
