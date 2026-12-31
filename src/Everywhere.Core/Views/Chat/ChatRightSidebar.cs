@@ -382,7 +382,7 @@ public sealed class ChatRightSidebar
             Focusable = false,
             Height = 28,
             MinHeight = 28,
-            Padding = new Thickness(8, 0),
+            Padding = new Thickness(8, 0, tab.IsClosable ? 4 : 8, 0),
             Content = tab
         };
         button.Classes.Add("Compact");

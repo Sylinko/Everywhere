@@ -1436,7 +1436,7 @@
         <value>新しいタブ</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>開く</value>
+        <value>サイドバーで開く</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>左下隅でアシスタントを選択してください。ない場合は、設定で構成してください。</value>

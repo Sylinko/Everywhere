@@ -1436,7 +1436,7 @@
         <value>新增分頁</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>開啟</value>
+        <value>在側邊欄中開啟</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>請在左下角選擇一個助手。如果沒有，請在設定中配置。</value>

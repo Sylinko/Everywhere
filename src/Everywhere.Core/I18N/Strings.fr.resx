@@ -1436,7 +1436,7 @@
         <value>Nouvel onglet</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Ouvrir</value>
+        <value>Ouvrir dans la barre latérale</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Veuillez sélectionner un assistant en bas à gauche. S'il n'y en a pas, veuillez le configurer dans les paramètres.</value>

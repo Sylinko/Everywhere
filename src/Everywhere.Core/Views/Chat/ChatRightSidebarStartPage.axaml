@@ -1,36 +1,122 @@
 ﻿<UserControl
   x:Class="Everywhere.Views.ChatRightSidebarStartPage" xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:v="using:Everywhere.Views"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+  xmlns:v="using:Everywhere.Views" xmlns:vc="using:Everywhere.ValueConverters"
   x:ClassModifier="internal" x:DataType="v:ChatRightSidebar">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="12,20,12,12" Spacing="6">
-      <TextBlock
-        Classes="Muted" Margin="10,0"
-        FontSize="{DynamicResource FontSizeS}" FontWeight="SemiBold"
-        Text="{I18N {x:Static LocaleKey.ChatRightSidebar_Start_Open}}"/>
-      <ItemsControl ItemsSource="{Binding Templates}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="v:ChatRightSidebarTemplate">
-            <Button
-              Classes="Ghost NoScale" Padding="10,9"
-              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Click="HandleOpen">
-              <DockPanel HorizontalSpacing="10">
-                <TablerIcon
-                  DockPanel.Dock="Right" VerticalAlignment="Center"
-                  Kind="ChevronRight" Opacity="0.55" Size="15"/>
-                <ContentControl
-                  DockPanel.Dock="Left" VerticalAlignment="Center"
-                  Content="{Binding Converter={x:Static v:ChatRightSidebarStartPage.CreateIcon}}"
-                  IsVisible="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                <TextBlock
-                  VerticalAlignment="Center" MaxLines="1"
-                  Text="{Binding TitleKey^}" TextTrimming="CharacterEllipsis"/>
+  <UserControl.Styles>
+    <Style Selector="ItemsControl#Templates[ItemCount=1]">
+      <Setter Property="MaxWidth" Value="184"/>
+    </Style>
+
+    <Style Selector="Button.Launcher">
+      <Setter Property="Background" Value="{DynamicResource StudioSurfaceBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource StudioHairlineBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource 2XlCornerRadius}"/>
+      <Setter Property="shadui:ButtonAssist.HoverBackground" Value="{DynamicResource StudioElevatedSurfaceBrush}"/>
+      <Setter Property="shadui:ButtonAssist.PressedBackground" Value="{DynamicResource PrimaryColor10}"/>
+      <Style Selector="^:pointerover, ^:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor50}"/>
+      </Style>
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer
+    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+    HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <Grid RowDefinitions="2*,Auto,3*">
+      <StackPanel
+        Grid.Row="1" MaxWidth="480"
+        Margin="20,24" Spacing="20">
+        <StackPanel Spacing="12">
+          <!--  A miniature of the chat window with its new sidebar pane.  -->
+          <Panel
+            Width="106" Height="76"
+            HorizontalAlignment="Center" IsHitTestVisible="False"
+            IsVisible="{Binding #Templates.ItemCount, Converter={x:Static vc:Int32Converters.NotGreaterThan}, ConverterParameter=4}">
+            <Border
+              Width="82" Height="56"
+              Margin="0,0,10,8"
+              Background="{DynamicResource PrimaryColor25}"
+              CornerRadius="11" RenderTransform="rotate(-10deg)"/>
+            <Border
+              Width="84" Height="58"
+              Margin="6,6,0,0" Padding="6"
+              Background="{DynamicResource PopupBackgroundColor}"
+              BorderBrush="{DynamicResource StudioHairlineBrush}" BorderThickness="1"
+              BoxShadow="0 3 8 0 #10000000" CornerRadius="11">
+              <DockPanel>
+                <Border
+                  DockPanel.Dock="Right" Width="25"
+                  Background="{DynamicResource PrimaryColor25}" CornerRadius="6">
+                  <TablerIcon
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Foreground="{DynamicResource BrandCyanBrush}" Kind="Plus" Size="16"/>
+                </Border>
+                <StackPanel Margin="3,5,0,0" Spacing="9">
+                  <StackPanel Orientation="Horizontal" Spacing="3">
+                    <Ellipse Width="4" Height="4" Fill="{DynamicResource BrandPinkBrush}"/>
+                    <Ellipse Width="4" Height="4" Fill="{DynamicResource BrandGoldBrush}"/>
+                    <Ellipse Width="4" Height="4" Fill="{DynamicResource BrandCyanBrush}"/>
+                  </StackPanel>
+                  <Path
+                    Data="M 1,1 H 33 M 1,8 H 26 M 1,15 H 17"
+                    Opacity="0.35" Stroke="{DynamicResource MutedColor}"
+                    StrokeLineCap="Round" StrokeThickness="3"/>
+                </StackPanel>
               </DockPanel>
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+            </Border>
+          </Panel>
+          <TextBlock
+            FontSize="{DynamicResource FontSizeL}" FontWeight="SemiBold"
+            Text="{I18N {x:Static LocaleKey.ChatRightSidebar_Start_Open}}"
+            TextAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ItemsControl
+          x:Name="Templates" ItemsSource="{Binding Templates}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid ColumnSpacing="10" RowSpacing="10">
+                <UniformGrid.Columns>
+                  <MultiBinding Converter="{x:Static v:ChatRightSidebarStartPage.GetColumns}">
+                    <Binding Path="#Templates.Bounds.Width"/>
+                    <Binding Path="#Templates.ItemCount"/>
+                  </MultiBinding>
+                </UniformGrid.Columns>
+              </UniformGrid>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="v:ChatRightSidebarTemplate">
+              <Button
+                Classes="Launcher NoScale" MinHeight="96"
+                Padding="10,21,10,13" HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Top"
+                AutomationProperties.Name="{Binding TitleKey^}" Click="HandleOpen">
+                <StackPanel Spacing="10">
+                  <Viewbox
+                    Width="22" Height="22"
+                    HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <ContentControl
+                      Content="{Binding Converter={x:Static v:ChatRightSidebarStartPage.CreateIcon}}"
+                      Foreground="{DynamicResource BrandCyanBrush}"/>
+                  </Viewbox>
+                  <TextBlock
+                    FontWeight="Medium" MaxLines="2"
+                    Text="{Binding TitleKey^}" TextAlignment="Center"
+                    TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                    <Interaction.Behaviors>
+                      <shadui:TextTrimmedToolTipBehavior/>
+                    </Interaction.Behaviors>
+                  </TextBlock>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

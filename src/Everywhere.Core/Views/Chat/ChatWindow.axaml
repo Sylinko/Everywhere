@@ -83,6 +83,14 @@
       <Setter Property="IsVisible" Value="False"/>
     </Style>
 
+    <!--  A single tab should trim its title, not scroll its close button out of reach.  -->
+    <Style Selector="ScrollViewer#RightSidebarTabsScrollViewer.Multiple">
+      <Setter Property="HorizontalScrollBarVisibility" Value="Hidden"/>
+      <Style Selector="^ StackPanel#RightSidebarTabsPanel">
+        <Setter Property="Orientation" Value="Horizontal"/>
+      </Style>
+    </Style>
+
     <Style Selector=":is(Control).TitleBar">
       <Setter Property="Height" Value="28"/>
       <Setter Property="MinHeight" Value="28"/>
@@ -500,11 +508,12 @@
                       WindowDecorationProperties.ElementRole="User"/>
 
                     <ScrollViewer
-                      x:Name="RightSidebarTabsScrollViewer" HorizontalScrollBarVisibility="Hidden"
+                      x:Name="RightSidebarTabsScrollViewer"
+                      Classes.Multiple="{Binding #RightSidebarTabsPanel.Children.Count, Converter={x:Static vc:Int32Converters.GreaterThan}, ConverterParameter=1}"
                       PointerWheelChanged="HandleRightSidebarTabsPointerWheelChanged" VerticalScrollBarVisibility="Disabled">
                       <StackPanel
                         x:Name="RightSidebarTabsPanel" VerticalAlignment="Center"
-                        Orientation="Horizontal" Spacing="2">
+                        Spacing="2">
                         <StackPanel.DataTemplates>
                           <DataTemplate DataType="v:ChatRightSidebarTab">
                             <DockPanel VerticalAlignment="Center">
@@ -515,7 +524,7 @@
                               <Button
                                 Classes="Ghost Compact" DockPanel.Dock="Right"
                                 Width="18" Height="18" MinWidth="18" MinHeight="18"
-                                Margin="4,0,0,0" Padding="0"
+                                Margin="2,0,0,0" Padding="0"
                                 VerticalAlignment="Center"
                                 Click="HandleCloseRightSidebarTab"
                                 Content="{TablerIconContent X, Size=12}" Focusable="False"
@@ -524,7 +533,11 @@
                                 WindowDecorationProperties.ElementRole="User"/>
                               <TextBlock
                                 MaxWidth="128" VerticalAlignment="Center"
-                                Text="{Binding TitleKey^}" TextTrimming="CharacterEllipsis"/>
+                                Text="{Binding TitleKey^}" TextTrimming="CharacterEllipsis">
+                                <Interaction.Behaviors>
+                                  <shadui:TextTrimmedToolTipBehavior/>
+                                </Interaction.Behaviors>
+                              </TextBlock>
                             </DockPanel>
                           </DataTemplate>
                         </StackPanel.DataTemplates>

@@ -1436,7 +1436,7 @@
         <value>Nova aba</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Abrir</value>
+        <value>Abrir na barra lateral</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Selecione um assistente no canto inferior esquerdo. Caso não haja nenhum, configure-o nas opções.</value>

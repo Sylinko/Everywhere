@@ -1436,7 +1436,7 @@
         <value>Nuova scheda</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Apri</value>
+        <value>Apri nella barra laterale</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Seleziona un assistente in basso a sinistra. Se non ne hai, configurane uno nelle impostazioni.</value>

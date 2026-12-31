@@ -686,7 +686,11 @@ public sealed partial class ChatWindow :
                 var binding = view.Bind(ChatSubagentSidebar.ChatContextProperty, manager.WhenValueChanged(x => x.Current));
                 return (view, binding);
             });
-        var template = new ChatRightSidebarTemplate(tab.Id, tab.TitleKey, () => tab);
+        var template = new ChatRightSidebarTemplate(
+            tab.Id,
+            tab.TitleKey,
+            () => tab,
+            static () => new TablerIcon { Kind = TablerIconKind.Robot });
 
         // Switching between chats with subagents rebinds the open view, not the tab.
         var registration = new SerialDisposable();

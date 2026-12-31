@@ -1436,7 +1436,7 @@
         <value>Nueva pestaña</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Abrir</value>
+        <value>Abrir en la barra lateral</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Por favor, selecciona un asistente en la esquina inferior izquierda. Si no hay ninguno, configúralo en la configuración.</value>

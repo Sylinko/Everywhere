@@ -1436,7 +1436,7 @@
         <value>Новая вкладка</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Открыть</value>
+        <value>Открыть на боковой панели</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Пожалуйста, выберите ассистента в левом нижнем углу. Если его нет, настройте в параметрах.</value>

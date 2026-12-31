@@ -1436,7 +1436,7 @@
         <value>Yeni sekme</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Aç</value>
+        <value>Kenar çubuğunda aç</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Lütfen sol altta bir asistan seçin. Yoksa, ayarlarda yapılandırın.</value>

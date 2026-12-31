@@ -1436,7 +1436,7 @@
         <value>Neuer Tab</value>
     </data>
     <data name="ChatRightSidebar_Start_Open" xml:space="preserve">
-        <value>Öffnen</value>
+        <value>In der Seitenleiste öffnen</value>
     </data>
     <data name="ChatService_Error_CustomAssistantNotSelected" xml:space="preserve">
         <value>Bitte wählen Sie einen Assistenten in der linken unteren Ecke aus. Wenn keiner vorhanden ist, konfigurieren Sie ihn in den Einstellungen.</value>
